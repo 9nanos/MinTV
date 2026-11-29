@@ -54,7 +54,9 @@ internal data class NativeSportSnapshot(val profile: Long?, val now: Long, val p
     val channelGuide: Map<tv.own.owntv.features.live.SwedishRowKey, tv.own.owntv.features.live.SwedishRowInfo> = emptyMap(),
     val guideAt: Long = now,
     /** My teams' games in the stored guide, with the channels carrying them (v0.23). */
-    val teamBroadcasts: List<TeamBroadcast> = emptyList())
+    val teamBroadcasts: List<TeamBroadcast> = emptyList(),
+    /** The followed teams searched in the guide, once a search has finished (null before the first one). */
+    val guideTeamNames: List<String>? = null)
 internal class NativeSportActions(val details: (SportFixture) -> Unit, val channel: (ChannelEntity) -> Unit,
     val browse: () -> Unit, val watch: () -> Unit, val settings: () -> Unit,
     val fixtureWatch: ((SportFixture, ChannelEntity) -> Unit)? = null,
@@ -168,6 +170,11 @@ internal fun NativeSportDashboard(data: NativeSportSnapshot, actions: NativeSpor
                     else if (data.hero == null) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.mpx)).background(MinTvPanel.copy(alpha = .6f)).padding(22.mpx),
                         verticalArrangement = Arrangement.spacedBy(12.mpx)) {
                         TvText(stringResource(R.string.v023_more_sport), size = 22, color = MinTvTeal, bold = true, lines = 1)
+                        // Say it when the guide has no game for the followed teams, instead of showing nothing.
+                        data.guideTeamNames?.takeIf { it.isNotEmpty() && data.teamBroadcasts.isEmpty() }?.let { names ->
+                            TvText(stringResource(R.string.v023_team_tv_no_game, names.joinToString(stringResource(R.string.mintv_team_separator))),
+                                size = 19, color = MinTvMuted, lines = 2)
+                        }
                         if (data.channels.isEmpty()) TvText(stringResource(if (data.channelsLoading) R.string.mintv_companion_loading
                             else R.string.mintv_v011_no_hockey_channels), size = 19, color = MinTvMuted, lines = 2)
                         Row(horizontalArrangement = Arrangement.spacedBy(12.mpx), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {

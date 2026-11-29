@@ -95,10 +95,11 @@ internal class TeamOnChannels(
          */
         internal fun withoutReplays(games: List<EpgProgrammeEntity>, now: Long): List<EpgProgrammeEntity> =
             games.sortedBy { it.startMs }
-                .fold(mutableListOf<Pair<Set<String>, MutableList<EpgProgrammeEntity>>>()) { groups, p ->
-                    val id = gameIdentity(TeamNames.tokens(p.title).toSet())
-                    // Same game: two clubs in common ("Skellefteå AIK" also names AIK), or the same words.
-                    val same = groups.firstOrNull { (other, _) -> (other intersect id).size >= 2 || other == id }
+                .fold(mutableListOf<Pair<List<String>, MutableList<EpgProgrammeEntity>>>()) { groups, p ->
+                    val id = gameIdentity(TeamNames.tokens(p.title))
+                    // Same game: the same clubs in the same order (home first), or the same words.
+                    // "Färjestad – Skellefteå" and "Skellefteå – Färjestad" are two different games.
+                    val same = groups.firstOrNull { (other, _) -> other == id }
                     if (same != null) same.second += p else groups += id to mutableListOf(p)
                     groups
                 }
@@ -129,9 +130,17 @@ internal class TeamOnChannels(
             tokens.any { it in HOCKEY_WORDS } || swedishKeys.any { (id, key) -> id != teamId && key.foundIn(tokens) }
 
         /** Which game a title is: the known clubs it names ("Färjestads BK – Skellefteå AIK" = "Färjestad – Skellefteå"), else its words. */
-        private fun gameIdentity(tokens: Set<String>): Set<String> =
-            swedishKeys.filter { (_, key) -> key.foundIn(tokens) }.map { it.first }.toSet().takeIf { it.size >= 2 }
-                ?: tokens.filter { it !in FRAME && it !in NOT_LIVE }.toSet()
+        private fun gameIdentity(ordered: List<String>): List<String> {
+            val tokens = ordered.toSet()
+            // Each club found, with the title tokens its matching spelling uses.
+            val found = swedishKeys.mapNotNull { (id, key) ->
+                key.variants.filter { tokens.containsAll(it) }.maxByOrNull { it.size }?.let { id to it }
+            }
+            // "Skellefteå AIK" also contains "AIK": a club whose words all belong to another found club is not a side.
+            val sides = found.filter { (id, words) -> found.none { (other, otherWords) -> other != id && otherWords.size > words.size && otherWords.containsAll(words) } }
+            if (sides.size >= 2) return sides.sortedBy { (_, words) -> words.minOf { w -> ordered.indexOf(w).takeIf { it >= 0 } ?: Int.MAX_VALUE } }.map { it.first }
+            return ordered.filter { it !in FRAME && it !in NOT_LIVE }
+        }
 
         internal fun searchStems(names: List<String>): List<String> {
             val stems = names.flatMap { name ->

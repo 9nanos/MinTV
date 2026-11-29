@@ -161,6 +161,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
         TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 200) }, watchData::channelsForGuideKeys)
     }
     var teamBroadcasts by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
+    var guideTeamNames by remember(profileId) { mutableStateOf<List<String>?>(null) }
     // Teams followed in Min TV and in the upstream Sports settings (OwnTV's team picker) alike.
     val upstreamConfig by koinInject<tv.own.owntv.core.settings.SettingsRepository>().activeSportsConfig
         .collectAsStateWithLifecycle(initialValue = tv.own.owntv.core.sports.SportsConfig())
@@ -175,6 +176,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
         while (true) {
             teamBroadcasts = try { teamOnChannels.read(teams) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                 catch (_: Exception) { teamBroadcasts }
+            guideTeamNames = teams.map { it.name }
             delay(TeamOnChannels.REFRESH_MS)
         }
     }
@@ -608,7 +610,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                     dashboardChannels, labels, verified, homeLoading, enabled, homeIssue, playable,
                     publicAssignments.values.any { BroadcastResolver.usable(it.fixture, it, Instant.ofEpochMilli(now)) != null },
                     channelsLoading = !dashboardChannelsLoaded, broadcastAvailability = cards.mapValues { it.value.availability },
-                    channelGuide = sportGuide.rows, guideAt = sportGuide.at, teamBroadcasts = teamBroadcasts),
+                    channelGuide = sportGuide.rows, guideAt = sportGuide.at, teamBroadcasts = teamBroadcasts, guideTeamNames = guideTeamNames),
                     NativeSportActions(details = { game -> screen = true; choose(game) },
                         channel = { channel -> play(channel, dashboardChannels, null) }, browse = ::browseChannels,
                         watch = { verified?.let { play(it, listOf(it), hero) } }, settings = onSettings,
