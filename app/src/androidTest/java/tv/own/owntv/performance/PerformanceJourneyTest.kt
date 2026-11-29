@@ -351,6 +351,10 @@ class PerformanceJourneyTest {
                     fun focusedTag(): String? = runCatching<String?> { compose.onNode(isFocused()).fetchSemanticsNode().config
                         .getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null } }.getOrNull()
                     fun inPage() = compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag("sport-scores"))).fetchSemanticsNodes().isNotEmpty()
+                    // The channel row loads asynchronously; before it is there, Down rightly enters the chips.
+                    compose.waitUntil(15_000) { compose.onAllNodes(SemanticsMatcher("sport-live card") {
+                        it.config.getOrElseNullable(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { null }?.startsWith("sport-live-") == true
+                    }).fetchSemanticsNodes().isNotEmpty() }
                     press(KeyEvent.KEYCODE_DPAD_DOWN)
                     // The first row is the profile's sports channels now.
                     compose.waitUntil(10_000) { focusedTag()?.startsWith("sport-live-") == true }
