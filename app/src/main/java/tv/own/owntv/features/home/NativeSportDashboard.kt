@@ -52,7 +52,9 @@ internal data class NativeSportSnapshot(val profile: Long?, val now: Long, val p
     val broadcastAvailability: Map<String, HockeyChannelAvailability> = emptyMap(),
     /** Stored Now/Next for [channels], from the bounded Home guide owner; empty means honestly unknown. */
     val channelGuide: Map<tv.own.owntv.features.live.SwedishRowKey, tv.own.owntv.features.live.SwedishRowInfo> = emptyMap(),
-    val guideAt: Long = now)
+    val guideAt: Long = now,
+    /** My teams' games in the stored guide, with the channels carrying them (v0.23). */
+    val teamBroadcasts: List<TeamBroadcast> = emptyList())
 internal class NativeSportActions(val details: (SportFixture) -> Unit, val channel: (ChannelEntity) -> Unit,
     val browse: () -> Unit, val watch: () -> Unit, val settings: () -> Unit,
     val fixtureWatch: ((SportFixture, ChannelEntity) -> Unit)? = null,
@@ -92,6 +94,7 @@ internal fun NativeSportDashboard(data: NativeSportSnapshot, actions: NativeSpor
     val live = if (data.channelsLoading) loadedLive.value else data.channels
     val rows = buildList {
         if (live.isNotEmpty()) add(NativeRow("sport-live", live.map { "sport-live-${it.id}" } + "sport-live-all"))
+        if (data.teamBroadcasts.isNotEmpty()) add(NativeRow("sport-teamtv", data.teamBroadcasts.indices.map { "sport-teamtv-$it" }))
         add(NativeRow("sport-hero", (if (personalHero) listOf("sport-hero-action") + if (publicHero != null) listOf("sport-hero-teams") else emptyList()
             else if (data.hero != null) listOf("sport-hero-action", "sport-hero-details", "sport-hero-teams")
             else listOf("sport-empty-action", "sport-hero-teams")) + if (onExplore != null) listOf("sport-hero-explore") else emptyList(), horizontalRail = false))
@@ -136,6 +139,26 @@ internal fun NativeSportDashboard(data: NativeSportSnapshot, actions: NativeSpor
                     }
                 }
             }
+            if (data.teamBroadcasts.isNotEmpty()) item(key = "sport-teamtv") {
+                Column(verticalArrangement = Arrangement.spacedBy(12.mpx)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.mpx), verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                        TvText(stringResource(R.string.v023_team_tv_title), size = 27, bold = true, lines = 1)
+                        TvText(stringResource(R.string.v023_team_tv_hint), size = 18, color = MinTvMuted, lines = 1)
+                    }
+                    LazyRow(state = nav.rails.getValue("sport-teamtv"), horizontalArrangement = Arrangement.spacedBy(18.mpx), contentPadding = PaddingValues(5.mpx)) {
+                        itemsIndexed(data.teamBroadcasts, key = { i, b -> "${b.teamId}:${b.startMs}:$i" }) { i, b ->
+                            val channel = b.channels.first()
+                            HomeSurface({ actions.channel(channel) }, nav.item("sport-teamtv-$i").width(width * 1.3f).heightIn(min = 178.mpx).testTag("sport-teamtv-$i")) {
+                                TvText(if (b.live(data.now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, data.now),
+                                    size = 18, color = if (b.live(data.now)) MinTvTeal else MinTvMuted, lines = 1)
+                                TvText(b.title, size = 26, bold = true, lines = 2)
+                                TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
+                                    size = 19, color = MinTvMuted, lines = 2)
+                            }
+                        }
+                    }
+                }
+            }
             item(key = "sport-hero") {
                 Column(verticalArrangement = Arrangement.spacedBy(16.mpx)) {
                     if (live.isEmpty()) TvText(stringResource(R.string.mintv_nav_sport), size = 34, bold = true)
@@ -145,7 +168,12 @@ internal fun NativeSportDashboard(data: NativeSportSnapshot, actions: NativeSpor
                         horizontalArrangement = Arrangement.spacedBy(32.mpx), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.mpx)) {
                             TvText(data.hero?.competition?.name ?: stringResource(R.string.mintv_my_hockey), size = 20, color = MinTvTeal, bold = true)
-                            TvText(data.hero?.let { pairLabel(it) } ?: sportsStatusText(SportsCatalog.shl, data.enabled, SportsLoadState(data.loading, data.issue)),
+                            // v0.23: the guide answers "where do my teams play"; the old match reader's fetch error is not shown.
+                            TvText(data.hero?.let { pairLabel(it) } ?: when {
+                                data.teamBroadcasts.isNotEmpty() -> stringResource(R.string.v023_team_tv_above)
+                                data.issue != null && data.preferences.teamIds.isNotEmpty() -> stringResource(R.string.v023_team_tv_none)
+                                else -> sportsStatusText(SportsCatalog.shl, data.enabled, SportsLoadState(data.loading, data.issue))
+                            },
                                 size = if (data.hero == null) 30 else 42, bold = true, lines = 2)
                             data.hero?.let { TvText(fixtureWhen(it, data.now), size = 23, color = MinTvMuted) }
                         }
@@ -269,4 +297,15 @@ internal object SportLiveRowMemory {
     fun put(profile: Long?, channels: List<ChannelEntity>) { if (profile != null) lists[profile] = channels }
     /** Tests that reuse profile IDs start from nothing. */
     fun clear() = lists.clear()
+}
+
+/** "Today 19:00", "Tomorrow 19:00", "Tue 2 Dec 19:00" in Stockholm time, as the fixture cards say it. */
+@Composable
+private fun broadcastWhen(startMs: Long, now: Long): String {
+    val date = when (stockholmDay(startMs)) {
+        stockholmDay(now) -> stringResource(R.string.mintv_today)
+        stockholmDay(now).plusDays(1) -> stringResource(R.string.mintv_tomorrow)
+        else -> stockholmDate(startMs)
+    }
+    return stringResource(R.string.mintv_fixture_time, date, stockholmTime(startMs))
 }
