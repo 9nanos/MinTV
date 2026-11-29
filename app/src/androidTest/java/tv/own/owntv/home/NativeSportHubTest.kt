@@ -199,7 +199,13 @@ class NativeSportHubTest {
         compose.runOnIdle { loaded=true }
         // The removed card hands focus on after the rows commit (a frame later): wait for it, and it
         // must land in the hero, never back on the live row.
-        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("sport-hero-action").assertIsFocused(); true }.getOrDefault(false) }
+        val heroFocused = SemanticsMatcher("focused hero action") {
+            it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.TestTag) &&
+                it.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag].startsWith("sport-hero") &&
+                it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Focused) &&
+                it.config[androidx.compose.ui.semantics.SemanticsProperties.Focused]
+        }
+        compose.waitUntil(5_000) { compose.onAllNodes(heroFocused).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("sport-live-701").assertIsNotFocused()
     }
     /** v0.20: header entry starts on the live row once it has loaded, even after a card was remembered. */
