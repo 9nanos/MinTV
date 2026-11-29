@@ -37,6 +37,9 @@ internal fun rememberNativeRowsNavigation(rows: List<NativeRow>, profile: Long?,
     val targets = remember(profile, first) { mutableMapOf<String, FocusRequester>() }
     var selected by rememberSaveable(profile) { mutableStateOf<String?>(null) }
     var column by rememberSaveable(profile) { mutableIntStateOf(0) }
+    // The row of the focused card, so a card that leaves its row (the Sport hero swapping its actions
+    // while loading) hands focus to the same row and column, not to the page's first card.
+    var selectedRow by rememberSaveable(profile) { mutableStateOf<String?>(null) }
     var pending by remember(profile) { mutableStateOf<String?>(null) }
     var movement by remember(profile) { mutableStateOf<Job?>(null) }
     val currentRows by rememberUpdatedState(rows)
@@ -104,7 +107,9 @@ internal fun rememberNativeRowsNavigation(rows: List<NativeRow>, profile: Long?,
     SideEffect { committed.keys = keys; committed.selected = selected; committed.owned = ownsFocus }
     LaunchedEffect(rows, restoreRemoved) {
         if ((removedOwnedTarget || restoreRemoved) && rows.none { selected in it.keys }) {
-            val fallback = rows.firstOrNull { it.keys.isNotEmpty() }?.keys?.firstOrNull()
+            val sameRow = rows.firstOrNull { it.id == selectedRow }?.keys?.takeIf { it.isNotEmpty() }
+                ?.let { keys -> keys[column.coerceIn(0, keys.lastIndex)] }
+            val fallback = sameRow ?: rows.firstOrNull { it.keys.isNotEmpty() }?.keys?.firstOrNull()
             if (fallback != null) move(fallback) else onHeader()
             restoreRemoved = false
         }
@@ -141,6 +146,7 @@ internal fun rememberNativeRowsNavigation(rows: List<NativeRow>, profile: Long?,
         targets[id] = requester
         Modifier.focusRequester(requester).onFocusChanged { if (it.isFocused) {
             selected = id
+            selectedRow = currentRows.firstOrNull { id in it.keys }?.id
             ownsFocus = true
             if (pending != id) column = currentRows.firstOrNull { id in it.keys }?.keys?.indexOf(id)?.coerceAtLeast(0) ?: 0
         } }
