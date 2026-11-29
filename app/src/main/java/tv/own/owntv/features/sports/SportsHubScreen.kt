@@ -110,6 +110,8 @@ fun SportsHubScreen(
     modifier: Modifier = Modifier,
     /** Back from a match: the card it was opened from takes focus again. */
     restoreKey: String? = null,
+    /** Min TV: rows shown first (sports channels now, My teams on TV); entry lands on their first card. */
+    top: SportsTopRows? = null,
 ) {
     val state by vm.hub.collectAsStateWithLifecycle()
     val cardFocus = remember { HashMap<String, FocusRequester>() }
@@ -145,9 +147,12 @@ fun SportsHubScreen(
 
     val featuredFocus = remember { FocusRequester() }
     val chipFocus = remember { FocusRequester() }
-    val entry by rememberUpdatedState(if (live.isNotEmpty()) featuredFocus else chipFocus)
+    val topFocus = remember { FocusRequester() }
+    val hasTop = top?.hasRows == true
+    val entry by rememberUpdatedState(if (hasTop) topFocus else if (live.isNotEmpty()) featuredFocus else chipFocus)
     DisposableEffect(onEntryHook) {
-        onEntryHook?.invoke { runCatching { entry.requestFocus() }.getOrDefault(false) }
+        // Falls back to the chips, then the tabs (always composed), when the entry's row is not there.
+        onEntryHook?.invoke { listOf(entry, chipFocus, tabFocus).any { runCatching { it.requestFocus() }.getOrDefault(false) } }
         onDispose { onEntryHook?.invoke(null) }
     }
     Box(modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) onChildFocused() }) {
@@ -168,6 +173,8 @@ fun SportsHubScreen(
                     SportsChipRows(vm, filter, contentStart, tabFocus, chipFocus)
                 }
             }
+
+            if (hasTop) with(top!!) { rows(contentStart, topFocus) }
 
             val nothing = live.isEmpty() && soon.isEmpty() && onNow.isEmpty()
             if (config.followedLeagues().isEmpty()) {
@@ -719,3 +726,12 @@ internal fun MatchMenu(
 /** A side's name on a card: the short name, unless ESPN gives only a code ("GHA" in cricket), then the full name. */
 internal fun teamLabel(t: tv.own.owntv.core.sports.model.Team): String =
     if (t.shortName.length <= 4 && t.shortName == t.shortName.uppercase() && t.name.length > t.shortName.length) t.name else t.shortName
+
+/**
+ * Min TV's rows on top of the Scores page: registered into the page's own list so they share its
+ * focus model (each row a focus-restoring group). [entry] goes on the first card.
+ */
+interface SportsTopRows {
+    val hasRows: Boolean
+    fun androidx.compose.foundation.lazy.LazyListScope.rows(contentStart: Dp, entry: FocusRequester)
+}

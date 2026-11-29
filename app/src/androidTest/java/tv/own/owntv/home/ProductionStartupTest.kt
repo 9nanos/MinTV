@@ -518,73 +518,28 @@ class ProductionStartupTest {
                 press(KeyEvent.KEYCODE_DPAD_RIGHT)
                 compose.onNodeWithTag("top-SPORT").assertIsFocused()
                 compose.onNodeWithTag("top-TV").assertIsSelected()
+                // 0.24 one Sport: the tab is OwnTV's Sports page (Min TV's rows on top when there is data).
+                // Down enters the page's content, Up returns to the tab; no network provider is enabled.
+                // The tab is only focused here (TV is still selected): Down opens Sport and enters it.
                 press(KeyEvent.KEYCODE_DPAD_DOWN)
-                // Disabled hockey now has an explicit recovery action, so Down enters content.
-                compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("sport-empty-action").assertIsFocused(); true }.getOrDefault(false) }
+                compose.waitUntil(5_000) { compose.onAllNodesWithTag("sport-scores").fetchSemanticsNodes().size == 1 }
+                try {
+                    compose.waitUntil(5_000) { compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag("sport-scores"))).fetchSemanticsNodes().isNotEmpty() }
+                } catch (error: Throwable) {
+                    // The runner prints only the end of the message: the focused node goes last.
+                    val focused = runCatching { compose.onNode(isFocused()).printToString() }.getOrDefault("no focused node")
+                    throw AssertionError("Sport content not entered\nPAGE:\n" +
+                        runCatching { compose.onNodeWithTag("sport-scores").printToString(maxDepth = 5) }.getOrDefault("").take(3_000) +
+                        "\nFOCUSED: $focused", error)
+                }
                 compose.onNodeWithTag("top-SPORT").assertIsSelected()
                 assertNavigationLevels(contextual = false)
-                press(KeyEvent.KEYCODE_DPAD_RIGHT)
-                compose.onNodeWithTag("sport-hero-teams").assertIsFocused().assertIsDisplayed()
-                val teamStore = GlobalContext.get().get<SportsPreferences>()
-                val originalTeams = teamStore.read(selectedProfile)
-                // Real, local-only picker: follow Färjestad, then undo through the same
-                // remote flow so later persistence assertions retain the original data.
-                repeat(2) { visit ->
-                    press(KeyEvent.KEYCODE_DPAD_CENTER)
-                    compose.waitUntil(5_000) { compose.onAllNodesWithTag("sport-team-picker").fetchSemanticsNodes().size == 1 }
-                    var hockeyLabel = ""
-                    scenario.onActivity { hockeyLabel = it.getString(R.string.mintv_ice_hockey) }
-                    compose.waitUntil(5_000) { compose.onAllNodes(isFocused() and hasText(hockeyLabel)).fetchSemanticsNodes().size == 1 }
-                    press(KeyEvent.KEYCODE_DPAD_CENTER)
-                    compose.onNode(isFocused() and hasText(SportsCatalog.shl.name)).assertExists()
-                    press(KeyEvent.KEYCODE_DPAD_CENTER)
-                    val clubs = SportsCatalog.inCompetition(SportsCatalog.shl)
-                    repeat(clubs.indexOfFirst { it.id == SportsCatalog.farjestadId }) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
-                    compose.onNode(isFocused() and hasText("Färjestad BK")).assertExists()
-                    press(KeyEvent.KEYCODE_DPAD_CENTER)
-                    val expected = if (visit == 0) originalTeams.toggle(SportsCatalog.farjestadId) else originalTeams
-                    compose.waitUntil(5_000) { runBlocking { teamStore.read(selectedProfile) } == expected }
-                    repeat(3) { press(KeyEvent.KEYCODE_BACK) }
-                    compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("sport-hero-teams").assertIsFocused(); true }.getOrDefault(false) }
-                    compose.onNodeWithTag("sport-team-picker").assertDoesNotExist()
-                }
-                // Optional native multi-league hub: inspect sources without enabling any
-                // network provider, then restore the exact production Sport entry.
-                press(KeyEvent.KEYCODE_DPAD_RIGHT)
-                compose.onNodeWithTag("sport-hero-explore").assertIsFocused().assertIsDisplayed()
-                press(KeyEvent.KEYCODE_DPAD_CENTER)
-                compose.waitUntil(5_000) { compose.onAllNodesWithTag("sport-hub").fetchSemanticsNodes().size == 1 }
-                compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("hub-back").assertIsFocused(); true }.getOrDefault(false) }
-                nativeCapture("sport-hub-discover")
-                press(KeyEvent.KEYCODE_DPAD_DOWN)
-                compose.onNodeWithTag("choose-sport").assertIsFocused()
-                press(KeyEvent.KEYCODE_DPAD_RIGHT)
-                compose.onNodeWithTag("sources").assertIsFocused()
-                press(KeyEvent.KEYCODE_DPAD_CENTER)
-                compose.waitUntil(5_000) { compose.onAllNodesWithTag("consent-OPENLIGA").fetchSemanticsNodes().size == 1 }
-                nativeCapture("sport-hub-sources")
-                assertEquals(originalTeams, teamStore.read(selectedProfile))
-                press(KeyEvent.KEYCODE_BACK)
-                compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("sources").assertIsFocused(); true }.getOrDefault(false) }
-                // 0.20 one Sport: scores/calendar/leagues open inside Sport from the hub, Back returns to the tile.
-                press(KeyEvent.KEYCODE_DPAD_RIGHT)
-                compose.onNodeWithTag("sport-scores-open").assertIsFocused()
-                press(KeyEvent.KEYCODE_DPAD_CENTER)
-                compose.waitUntil(5_000) { compose.onAllNodesWithTag("sport-scores").fetchSemanticsNodes().size == 1 }
                 nativeCapture("sport-scores")
-                compose.onNodeWithTag("top-SPORT").assertIsSelected()
-                press(KeyEvent.KEYCODE_BACK)
-                compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("sport-scores-open").assertIsFocused(); true }.getOrDefault(false) }
-                compose.onNodeWithTag("sport-scores").assertDoesNotExist()
-                press(KeyEvent.KEYCODE_DPAD_LEFT)
-                compose.onNodeWithTag("sources").assertIsFocused()
-                press(KeyEvent.KEYCODE_BACK)
-                compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("sport-hero-explore").assertIsFocused(); true }.getOrDefault(false) }
-                press(KeyEvent.KEYCODE_DPAD_LEFT)
-                compose.onNodeWithTag("sport-hero-teams").assertIsFocused()
-                press(KeyEvent.KEYCODE_DPAD_LEFT)
-                compose.onNodeWithTag("sport-empty-action").assertIsFocused()
-                press(KeyEvent.KEYCODE_DPAD_UP)
+                compose.onAllNodesWithTag("sport-hub").assertCountEquals(0)
+                compose.onAllNodesWithTag("sport-hero-explore").assertCountEquals(0)
+                // Up passes the page's tabs (Resultat, Kalender …) and then reaches the top tab.
+                fun sportTabFocused() = runCatching { compose.onNodeWithTag("top-SPORT").assertIsFocused(); true }.getOrDefault(false)
+                repeat(4) { if (!sportTabFocused()) { press(KeyEvent.KEYCODE_DPAD_UP); compose.waitForIdle() } }
                 compose.onNodeWithTag("top-SPORT").assertIsFocused()
                 nativeCapture("sport")
                 // Min TV 0.21: Film and Serier are top tabs of their own; no Film/Serier sub-navigation.

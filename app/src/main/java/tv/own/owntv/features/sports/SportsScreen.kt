@@ -55,6 +55,8 @@ fun SportsScreen(
     active: Boolean = true,
     vm: SportsViewModel = koinViewModel(),
     liveVm: LiveViewModel = koinViewModel(),
+    /** Min TV: rows shown first on the Scores page. */
+    top: SportsTopRows? = null,
 ) {
     val playback = koinInject<SportsPlayback>()
     // The section always opens on Scores, today — unless it is left for the player from a match page,
@@ -167,6 +169,7 @@ fun SportsScreen(
                 contentStart = contentStart,
                 modifier = modifier,
                 restoreKey = lastKey,
+                top = top,
             )
             SportsTab.CALENDAR -> SportsCalendarScreen(
                 vm = vm,

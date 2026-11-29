@@ -72,4 +72,12 @@ class TeamOnChannelsTest {
             { keys -> channels.filterKeys { it in keys } }, { now })
         assertEquals(listOf("TV4 Sport Live 1 HD"), r.read(listOf(nhl)).flatMap { b -> b.channels.map { it.name } })
     }
+
+    @Test fun `the return game with home and away swapped is a new game, not a replay`() = runBlocking {
+        val first = programme("Hockey: Färjestad - Skellefteå", "tv4hockey.se", at(27, 19))
+        val returnGame = programme("SHL: Skellefteå - Färjestad", "tv4hockey.se", at(30, 19))
+        val r = TeamOnChannels({ q, _, _ -> listOf(first, returnGame).filter { it.title.lowercase().contains(q) } },
+            { keys -> channels.filterKeys { it in keys } }, { now })
+        assertEquals(listOf("SHL: Skellefteå - Färjestad"), r.read(listOf(GuideTeam.swedish(fbk))).map { it.title })
+    }
 }
