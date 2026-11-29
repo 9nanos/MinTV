@@ -42,18 +42,8 @@ private val StandingsColumn.label: Int get() = when (this) {
     StandingsColumn.POINTS -> R.string.sports_table_points
 }
 
-/**
- * Min TV: SHL and HockeyAllsvenskan come from the Swedish association's table, which has W, T (level
- * after regulation) and L but no overtime losses: they use the table columns `M V O F MS P`, never
- * the NHL set with figures the source does not have.
- */
-internal fun tableColumns(sport: Sport?, leagueKey: String?): List<StandingsColumn> =
-    if (leagueKey in SwedishTableLeagues) listOf(StandingsColumn.PLAYED, StandingsColumn.WON, StandingsColumn.DRAWN,
-        StandingsColumn.LOST, StandingsColumn.DIFFERENCE, StandingsColumn.POINTS)
-    else StandingsColumn.of(sport)
-
-private val SwedishTableLeagues = setOf(SwedishHockeySource.SHL_SLUG, SwedishHockeySource.ALLSVENSKAN_SLUG)
-    .map { tv.own.owntv.core.sports.model.League.keyOf(Sport.HOCKEY, it) }.toSet()
+/** [sport]'s table columns ([leagueKey] kept for callers; every league uses its sport's set). */
+internal fun tableColumns(sport: Sport?, leagueKey: String?): List<StandingsColumn> = StandingsColumn.of(sport)
 
 /** `# Team` and [sport]'s own columns (football: `P W D L GD Pts`), 16.5 px dim. */
 @Composable

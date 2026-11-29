@@ -51,7 +51,7 @@ internal class MinTvSportRows(
 
     override fun LazyListScope.rows(contentStart: Dp, entry: FocusRequester) {
         if (channels.isNotEmpty()) item(key = "mintv-live") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.mpx), modifier = Modifier.padding(top = 24.mpx)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.mpx)) {
                 Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
                     verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                     TvText(stringResource(R.string.v020_sport_live_title), size = 27, bold = true, lines = 1)
@@ -69,7 +69,7 @@ internal class MinTvSportRows(
             }
         }
         if (games.isNotEmpty() || !teamNames.isNullOrEmpty()) item(key = "mintv-teamtv") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.mpx), modifier = Modifier.padding(top = 24.mpx)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.mpx), modifier = Modifier.padding(top = if (channels.isNotEmpty()) 24.mpx else 0.mpx)) {
                 Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
                     verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                     TvText(stringResource(R.string.v023_team_tv_title), size = 27, bold = true, lines = 1)
@@ -86,8 +86,9 @@ internal class MinTvSportRows(
                         HomeSurface({ onPlay(channel, b.channels) },
                             Modifier.card("team:$i", entry)
                                 .width(520.mpx).heightIn(min = 178.mpx).testTag("sport-teamtv-$i")) {
-                            TvText(if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now),
-                                size = 18, color = if (b.live(now)) MinTvTeal else MinTvMuted, lines = 1)
+                            val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
+                            TvText(if (b.replay) stringResource(R.string.v024_team_tv_replay, time) else time,
+                                size = 18, color = if (b.live(now) && !b.replay) MinTvTeal else MinTvMuted, lines = 1)
                             TvText(b.title, size = 26, bold = true, lines = 2)
                             TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
                                 size = 19, color = MinTvMuted, lines = 2)
@@ -134,7 +135,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     val epgDao = koinInject<tv.own.owntv.core.database.dao.EpgDao>()
     val watchData = koinInject<tv.own.owntv.core.sports.WatchData>()
     val reader = remember(epgDao, watchData) {
-        TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 200) }, watchData::channelsForGuideKeys)
+        TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 500) }, watchData::channelsForGuideKeys)
     }
     var games by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
     var teamNames by remember(profileId) { mutableStateOf<List<String>?>(null) }

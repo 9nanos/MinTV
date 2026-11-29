@@ -151,8 +151,9 @@ internal fun NativeSportDashboard(data: NativeSportSnapshot, actions: NativeSpor
                         itemsIndexed(data.teamBroadcasts, key = { i, b -> "${b.teamId}:${b.startMs}:$i" }) { i, b ->
                             val channel = b.channels.first()
                             HomeSurface({ actions.channel(channel) }, nav.item("sport-teamtv-$i").width(width * 1.3f).heightIn(min = 178.mpx).testTag("sport-teamtv-$i")) {
-                                TvText(if (b.live(data.now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, data.now),
-                                    size = 18, color = if (b.live(data.now)) MinTvTeal else MinTvMuted, lines = 1)
+                                TvText((if (b.live(data.now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, data.now))
+                                    .let { if (b.replay) stringResource(R.string.v024_team_tv_replay, it) else it },
+                                    size = 18, color = if (b.live(data.now) && !b.replay) MinTvTeal else MinTvMuted, lines = 1)
                                 TvText(b.title, size = 26, bold = true, lines = 2)
                                 TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
                                     size = 19, color = MinTvMuted, lines = 2)

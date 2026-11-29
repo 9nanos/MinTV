@@ -158,7 +158,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     val epgDao = koinInject<tv.own.owntv.core.database.dao.EpgDao>()
     val watchData = koinInject<tv.own.owntv.core.sports.WatchData>()
     val teamOnChannels = remember(epgDao, watchData) {
-        TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 200) }, watchData::channelsForGuideKeys)
+        TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 500) }, watchData::channelsForGuideKeys)
     }
     var teamBroadcasts by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
     var guideTeamNames by remember(profileId) { mutableStateOf<List<String>?>(null) }

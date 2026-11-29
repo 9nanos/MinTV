@@ -11,14 +11,31 @@ import tv.own.owntv.core.sports.TeamNames
  */
 internal data class GuideTeam(val id: String, val name: String, val aliases: List<String>, val swedishHockey: Boolean) {
     companion object {
-        fun swedish(team: Team) = GuideTeam(team.id, team.name,
-            tv.own.owntv.features.sports.SwedishHockeySource.swedishTeamAliases(team), swedishHockey = true)
+        fun swedish(team: Team) = GuideTeam(team.id, team.name, swedishTeamAliases(team), swedishHockey = true)
+
+        private val ClubWords = setOf("if", "bk", "hc", "ik", "hk", "sk", "is", "ff")
+
+        /**
+         * The spellings a TV guide uses for a Swedish club, for Core's [TeamNames]: Min TV's known guide
+         * aliases (FBK, SAIK, LHF ...), the name without club words ("Leksand"), and with or without a
+         * genitive s ("Färjestad" / "Färjestads", "Leksands" / "Leksand"). Accents are folded by Core.
+         */
+        internal fun swedishTeamAliases(team: Team): List<String> {
+            val known = SportsCatalog.epgAliases(team).map { it.joinToString(" ") }
+            val base = teamTokens(team.name).filter { it.isNotEmpty() && it !in ClubWords }
+            val core = base.joinToString(" ")
+            val genitive = base.singleOrNull()?.let { word ->
+                if (word.endsWith("s") && word.length > 5 && word[word.length - 2] !in "aeiouyåäö") listOf(word.dropLast(1))
+                else if (!word.endsWith("s")) listOf(word + "s") else emptyList()
+            }.orEmpty()
+            return (known + core + genitive).filter { it.isNotBlank() && it != team.name.lowercase() }.distinct()
+        }
     }
 }
 
 /** A followed team's game in the stored guide: the programme and every visible channel carrying it. */
 internal data class TeamBroadcast(val teamId: String, val title: String, val startMs: Long, val stopMs: Long,
-    val channels: List<ChannelEntity>) {
+    val channels: List<ChannelEntity>, val replay: Boolean = false) {
     fun live(now: Long) = now in startMs until stopMs
 }
 
@@ -28,6 +45,9 @@ internal data class TeamBroadcast(val teamId: String, val title: String, val sta
  * Farjestad: Core's [TeamNames] with Min TV's aliases) and reads like a fixture ("A – B", "A vs B").
  * The guide is searched with a few ASCII title stems (SQLite LIKE folds ASCII only), then checked
  * exactly; channels are the profile's visible ones carrying that guide.
+ *
+ * Replays are shown, marked as replays and after the real games: a game on air that is a replay
+ * ("Skellefteå – Färjestad" again at 21:30) is still where the team is on TV, never silently hidden.
  */
 internal class TeamOnChannels(
     private val search: suspend (query: String, from: Long, to: Long) -> List<EpgProgrammeEntity>,
@@ -37,40 +57,45 @@ internal class TeamOnChannels(
     suspend fun read(teams: List<GuideTeam>, days: Int = DAYS): List<TeamBroadcast> {
         if (teams.isEmpty()) return emptyList()
         val t = now()
-        // Searched from a week back: an earlier airing of the same game marks later ones as replays.
-        val from = t - REPLAY_LOOKBACK_MS
-        val to = t + days * DAY_MS
         val found = teams.distinctBy { it.id }.flatMap { team ->
             val key = TeamNames.keyOf(tv.own.owntv.core.sports.model.Team(team.id, team.name, aliases = team.aliases))
-            val games = searchStems(listOf(team.name) + team.aliases)
-                .flatMap { stem -> search(stem, from, to) }
-                .distinctBy { it.id }
-                .filter { p ->
-                    val tokens = TeamNames.tokens(p.title).toSet()
-                    SportOnChannels.isFixture(p.title) && key.foundIn(tokens) && tokens.none { it in NOT_LIVE } &&
-                        (!team.swedishHockey || isHockeyGame(team.id, tokens))
-                }
-            withoutReplays(games, t).map { team to it }
+            val stems = searchStems(listOf(team.name) + team.aliases)
+            fun List<EpgProgrammeEntity>.games() = distinctBy { it.id }.filter { p ->
+                val tokens = TeamNames.tokens(p.title).toSet()
+                SportOnChannels.isFixture(p.title) && key.foundIn(tokens) && tokens.none { it in NOT_A_GAME } &&
+                    (!team.swedishHockey || isHockeyGame(team.id, tokens))
+            }
+            // Two windows, each with its own row limit: what is on now or to come, and the airings
+            // before it (only to tell replays). One week-long window filled its limit with the past.
+            val coming = stems.flatMap { search(it, t - LOOKBACK_MS, t + days * DAY_MS) }.games()
+                .filter { it.stopMs > t && it.startMs > t - LOOKBACK_MS }
+            if (coming.isEmpty()) return@flatMap emptyList()
+            val earlier = stems.flatMap { search(it, t - REPLAY_LOOKBACK_MS, t) }.games()
+            withReplays(coming, earlier).map { (p, replay) -> Triple(team, p, replay) }
         }
         if (found.isEmpty()) return emptyList()
         val byKey = channels(found.map { it.second.epgChannelId }.toSet())
-        return found
-            .mapNotNull { (team, p) ->
+        val all = found
+            .mapNotNull { (team, p, replay) ->
                 byKey[p.epgChannelId].orEmpty()
                     // A team from the upstream settings (any sport) counts on sports channels only.
                     .filter { team.swedishHockey || SportOnChannels.isSportsChannel(it.name) || SportOnChannels.isSportsChannel(p.epgChannelId) }
-                    .takeIf { it.isNotEmpty() }?.let { Triple(team.id, p, it) }
+                    .takeIf { it.isNotEmpty() }?.let { Broadcast(team.id, p, it, replay) }
             }
             // One game on several feeds or playlists: one entry with every channel carrying it.
-            .groupBy { (teamId, p, _) -> Triple(teamId, p.startMs, TeamNames.tokens(p.title).toSet()) }
+            .groupBy { b -> Triple(b.teamId, b.p.startMs, TeamNames.tokens(b.p.title).toSet()) }
             .map { (_, same) ->
-                val (teamId, p, _) = same.first()
-                TeamBroadcast(teamId, p.title.trim(), p.startMs, p.stopMs,
-                    same.flatMap { it.third }.distinctBy { it.id }.sortedByDescending { SportOnChannels.isSportsChannel(it.name) })
+                val b = same.first()
+                TeamBroadcast(b.teamId, b.p.title.trim(), b.p.startMs, b.p.stopMs,
+                    same.flatMap { it.channels }.distinctBy { it.id }.sortedByDescending { SportOnChannels.isSportsChannel(it.name) },
+                    replay = same.all { it.replay })
             }
-            .sortedBy { it.startMs }
-            .take(MAX)
+        // The real games first, in time order; then a few replays.
+        val (replays, games) = all.partition { it.replay }
+        return (games.sortedBy { it.startMs } + replays.sortedBy { it.startMs }.take(MAX_REPLAYS)).take(MAX)
     }
+
+    private class Broadcast(val teamId: String, val p: EpgProgrammeEntity, val channels: List<ChannelEntity>, val replay: Boolean)
 
     companion object {
         const val REFRESH_MS = 5 * 60_000L
@@ -78,36 +103,37 @@ internal class TeamOnChannels(
         private const val DAY_MS = 24 * 60 * 60_000L
         /** A game that started up to three hours ago may still be on. */
         private const val LOOKBACK_MS = 3 * 60 * 60_000L
-        private const val REPLAY_LOOKBACK_MS = 7 * DAY_MS
+        /** Earlier airings looked at to tell a replay: a replay follows its game within days. */
+        private const val REPLAY_LOOKBACK_MS = 2 * DAY_MS
         /** Later airings this long after the first one of the same game are replays. */
         private const val REPLAY_GAP_MS = 60 * 60_000L
 
-        /** Title words of a programme that is not the game live: replays, highlights, studio shows. */
-        private val NOT_LIVE = setOf("repris", "r", "rerun", "replay", "hojdpunkter", "highlights", "sammandrag",
-            "studio", "magasin", "efterspel", "forsnack")
+        /** Title words of a replay of the game. */
+        private val REPLAY_WORDS = setOf("repris", "r", "rerun", "replay")
+        /** Title words of a programme about a game that is not the game: highlights, studio shows. */
+        private val NOT_A_GAME = setOf("hojdpunkter", "highlights", "sammandrag", "studio", "magasin", "efterspel", "forsnack")
+        private const val MAX_REPLAYS = 3
 
         /** Words that say nothing about which game a title is: left out of the game's identity. */
         private val FRAME = setOf("hockey", "ishockey", "shl", "hockeyallsvenskan", "allsvenskan", "live", "direkt", "match")
 
         /**
-         * Only the first airing of each game, and only when it is still on or to come: the same pair of
-         * teams again an hour or more later is a replay ("Färjestad – Skellefteå" re-run the next day).
+         * Each coming airing with whether it is a replay: its title says so, or the same game (the same
+         * clubs in the same order, home first) aired an hour or more before it. "Färjestad – Skellefteå"
+         * and "Skellefteå – Färjestad" are two different games.
          */
-        internal fun withoutReplays(games: List<EpgProgrammeEntity>, now: Long): List<EpgProgrammeEntity> =
-            games.sortedBy { it.startMs }
-                .fold(mutableListOf<Pair<List<String>, MutableList<EpgProgrammeEntity>>>()) { groups, p ->
-                    val id = gameIdentity(TeamNames.tokens(p.title))
-                    // Same game: the same clubs in the same order (home first), or the same words.
-                    // "Färjestad – Skellefteå" and "Skellefteå – Färjestad" are two different games.
-                    val same = groups.firstOrNull { (other, _) -> other == id }
-                    if (same != null) same.second += p else groups += id to mutableListOf(p)
-                    groups
-                }
-                .flatMap { (_, airings) ->
-                    val first = airings.first().startMs
-                    airings.filter { it.startMs - first < REPLAY_GAP_MS }
-                }
-                .filter { it.stopMs > now && it.startMs > now - LOOKBACK_MS }
+        internal fun withReplays(coming: List<EpgProgrammeEntity>, earlier: List<EpgProgrammeEntity>): List<Pair<EpgProgrammeEntity, Boolean>> {
+            // A programme titled as a replay never makes a later airing a replay of it.
+            val firstAiring = (earlier + coming).map { it to TeamNames.tokens(it.title) }
+                .filter { (_, tokens) -> tokens.none { it in REPLAY_WORDS } }
+                .groupBy({ (_, tokens) -> gameIdentity(tokens) }, { (p, _) -> p.startMs })
+                .mapValues { (_, starts) -> starts.min() }
+            return coming.sortedBy { it.startMs }.map { p ->
+                val tokens = TeamNames.tokens(p.title)
+                val first = firstAiring[gameIdentity(tokens)]
+                p to (tokens.any { it in REPLAY_WORDS } || (first != null && p.startMs - first >= REPLAY_GAP_MS))
+            }
+        }
         private const val MAX = 12
         private val ASCII_RUN = Regex("[a-z0-9]{3,}")
 
@@ -122,7 +148,7 @@ internal class TeamOnChannels(
         private val swedishKeys by lazy {
             SportsCatalog.teams.filter { it.sport == Sport.ICE_HOCKEY }.map { team ->
                 team.id to TeamNames.keyOf(tv.own.owntv.core.sports.model.Team(team.id, team.name,
-                    aliases = tv.own.owntv.features.sports.SwedishHockeySource.swedishTeamAliases(team)))
+                    aliases = GuideTeam.swedishTeamAliases(team)))
             }
         }
 
@@ -139,7 +165,7 @@ internal class TeamOnChannels(
             // "Skellefteå AIK" also contains "AIK": a club whose words all belong to another found club is not a side.
             val sides = found.filter { (id, words) -> found.none { (other, otherWords) -> other != id && otherWords.size > words.size && otherWords.containsAll(words) } }
             if (sides.size >= 2) return sides.sortedBy { (_, words) -> words.minOf { w -> ordered.indexOf(w).takeIf { it >= 0 } ?: Int.MAX_VALUE } }.map { it.first }
-            return ordered.filter { it !in FRAME && it !in NOT_LIVE }
+            return ordered.filter { it !in FRAME && it !in REPLAY_WORDS }
         }
 
         internal fun searchStems(names: List<String>): List<String> {
