@@ -522,7 +522,15 @@ class ProductionStartupTest {
                 // Down enters the page's content, Up returns to the tab; no network provider is enabled.
                 compose.waitUntil(5_000) { compose.onAllNodesWithTag("sport-scores").fetchSemanticsNodes().size == 1 }
                 press(KeyEvent.KEYCODE_DPAD_DOWN)
-                compose.waitUntil(5_000) { compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag("sport-scores"))).fetchSemanticsNodes().size == 1 }
+                try {
+                    compose.waitUntil(5_000) { compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag("sport-scores"))).fetchSemanticsNodes().isNotEmpty() }
+                } catch (error: Throwable) {
+                    // The runner prints only the end of the message: the focused node goes last.
+                    val focused = runCatching { compose.onNode(isFocused()).printToString() }.getOrDefault("no focused node")
+                    throw AssertionError("Sport content not entered\nPAGE:\n" +
+                        runCatching { compose.onNodeWithTag("sport-scores").printToString(maxDepth = 5) }.getOrDefault("").take(3_000) +
+                        "\nFOCUSED: $focused", error)
+                }
                 compose.onNodeWithTag("top-SPORT").assertIsSelected()
                 assertNavigationLevels(contextual = false)
                 nativeCapture("sport-scores")

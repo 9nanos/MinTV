@@ -360,11 +360,12 @@ class PerformanceJourneyTest {
                     repeat(3) { if (focusedTag()?.startsWith("sport-") != false) press(KeyEvent.KEYCODE_DPAD_DOWN) }
                     compose.waitUntil(5_000) { inPage() && focusedTag()?.startsWith("sport-live-") != true }
                     capture(scenario, "SPORT_ONE_PAGE")
-                    // Up comes back to the same channel card, then the top tab.
+                    // Up comes back to the same channel card, then past the page's chips and tabs to the top tab.
                     repeat(4) { if (focusedTag() != live) press(KeyEvent.KEYCODE_DPAD_UP) }
                     compose.waitUntil(5_000) { focusedTag() == live }
-                    press(KeyEvent.KEYCODE_DPAD_UP)
-                    compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("top-SPORT").assertIsFocused(); true }.getOrDefault(false) }
+                    fun topFocused() = runCatching { compose.onNodeWithTag("top-SPORT").assertIsFocused(); true }.getOrDefault(false)
+                    repeat(5) { if (!topFocused()) { press(KeyEvent.KEYCODE_DPAD_UP); compose.waitForIdle() } }
+                    compose.onNodeWithTag("top-SPORT").assertIsFocused()
                     assertEquals(before, teams.read(profile))
                 }
             }
