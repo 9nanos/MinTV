@@ -145,6 +145,16 @@ internal fun rememberNativeRowsNavigation(rows: List<NativeRow>, profile: Long?,
         val requester = if (id == firstKey) first else targets.getOrPut(id) { FocusRequester() }
         targets[id] = requester
         Modifier.focusRequester(requester).onFocusChanged { if (it.isFocused) {
+            // The focused card just left its row and the framework, not the remote, put focus here
+            // (often the page's first card): hand it to the same row and column instead.
+            val lost = selected?.takeIf { old -> old != id && currentRows.none { old in it.keys } }
+            val sameRow = lost?.let { currentRows.firstOrNull { row -> row.id == selectedRow } }?.keys?.takeIf { it.isNotEmpty() }
+                ?.let { keys -> keys[column.coerceIn(0, keys.lastIndex)] }
+            if (sameRow != null && sameRow != id && movement?.isActive != true && currentRows.none { row -> row.id == selectedRow && id in row.keys }) {
+                navLog("framework moved focus to $id after $lost left; back to $sameRow")
+                move(sameRow)
+                return@onFocusChanged
+            }
             selected = id
             selectedRow = currentRows.firstOrNull { id in it.keys }?.id
             ownsFocus = true
