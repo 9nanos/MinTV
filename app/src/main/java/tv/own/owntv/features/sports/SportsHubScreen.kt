@@ -151,7 +151,8 @@ fun SportsHubScreen(
     val hasTop = top?.hasRows == true
     val entry by rememberUpdatedState(if (hasTop) topFocus else if (live.isNotEmpty()) featuredFocus else chipFocus)
     DisposableEffect(onEntryHook) {
-        onEntryHook?.invoke { runCatching { entry.requestFocus() }.getOrDefault(false) }
+        // Falls back to the chips, then the tabs (always composed), when the entry's row is not there.
+        onEntryHook?.invoke { listOf(entry, chipFocus, tabFocus).any { runCatching { it.requestFocus() }.getOrDefault(false) } }
         onDispose { onEntryHook?.invoke(null) }
     }
     Box(modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) onChildFocused() }) {

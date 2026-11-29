@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -40,6 +41,14 @@ internal class MinTvSportRows(
 ) : SportsTopRows {
     override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty()
 
+    /** The card the entry goes to: the one last focused (back from the player), else the first one. */
+    private val entryKey: String get() = lastFocused.takeIf { k ->
+        k != null && (channels.any { "live:${it.id}" == k } || games.indices.any { "team:$it" == k })
+    } ?: channels.firstOrNull()?.let { "live:${it.id}" } ?: "team:0"
+
+    private fun Modifier.card(key: String, entry: FocusRequester): Modifier =
+        (if (key == entryKey) focusRequester(entry) else this).onFocusChanged { if (it.isFocused) lastFocused = key }
+
     override fun LazyListScope.rows(contentStart: Dp, entry: FocusRequester) {
         if (channels.isNotEmpty()) item(key = "mintv-live") {
             Column(verticalArrangement = Arrangement.spacedBy(10.mpx), modifier = Modifier.padding(top = 24.mpx)) {
@@ -54,7 +63,7 @@ internal class MinTvSportRows(
                         val info = guide.rows[channel.homeEpgKey()]
                         HomeNowChannelCard(channel.name, info?.logo ?: channel.displayLogoUrl, null, info, guide.at,
                             { onPlay(channel, channels) },
-                            (if (i == 0) Modifier.focusRequester(entry) else Modifier).width(400.mpx).testTag("sport-live-${channel.id}"))
+                            Modifier.card("live:${channel.id}", entry).width(400.mpx).testTag("sport-live-${channel.id}"))
                     }
                 }
             }
@@ -75,7 +84,7 @@ internal class MinTvSportRows(
                     itemsIndexed(games, key = { i, b -> "${b.teamId}:${b.startMs}:$i" }) { i, b ->
                         val channel = b.channels.first()
                         HomeSurface({ onPlay(channel, b.channels) },
-                            (if (i == 0 && channels.isEmpty()) Modifier.focusRequester(entry) else Modifier)
+                            Modifier.card("team:$i", entry)
                                 .width(520.mpx).heightIn(min = 178.mpx).testTag("sport-teamtv-$i")) {
                             TvText(if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now),
                                 size = 18, color = if (b.live(now)) MinTvTeal else MinTvMuted, lines = 1)
@@ -87,6 +96,11 @@ internal class MinTvSportRows(
                 }
             }
         }
+    }
+
+    private companion object {
+        /** Survives the Sport page leaving composition while a channel plays. */
+        var lastFocused by mutableStateOf<String?>(null)
     }
 }
 
