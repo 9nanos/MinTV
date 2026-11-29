@@ -197,8 +197,10 @@ class NativeSportHubTest {
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithTag("sport-empty-action").assertIsFocused()
         compose.runOnIdle { loaded=true }
-        compose.waitForIdle()
-        compose.onNodeWithTag("sport-hero-action").assertIsFocused()
+        // The removed card hands focus on after the rows commit (a frame later): wait for it, and it
+        // must land in the hero, never back on the live row.
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("sport-hero-action").assertIsFocused(); true }.getOrDefault(false) }
+        compose.onNodeWithTag("sport-live-701").assertIsNotFocused()
     }
     /** v0.20: header entry starts on the live row once it has loaded, even after a card was remembered. */
     @Test fun liveSportRowArrivingLaterIsTheNextEntry() {
