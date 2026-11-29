@@ -163,6 +163,23 @@ internal fun NativeSportDashboard(data: NativeSportSnapshot, actions: NativeSpor
                 Column(verticalArrangement = Arrangement.spacedBy(16.mpx)) {
                     if (live.isEmpty()) TvText(stringResource(R.string.mintv_nav_sport), size = 34, bold = true)
                     if (personalHero) NativePublicSportHero(publicHero,followed,data.preferences,data.now,nav,onHubMatch,onHubMine,onExplore)
+                    // v0.23: no featured game from the old hockey reader: no empty "Min hockey" card, just the
+                    // actions that still lead somewhere (where the team plays is in Mina lag på TV above).
+                    else if (data.hero == null) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.mpx)).background(MinTvPanel.copy(alpha = .6f)).padding(22.mpx),
+                        verticalArrangement = Arrangement.spacedBy(12.mpx)) {
+                        TvText(stringResource(R.string.v023_more_sport), size = 22, color = MinTvTeal, bold = true, lines = 1)
+                        if (data.channels.isEmpty()) TvText(stringResource(if (data.channelsLoading) R.string.mintv_companion_loading
+                            else R.string.mintv_v011_no_hockey_channels), size = 19, color = MinTvMuted, lines = 2)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.mpx), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            SmartAction(stringResource(if (data.enabled) R.string.v016_choose_channel else R.string.v016_hockey_settings),
+                                if (data.enabled) actions.browse else actions.settings,
+                                nav.item("sport-empty-action").testTag("sport-empty-action"), primary = true)
+                            SmartAction(stringResource(R.string.mintv_choose_teams), actions.teams,
+                                nav.item("sport-hero-teams").testTag("sport-hero-teams"), compact = true)
+                            onExplore?.let { SmartAction(stringResource(R.string.hub_explore), it,
+                                nav.item("sport-hero-explore").testTag("sport-hero-explore"), compact = true) }
+                        }
+                    }
                     else
                     Row(Modifier.fillMaxWidth().heightIn(min = if (data.hero != null) 268.mpx else 120.mpx).clip(RoundedCornerShape(20.mpx)).neutralArtwork().padding(26.mpx),
                         horizontalArrangement = Arrangement.spacedBy(32.mpx), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
