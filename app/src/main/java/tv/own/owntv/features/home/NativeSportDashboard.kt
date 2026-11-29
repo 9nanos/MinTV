@@ -325,7 +325,7 @@ internal object SportLiveRowMemory {
 
 /** "Today 19:00", "Tomorrow 19:00", "Tue 2 Dec 19:00" in Stockholm time, as the fixture cards say it. */
 @Composable
-private fun broadcastWhen(startMs: Long, now: Long): String {
+internal fun broadcastWhen(startMs: Long, now: Long): String {
     val date = when (stockholmDay(startMs)) {
         stockholmDay(now) -> stringResource(R.string.mintv_today)
         stockholmDay(now).plusDays(1) -> stringResource(R.string.mintv_tomorrow)
