@@ -178,6 +178,36 @@ class NativeSportHubTest {
         compose.waitForIdle()
         compose.onNodeWithTag("sport-hero-teams").assertIsFocused()
     }
+    /** v0.23: the hero swapping its actions under focus keeps focus in the hero, never back to the live row. */
+    @Test fun heroSwappingItsActionsKeepsFocusInTheHero() {
+        val at=Instant.parse("2026-11-09T12:00:00Z")
+        val channels=(1..2).map { tv.own.owntv.core.database.entity.ChannelEntity(id=700L+it,sourceId=101,name="TV4 Sport Live $it HD",
+            streamUrl="https://example.invalid/synthetic/$it") }
+        val hero=SportsCatalog.fixture(SportsCatalog.shl,ShlGame("hero","Färjestad BK","Skellefteå AIK",at.plusSeconds(10800).toEpochMilli(),null))
+        var loaded by mutableStateOf(false)
+        compose.setContent {
+            MaterialTheme {
+                val first=remember { FocusRequester() }
+                NativeSportDashboard(NativeSportSnapshot(88,at.toEpochMilli(),SportPreferences(),if (loaded) hero else null,emptyList(),emptyList(),channels),
+                    NativeSportActions({}, {}, {}, {}, {}),first,{entry=it},{})
+                LaunchedEffect(Unit) { repeat(2) { withFrameNanos { } };entry?.invoke() }
+            }
+        }
+        compose.onNodeWithTag("sport-live-701").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.onNodeWithTag("sport-empty-action").assertIsFocused()
+        compose.runOnIdle { loaded=true }
+        // The removed card hands focus on after the rows commit (a frame later): wait for it, and it
+        // must land in the hero, never back on the live row.
+        val heroFocused = SemanticsMatcher("focused hero action") {
+            it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.TestTag) &&
+                it.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag].startsWith("sport-hero") &&
+                it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Focused) &&
+                it.config[androidx.compose.ui.semantics.SemanticsProperties.Focused]
+        }
+        compose.waitUntil(5_000) { compose.onAllNodes(heroFocused).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("sport-live-701").assertIsNotFocused()
+    }
     /** v0.20: header entry starts on the live row once it has loaded, even after a card was remembered. */
     @Test fun liveSportRowArrivingLaterIsTheNextEntry() {
         var liveEntry: (() -> Boolean)? = null
@@ -228,7 +258,15 @@ class NativeSportHubTest {
             press(KeyEvent.KEYCODE_DPAD_CENTER);assertEquals(game.id,opened)
             compose.runOnIdle { prefs=prefs.copy(hubProviders=emptySet()) }
             compose.onNodeWithTag("sport-mine-hub:synthetic-nhl").assertDoesNotExist()
-            compose.onNodeWithTag("sport-hero-action").assertIsFocused()
+            // v0.23: a removed card hands focus to the same row (My teams) when it still has cards,
+            // else to the first row; never lost.
+            val stayed = SemanticsMatcher("focused My teams or hero") {
+                it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.TestTag) &&
+                    it.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag].let { tag -> tag.startsWith("sport-mine-") || tag == "sport-hero-action" } &&
+                    it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Focused) &&
+                    it.config[androidx.compose.ui.semantics.SemanticsProperties.Focused]
+            }
+            compose.waitUntil(5_000) { compose.onAllNodes(stayed).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(listOf(SportsCatalog.farjestadId),prefs.teamIds)
         }
     }

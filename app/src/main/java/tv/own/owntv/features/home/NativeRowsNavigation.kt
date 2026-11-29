@@ -37,6 +37,9 @@ internal fun rememberNativeRowsNavigation(rows: List<NativeRow>, profile: Long?,
     val targets = remember(profile, first) { mutableMapOf<String, FocusRequester>() }
     var selected by rememberSaveable(profile) { mutableStateOf<String?>(null) }
     var column by rememberSaveable(profile) { mutableIntStateOf(0) }
+    // The row of the focused card, so a card that leaves its row (the Sport hero swapping its actions
+    // while loading) hands focus to the same row and column, not to the page's first card.
+    var selectedRow by rememberSaveable(profile) { mutableStateOf<String?>(null) }
     var pending by remember(profile) { mutableStateOf<String?>(null) }
     var movement by remember(profile) { mutableStateOf<Job?>(null) }
     val currentRows by rememberUpdatedState(rows)
@@ -104,7 +107,9 @@ internal fun rememberNativeRowsNavigation(rows: List<NativeRow>, profile: Long?,
     SideEffect { committed.keys = keys; committed.selected = selected; committed.owned = ownsFocus }
     LaunchedEffect(rows, restoreRemoved) {
         if ((removedOwnedTarget || restoreRemoved) && rows.none { selected in it.keys }) {
-            val fallback = rows.firstOrNull { it.keys.isNotEmpty() }?.keys?.firstOrNull()
+            val sameRow = rows.firstOrNull { it.id == selectedRow }?.keys?.takeIf { it.isNotEmpty() }
+                ?.let { keys -> keys[column.coerceIn(0, keys.lastIndex)] }
+            val fallback = sameRow ?: rows.firstOrNull { it.keys.isNotEmpty() }?.keys?.firstOrNull()
             if (fallback != null) move(fallback) else onHeader()
             restoreRemoved = false
         }
@@ -140,7 +145,18 @@ internal fun rememberNativeRowsNavigation(rows: List<NativeRow>, profile: Long?,
         val requester = if (id == firstKey) first else targets.getOrPut(id) { FocusRequester() }
         targets[id] = requester
         Modifier.focusRequester(requester).onFocusChanged { if (it.isFocused) {
+            // The focused card just left its row and the framework, not the remote, put focus here
+            // (often the page's first card): hand it to the same row and column instead.
+            val lost = selected?.takeIf { old -> old != id && currentRows.none { old in it.keys } }
+            val sameRow = lost?.let { currentRows.firstOrNull { row -> row.id == selectedRow } }?.keys?.takeIf { it.isNotEmpty() }
+                ?.let { keys -> keys[column.coerceIn(0, keys.lastIndex)] }
+            if (sameRow != null && sameRow != id && movement?.isActive != true && currentRows.none { row -> row.id == selectedRow && id in row.keys }) {
+                navLog("framework moved focus to $id after $lost left; back to $sameRow")
+                move(sameRow)
+                return@onFocusChanged
+            }
             selected = id
+            selectedRow = currentRows.firstOrNull { id in it.keys }?.id
             ownsFocus = true
             if (pending != id) column = currentRows.firstOrNull { id in it.keys }?.keys?.indexOf(id)?.coerceAtLeast(0) ?: 0
         } }

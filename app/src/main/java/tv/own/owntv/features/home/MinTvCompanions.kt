@@ -154,6 +154,22 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     // The same bounded, stored-only Now/Next owner as Home (max 16 keys, no provider HTTP).
     val sportGuideKeys = remember(dashboardChannels) { dashboardChannels.map { it.homeEpgKey() } }
     val sportGuide = rememberHomeDashboardGuide(liveVm, profileId, dashboard != null && active && visible, sportGuideKeys)
+    // v0.23: where My teams play, from the stored guide only (no match API): refreshed every 5 min while shown.
+    val epgDao = koinInject<tv.own.owntv.core.database.dao.EpgDao>()
+    val watchData = koinInject<tv.own.owntv.core.sports.WatchData>()
+    val teamOnChannels = remember(epgDao, watchData) {
+        TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 200) }, watchData::channelsForGuideKeys)
+    }
+    var teamBroadcasts by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
+    LaunchedEffect(profileId, selectedTeams.teamIds, dashboard != null && active && visible) {
+        if (dashboard == null || !active || !visible) return@LaunchedEffect
+        val teams = selectedTeams.teamIds.mapNotNull(SportsCatalog::team).filter { it.sport == Sport.ICE_HOCKEY }
+        while (true) {
+            teamBroadcasts = try { teamOnChannels.read(teams) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { teamBroadcasts }
+            delay(TeamOnChannels.REFRESH_MS)
+        }
+    }
     val tabFocus = remember { FocusRequester() }
     val detailFocus = remember { FocusRequester() }
     val searchFocus = remember { FocusRequester() }
@@ -584,7 +600,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                     dashboardChannels, labels, verified, homeLoading, enabled, homeIssue, playable,
                     publicAssignments.values.any { BroadcastResolver.usable(it.fixture, it, Instant.ofEpochMilli(now)) != null },
                     channelsLoading = !dashboardChannelsLoaded, broadcastAvailability = cards.mapValues { it.value.availability },
-                    channelGuide = sportGuide.rows, guideAt = sportGuide.at),
+                    channelGuide = sportGuide.rows, guideAt = sportGuide.at, teamBroadcasts = teamBroadcasts),
                     NativeSportActions(details = { game -> screen = true; choose(game) },
                         channel = { channel -> play(channel, dashboardChannels, null) }, browse = ::browseChannels,
                         watch = { verified?.let { play(it, listOf(it), hero) } }, settings = onSettings,
