@@ -520,8 +520,9 @@ class ProductionStartupTest {
                 compose.onNodeWithTag("top-TV").assertIsSelected()
                 // 0.24 one Sport: the tab is OwnTV's Sports page (Min TV's rows on top when there is data).
                 // Down enters the page's content, Up returns to the tab; no network provider is enabled.
-                compose.waitUntil(5_000) { compose.onAllNodesWithTag("sport-scores").fetchSemanticsNodes().size == 1 }
+                // The tab is only focused here (TV is still selected): Down opens Sport and enters it.
                 press(KeyEvent.KEYCODE_DPAD_DOWN)
+                compose.waitUntil(5_000) { compose.onAllNodesWithTag("sport-scores").fetchSemanticsNodes().size == 1 }
                 try {
                     compose.waitUntil(5_000) { compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag("sport-scores"))).fetchSemanticsNodes().isNotEmpty() }
                 } catch (error: Throwable) {
