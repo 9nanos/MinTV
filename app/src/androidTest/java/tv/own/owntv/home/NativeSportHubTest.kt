@@ -258,7 +258,15 @@ class NativeSportHubTest {
             press(KeyEvent.KEYCODE_DPAD_CENTER);assertEquals(game.id,opened)
             compose.runOnIdle { prefs=prefs.copy(hubProviders=emptySet()) }
             compose.onNodeWithTag("sport-mine-hub:synthetic-nhl").assertDoesNotExist()
-            compose.onNodeWithTag("sport-hero-action").assertIsFocused()
+            // v0.23: a removed card hands focus to the same row (My teams) when it still has cards,
+            // else to the first row; never lost.
+            val stayed = SemanticsMatcher("focused My teams or hero") {
+                it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.TestTag) &&
+                    it.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag].let { tag -> tag.startsWith("sport-mine-") || tag == "sport-hero-action" } &&
+                    it.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Focused) &&
+                    it.config[androidx.compose.ui.semantics.SemanticsProperties.Focused]
+            }
+            compose.waitUntil(5_000) { compose.onAllNodes(stayed).fetchSemanticsNodes().isNotEmpty() }
             assertEquals(listOf(SportsCatalog.farjestadId),prefs.teamIds)
         }
     }
