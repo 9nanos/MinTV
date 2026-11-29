@@ -161,9 +161,17 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
         TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 200) }, watchData::channelsForGuideKeys)
     }
     var teamBroadcasts by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
-    LaunchedEffect(profileId, selectedTeams.teamIds, dashboard != null && active && visible) {
+    // Teams followed in Min TV and in the upstream Sports settings (OwnTV's team picker) alike.
+    val upstreamConfig by koinInject<tv.own.owntv.core.settings.SettingsRepository>().activeSportsConfig
+        .collectAsStateWithLifecycle(initialValue = tv.own.owntv.core.sports.SportsConfig())
+    LaunchedEffect(profileId, selectedTeams.teamIds, upstreamConfig.teams, dashboard != null && active && visible) {
         if (dashboard == null || !active || !visible) return@LaunchedEffect
-        val teams = selectedTeams.teamIds.mapNotNull(SportsCatalog::team).filter { it.sport == Sport.ICE_HOCKEY }
+        val swedish = selectedTeams.teamIds.mapNotNull(SportsCatalog::team).filter { it.sport == Sport.ICE_HOCKEY }.map(GuideTeam::swedish)
+        val upstream = upstreamConfig.teams.map { followed ->
+            SportsCatalog.team(followed.id)?.takeIf { it.sport == Sport.ICE_HOCKEY }?.let(GuideTeam::swedish)
+                ?: GuideTeam(followed.key, followed.name, listOf(followed.abbreviation).filter { it.length >= 3 }, swedishHockey = false)
+        }
+        val teams = (swedish + upstream).distinctBy { it.id }
         while (true) {
             teamBroadcasts = try { teamOnChannels.read(teams) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
                 catch (_: Exception) { teamBroadcasts }

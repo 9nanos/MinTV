@@ -36,7 +36,7 @@ class TeamOnChannelsTest {
         { keys -> channels.filterKeys { it in keys } }, { now })
 
     @Test fun `Färjestad's games are found in every spelling, with their channels`() = runBlocking {
-        val found = reader.read(listOf(fbk))
+        val found = reader.read(listOf(GuideTeam.swedish(fbk)))
         assertEquals(listOf("Färjestads BK – Frölunda HC", "Hockey: Färjestad - Brynäs"), found.map { it.title })
         assertEquals(listOf("TV4 Hockey HD"), found[0].channels.map { it.name })
         // One game on two playlists: one entry with both channels.
@@ -44,13 +44,32 @@ class TeamOnChannelsTest {
     }
 
     @Test fun `a documentary, another club's game and a channel you do not have are left out`() = runBlocking {
-        val titles = reader.read(listOf(fbk)).map { it.title }
+        val titles = reader.read(listOf(GuideTeam.swedish(fbk))).map { it.title }
         assertTrue(titles.none { "dokument" in it || "Leksand" in it || "LHF" in it })
     }
 
     @Test fun `the guide is searched with a few ASCII stems`() = runBlocking {
-        reader.read(listOf(fbk))
+        reader.read(listOf(GuideTeam.swedish(fbk)))
         assertTrue(queries.toString(), queries.size <= 4 && queries.all { q -> q.all { it in 'a'..'z' || it in '0'..'9' } })
         assertTrue(TeamOnChannels.searchStems(listOf("Färjestads BK", "FBK")).containsAll(listOf("rjestads", "fbk")))
+    }
+
+    @Test fun `a replay of a game already shown is left out, also under another spelling`() = runBlocking {
+        val shown = programme("Hockey: Färjestad - Skellefteå", "tv4hockey.se", at(28, 19))
+        val replay = programme("Färjestads BK – Skellefteå AIK", "tv4hockey.se", at(29, 23))
+        val marked = programme("Färjestad - Luleå (R)", "tv4hockey.se", at(30, 10))
+        val live = programme("Färjestad - Luleå", "tv4hockey.se", at(30, 19))
+        val r = TeamOnChannels({ q, _, _ -> listOf(shown, replay, marked, live).filter { it.title.lowercase().contains(q) } },
+            { keys -> channels.filterKeys { it in keys } }, { now })
+        assertEquals(listOf("Färjestad - Luleå"), r.read(listOf(GuideTeam.swedish(fbk))).map { it.title })
+    }
+
+    @Test fun `a team followed upstream is found on sports channels only`() = runBlocking {
+        val nhl = GuideTeam("hockey/1", "Toronto Maple Leafs", listOf("TOR"), swedishHockey = false)
+        val onSport = programme("NHL: Toronto Maple Leafs - Boston Bruins", "tv4sportlive1.se", at(30, 1))
+        val onSvt = programme("Toronto Maple Leafs - Boston Bruins", "svt1.se", at(30, 2))
+        val r = TeamOnChannels({ q, _, _ -> listOf(onSport, onSvt).filter { it.title.lowercase().contains(q) } },
+            { keys -> channels.filterKeys { it in keys } }, { now })
+        assertEquals(listOf("TV4 Sport Live 1 HD"), r.read(listOf(nhl)).flatMap { b -> b.channels.map { it.name } })
     }
 }

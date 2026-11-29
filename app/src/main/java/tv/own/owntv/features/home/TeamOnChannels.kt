@@ -5,6 +5,17 @@ import tv.own.owntv.core.database.entity.EpgProgrammeEntity
 import tv.own.owntv.core.sports.SportOnChannels
 import tv.own.owntv.core.sports.TeamNames
 
+/**
+ * A followed team to look for in the guide: Min TV's Swedish clubs (with their known aliases and a
+ * hockey check) or a team followed in the upstream Sports settings (any sport, sports channels only).
+ */
+internal data class GuideTeam(val id: String, val name: String, val aliases: List<String>, val swedishHockey: Boolean) {
+    companion object {
+        fun swedish(team: Team) = GuideTeam(team.id, team.name,
+            tv.own.owntv.features.sports.SwedishHockeySource.swedishTeamAliases(team), swedishHockey = true)
+    }
+}
+
 /** A followed team's game in the stored guide: the programme and every visible channel carrying it. */
 internal data class TeamBroadcast(val teamId: String, val title: String, val startMs: Long, val stopMs: Long,
     val channels: List<ChannelEntity>) {
@@ -23,27 +34,33 @@ internal class TeamOnChannels(
     private val channels: suspend (epgKeys: Set<String>) -> Map<String, List<ChannelEntity>>,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
-    suspend fun read(teams: List<Team>, days: Int = DAYS): List<TeamBroadcast> {
+    suspend fun read(teams: List<GuideTeam>, days: Int = DAYS): List<TeamBroadcast> {
         if (teams.isEmpty()) return emptyList()
         val t = now()
-        val from = t - LOOKBACK_MS
+        // Searched from a week back: an earlier airing of the same game marks later ones as replays.
+        val from = t - REPLAY_LOOKBACK_MS
         val to = t + days * DAY_MS
-        val found = teams.flatMap { team ->
-            val aliases = tv.own.owntv.features.sports.SwedishHockeySource.swedishTeamAliases(team)
-            val key = TeamNames.keyOf(tv.own.owntv.core.sports.model.Team(team.id, team.name, aliases = aliases))
-            searchStems(listOf(team.name) + aliases)
+        val found = teams.distinctBy { it.id }.flatMap { team ->
+            val key = TeamNames.keyOf(tv.own.owntv.core.sports.model.Team(team.id, team.name, aliases = team.aliases))
+            val games = searchStems(listOf(team.name) + team.aliases)
                 .flatMap { stem -> search(stem, from, to) }
                 .distinctBy { it.id }
                 .filter { p ->
                     val tokens = TeamNames.tokens(p.title).toSet()
-                    p.stopMs > t && SportOnChannels.isFixture(p.title) && key.foundIn(tokens) && isHockeyGame(team, tokens)
+                    SportOnChannels.isFixture(p.title) && key.foundIn(tokens) && tokens.none { it in NOT_LIVE } &&
+                        (!team.swedishHockey || isHockeyGame(team.id, tokens))
                 }
-                .map { team.id to it }
+            withoutReplays(games, t).map { team to it }
         }
         if (found.isEmpty()) return emptyList()
         val byKey = channels(found.map { it.second.epgChannelId }.toSet())
         return found
-            .mapNotNull { (teamId, p) -> byKey[p.epgChannelId].orEmpty().takeIf { it.isNotEmpty() }?.let { Triple(teamId, p, it) } }
+            .mapNotNull { (team, p) ->
+                byKey[p.epgChannelId].orEmpty()
+                    // A team from the upstream settings (any sport) counts on sports channels only.
+                    .filter { team.swedishHockey || SportOnChannels.isSportsChannel(it.name) || SportOnChannels.isSportsChannel(p.epgChannelId) }
+                    .takeIf { it.isNotEmpty() }?.let { Triple(team.id, p, it) }
+            }
             // One game on several feeds or playlists: one entry with every channel carrying it.
             .groupBy { (teamId, p, _) -> Triple(teamId, p.startMs, TeamNames.tokens(p.title).toSet()) }
             .map { (_, same) ->
@@ -61,6 +78,35 @@ internal class TeamOnChannels(
         private const val DAY_MS = 24 * 60 * 60_000L
         /** A game that started up to three hours ago may still be on. */
         private const val LOOKBACK_MS = 3 * 60 * 60_000L
+        private const val REPLAY_LOOKBACK_MS = 7 * DAY_MS
+        /** Later airings this long after the first one of the same game are replays. */
+        private const val REPLAY_GAP_MS = 60 * 60_000L
+
+        /** Title words of a programme that is not the game live: replays, highlights, studio shows. */
+        private val NOT_LIVE = setOf("repris", "r", "rerun", "replay", "hojdpunkter", "highlights", "sammandrag",
+            "studio", "magasin", "efterspel", "forsnack")
+
+        /** Words that say nothing about which game a title is: left out of the game's identity. */
+        private val FRAME = setOf("hockey", "ishockey", "shl", "hockeyallsvenskan", "allsvenskan", "live", "direkt", "match")
+
+        /**
+         * Only the first airing of each game, and only when it is still on or to come: the same pair of
+         * teams again an hour or more later is a replay ("Färjestad – Skellefteå" re-run the next day).
+         */
+        internal fun withoutReplays(games: List<EpgProgrammeEntity>, now: Long): List<EpgProgrammeEntity> =
+            games.sortedBy { it.startMs }
+                .fold(mutableListOf<Pair<Set<String>, MutableList<EpgProgrammeEntity>>>()) { groups, p ->
+                    val id = gameIdentity(TeamNames.tokens(p.title).toSet())
+                    // Same game: two clubs in common ("Skellefteå AIK" also names AIK), or the same words.
+                    val same = groups.firstOrNull { (other, _) -> (other intersect id).size >= 2 || other == id }
+                    if (same != null) same.second += p else groups += id to mutableListOf(p)
+                    groups
+                }
+                .flatMap { (_, airings) ->
+                    val first = airings.first().startMs
+                    airings.filter { it.startMs - first < REPLAY_GAP_MS }
+                }
+                .filter { it.stopMs > now && it.startMs > now - LOOKBACK_MS }
         private const val MAX = 12
         private val ASCII_RUN = Regex("[a-z0-9]{3,}")
 
@@ -72,11 +118,20 @@ internal class TeamOnChannels(
         private val HOCKEY_WORDS = setOf("hockey", "ishockey", "shl", "hockeyallsvenskan", "allsvenskan")
 
         /** The title is a game, not a documentary: another known club, or a hockey word, is named too. */
-        private fun isHockeyGame(team: Team, tokens: Set<String>): Boolean =
-            tokens.any { it in HOCKEY_WORDS } || SportsCatalog.teams.any { other ->
-                other.id != team.id && other.sport == team.sport && TeamNames.keyOf(tv.own.owntv.core.sports.model.Team(other.id, other.name,
-                    aliases = tv.own.owntv.features.sports.SwedishHockeySource.swedishTeamAliases(other))).foundIn(tokens)
+        private val swedishKeys by lazy {
+            SportsCatalog.teams.filter { it.sport == Sport.ICE_HOCKEY }.map { team ->
+                team.id to TeamNames.keyOf(tv.own.owntv.core.sports.model.Team(team.id, team.name,
+                    aliases = tv.own.owntv.features.sports.SwedishHockeySource.swedishTeamAliases(team)))
             }
+        }
+
+        private fun isHockeyGame(teamId: String, tokens: Set<String>): Boolean =
+            tokens.any { it in HOCKEY_WORDS } || swedishKeys.any { (id, key) -> id != teamId && key.foundIn(tokens) }
+
+        /** Which game a title is: the known clubs it names ("Färjestads BK – Skellefteå AIK" = "Färjestad – Skellefteå"), else its words. */
+        private fun gameIdentity(tokens: Set<String>): Set<String> =
+            swedishKeys.filter { (_, key) -> key.foundIn(tokens) }.map { it.first }.toSet().takeIf { it.size >= 2 }
+                ?: tokens.filter { it !in FRAME && it !in NOT_LIVE }.toSet()
 
         internal fun searchStems(names: List<String>): List<String> {
             val stems = names.flatMap { name ->
