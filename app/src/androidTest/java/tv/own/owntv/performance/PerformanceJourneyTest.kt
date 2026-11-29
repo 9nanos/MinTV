@@ -369,8 +369,11 @@ class PerformanceJourneyTest {
                     capture(scenario, "SPORT_ONE_PAGE")
                     // Up comes back through the page's chips and tabs to the same channel card (Min TV's rows
                     // are above the section's header), and one more Up reaches the top tab.
-                    repeat(6) { if (focusedTag() != live) { press(KeyEvent.KEYCODE_DPAD_UP); compose.waitForIdle() } }
-                    compose.waitUntil(5_000) { focusedTag() == live }
+                    val path = mutableListOf<String?>()
+                    repeat(6) { if (focusedTag() != live) { press(KeyEvent.KEYCODE_DPAD_UP); compose.waitForIdle(); path += focusedTag() } }
+                    try { compose.waitUntil(5_000) { focusedTag() == live } } catch (error: Throwable) {
+                        throw AssertionError("Up did not return to $live; focus went: $path", error)
+                    }
                     press(KeyEvent.KEYCODE_DPAD_UP)
                     compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("top-SPORT").assertIsFocused(); true }.getOrDefault(false) }
                     // Down again lands on the same card, not the first one or the chips.

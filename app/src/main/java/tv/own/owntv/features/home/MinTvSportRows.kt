@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
@@ -43,8 +44,8 @@ internal class MinTvSportRows(
 
     /** The card the entry goes to: the one last focused (back from the player), else the first one. */
     private val entryKey: String get() = lastFocused.takeIf { k ->
-        k != null && (channels.any { "live:${it.id}" == k } || games.indices.any { "team:$it" == k })
-    } ?: channels.firstOrNull()?.let { "live:${it.id}" } ?: "team:0"
+        k != null && (channels.any { LIVE + it.id == k } || games.indices.any { "team:$it" == k })
+    } ?: channels.firstOrNull()?.let { LIVE + it.id } ?: "team:0"
 
     private fun Modifier.card(key: String, entry: FocusRequester): Modifier =
         (if (key == entryKey) focusRequester(entry) else this).onFocusChanged { if (it.isFocused) lastFocused = key }
@@ -57,13 +58,16 @@ internal class MinTvSportRows(
                     TvText(stringResource(R.string.v020_sport_live_title), size = 27, bold = true, lines = 1)
                     TvText(stringResource(R.string.v020_sport_live_hint), size = 18, color = MinTvMuted, lines = 1)
                 }
-                LazyRow(Modifier.focusRestorer().focusGroup(), contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
+                // Coming back from below (▲ from the tabs) lands on the card last focused here, also after
+                // the row was scrolled out and recomposed: the entry requester is on that card.
+                LazyRow(Modifier.focusProperties { onEnter = { if (entryKey.startsWith(LIVE)) runCatching { entry.requestFocus() } } }
+                    .focusRestorer().focusGroup(), contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                     itemsIndexed(channels, key = { _, c -> c.id }) { i, channel ->
                         val info = guide.rows[channel.homeEpgKey()]
                         HomeNowChannelCard(channel.name, info?.logo ?: channel.displayLogoUrl, null, info, guide.at,
                             { onPlay(channel, channels) },
-                            Modifier.card("live:${channel.id}", entry).width(400.mpx).testTag("sport-live-${channel.id}"))
+                            Modifier.card(LIVE + channel.id, entry).width(400.mpx).testTag("sport-live-${channel.id}"))
                     }
                 }
             }
@@ -100,6 +104,7 @@ internal class MinTvSportRows(
     }
 
     private companion object {
+        const val LIVE = "live:"
         /** Survives the Sport page leaving composition while a channel plays. */
         var lastFocused by mutableStateOf<String?>(null)
     }
