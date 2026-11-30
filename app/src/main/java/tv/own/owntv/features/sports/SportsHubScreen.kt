@@ -160,9 +160,13 @@ fun SportsHubScreen(
             Modifier.fillMaxSize().focusGroup(),
             contentPadding = PaddingValues(top = 39.mpx, bottom = 110.mpx),
         ) {
+            // Min TV: its own rows first, above the section's header, so ▲ from them reaches the top bar
+            // and the chips below filter only what follows them.
+            if (hasTop) with(top!!) { rows(contentStart, topFocus) }
+
             // The header and the chips are one item, so the tabs are always composed when ▲ leaves the chips.
             item(key = "head") {
-                Column {
+                Column(Modifier.padding(top = if (hasTop) 36.mpx else 0.mpx)) {
                     SportsHeader(SportsTab.SCORES, onTab, tabFocus, { tabFocused = it }, Modifier.padding(start = contentStart, end = 360.mpx)) {
                         HubSubtitle(today.filter { it.passes() })
                         if (state.board.paused) {
@@ -173,8 +177,6 @@ fun SportsHubScreen(
                     SportsChipRows(vm, filter, contentStart, tabFocus, chipFocus)
                 }
             }
-
-            if (hasTop) with(top!!) { rows(contentStart, topFocus) }
 
             val nothing = live.isEmpty() && soon.isEmpty() && onNow.isEmpty()
             if (config.followedLeagues().isEmpty()) {

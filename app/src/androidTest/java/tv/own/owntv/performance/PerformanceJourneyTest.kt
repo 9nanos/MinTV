@@ -359,17 +359,26 @@ class PerformanceJourneyTest {
                     // The first row is the profile's sports channels now.
                     compose.waitUntil(10_000) { focusedTag()?.startsWith("sport-live-") == true }
                     capture(scenario, "SPORT_ONE_TOP")
+                    // Move to the second channel: the remembered card, not the first, is what Up and Down return to.
+                    press(KeyEvent.KEYCODE_DPAD_RIGHT)
+                    compose.waitUntil(5_000) { focusedTag()?.startsWith("sport-live-") == true }
                     val live = focusedTag()!!
                     // Down leaves Min TV's rows for OwnTV's page (team games, then scores and chips).
                     repeat(3) { if (focusedTag()?.startsWith("sport-") != false) press(KeyEvent.KEYCODE_DPAD_DOWN) }
                     compose.waitUntil(5_000) { inPage() && focusedTag()?.startsWith("sport-live-") != true }
                     capture(scenario, "SPORT_ONE_PAGE")
-                    // Up comes back to the same channel card, then past the page's chips and tabs to the top tab.
-                    repeat(4) { if (focusedTag() != live) press(KeyEvent.KEYCODE_DPAD_UP) }
+                    // Up comes back through the page's chips and tabs to the same channel card (Min TV's rows
+                    // are above the section's header), and one more Up reaches the top tab.
+                    val path = mutableListOf<String?>()
+                    repeat(6) { if (focusedTag() != live) { press(KeyEvent.KEYCODE_DPAD_UP); compose.waitForIdle(); path += focusedTag() } }
+                    try { compose.waitUntil(5_000) { focusedTag() == live } } catch (error: Throwable) {
+                        throw AssertionError("Up did not return to $live; focus went: $path", error)
+                    }
+                    press(KeyEvent.KEYCODE_DPAD_UP)
+                    compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("top-SPORT").assertIsFocused(); true }.getOrDefault(false) }
+                    // Down again lands on the same card, not the first one or the chips.
+                    press(KeyEvent.KEYCODE_DPAD_DOWN)
                     compose.waitUntil(5_000) { focusedTag() == live }
-                    fun topFocused() = runCatching { compose.onNodeWithTag("top-SPORT").assertIsFocused(); true }.getOrDefault(false)
-                    repeat(5) { if (!topFocused()) { press(KeyEvent.KEYCODE_DPAD_UP); compose.waitForIdle() } }
-                    compose.onNodeWithTag("top-SPORT").assertIsFocused()
                     assertEquals(before, teams.read(profile))
                 }
             }

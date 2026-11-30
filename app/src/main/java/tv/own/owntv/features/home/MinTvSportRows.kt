@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
@@ -43,33 +44,36 @@ internal class MinTvSportRows(
 
     /** The card the entry goes to: the one last focused (back from the player), else the first one. */
     private val entryKey: String get() = lastFocused.takeIf { k ->
-        k != null && (channels.any { "live:${it.id}" == k } || games.indices.any { "team:$it" == k })
-    } ?: channels.firstOrNull()?.let { "live:${it.id}" } ?: "team:0"
+        k != null && (channels.any { LIVE + it.id == k } || games.indices.any { "team:$it" == k })
+    } ?: channels.firstOrNull()?.let { LIVE + it.id } ?: "team:0"
 
     private fun Modifier.card(key: String, entry: FocusRequester): Modifier =
         (if (key == entryKey) focusRequester(entry) else this).onFocusChanged { if (it.isFocused) lastFocused = key }
 
     override fun LazyListScope.rows(contentStart: Dp, entry: FocusRequester) {
         if (channels.isNotEmpty()) item(key = "mintv-live") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.mpx), modifier = Modifier.padding(top = 24.mpx)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.mpx)) {
                 Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
                     verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                     TvText(stringResource(R.string.v020_sport_live_title), size = 27, bold = true, lines = 1)
                     TvText(stringResource(R.string.v020_sport_live_hint), size = 18, color = MinTvMuted, lines = 1)
                 }
-                LazyRow(Modifier.focusRestorer().focusGroup(), contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
+                // Coming back from below (▲ from the tabs) lands on the card last focused here, also after
+                // the row was scrolled out and recomposed: the entry requester is on that card.
+                LazyRow(Modifier.focusProperties { onEnter = { if (entryKey.startsWith(LIVE)) runCatching { entry.requestFocus() } } }
+                    .focusRestorer().focusGroup(), contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                     itemsIndexed(channels, key = { _, c -> c.id }) { i, channel ->
                         val info = guide.rows[channel.homeEpgKey()]
                         HomeNowChannelCard(channel.name, info?.logo ?: channel.displayLogoUrl, null, info, guide.at,
                             { onPlay(channel, channels) },
-                            Modifier.card("live:${channel.id}", entry).width(400.mpx).testTag("sport-live-${channel.id}"))
+                            Modifier.card(LIVE + channel.id, entry).width(400.mpx).testTag("sport-live-${channel.id}"))
                     }
                 }
             }
         }
         if (games.isNotEmpty() || !teamNames.isNullOrEmpty()) item(key = "mintv-teamtv") {
-            Column(verticalArrangement = Arrangement.spacedBy(10.mpx), modifier = Modifier.padding(top = 24.mpx)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.mpx), modifier = Modifier.padding(top = if (channels.isNotEmpty()) 24.mpx else 0.mpx)) {
                 Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
                     verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                     TvText(stringResource(R.string.v023_team_tv_title), size = 27, bold = true, lines = 1)
@@ -86,8 +90,9 @@ internal class MinTvSportRows(
                         HomeSurface({ onPlay(channel, b.channels) },
                             Modifier.card("team:$i", entry)
                                 .width(520.mpx).heightIn(min = 178.mpx).testTag("sport-teamtv-$i")) {
-                            TvText(if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now),
-                                size = 18, color = if (b.live(now)) MinTvTeal else MinTvMuted, lines = 1)
+                            val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
+                            TvText(if (b.replay) stringResource(R.string.v024_team_tv_replay, time) else time,
+                                size = 18, color = if (b.live(now) && !b.replay) MinTvTeal else MinTvMuted, lines = 1)
                             TvText(b.title, size = 26, bold = true, lines = 2)
                             TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
                                 size = 19, color = MinTvMuted, lines = 2)
@@ -99,6 +104,7 @@ internal class MinTvSportRows(
     }
 
     private companion object {
+        const val LIVE = "live:"
         /** Survives the Sport page leaving composition while a channel plays. */
         var lastFocused by mutableStateOf<String?>(null)
     }
@@ -134,7 +140,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     val epgDao = koinInject<tv.own.owntv.core.database.dao.EpgDao>()
     val watchData = koinInject<tv.own.owntv.core.sports.WatchData>()
     val reader = remember(epgDao, watchData) {
-        TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 200) }, watchData::channelsForGuideKeys)
+        TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 500) }, watchData::channelsForGuideKeys)
     }
     var games by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
     var teamNames by remember(profileId) { mutableStateOf<List<String>?>(null) }

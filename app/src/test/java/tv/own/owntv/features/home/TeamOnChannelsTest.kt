@@ -61,7 +61,41 @@ class TeamOnChannelsTest {
         val live = programme("Färjestad - Luleå", "tv4hockey.se", at(30, 19))
         val r = TeamOnChannels({ q, _, _ -> listOf(shown, replay, marked, live).filter { it.title.lowercase().contains(q) } },
             { keys -> channels.filterKeys { it in keys } }, { now })
-        assertEquals(listOf("Färjestad - Luleå"), r.read(listOf(GuideTeam.swedish(fbk))).map { it.title })
+        val found = r.read(listOf(GuideTeam.swedish(fbk)))
+        // The real game first; replays after it, marked, never silently hidden.
+        assertEquals(listOf("Färjestad - Luleå", "Färjestads BK – Skellefteå AIK", "Färjestad - Luleå (R)"), found.map { it.title })
+        assertEquals(listOf(false, true, true), found.map { it.replay })
+    }
+
+    @Test fun `the guide's own SHL title on TV4 Hockey tonight is found, as a replay of the evening game`() = runBlocking {
+        val tonight = LocalDateTime.of(2026, 11, 29, 22, 0).atZone(Stockholm).toInstant().toEpochMilli()
+        fun on(h: Int, m: Int) = LocalDateTime.of(2026, 11, 29, h, m).atZone(Stockholm).toInstant().toEpochMilli()
+        val title = "SHL : SHL: Skelleftea - Färjestad Karlstad (M)"
+        val game = programme(title, "tv4hockey.se", on(19, 0)).copy(stopMs = on(21, 30))
+        val again = programme(title, "tv4hockey.se", on(21, 30)).copy(stopMs = on(23, 59))
+        val next = programme("SHL : SHL: Luleaa - Roegle", "tv4hockey.se", on(23, 59))
+        val guide = listOf(game, again, next)
+        val r = TeamOnChannels({ q, from, to -> guide.filter { it.title.lowercase().contains(q) && it.startMs < to && it.stopMs > from } },
+            { keys -> channels.filterKeys { it in keys } }, { tonight })
+        val found = r.read(listOf(GuideTeam.swedish(fbk)))
+        assertEquals(listOf(title.trim()), found.map { it.title })
+        assertTrue(found.single().replay && found.single().live(tonight))
+        assertEquals(listOf("TV4 Hockey HD"), found.single().channels.map { it.name })
+        // Without the 19:00 airing in the guide, the same programme is the game itself, on now.
+        val alone = TeamOnChannels({ q, from, to -> listOf(again).filter { it.title.lowercase().contains(q) && it.startMs < to && it.stopMs > from } },
+            { keys -> channels.filterKeys { it in keys } }, { tonight }).read(listOf(GuideTeam.swedish(fbk)))
+        assertEquals(listOf(false), alone.map { it.replay })
+    }
+
+    @Test fun `a week of past airings does not crowd out tonight's game`() = runBlocking {
+        val tonight = at(29, 12)
+        // 300 past airings in the guide: a single week-long window with a row limit used to miss the game.
+        val past = (1..300).map { programme("Hockey: Färjestad - Brynäs", "tv4hockey.se", tonight - it * 60 * 60_000L) }
+        val game = programme("Hockey: Färjestad - Frölunda", "tv4hockey.se", at(29, 19))
+        val all = past + game
+        val r = TeamOnChannels({ q, from, to -> all.filter { it.title.lowercase().contains(q) && it.startMs < to && it.stopMs > from }
+            .sortedBy { it.startMs }.take(200) }, { keys -> channels.filterKeys { it in keys } }, { tonight })
+        assertEquals("Hockey: Färjestad - Frölunda", r.read(listOf(GuideTeam.swedish(fbk))).first().title)
     }
 
     @Test fun `a team followed upstream is found on sports channels only`() = runBlocking {
@@ -79,5 +113,23 @@ class TeamOnChannelsTest {
         val r = TeamOnChannels({ q, _, _ -> listOf(first, returnGame).filter { it.title.lowercase().contains(q) } },
             { keys -> channels.filterKeys { it in keys } }, { now })
         assertEquals(listOf("SHL: Skellefteå - Färjestad"), r.read(listOf(GuideTeam.swedish(fbk))).map { it.title })
+    }
+
+    private fun foundIn(teamName: String, title: String): Boolean {
+        val team = SportsCatalog.identity(teamName, Sport.ICE_HOCKEY)!!
+        val core = tv.own.owntv.core.sports.model.Team(team.id, team.name, aliases = GuideTeam.swedishTeamAliases(team))
+        return tv.own.owntv.core.sports.TeamNames.keyOf(core).foundIn(tv.own.owntv.core.sports.TeamNames.tokens(title).toSet())
+    }
+
+    @Test fun `guide spellings of a Swedish club all find the same team`() {
+        for (title in listOf("Hockey: Färjestad - Skellefteå", "SHL: Färjestads BK – Frölunda HC", "FBK - LHF", "Farjestad vs Brynas",
+                "Färjestad BK", "SHL : SHL: Skelleftea - Färjestad Karlstad (M)"))
+            assertTrue(title, foundIn("Färjestad BK", title))
+        assertTrue(foundIn("Leksands IF", "Hockeyallsvenskan: Leksand - AIK"))
+        assertTrue(foundIn("Leksands IF", "Leksands IF - Modo"))
+        assertTrue(foundIn("Frölunda HC", "Frolunda - Lulea"))
+        assertTrue(foundIn("Skellefteå AIK", "SAIK - Rögle"))
+        assertTrue(!foundIn("Färjestad BK", "Frölunda HC - Luleå HF"))
+        assertTrue(foundIn("HV 71", "HV71 - Frölunda"))
     }
 }
