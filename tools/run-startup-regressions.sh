@@ -11,7 +11,7 @@ exec > >(tee startup-evidence/host.txt) 2>&1
 capture() {
   result=$?
   trap - EXIT
-  adb pull "/sdcard/Android/data/$qa/files/startup-screenshots" startup-evidence/screenshots >/dev/null 2>&1 || true
+  [ -d startup-evidence/screenshots ] || adb pull "/sdcard/Android/data/$qa/files/startup-screenshots" startup-evidence/screenshots >/dev/null 2>&1 || true
   adb shell wm size reset >/dev/null 2>&1 || true
   adb shell wm density reset >/dev/null 2>&1 || true
   adb logcat -d -b crash > startup-evidence/crash-logcat.txt || true
