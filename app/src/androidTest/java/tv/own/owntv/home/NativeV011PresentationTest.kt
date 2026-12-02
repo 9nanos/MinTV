@@ -128,7 +128,7 @@ class NativeV011PresentationTest {
                                     matchday = if (populated) { modifier -> HockeyQuickCard(fixture, now, null, false, "Färjestad BK", {}, modifier.testTag("fixture-matchday"), hero = true) } else null,
                                     companion = { TwitchQuickCard(TwitchState.Unavailable, {}, authenticated = false) })
                                 TopDestination.TV -> TvFixture(first)
-                                TopDestination.SPORT -> SportFixture(first)
+                                TopDestination.SPORT -> SportFixture(first, header)
                                 TopDestination.MOVIES -> NativeVodLanding(NativeVodSnapshot(profile, MetadataType.MOVIE,
                                     if (populated) listOf(DiscoveryRow(DiscoveryKind.FAVORITES, cards(MetadataType.MOVIE)),
                                         DiscoveryRow(DiscoveryKind.RECENT, cards(MetadataType.MOVIE).reversed())) else emptyList(), emptyList()),
@@ -146,14 +146,15 @@ class NativeV011PresentationTest {
         }
     } }
     /** Min TV's Sport rows as the Sport tab shows them: above OwnTV's own Sport page (one focusable stand-in). */
-    @Composable private fun SportFixture(first: FocusRequester) {
+    @Composable private fun SportFixture(first: FocusRequester, header: FocusRequester) {
         val page = remember { FocusRequester() }
         val live = if (populated && !channelsLoading) (0..10).map { i -> channels.first().channel.copy(id = i + 100L, name = if (i == 0) "TV4 Hockey" else "TV4 Hockey Live $i") } else emptyList()
         val games = if (populated) listOf(
             TeamBroadcast(SportsCatalog.farjestadId, "SHL: Färjestad BK – Skellefteå AIK", now + 3_600_000, now + 12_600_000, listOf(broadcastChannel, channels[3].channel)),
             TeamBroadcast(SportsCatalog.farjestadId, "SHL: Färjestad BK – Skellefteå AIK (R)", now + 14_400_000, now + 21_600_000, listOf(broadcastChannel), replay = true)) else emptyList()
         val rows = MinTvSportRows(live, HomeGuideState(now, emptyMap()), games, listOf("Färjestad BK"), now) { channel, _ -> lastPlayed = channel; played++ }
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(24.mpx)) {
+        // As the shell does for every native page: Up with nothing above goes to the top bar.
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize().nativeContentNavigation(header, LocalFocusManager.current), verticalArrangement = Arrangement.spacedBy(24.mpx)) {
             with(rows) { rows(64.mpx, first) }
             item(key = "page") {
                 HomeSurface({ details++ }, Modifier.padding(start = 64.mpx).width(640.mpx).height(200.mpx).focusRequester(page).testTag("sport-page")) {

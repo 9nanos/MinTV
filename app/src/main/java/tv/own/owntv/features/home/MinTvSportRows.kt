@@ -49,7 +49,7 @@ internal class MinTvSportRows(
 
     private fun Modifier.card(key: String, entry: FocusRequester): Modifier =
         (if (key == entryKey) focusRequester(entry) else this).onFocusChanged {
-            if (it.isFocused) { lastFocused = key; if (key.startsWith(LIVE)) lastLive = key }
+            if (it.isFocused) { lastFocused = key; if (key.startsWith(LIVE)) lastLive = key else lastTeam = key }
         }
 
     override fun LazyListScope.rows(contentStart: Dp, entry: FocusRequester) {
@@ -88,12 +88,17 @@ internal class MinTvSportRows(
                     // Say it, instead of showing nothing, when the guide has no game for the followed teams.
                     TvText(stringResource(R.string.v023_team_tv_no_game, teamNames.orEmpty().joinToString(stringResource(R.string.mintv_team_separator))),
                         size = 20, color = MinTvMuted, lines = 2, modifier = Modifier.padding(start = contentStart))
-                } else LazyRow(Modifier.focusRestorer().focusGroup(), contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
+                } else {
+                // ▲ from the page below lands on the game card last focused here, as in the live row.
+                val restore = remember { FocusRequester() }
+                val teamKey = lastTeam.takeIf { k -> games.indices.any { "team:$it" == k } }
+                LazyRow(Modifier.focusProperties { onEnter = { if (teamKey != null) runCatching { restore.requestFocus() } } }
+                    .focusRestorer().focusGroup(), contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                     itemsIndexed(games, key = { i, b -> "${b.teamId}:${b.startMs}:$i" }) { i, b ->
                         val channel = b.channels.first()
                         HomeSurface({ onPlay(channel, b.channels) },
-                            Modifier.card("team:$i", entry)
+                            Modifier.card("team:$i", entry).then(if ("team:$i" == teamKey) Modifier.focusRequester(restore) else Modifier)
                                 .width(520.mpx).heightIn(min = 178.mpx).testTag("sport-teamtv-$i")) {
                             val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
                             TvText(if (b.replay) stringResource(R.string.v024_team_tv_replay, time) else time,
@@ -104,6 +109,7 @@ internal class MinTvSportRows(
                         }
                     }
                 }
+                }
             }
         }
     }
@@ -111,11 +117,13 @@ internal class MinTvSportRows(
     internal companion object {
         const val LIVE = "live:"
         /** Tests that reuse channel IDs start from nothing. */
-        fun forgetFocus() { lastFocused = null; lastLive = null }
+        fun forgetFocus() { lastFocused = null; lastLive = null; lastTeam = null }
         /** Survives the Sport page leaving composition while a channel plays. */
         private var lastFocused by mutableStateOf<String?>(null)
         /** The live card last focused, for ▲ back into that row from below. */
         private var lastLive by mutableStateOf<String?>(null)
+        /** The game card last focused, for ▲ back into that row from below. */
+        private var lastTeam by mutableStateOf<String?>(null)
     }
 }
 
