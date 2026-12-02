@@ -39,11 +39,6 @@ class HubExperienceTest {
         assertTrue(hubOverviewMatches(reads,prefs.copy(hubTeams=emptyList()),now).isEmpty())
         assertTrue(hubOverviewMatches(reads,prefs.copy(hubProviders=emptySet()),now).isEmpty())
         assertTrue(hubOverviewMatches(reads,prefs,now.minusSeconds(1)).isEmpty())
-        val legacy=SportsCatalog.fixture(SportsCatalog.shl,ShlGame("legacy","Färjestad BK","Skellefteå AIK",now.plusSeconds(60).toEpochMilli(),null))
-        val merged=sportRailItems(listOf(legacy,legacy),hubOverviewMatches(reads,prefs,now))
-        assertEquals(2,merged.size);assertTrue(merged.first() is SportRailItem.Public)
-        val later=legacy.copy(id="later",kickoff=legacy.kickoff.plusSeconds(60))
-        assertEquals(listOf(later.id,legacy.id),sportRailItems(listOf(later,legacy),emptyList()).map { it.key })
     }
     @Test fun evidenceRankingDoesNotUpgradeProbabilityOrManualChoices() {
         val fx=SportsCatalog.fixture(SportsCatalog.shl,ShlGame("event","Färjestad BK","Skellefteå AIK",now.plusSeconds(3600).toEpochMilli(),null,"Test Arena"))

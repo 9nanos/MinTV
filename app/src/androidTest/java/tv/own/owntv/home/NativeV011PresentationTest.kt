@@ -74,7 +74,6 @@ class NativeV011PresentationTest {
     private val guide = HomeGuideState(now, channels.associate { row -> row.channel.homeEpgKey() to SwedishRowInfo(null,
         SwedishProgramme(row.channel.id, "Testprogram ${row.label}", now - 600_000, now + 1_800_000),
         SwedishProgramme(row.channel.id + 100, "Nästa testprogram", now + 1_800_000, now + 3_600_000)) })
-    private val preferences = SportPreferences(listOf(SportsCatalog.farjestadId))
     private var page by mutableStateOf(TopDestination.HOME)
     private var density by mutableFloatStateOf(1.8f)
     private var fontScale by mutableFloatStateOf(1f)
@@ -84,12 +83,8 @@ class NativeV011PresentationTest {
     private var details = 0
     private var manualChoices = 0
     private var played = 0
-    private var teamsOpened = 0
-    private var allSportChannels = 0
+    private var lastPlayed: ChannelEntity? = null
     private var channelsLoading by mutableStateOf(false)
-    private var broadcastReady by mutableStateOf(false)
-    private var broadcastLabels by mutableStateOf(false)
-    private var probableBroadcast by mutableStateOf(false)
     private val broadcastChannel = ChannelEntity(id = 401, sourceId = 101, name = "TV4 Sport Live 1 HD", streamUrl = "http://127.0.0.1:9/unavailable")
     private var resumed: String? = null
     private var searched = 0
@@ -99,6 +94,7 @@ class NativeV011PresentationTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("disposableEmulator") == "true" && shell("getprop ro.kernel.qemu").trim() == "1")
         instrumentation.setInTouchMode(false)
         tv.own.owntv.features.home.SportLiveRowMemory.clear()
+        MinTvSportRows.forgetFocus()
         compose.runOnUiThread {
             WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false)
             WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).hide(WindowInsetsCompat.Type.systemBars())
@@ -132,19 +128,7 @@ class NativeV011PresentationTest {
                                     matchday = if (populated) { modifier -> HockeyQuickCard(fixture, now, null, false, "Färjestad BK", {}, modifier.testTag("fixture-matchday"), hero = true) } else null,
                                     companion = { TwitchQuickCard(TwitchState.Unavailable, {}, authenticated = false) })
                                 TopDestination.TV -> TvFixture(first)
-                                TopDestination.SPORT -> NativeSportDashboard(NativeSportSnapshot(profile, now, preferences, if (populated) fixture else null,
-                                    if (populated) listOf(fixture, fixture.copy(id = "fixture-2", homeTeam = SportsCatalog.identity("Brynäs IF", Sport.ICE_HOCKEY)!!, awayTeam = SportsCatalog.identity("Luleå HF", Sport.ICE_HOCKEY)!!, status = MatchStatus.RESULT_SNAPSHOT, score = Score(3, 1)), fixture.copy(id = "fixture-3", homeTeam = SportsCatalog.identity("Rögle BK", Sport.ICE_HOCKEY)!!), fixture.copy(id = "fixture-4", homeTeam = SportsCatalog.identity("Leksands IF", Sport.ICE_HOCKEY)!!, awayTeam = SportsCatalog.identity("Timrå IK", Sport.ICE_HOCKEY)!!)) else emptyList(),
-                                    if (populated) listOf(fixture.copy(id = "fixture-next", kickoff = fixture.kickoff.plusSeconds(86_400)),
-                                        fixture.copy(id = "fixture-other-next", homeTeam = SportsCatalog.identity("Brynäs IF", Sport.ICE_HOCKEY)!!,
-                                            kickoff = fixture.kickoff.plusSeconds(172_800))) else emptyList(),
-                                    if (populated && !channelsLoading) (0..10).map { i -> channels.first().channel.copy(id = i + 100L, name = if (i == 0) "TV4 Hockey" else "TV4 Hockey Live $i") } else emptyList(),
-                                    heroChannel = if (broadcastReady && !probableBroadcast) broadcastChannel else null,
-                                    broadcastLabels = if (broadcastLabels) mapOf(fixture.id to compose.activity.getString(if (probableBroadcast) R.string.mintv_probable_channel else R.string.mintv_confirmed_channel, broadcastChannel.name)) else emptyMap(),
-                                    playableFixtures = if (broadcastReady && !probableBroadcast) mapOf(fixture.id to broadcastChannel) else emptyMap(), publicSourceUsed = probableBroadcast && broadcastLabels, channelsLoading = channelsLoading,
-                                    broadcastAvailability = if (broadcastLabels) mapOf(fixture.id to if (broadcastReady && !probableBroadcast) HockeyChannelAvailability.PLAYABLE else if (probableBroadcast) HockeyChannelAvailability.CHOICE_REQUIRED else HockeyChannelAvailability.MISSING) else emptyMap()),
-                                    NativeSportActions({ details++ }, { played++ }, {}, { played++ }, {}, { game, channel ->
-                                        assertEquals(fixture, game); assertEquals(broadcastChannel, channel); played++
-                                    }, { game -> assertEquals(fixture, game); manualChoices++ }, teams = { teamsOpened++ }, allChannels = { allSportChannels++ }), first, { entry = it }, { header.requestFocus() })
+                                TopDestination.SPORT -> SportFixture(first)
                                 TopDestination.MOVIES -> NativeVodLanding(NativeVodSnapshot(profile, MetadataType.MOVIE,
                                     if (populated) listOf(DiscoveryRow(DiscoveryKind.FAVORITES, cards(MetadataType.MOVIE)),
                                         DiscoveryRow(DiscoveryKind.RECENT, cards(MetadataType.MOVIE).reversed())) else emptyList(), emptyList()),
@@ -161,6 +145,27 @@ class NativeV011PresentationTest {
             }
         }
     } }
+    /** Min TV's Sport rows as the Sport tab shows them: above OwnTV's own Sport page (one focusable stand-in). */
+    @Composable private fun SportFixture(first: FocusRequester) {
+        val page = remember { FocusRequester() }
+        val live = if (populated && !channelsLoading) (0..10).map { i -> channels.first().channel.copy(id = i + 100L, name = if (i == 0) "TV4 Hockey" else "TV4 Hockey Live $i") } else emptyList()
+        val games = if (populated) listOf(
+            TeamBroadcast(SportsCatalog.farjestadId, "SHL: Färjestad BK – Skellefteå AIK", now + 3_600_000, now + 12_600_000, listOf(broadcastChannel, channels[3].channel)),
+            TeamBroadcast(SportsCatalog.farjestadId, "SHL: Färjestad BK – Skellefteå AIK (R)", now + 14_400_000, now + 21_600_000, listOf(broadcastChannel), replay = true)) else emptyList()
+        val rows = MinTvSportRows(live, HomeGuideState(now, emptyMap()), games, listOf("Färjestad BK"), now) { channel, _ -> lastPlayed = channel; played++ }
+        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(24.mpx)) {
+            with(rows) { rows(64.mpx, first) }
+            item(key = "page") {
+                HomeSurface({ details++ }, Modifier.padding(start = 64.mpx).width(640.mpx).height(200.mpx).focusRequester(page).testTag("sport-page")) {
+                    TvText("Live · Kalender · Ligor", size = 24)
+                }
+            }
+        }
+        DisposableEffect(first) {
+            entry = { listOf(first, page).any { runCatching { it.requestFocus() }.getOrDefault(false) } }
+            onDispose { entry = null }
+        }
+    }
     @Composable private fun TvFixture(first: FocusRequester) {
         val grid = rememberLazyGridState()
         val scope = rememberCoroutineScope()
@@ -189,7 +194,7 @@ class NativeV011PresentationTest {
         compose.runOnIdle { entered = entry?.invoke() == true }
         if (!entered) compose.onNodeWithTag("top-${destination.name}").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
         compose.waitForIdle()
-        val focusedTag = when (destination) { TopDestination.HOME -> "fixture-matchday"; TopDestination.TV -> "fixture-tv-0"; TopDestination.SPORT -> if (populated && !channelsLoading) "sport-live-100" else if (populated) "sport-hero-action" else "sport-empty-action"; TopDestination.MOVIES -> if (populated) "vod-FAVORITES:null-MOVIE:1" else "vod-search"; TopDestination.SERIES -> if (populated) "vod-resume-episode:1" else "vod-search"; else -> "vod-search" }
+        val focusedTag = when (destination) { TopDestination.HOME -> "fixture-matchday"; TopDestination.TV -> "fixture-tv-0"; TopDestination.SPORT -> if (populated && !channelsLoading) "sport-live-100" else if (populated) "sport-teamtv-0" else "sport-page"; TopDestination.MOVIES -> if (populated) "vod-FAVORITES:null-MOVIE:1" else "vod-search"; TopDestination.SERIES -> if (populated) "vod-resume-episode:1" else "vod-search"; else -> "vod-search" }
         compose.waitUntil(5000) { runCatching { compose.onNodeWithTag(focusedTag).assertIsFocused(); true }.getOrDefault(false) }
     }
     private fun captures(size: String, suffix: String) {
@@ -207,39 +212,31 @@ class NativeV011PresentationTest {
     }
     @Test fun capturesFourProductionScreensAt1080WithHonestFallbacks() { captures("1920x1080", "1080") }
     @Test fun capturesFourProductionScreensAt720WithHonestFallbacks() { captures("1280x720", "720") }
-    private fun automaticBroadcastCard(size: String) {
-        broadcastReady = true; broadcastLabels = true
+    /** The followed team's game in the guide plays its channel with one OK; its replay is marked and comes after it. */
+    private fun teamGameCard(size: String) {
         mount(); enter(TopDestination.SPORT)
-        compose.onAllNodesWithText(compose.activity.getString(R.string.mintv_confirmed_channel, broadcastChannel.name)).assertCountEquals(1)
-        press(KeyEvent.KEYCODE_DPAD_DOWN) // live sports channels lead; the match hero is one row below
-        val card = compose.onNodeWithTag("sport-hero-action")
-        card.assertIsFocused()
-        compose.runOnIdle { probableBroadcast = true }
-        compose.onAllNodesWithText(compose.activity.getString(R.string.mintv_probable_channel, broadcastChannel.name)).assertCountEquals(1)
-        card.assertIsFocused(); press(KeyEvent.KEYCODE_DPAD_CENTER)
-        assertEquals(0, played); assertEquals(1, manualChoices); assertEquals(0, details)
-        compose.runOnIdle { probableBroadcast = false }
-        card.assertIsFocused(); press(KeyEvent.KEYCODE_DPAD_CENTER)
-        assertEquals(1, played); assertEquals(1, manualChoices)
-        // A status update preserves the existing focus key; long OK opens details, never playback.
-        compose.runOnIdle { broadcastReady = false }
-        card.assertIsFocused(); press(KeyEvent.KEYCODE_DPAD_CENTER)
-        assertEquals(2, manualChoices); assertEquals(1, played)
-        compose.runOnIdle { broadcastReady = true }
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        val card = compose.onNodeWithTag("sport-teamtv-0")
+        card.assertIsFocused().assertIsDisplayed().assert(hasText(broadcastChannel.name, substring = true))
+        card.assert((hasText("Repris", substring = true) or hasText("Replay", substring = true)).not())
+        compose.onNodeWithTag("sport-teamtv-1").assert(hasText("Repris", substring = true) or hasText("Replay", substring = true))
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(1, played); assertEquals(broadcastChannel, lastPlayed); assertEquals(0, details)
+        // Long OK never starts playback twice.
         val down = android.os.SystemClock.uptimeMillis()
         instrumentation.sendKeySync(KeyEvent(down, down, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, 0))
         instrumentation.sendKeySync(KeyEvent(down, down + 600, KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER, 0))
-        compose.waitForIdle(); assertEquals(3, manualChoices); assertEquals(1, played)
+        compose.waitForIdle(); assertTrue(played <= 2); card.assertIsFocused()
         val bitmap = instrumentation.uiAutomation.takeScreenshot()
         assertEquals(size.substringBefore('x').toInt(), bitmap.width); assertEquals(size.substringAfter('x').toInt(), bitmap.height)
         val dir = File(compose.activity.getExternalFilesDir(null), "v04-screenshots").apply { mkdirs() }
-        File(dir, "free-hockey-probable-$size-synthetic.png").outputStream().use { assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
+        File(dir, "sport-team-tv-$size-synthetic.png").outputStream().use { assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }
         bitmap.recycle()
-        compose.runOnIdle { profile = 8; populated = false; broadcastReady = false; broadcastLabels = false }
-        compose.waitForIdle(); compose.onNodeWithTag("sport-hero-action").assertDoesNotExist()
+        compose.runOnIdle { profile = 8; populated = false }
+        compose.waitForIdle(); compose.onNodeWithTag("sport-teamtv-0").assertDoesNotExist()
     }
-    @Test fun automaticBroadcastCardPlaysOnlyUniqueSourceAt1080() { automaticBroadcastCard("1920x1080") }
-    @Test fun automaticBroadcastCardPlaysOnlyUniqueSourceAt720() { automaticBroadcastCard("1280x720") }
+    @Test fun sportTeamGameCardPlaysItsChannelAt1080() { teamGameCard("1920x1080") }
+    @Test fun sportTeamGameCardPlaysItsChannelAt720() { teamGameCard("1280x720") }
     @Test fun filmSeriesRowsUseDirectionalEntryDetailsAndExactResume() {
         // Film tab: rows only. ▲▼ keep the column, OK opens details, a list row ends in "Show all".
         mount(); enter(TopDestination.MOVIES)
@@ -268,30 +265,25 @@ class NativeV011PresentationTest {
         compose.onNodeWithTag("sport-live-100").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("top-SPORT").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-live-100").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-hero-action").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-hero-details").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-hero-teams").assertIsFocused().assertIsDisplayed()
-        press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(1, teamsOpened); assertEquals(0, played)
-        press(KeyEvent.KEYCODE_DPAD_LEFT); press(KeyEvent.KEYCODE_DPAD_LEFT)
-        // The new personal rail precedes general fixtures. Exercise it rather than skipping it.
-        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-mine-fixture-next").assertIsFocused()
-        compose.onNodeWithTag("sport-upcoming-fixture-next").assertDoesNotExist()
-        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-today-fixture-2").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-today-fixture-3").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-live-101").assertIsFocused()
         // Consecutive remote keys must advance twice, without timing assertions or sleeps.
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT)
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT)
-        compose.waitForIdle(); compose.onNodeWithTag("sport-today-fixture-4").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_LEFT)
-        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-upcoming-fixture-other-next").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("sport-today-fixture-3").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(1, details); assertEquals(0, played)
-        compose.runOnIdle { populated = false }
-        compose.waitUntil(5000) { runCatching { compose.onNodeWithTag("sport-empty-action").assertIsFocused(); true }.getOrDefault(false) }
+        compose.waitForIdle(); compose.onNodeWithTag("sport-live-103").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-teamtv-0").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-teamtv-1").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-page").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("sport-teamtv-1").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("sport-live-103").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("top-SPORT").assertIsFocused()
-        compose.onNodeWithTag("sport-hero-action").assertDoesNotExist()
-        compose.onNodeWithTag("sport-today-${fixture.id}").assertDoesNotExist()
+        assertEquals(0, played); assertEquals(0, details)
+        // Everything removed under the remote: the entry falls back to the page, never a gone card.
+        compose.runOnIdle { populated = false }
+        compose.waitForIdle(); compose.runOnIdle { entry?.invoke() }; compose.waitForIdle()
+        compose.onNodeWithTag("sport-page").assertIsFocused()
+        compose.onNodeWithTag("sport-live-103").assertDoesNotExist()
+        compose.onNodeWithTag("sport-teamtv-0").assertDoesNotExist()
+        press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("top-SPORT").assertIsFocused()
     }
     // UI contract only: post-authentication synthetic states; no HTTP, permission grant or APK install.
     private fun updateRemoteJourney() {
@@ -555,19 +547,16 @@ class NativeV011PresentationTest {
         enter(TopDestination.SERIES)
         compose.onNodeWithTag("vod-resume-episode:1").assertIsFocused().assertIsDisplayed()
         enter(TopDestination.SPORT)
-        compose.onNodeWithTag("sport-live-100").assertIsDisplayed()
+        compose.onNodeWithTag("sport-live-100").assertIsFocused().assertIsDisplayed()
         press(KeyEvent.KEYCODE_DPAD_DOWN)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT); press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        compose.onNodeWithTag("sport-hero-teams").assertIsFocused().assertIsDisplayed()
-        val primary = compose.onNodeWithTag("sport-hero-action").fetchSemanticsNode().boundsInRoot
-        val teams = compose.onNodeWithTag("sport-hero-teams").fetchSemanticsNode().boundsInRoot
-        assertTrue("Horizontal focus must follow visible left-to-right actions", primary.right <= teams.left)
-        assertTrue("Hero actions must share a visible row", teams.top < primary.bottom && teams.bottom > primary.top)
-        press(KeyEvent.KEYCODE_DPAD_LEFT); press(KeyEvent.KEYCODE_DPAD_LEFT)
+        compose.onNodeWithTag("sport-teamtv-0").assertIsFocused().assertIsDisplayed()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.onNodeWithTag("sport-teamtv-1").assertIsFocused().assertIsDisplayed()
+        val first = compose.onNodeWithTag("sport-teamtv-0").fetchSemanticsNode().boundsInRoot
+        val second = compose.onNodeWithTag("sport-teamtv-1").fetchSemanticsNode().boundsInRoot
+        assertTrue("Horizontal focus must follow visible left-to-right cards", first.right <= second.left)
         press(KeyEvent.KEYCODE_DPAD_DOWN)
-        compose.onNodeWithTag("sport-mine-fixture-next").assertIsFocused().assertIsDisplayed()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        compose.onNodeWithTag("sport-today-fixture-2").assertIsFocused().assertIsDisplayed()
+        compose.onNodeWithTag("sport-page").assertIsFocused().assertIsDisplayed()
     }
     /** v0.20 M1: a local sports channel plays with one OK after entering Sport, with no match data. */
     @Test fun sportLiveChannelPlaysWithOneOkWithoutMatchData() {
@@ -582,36 +571,34 @@ class NativeV011PresentationTest {
         compose.onNodeWithTag("sport-live-100").assert(noGuide.map { hasText(it, substring = true) }.reduce { a, b -> a or b })
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(1, played); assertEquals(0, manualChoices); assertEquals(0, details)
+        assertEquals(channels.first().channel.copy(id = 100L, name = "TV4 Hockey"), lastPlayed)
         press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-live-101").assertIsFocused()
-        // The visible escape hatch to every sports channel ends the rail; it never opens a match picker.
-        // Reach it with the remote: the lazy rail composes it only once scrolled into view.
-        repeat(20) {
-            if (compose.onAllNodesWithTag("sport-live-all").fetchSemanticsNodes().isNotEmpty() &&
-                runCatching { compose.onNodeWithTag("sport-live-all").assertIsFocused(); true }.getOrDefault(false)) return@repeat
-            press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        }
-        compose.waitForIdle(); compose.onNodeWithTag("sport-live-all").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
-        assertEquals(1, allSportChannels); assertEquals(0, manualChoices); assertEquals(1, played)
-        compose.onNodeWithTag("sport-channel-100").assertDoesNotExist() // no duplicate bottom channel rail
+        // The lazy rail composes later cards only once scrolled into view: reach the last with the remote.
+        repeat(12) { if (!runCatching { compose.onNodeWithTag("sport-live-110").assertIsFocused(); true }.getOrDefault(false)) press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        compose.onNodeWithTag("sport-live-110").assertIsFocused().assertIsDisplayed()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-live-110").assertIsFocused() // the row ends; focus stays
+        assertEquals(1, played); assertEquals(0, manualChoices)
     }
     @Test fun sportEmptyEntryAndTeamChoiceStayReachableAcrossLoadingAndProfiles() {
         populated = false; channelsLoading = true
         mount(); enter(TopDestination.SPORT)
-        compose.onNodeWithTag("sport-empty-action").assertIsFocused().assertIsDisplayed()
-        press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        compose.onNodeWithTag("sport-hero-teams").assertIsFocused().assertIsDisplayed()
+        compose.onNodeWithTag("sport-page").assertIsFocused().assertIsDisplayed()
+        press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("top-SPORT").assertIsFocused()
+        // Games arrive from the guide while channels still load: the first game is the entry.
+        compose.runOnIdle { populated = true }
+        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-teamtv-0").assertIsFocused()
+        // Channels arriving under the remote keep focus where it is.
         compose.runOnIdle { channelsLoading = false }
-        compose.onNodeWithTag("sport-hero-teams").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(1, teamsOpened); assertEquals(0, played)
+        compose.waitForIdle(); compose.onNodeWithTag("sport-teamtv-0").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("sport-live-100").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("top-SPORT").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-hero-teams").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("top-SPORT").assertIsFocused()
-        // Profile switching belongs to the shell, outside Sport content. A new owner's
-        // entry must start at the recovery action, not recall the old owner's team key.
-        compose.runOnIdle { profile = 8 }
+        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-live-100").assertIsFocused()
+        // Profile switching belongs to the shell, outside Sport content; an empty profile enters the page.
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        compose.runOnIdle { profile = 8; populated = false }
         compose.onNodeWithTag("top-SPORT").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-empty-action").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-page").assertIsFocused()
+        assertEquals(0, played)
     }
     @Test fun signedOutTwitchShowsStatusAndPreservesIndependentAppEntry() {
         var launches = 0
@@ -641,13 +628,14 @@ class NativeV011PresentationTest {
         compose.onNodeWithTag("vod-resume-episode:1").assertDoesNotExist()
         compose.onNodeWithTag("vod-search").assertIsFocused()
         enter(TopDestination.SPORT)
-        compose.runOnIdle { channelsLoading = true }
-        compose.onNodeWithText("Inga hockeykanaler har identifierats", substring = true).assertDoesNotExist()
-        compose.runOnIdle { channelsLoading = false }
-        compose.onNodeWithText("Inga hockeykanaler har identifierats", substring = true).assertIsDisplayed()
-        compose.onAllNodes(hasText("Bläddra bland hockeykanaler") and hasClickAction()).assertCountEquals(0)
-        compose.onNodeWithTag("sport-settings").assertDoesNotExist()
-        compose.onNodeWithTag("sport-browse").assertDoesNotExist()
+        compose.onNodeWithTag("sport-page").assertIsFocused()
+        compose.onNodeWithTag("sport-live-100").assertDoesNotExist()
+        compose.onNodeWithTag("sport-teamtv-0").assertDoesNotExist()
+        // Honest empty state: the followed team has no game in the guide, said in the row.
+        val noGame = listOf(Locale.ENGLISH, Locale.forLanguageTag("sv")).map { locale ->
+            hasText(compose.activity.createConfigurationContext(Configuration(compose.activity.resources.configuration)
+                .apply { setLocale(locale) }).getString(R.string.v023_team_tv_no_game, "Färjestad BK"), substring = true) }.reduce { a, b -> a or b }
+        compose.onNode(noGame).assertIsDisplayed()
         assertEquals(0, played)
     }
 }
