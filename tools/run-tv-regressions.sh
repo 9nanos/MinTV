@@ -24,11 +24,11 @@ capture_screenshots() {
   if adb shell test -d "$hub_dir"; then
     mkdir -p v04-device-screenshots
     if ! adb pull "$hub_dir" v04-device-screenshots/sport-hub; then
-      echo '::error::Could not collect native Sport hub screenshots.'
+      echo '::error::Could not collect Sport rows screenshots.'
       if [ "$test_status" -eq 0 ]; then test_status=1; fi
     fi
   elif [ "$test_status" -eq 0 ]; then
-    echo '::error::Native Sport hub screenshots missing after successful tests.'
+    echo '::error::Sport rows screenshots missing after successful tests.'
     test_status=1
   fi
   if [ -d v04-device-screenshots ]; then

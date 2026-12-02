@@ -173,6 +173,13 @@ class MinTvSportRowsTest {
                 n.config.getOrElse(androidx.compose.ui.semantics.SemanticsProperties.TestTag) { "?" } }
         }
         assertTrue("Up path: $path", focused("sport-live-504"))
+        // Evidence for CI's Sport screenshot collection (tools/run-tv-regressions.sh).
+        val small = instrumentation.uiAutomation.takeScreenshot().let { val w = it.width; it.recycle(); w == 1280 }
+        val output = java.io.File(instrumentation.targetContext.getExternalFilesDir(null), "sport-hub-screenshots").apply { mkdirs() }
+        java.io.File(output, if (small) "SPORT-ROWS-SYNTHETIC-1280x720.png" else "SPORT-ROWS-SYNTHETIC-1920x1080.png").outputStream().use { out ->
+            val shot = instrumentation.uiAutomation.takeScreenshot()
+            assertTrue(shot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)); shot.recycle()
+        }
         press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("top-SPORT").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-live-504").assertIsFocused()
     }
