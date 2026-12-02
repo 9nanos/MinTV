@@ -271,7 +271,9 @@ class NativeV011PresentationTest {
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT)
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.waitForIdle(); compose.onNodeWithTag("sport-live-103").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-teamtv-0").assertIsFocused()
+        // Down goes to the game card nearest below (the second one, under the fourth channel).
+        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-teamtv-1").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_LEFT); compose.onNodeWithTag("sport-teamtv-0").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-teamtv-1").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-page").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("sport-teamtv-1").assertIsFocused()
