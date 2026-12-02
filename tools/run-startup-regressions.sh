@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Only a fresh disposable CI emulator. No owner device, permanent signing, uninstall or data reset.
+# Only a fresh disposable CI emulator. No owner device, permanent signing or data reset; the final
+# release-build step replaces only this run's own QA install on the disposable emulator.
 set -euo pipefail
 [ "${GITHUB_ACTIONS:-}" = true ] || { echo 'CI emulator required'; exit 1; }
 [[ "$(adb get-serialno)" == emulator-* ]] && [ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" = 1 ] || { echo 'Physical devices refused'; exit 1; }
@@ -86,3 +87,5 @@ for name in required:
     assert 'OK (1 test)' in Path('startup-evidence',name+'.txt').read_text(), name
 print('PASS: 10 real QA instrumentation executions; actual playback entry matrix, five cold starts, two profiles, 1080p/720p, English/Swedish; persistent data verified; no owner device.')
 PYREQUIRED
+# R8 release-build gate: the shrunk/optimized APK that ships, not the debug build above.
+bash tools/run-release-startup-smoke.sh
