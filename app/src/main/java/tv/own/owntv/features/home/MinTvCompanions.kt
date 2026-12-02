@@ -56,7 +56,6 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     freezeHomeHero: Boolean = false,
     onHomeMatchday: (Boolean) -> Unit = {},
     onSettings: () -> Unit = {},
-    dashboard: (@Composable (NativeSportSnapshot, NativeSportActions, FocusRequester, ((() -> Boolean)?) -> Unit) -> Unit)? = null,
     onMatchcenterEntry: ((() -> Boolean)?) -> Unit,
     onPlaybackReturnEntry: (((() -> Boolean)?) -> Unit)? = null,
     homeContent: @Composable (card: @Composable () -> Unit, matchcenterOpen: Boolean) -> Unit) {
@@ -77,7 +76,6 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     var competitionId by rememberSaveable(profileId) { mutableStateOf(SportsCatalog.shl.id) }
     val selectedCompetition = requiredCompetitions.firstOrNull { it.id == competitionId } ?: requiredCompetitions.firstOrNull() ?: SportsCatalog.shl
     val broadcasts = koinInject<TvmatchenBroadcastSource>()
-    val publicBroadcasts = koinInject<PublicHockeySource>()
     val overrides = koinInject<ShlChannelOverrides>()
     val libraryContext by liveVm.homeLibraryContext.collectAsStateWithLifecycle()
     val libraryCount by liveVm.homeChannelCount.collectAsStateWithLifecycle()
@@ -122,7 +120,6 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     var matching by remember(profileId) { mutableStateOf(false) }
     var matchFailed by remember(profileId) { mutableStateOf(false) }
     var broadcast by remember(profileId) { mutableStateOf<BroadcastAssignment?>(null) }
-    var publicAssignments by remember(profileId) { mutableStateOf<Map<String, BroadcastAssignment>>(emptyMap()) }
     val knownBroadcasts = remember { mutableStateMapOf<String, BroadcastAssignment>() }
     val resolvedCards = remember(profileId) { mutableStateMapOf<String, Pair<Long, List<ChannelEntity>>>() }
     val directCards = remember(profileId) { mutableStateMapOf<String, ChannelEntity>() }
@@ -137,49 +134,6 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
         if (!enabled || !broadcastEnabled) { broadcast = null; knownBroadcasts.clear(); resolvedCards.clear(); directCards.clear() }
     }
     val entryFocus = remember { FocusRequester() }
-    var dashboardEntry by remember(profileId) { mutableStateOf<(() -> Boolean)?>(null) }
-    val currentDashboardEntry by rememberUpdatedState(dashboardEntry)
-    var dashboardChannels by remember(profileId, libraryContext) { mutableStateOf<List<ChannelEntity>>(emptyList()) }
-    var dashboardChannelsLoaded by remember(profileId, libraryContext) { mutableStateOf(false) }
-    LaunchedEffect(dashboard != null, active, profileId, libraryContext, libraryCount, guideChoices) {
-        if (dashboard == null || !active || profileId == null || libraryContext.first != profileId) return@LaunchedEffect
-        try {
-            val choices = swedishChannels.choices(profileId)
-            val rows = liveVm.homeSportsChannels("", favorites, profileId)
-            if (liveVm.homeLibraryContext.value == libraryContext) dashboardChannels = logicalHockeyChannels(rows, choices).take(48)
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { dashboardChannels = emptyList() }
-        finally { dashboardChannelsLoaded = true }
-    }
-    // The same bounded, stored-only Now/Next owner as Home (max 16 keys, no provider HTTP).
-    val sportGuideKeys = remember(dashboardChannels) { dashboardChannels.map { it.homeEpgKey() } }
-    val sportGuide = rememberHomeDashboardGuide(liveVm, profileId, dashboard != null && active && visible, sportGuideKeys)
-    // v0.23: where My teams play, from the stored guide only (no match API): refreshed every 5 min while shown.
-    val epgDao = koinInject<tv.own.owntv.core.database.dao.EpgDao>()
-    val watchData = koinInject<tv.own.owntv.core.sports.WatchData>()
-    val teamOnChannels = remember(epgDao, watchData) {
-        TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 500) }, watchData::channelsForGuideKeys)
-    }
-    var teamBroadcasts by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
-    var guideTeamNames by remember(profileId) { mutableStateOf<List<String>?>(null) }
-    // Teams followed in Min TV and in the upstream Sports settings (OwnTV's team picker) alike.
-    val upstreamConfig by koinInject<tv.own.owntv.core.settings.SettingsRepository>().activeSportsConfig
-        .collectAsStateWithLifecycle(initialValue = tv.own.owntv.core.sports.SportsConfig())
-    LaunchedEffect(profileId, selectedTeams.teamIds, upstreamConfig.teams, dashboard != null && active && visible) {
-        if (dashboard == null || !active || !visible) return@LaunchedEffect
-        val swedish = selectedTeams.teamIds.mapNotNull(SportsCatalog::team).filter { it.sport == Sport.ICE_HOCKEY }.map(GuideTeam::swedish)
-        val upstream = upstreamConfig.teams.map { followed ->
-            SportsCatalog.team(followed.id)?.takeIf { it.sport == Sport.ICE_HOCKEY }?.let(GuideTeam::swedish)
-                ?: GuideTeam(followed.key, followed.name, listOf(followed.abbreviation).filter { it.length >= 3 }, swedishHockey = false)
-        }
-        val teams = (swedish + upstream).distinctBy { it.id }
-        while (true) {
-            teamBroadcasts = try { teamOnChannels.read(teams) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
-                catch (_: Exception) { teamBroadcasts }
-            guideTeamNames = teams.map { it.name }
-            delay(TeamOnChannels.REFRESH_MS)
-        }
-    }
     val tabFocus = remember { FocusRequester() }
     val detailFocus = remember { FocusRequester() }
     val searchFocus = remember { FocusRequester() }
@@ -195,7 +149,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     val enterMatchcenter: () -> Boolean = remember(tabFocus, profileId) { {
         if (currentEntryScreen && currentPicker) { restoreTarget = currentEntryFocus; true }
         else if (currentEntryScreen) currentEntryFocus.requestSafely() || backFocus.requestSafely()
-        else currentDashboardEntry?.invoke() ?: false
+        else false
     } }
     DisposableEffect(tabFocus, profileId) {
         onMatchcenterEntry(enterMatchcenter)
@@ -203,7 +157,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     }
     // A pending player return must wait for both owners. A fixed frame retry can expire
     // while Room/catalogue hydration is still running on a populated profile.
-    val returnReady = initialScheduleRead && (dashboard == null || dashboardChannelsLoaded)
+    val returnReady = initialScheduleRead
     DisposableEffect(tabFocus, profileId, returnReady) {
         onPlaybackReturnEntry?.invoke(enterMatchcenter.takeIf { returnReady })
         onDispose { onPlaybackReturnEntry?.invoke(null) }
@@ -225,7 +179,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
         onDispose { }
     }
     val todaysGames = allGames.filter { it.on(today) }.sortedWith(compareBy<SportFixture> { !it.follows(selectedTeams) }.thenBy { it.faceoff })
-    val available = active && (dashboard != null || visible && selectedTeams.prominent || screen) && selection != null && selectedTeams.teamIds.isNotEmpty()
+    val available = active && (visible && selectedTeams.prominent || screen) && selection != null && selectedTeams.teamIds.isNotEmpty()
     val scheduleAvailable = available && sportsScheduleVisible(visible, screen, section, selectedId != null, teamsOpen)
     val selected = selectedId?.let { id -> allGames.firstOrNull { it.id == id } }
     val fetchedAt = currentData[selectedCompetition.id]?.fetchedAt
@@ -289,7 +243,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
         }
     }
     val requestedCompetitions = if (scheduleAvailable && enabled)
-        sportsRequestCompetitions(selectedTeams, active, visible, screen || dashboard != null, enabled, if (dashboard != null && !screen) null else selectedCompetition) else emptyList()
+        sportsRequestCompetitions(selectedTeams, active, visible, screen, enabled, selectedCompetition) else emptyList()
     LaunchedEffect(profileId, available, requiredCompetitions, requestedCompetitions, retryRevision) {
         data = data.filterKeys { id -> requiredCompetitions.any { it.id == id } }
         val competitions = requestedCompetitions
@@ -343,18 +297,8 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
             }
         }
     }
-    LaunchedEffect(available, enabled, externalGames, freshCompetitions, profileId) {
-        publicAssignments = emptyMap()
-        if (!available || !enabled || dashboard == null) return@LaunchedEffect
-        while (true) {
-            val at = System.currentTimeMillis()
-            val known = externalGames.filter { sportsSnapshotFresh(currentData[it.competition.id], loadStates[it.competition.id], at) }
-            publicAssignments = publicBroadcasts.assignments(known, at, true)
-            delay(publicTvTtl)
-        }
-    }
     fun assignmentFor(game: SportFixture, at: Long): BroadcastAssignment? = if (!enabled) null else
-        mergedHockeyAssignment(game.broadcastFixture(), publicAssignments[fixtureKey(game.broadcastFixture())],
+        mergedHockeyAssignment(game.broadcastFixture(), null,
             knownBroadcasts[fixtureKey(game.broadcastFixture())].takeIf { broadcastEnabled }, Instant.ofEpochMilli(at))
     val validBroadcast = gameToMatch?.let { assignmentFor(it, now) }
 
@@ -421,10 +365,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     }
     fun close() {
         screen = false; homeShortcut = false; selectedId = null; picker = false; searchOpen = false; query = ""
-        if (dashboard == null) restoreTarget = entryFocus else {
-            restoreTarget = null
-            scope.launch { repeat(2) { withFrameNanos { } }; currentDashboardEntry?.invoke() }
-        }
+        restoreTarget = entryFocus
     }
     fun back() {
         keyboard?.hide()
@@ -502,12 +443,6 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     val manualChannel = chosenChannel.takeIf { matchedGame == gameToMatch && !matching && now < (manualChoice?.expiresAt ?: 0L) }
     val directChannel = manualChannel ?: preferredHockeyChannel(reliableChannels, guideChoices).takeIf {
         candidatesComplete && (localEvidence != null || validBroadcast?.evidence != BroadcastEvidence.PROBABLE_EXTERNAL)
-    }
-    /** Fixture-free: selection plays the linear channel and never saves a per-match override. */
-    fun browseAllSportChannels() {
-        selectedId = null; homeShortcut = true
-        screen = true; picker = true; browsing = true; categoryId = null; categoryPage = 0
-        searchOpen = false; query = ""; pickerSelectedId = null; restoreTarget = pickerFocus
     }
     fun browseChannels() {
         if (gameToMatch != null) selectedId = gameToMatch.id else selectedId = null
@@ -590,35 +525,6 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     SideEffect { onHomeMatchday(matchday) }
     Box(Modifier.fillMaxSize()) {
         homeContent({
-            if (dashboard != null) {
-                val freshGames = allGames.filter { it.competition.id in freshCompetitions || localHockeyEvidence(unexpiredMatches, it) != null }
-                val cards = freshGames.associate { game ->
-                    val key = fixtureKey(game.broadcastFixture())
-                    val cached = resolvedCards[key]?.takeIf { it.first > now }
-                    val assignment = assignmentFor(game, now)
-                    game.id to hockeyCardBroadcast(game, localHockeyEvidence(unexpiredMatches, game), localChannels,
-                        assignment, cached?.second.orEmpty(), cached != null, guideChoices, now)
-                }
-                val labels = cards.mapNotNull { (id, card) -> card.label?.let { id to stringResource(if (card.probable) R.string.mintv_probable_channel else R.string.mintv_confirmed_channel, it) } }.toMap()
-                val playable = cards.mapNotNull { (id, card) -> card.playable?.let { id to it } }.toMap()
-                val onAir = onAirHockeyFixtures(unexpiredMatches, now)
-                val todayRows = freshGames.filter { it.on(today) }.sortedWith(compareBy<SportFixture> { !it.follows(selectedTeams) }.thenBy { it !in onAir }.thenBy { it.faceoff })
-                val hero = nextPersonalHockeyFixture(freshGames, selectedTeams, unexpiredMatches, now)
-                val verified = cards[hero?.id]?.playable
-                dashboard(NativeSportSnapshot(profileId, now, selectedTeams, hero, todayRows,
-                    freshGames.filter { !it.on(today) && it.faceoff >= now && it.status == MatchStatus.SCHEDULED }.sortedBy { it.faceoff },
-                    dashboardChannels, labels, verified, homeLoading, enabled, homeIssue, playable,
-                    publicAssignments.values.any { BroadcastResolver.usable(it.fixture, it, Instant.ofEpochMilli(now)) != null },
-                    channelsLoading = !dashboardChannelsLoaded, broadcastAvailability = cards.mapValues { it.value.availability },
-                    channelGuide = sportGuide.rows, guideAt = sportGuide.at, teamBroadcasts = teamBroadcasts, guideTeamNames = guideTeamNames),
-                    NativeSportActions(details = { game -> screen = true; choose(game) },
-                        channel = { channel -> play(channel, dashboardChannels, null) }, browse = ::browseChannels,
-                        watch = { verified?.let { play(it, listOf(it), hero) } }, settings = onSettings,
-                        teams = { if (profileId != null) teamsOpen = true else onSettings() },
-                        fixtureWatch = { game, channel -> play(channel, listOf(channel), game) },
-                        chooseChannel = { game -> screen = true; choose(game); picker = true; pickerSelectedId = null; restoreTarget = pickerFocus },
-                        allChannels = ::browseAllSportChannels), entryFocus, { dashboardEntry = it })
-            } else {
             val shown = manualChannel ?: reliableChannels.firstOrNull()
             val verifiedDirect = verifiedSportHeroChannel(directChannel, manualChannel, reliableChannels, candidatesComplete)
             val openCard = {
@@ -660,17 +566,10 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
             HomeButton(stringResource(R.string.mintv_hockey_other_channels), ::browseChannels, Modifier.width(250.mpx))
             }
             }
-            }
         }, screen)
         if (teamsOpen && profileId != null) SportsTeamPicker(profileId) {
             teamsOpen = false
-            if (dashboard == null) restoreTarget = entryFocus else {
-                val owner = profileId
-                scope.launch {
-                    repeat(2) { withFrameNanos { } }
-                    if (currentActive && currentProfile == owner) currentDashboardEntry?.invoke()
-                }
-            }
+            restoreTarget = entryFocus
         }
         if (screen) {
             BackHandler(onBack = ::back)
