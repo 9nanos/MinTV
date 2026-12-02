@@ -10,7 +10,9 @@ set -euo pipefail
 qa=tv.mintv.app.qa
 out=startup-evidence/release
 mkdir -p "$out"
-# This disposable emulator held only the debug QA app and its tests from the previous step.
+# This disposable emulator held only the debug QA app and its tests from the previous step. Keep
+# their screenshots first: uninstalling removes the app's files, and the Home comparison needs them.
+adb pull "/sdcard/Android/data/$qa/files/startup-screenshots" startup-evidence/screenshots >/dev/null
 adb uninstall "$qa.test" >/dev/null 2>&1 || true
 adb uninstall "$qa" >/dev/null 2>&1 || true
 
