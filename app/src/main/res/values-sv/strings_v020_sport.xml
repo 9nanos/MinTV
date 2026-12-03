@@ -15,4 +15,6 @@
     <string name="v023_team_tv_no_game">Ingen kommande match för %1$s i tv-guiden de närmaste 7 dagarna.</string>
     <string name="v025_team_tv_diagnosis">Kontroll av tv-guiden · nämner laget: %1$d · matcher: %2$d · på dina kanaler: %3$d</string>
     <string name="v025_team_tv_diagnosis_example">Till exempel: ”%1$s”</string>
+    <string name="v025_team_tv_diagnosis_hits">Träffar i titelsökningen: %1$d</string>
+    <string name="v025_team_tv_diagnosis_last">Senast de 2 senaste dygnen: ”%1$s”, %2$s</string>
 </resources>

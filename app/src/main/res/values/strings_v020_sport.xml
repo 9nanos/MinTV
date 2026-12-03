@@ -15,4 +15,6 @@
     <string name="v023_team_tv_no_game">No upcoming game for %1$s in your TV guide in the next 7 days.</string>
     <string name="v025_team_tv_diagnosis">Guide check · names the team: %1$d · games: %2$d · on your channels: %3$d</string>
     <string name="v025_team_tv_diagnosis_example">For example: “%1$s”</string>
+    <string name="v025_team_tv_diagnosis_hits">Title search hits: %1$d</string>
+    <string name="v025_team_tv_diagnosis_last">Latest in the past 2 days: “%1$s”, %2$s</string>
 </resources>

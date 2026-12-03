@@ -91,8 +91,10 @@ internal class MinTvSportRows(
                     TvText(stringResource(R.string.v023_team_tv_no_game, teamNames.orEmpty().joinToString(stringResource(R.string.mintv_team_separator))),
                         size = 20, color = MinTvMuted, lines = 2, modifier = Modifier.padding(start = contentStart))
                     diagnosis?.let { d ->
-                        TvText(stringResource(R.string.v025_team_tv_diagnosis, d.named, d.games, d.onChannels) +
-                            (d.example?.let { " " + stringResource(R.string.v025_team_tv_diagnosis_example, it) } ?: ""),
+                        TvText(stringResource(R.string.v025_team_tv_diagnosis_hits, d.hits) + " · " +
+                            stringResource(R.string.v025_team_tv_diagnosis, d.named, d.games, d.onChannels) +
+                            (d.example?.let { " " + stringResource(R.string.v025_team_tv_diagnosis_example, it) } ?: "") +
+                            (d.last?.let { " " + stringResource(R.string.v025_team_tv_diagnosis_last, it.title.trim(), broadcastWhen(it.startMs, now)) } ?: ""),
                             size = 16, color = MinTvMuted, lines = 2,
                             modifier = Modifier.padding(start = contentStart).testTag("sport-teamtv-diagnosis"))
                     }

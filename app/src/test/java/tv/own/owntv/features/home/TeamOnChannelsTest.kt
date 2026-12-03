@@ -62,7 +62,12 @@ class TeamOnChannelsTest {
         val doc = programme("Färjestad – en dokumentär", "svt1.se", at(29, 21))
         val docs = TeamOnChannels({ _, _, _ -> listOf(doc) }, { emptyMap() }, { now })
         docs.read(listOf(GuideTeam.swedish(fbk)))
-        assertEquals(TeamOnChannels.Diagnosis(1, 0, 0, "Färjestad – en dokumentär"), docs.diagnosis)
+        assertEquals(TeamOnChannels.Diagnosis(1, 0, 0, "Färjestad – en dokumentär", hits = 1), docs.diagnosis)
+        // Nothing to come, but tonight's game is in the past two days: the search works, the guide ends.
+        val tonight = programme("SHL: Färjestad - Luleå", "sportkanalen.se", now - 5 * 60 * 60_000L)
+        val ended = TeamOnChannels({ _, from, to -> listOf(tonight).filter { it.startMs in from until to } }, { emptyMap() }, { now })
+        assertTrue(ended.read(listOf(GuideTeam.swedish(fbk))).isEmpty())
+        assertEquals(TeamOnChannels.Diagnosis(0, 0, 0, null, hits = 0, last = tonight), ended.diagnosis)
     }
 
     @Test fun `a game written without spaces around the dash is found on Sportkanalen`() = runBlocking {
