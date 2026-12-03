@@ -17,4 +17,5 @@
     <string name="v025_team_tv_diagnosis_example">Till exempel: ”%1$s”</string>
     <string name="v025_team_tv_diagnosis_hits">Träffar i titelsökningen: %1$d</string>
     <string name="v025_team_tv_diagnosis_last">Senast de 2 senaste dygnen: ”%1$s”, %2$s</string>
+    <string name="v025_team_tv_diagnosis_guide_end">Sportkanalernas guide räcker till: %1$s</string>
 </resources>

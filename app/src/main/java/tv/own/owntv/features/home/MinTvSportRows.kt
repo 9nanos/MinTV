@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import org.koin.compose.koinInject
 import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
@@ -94,7 +95,8 @@ internal class MinTvSportRows(
                         TvText(stringResource(R.string.v025_team_tv_diagnosis_hits, d.hits) + " · " +
                             stringResource(R.string.v025_team_tv_diagnosis, d.named, d.games, d.onChannels) +
                             (d.example?.let { " " + stringResource(R.string.v025_team_tv_diagnosis_example, it) } ?: "") +
-                            (d.last?.let { " " + stringResource(R.string.v025_team_tv_diagnosis_last, it.title.trim(), broadcastWhen(it.startMs, now)) } ?: ""),
+                            (d.last?.let { " " + stringResource(R.string.v025_team_tv_diagnosis_last, it.title.trim(), broadcastWhen(it.startMs, now)) } ?: "") +
+                            (d.guideEnd?.let { " " + stringResource(R.string.v025_team_tv_diagnosis_guide_end, broadcastWhen(it, now)) } ?: ""),
                             size = 16, color = MinTvMuted, lines = 2,
                             modifier = Modifier.padding(start = contentStart).testTag("sport-teamtv-diagnosis"))
                     }
@@ -181,7 +183,9 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
                     ?: GuideTeam(followed.key, followed.name, listOf(followed.abbreviation).filter { it.length >= 3 }, swedishHockey = false)
             }).distinctBy { it.id }
         while (true) {
-            games = try { reader.read(teams).also { diagnosis = reader.diagnosis } } catch (c: CancellationException) { throw c }
+            games = try { reader.read(teams).also { found ->
+                diagnosis = reader.diagnosis?.let { d -> if (found.isNotEmpty()) d else d.copy(guideEnd = guideEnd(epgDao, channels)) }
+            } } catch (c: CancellationException) { throw c }
                 catch (e: Exception) { diagnosis = TeamOnChannels.Diagnosis(-1, -1, -1, e.javaClass.simpleName); games }
             teamNames = teams.map { it.name }
             now = System.currentTimeMillis()
@@ -190,6 +194,14 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     }
     val currentPlay by rememberUpdatedState(onPlay)
     return MinTvSportRows(channels, guide, games, teamNames, now, diagnosis) { c, list -> currentPlay(c, list) }
+}
+
+/** The latest stop in the stored guide of the first live sports channels (each read up to 600 rows ahead). */
+private suspend fun guideEnd(epgDao: tv.own.owntv.core.database.dao.EpgDao, channels: List<ChannelEntity>): Long? {
+    val at = System.currentTimeMillis()
+    return channels.take(6).mapNotNull { it.epgChannelId?.trim()?.lowercase()?.takeIf(String::isNotEmpty) }.distinct()
+        .mapNotNull { key -> runCatching { epgDao.upcoming(key, at, 600).first().lastOrNull()?.stopMs }.getOrNull() }
+        .maxOrNull()
 }
 
 /** The last loaded live sports channels per profile, for an instant row on a revisit. In memory only. */

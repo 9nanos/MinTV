@@ -17,4 +17,5 @@
     <string name="v025_team_tv_diagnosis_example">For example: “%1$s”</string>
     <string name="v025_team_tv_diagnosis_hits">Title search hits: %1$d</string>
     <string name="v025_team_tv_diagnosis_last">Latest in the past 2 days: “%1$s”, %2$s</string>
+    <string name="v025_team_tv_diagnosis_guide_end">The sports channels\' guide ends: %1$s</string>
 </resources>

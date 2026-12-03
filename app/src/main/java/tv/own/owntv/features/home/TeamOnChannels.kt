@@ -63,7 +63,9 @@ internal class TeamOnChannels(
      * "the search never sees the title".
      */
     internal data class Diagnosis(val named: Int, val games: Int, val onChannels: Int, val example: String?,
-        val hits: Int = 0, val last: EpgProgrammeEntity? = null)
+        val hits: Int = 0, val last: EpgProgrammeEntity? = null,
+        /** When the stored guide of the sports channels ends: a game after it cannot be found yet. */
+        val guideEnd: Long? = null)
     @Volatile internal var diagnosis: Diagnosis? = null
         private set
 
