@@ -38,6 +38,8 @@ internal class MinTvSportRows(
     private val games: List<TeamBroadcast>,
     private val teamNames: List<String>?,
     private val now: Long,
+    /** Why no game was found, shown under the empty line: see [TeamOnChannels.Diagnosis]. */
+    private val diagnosis: TeamOnChannels.Diagnosis? = null,
     private val onPlay: (ChannelEntity, List<ChannelEntity>) -> Unit,
 ) : SportsTopRows {
     override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty()
@@ -88,6 +90,12 @@ internal class MinTvSportRows(
                     // Say it, instead of showing nothing, when the guide has no game for the followed teams.
                     TvText(stringResource(R.string.v023_team_tv_no_game, teamNames.orEmpty().joinToString(stringResource(R.string.mintv_team_separator))),
                         size = 20, color = MinTvMuted, lines = 2, modifier = Modifier.padding(start = contentStart))
+                    diagnosis?.let { d ->
+                        TvText(stringResource(R.string.v025_team_tv_diagnosis, d.named, d.games, d.onChannels) +
+                            (d.example?.let { " " + stringResource(R.string.v025_team_tv_diagnosis_example, it) } ?: ""),
+                            size = 16, color = MinTvMuted, lines = 2,
+                            modifier = Modifier.padding(start = contentStart).testTag("sport-teamtv-diagnosis"))
+                    }
                 } else {
                 // ▲ from the page below lands on the game card last focused here, as in the live row.
                 val restore = remember { FocusRequester() }
@@ -160,6 +168,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
         TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 500) }, watchData::channelsForGuideKeys)
     }
     var games by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
+    var diagnosis by remember(profileId) { mutableStateOf<TeamOnChannels.Diagnosis?>(null) }
     var teamNames by remember(profileId) { mutableStateOf<List<String>?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(profileId, minTvTeams, upstream.teams, active) {
@@ -170,14 +179,15 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
                     ?: GuideTeam(followed.key, followed.name, listOf(followed.abbreviation).filter { it.length >= 3 }, swedishHockey = false)
             }).distinctBy { it.id }
         while (true) {
-            games = try { reader.read(teams) } catch (c: CancellationException) { throw c } catch (_: Exception) { games }
+            games = try { reader.read(teams).also { diagnosis = reader.diagnosis } } catch (c: CancellationException) { throw c }
+                catch (e: Exception) { diagnosis = TeamOnChannels.Diagnosis(-1, -1, -1, e.javaClass.simpleName); games }
             teamNames = teams.map { it.name }
             now = System.currentTimeMillis()
             delay(TeamOnChannels.REFRESH_MS)
         }
     }
     val currentPlay by rememberUpdatedState(onPlay)
-    return MinTvSportRows(channels, guide, games, teamNames, now) { c, list -> currentPlay(c, list) }
+    return MinTvSportRows(channels, guide, games, teamNames, now, diagnosis) { c, list -> currentPlay(c, list) }
 }
 
 /** The last loaded live sports channels per profile, for an instant row on a revisit. In memory only. */

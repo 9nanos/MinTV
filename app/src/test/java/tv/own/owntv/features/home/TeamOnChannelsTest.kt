@@ -48,6 +48,23 @@ class TeamOnChannelsTest {
         assertTrue(titles.none { "dokument" in it || "Leksand" in it || "LHF" in it })
     }
 
+    @Test fun `the diagnosis says how far the guide got - named, games, on your channels, and what fell out`() = runBlocking {
+        reader.read(listOf(GuideTeam.swedish(fbk)))
+        // Coming: two Brynäs feeds, Frölunda, the documentary, FBK - LHF (no channel).
+        val d = reader.diagnosis!!
+        assertEquals(5, d.named); assertEquals(4, d.games); assertEquals(2, d.onChannels)
+        assertEquals("FBK - LHF", d.example)
+        // Nothing naming the team at all: zero, and no example.
+        val empty = TeamOnChannels({ _, _, _ -> emptyList() }, { emptyMap() }, { now })
+        assertTrue(empty.read(listOf(GuideTeam.swedish(fbk))).isEmpty())
+        assertEquals(TeamOnChannels.Diagnosis(0, 0, 0, null), empty.diagnosis)
+        // Named, but never as a game: that title is the example.
+        val doc = programme("Färjestad – en dokumentär", "svt1.se", at(29, 21))
+        val docs = TeamOnChannels({ _, _, _ -> listOf(doc) }, { emptyMap() }, { now })
+        docs.read(listOf(GuideTeam.swedish(fbk)))
+        assertEquals(TeamOnChannels.Diagnosis(1, 0, 0, "Färjestad – en dokumentär"), docs.diagnosis)
+    }
+
     @Test fun `the guide is searched with a few ASCII stems`() = runBlocking {
         reader.read(listOf(GuideTeam.swedish(fbk)))
         assertTrue(queries.toString(), queries.size <= 4 && queries.all { q -> q.all { it in 'a'..'z' || it in '0'..'9' } })

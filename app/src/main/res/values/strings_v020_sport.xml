@@ -13,4 +13,6 @@
     <string name="v023_team_tv_none">No games for your teams in the TV guide this week.</string>
     <string name="v023_more_sport">More sport</string>
     <string name="v023_team_tv_no_game">No upcoming game for %1$s in your TV guide in the next 7 days.</string>
+    <string name="v025_team_tv_diagnosis">Guide check · names the team: %1$d · games: %2$d · on your channels: %3$d</string>
+    <string name="v025_team_tv_diagnosis_example">For example: “%1$s”</string>
 </resources>
