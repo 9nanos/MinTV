@@ -205,6 +205,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/home/ExperimentalBroadcastReader.kt	|
 1	protocol	app/src/main/java/tv/own/owntv/features/home/ExternalTvShortcuts.kt	external-$pkg
 1	protocol	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	TV4 Hockey
+1	technical	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	TV4 Sportkanalen
 1	regex	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	^TV4 Sport Live ([1-9][0-9]{0,2})$
 2	empty	app/src/main/java/tv/own/owntv/features/home/HockeyDiagnosticPanel.kt	\0
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/HockeyDiagnosticPanel.kt	broadcast-blocked
@@ -1101,7 +1102,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV4 Sport Live 2
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV4 Sport Live 3
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV4 Sport Live 4
-2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV4 Sportkanalen
+3	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV4 Sportkanalen
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV6
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV8
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport 1
@@ -1120,6 +1121,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	hd
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	hockeylive
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	sd
+1	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	sportkanalen
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svt1
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svt1varmland
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svt1värmland

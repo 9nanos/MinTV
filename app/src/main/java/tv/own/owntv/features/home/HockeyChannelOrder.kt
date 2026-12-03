@@ -11,9 +11,15 @@ internal fun hockeyChannelNumber(raw: String): Int? {
         .matchEntire(label)?.groupValues?.get(1)?.toIntOrNull()
 }
 
+/** TV4's Sportkanalen also carries SHL games: a hockey channel, placed right after TV4 Hockey. */
+internal fun isSportkanalen(raw: String): Boolean = SwedishChannels.recognize(raw)?.label == "TV4 Sportkanalen"
+
+private fun hockeyOrder(raw: String): Double? =
+    hockeyChannelNumber(raw)?.let { if (it == 0) 0.0 else it.toDouble() } ?: if (isSportkanalen(raw)) 0.5 else null
+
 internal fun sortHockeyChannels(channels: List<ChannelEntity>): List<ChannelEntity> =
-    channels.sortedWith(compareBy<ChannelEntity> { hockeyChannelNumber(it.name) == null }
-        .thenBy { hockeyChannelNumber(it.name) ?: Int.MAX_VALUE })
+    channels.sortedWith(compareBy<ChannelEntity> { hockeyOrder(it.name) == null }
+        .thenBy { hockeyOrder(it.name) ?: Double.MAX_VALUE })
 
 /** A manual choice is useful but never upgrades itself into a verified hero playback action. */
 internal fun verifiedSportHeroChannel(direct: ChannelEntity?, manual: ChannelEntity?, reliable: List<ChannelEntity>, complete: Boolean): ChannelEntity? =
@@ -24,7 +30,7 @@ internal fun verifiedSportHeroChannel(direct: ChannelEntity?, manual: ChannelEnt
 
 /** A rail is channel browsing, not event confirmation: use the normal saved-source/quality policy. */
 internal fun logicalHockeyChannels(channels: List<ChannelEntity>, choices: tv.own.owntv.features.live.SwedishChoices): List<ChannelEntity> {
-    val candidates = hockeyGuideChannels(channels, choices).filter { hockeyChannelNumber(it.name) != null }
+    val candidates = hockeyGuideChannels(channels, choices).filter { hockeyOrder(it.name) != null }
     val variants = candidates.mapNotNull { ch -> SwedishChannels.recognize(ch.name)?.let { name ->
         tv.own.owntv.features.live.SwedishVariant(ch.id, ch.sourceId, tv.own.owntv.core.customize.CustomizeKeys.channel(ch), ch.name, name, ch.number)
     } }

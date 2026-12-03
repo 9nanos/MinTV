@@ -65,6 +65,18 @@ class TeamOnChannelsTest {
         assertEquals(TeamOnChannels.Diagnosis(1, 0, 0, "Färjestad – en dokumentär"), docs.diagnosis)
     }
 
+    @Test fun `a game written without spaces around the dash is found on Sportkanalen`() = runBlocking {
+        val tight = programme("SHL: Färjestad-Luleå", "sportkanalen.se", at(29, 19))
+        val dash = programme("Färjestad BK–Leksands IF", "sportkanalen.se", at(30, 19))
+        val doc = programme("Färjestad-dokumentären", "sportkanalen.se", at(30, 22))
+        val sk = listOf(ChannelEntity(id = 9, sourceId = 1, name = "Sportkanalen HD SE", streamUrl = "k"))
+        val r = TeamOnChannels({ q, _, _ -> listOf(tight, dash, doc).filter { it.title.lowercase().contains(q) } },
+            { keys -> if ("sportkanalen.se" in keys) mapOf("sportkanalen.se" to sk) else emptyMap() }, { now })
+        val found = r.read(listOf(GuideTeam.swedish(fbk)))
+        assertEquals(listOf("SHL: Färjestad-Luleå", "Färjestad BK–Leksands IF"), found.map { it.title })
+        assertEquals(listOf("Sportkanalen HD SE"), found[0].channels.map { it.name })
+    }
+
     @Test fun `the guide is searched with a few ASCII stems`() = runBlocking {
         reader.read(listOf(GuideTeam.swedish(fbk)))
         assertTrue(queries.toString(), queries.size <= 4 && queries.all { q -> q.all { it in 'a'..'z' || it in '0'..'9' } })

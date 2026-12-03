@@ -73,7 +73,10 @@ internal class TeamOnChannels(
             val stems = searchStems(listOf(team.name) + team.aliases)
             fun List<EpgProgrammeEntity>.games() = distinctBy { it.id }.filter { p ->
                 val tokens = TeamNames.tokens(p.title).toSet()
-                SportOnChannels.isFixture(p.title) && key.foundIn(tokens) && tokens.none { it in NOT_A_GAME } &&
+                // A Swedish club's title naming another club is a game even without a spaced dash
+                // ("Färjestad-Luleå", "Färjestad–Luleå"), as some guides write it.
+                (SportOnChannels.isFixture(p.title) || team.swedishHockey && namesAnotherClub(team.id, tokens)) &&
+                    key.foundIn(tokens) && tokens.none { it in NOT_A_GAME } &&
                     (!team.swedishHockey || isHockeyGame(team.id, tokens))
             }
             // Two windows, each with its own row limit: what is on now or to come, and the airings
@@ -171,8 +174,11 @@ internal class TeamOnChannels(
             }
         }
 
+        private fun namesAnotherClub(teamId: String, tokens: Set<String>): Boolean =
+            swedishKeys.any { (id, key) -> id != teamId && key.foundIn(tokens) }
+
         private fun isHockeyGame(teamId: String, tokens: Set<String>): Boolean =
-            tokens.any { it in HOCKEY_WORDS } || swedishKeys.any { (id, key) -> id != teamId && key.foundIn(tokens) }
+            tokens.any { it in HOCKEY_WORDS } || namesAnotherClub(teamId, tokens)
 
         /** Which game a title is: the known clubs it names ("Färjestads BK – Skellefteå AIK" = "Färjestad – Skellefteå"), else its words. */
         private fun gameIdentity(ordered: List<String>): List<String> {

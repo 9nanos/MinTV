@@ -93,6 +93,11 @@ class DesignLabHomePolicyTest {
         assertEquals(channels.toSet(), sorted.toSet())
         assertEquals(listOf("Unrelated", "TV4 Hockey Highlights"), sorted.takeLast(2).map { it.name })
         assertNull(hockeyChannelNumber("TV4 Play Hockey"))
+        // Sportkanalen (TV4's renamed sports channel) is a hockey channel, right after TV4 Hockey.
+        assertTrue(isSportkanalen("Sportkanalen HD SE") && isSportkanalen("SE: TV4 Sportkanalen FHD"))
+        val withSk = sortHockeyChannels(listOf("TV4 Sport Live 1 HD", "Sportkanalen HD SE", "TV4 Hockey FHD SE").mapIndexed { i, n ->
+            tv.own.owntv.core.database.entity.ChannelEntity(id = 70L + i, sourceId = 1, name = n, streamUrl = "x") })
+        assertEquals(listOf("TV4 Hockey FHD SE", "Sportkanalen HD SE", "TV4 Sport Live 1 HD"), withSk.map { it.name })
         assertNull(hockeyChannelNumber("TV4 Hockey +1"))
     }
 }

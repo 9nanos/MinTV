@@ -62,6 +62,8 @@ internal object SwedishChannels {
                     "${if (compact.startsWith("svt1")) "SVT1" else "SVT2"} Värmland"
                 compact == "tv7" -> "Sjuan"
                 compact == "tvhockey" -> "TV4 Hockey"
+                // TV4 renamed it "Sportkanalen"; playlists use both names.
+                compact == "sportkanalen" -> "TV4 Sportkanalen"
                 sportLive.matches(compact) -> "TV4 Sport Live ${compact.removePrefix("tv4sportlive").toInt()}"
                 hockeyLive.matches(compact) -> "TV4 Sport Live ${compact.substringAfter("hockeylive").toInt()}"
                 else -> null
