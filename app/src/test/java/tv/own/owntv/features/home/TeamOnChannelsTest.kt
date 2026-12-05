@@ -192,4 +192,11 @@ class TeamOnChannelsTest {
             sportsGuide = { _, _ -> error("not read when a title names the team") })
         assertEquals(2, withGuide.read(listOf(GuideTeam.swedish(fbk))).size)
     }
+
+    @Test fun `the show's Live mark does not split the described title`() {
+        val p = programme("SHL: Swedish Hockey League \u1D38\u1DA6\u1D5B\u1D49", "tv4hockey.se", now - 60_000)
+            .copy(description = "Färjestad BK möter HV71.")
+        assertEquals("SHL: Swedish Hockey League: Färjestad BK – HV 71",
+            TeamOnChannels.describedGame(SportsCatalog.farjestadId, p, now)?.title)
+    }
 }

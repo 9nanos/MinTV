@@ -233,7 +233,9 @@ internal class TeamOnChannels(
             val sides = clubsIn(TeamNames.tokens(p.description ?: return null))
             if (sides.size != 2 || teamId !in sides) return null
             val names = sides.map { id -> SportsCatalog.teams.firstOrNull { it.id == id }?.name ?: return null }
-            return p.copy(title = p.title.trim() + ": " + names.joinToString(" – "))
+            // The show's own "ᴸᶦᵛᵉ" mark (modifier letters) belongs after the whole title, not before the clubs.
+            val show = p.title.trimEnd { it.isWhitespace() || Character.getType(it) == Character.MODIFIER_LETTER.toInt() }
+            return p.copy(title = show + ": " + names.joinToString(" – "))
         }
 
         /** The known clubs [ordered] names, in the order it names them; a club inside another's name is not one. */
