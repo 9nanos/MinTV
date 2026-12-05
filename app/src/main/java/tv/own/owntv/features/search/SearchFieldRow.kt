@@ -38,12 +38,15 @@ internal fun SearchFieldRow(
     fieldFocus: FocusRequester,
     focusDown: FocusRequester,
     modifier: Modifier = Modifier,
+    /** Typing finished (keyboard Search, or ▼ off the keyboard): where focus goes; false = stay on the field. */
+    onDone: (() -> Boolean)? = null,
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.mpx)) {
         StageSearchField(
             query = query,
             onQueryChange = onQueryChange,
             placeholder = stringResource(R.string.search_field_hint),
+            onDone = onDone,
             modifier = Modifier
                 .weight(1f)
                 .focusRequester(fieldFocus)
