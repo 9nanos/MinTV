@@ -177,7 +177,10 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     var diagnosis by remember(profileId) { mutableStateOf<TeamOnChannels.Diagnosis?>(null) }
     var teamNames by remember(profileId) { mutableStateOf<List<String>?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(profileId, minTvTeams, upstream.teams, active) {
+    // Also keyed on the live channels: the description search reads their guide, and on a first visit
+    // they load after this starts. Without the key that search had no channels until the next refresh.
+    val liveIds = channels.map { it.id }
+    LaunchedEffect(profileId, minTvTeams, upstream.teams, active, liveIds) {
         if (!active) return@LaunchedEffect
         val teams = (minTvTeams.mapNotNull(SportsCatalog::team).filter { it.sport == Sport.ICE_HOCKEY }.map(GuideTeam::swedish) +
             upstream.teams.map { followed ->
