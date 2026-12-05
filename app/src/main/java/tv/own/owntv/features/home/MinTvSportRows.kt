@@ -184,7 +184,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             }).distinctBy { it.id }
         while (true) {
             games = try { reader.read(teams).also { found ->
-                diagnosis = reader.diagnosis?.let { d -> if (found.isNotEmpty()) d else d.copy(guideEnd = guideEnd(epgDao, channels)) }
+                diagnosis = reader.diagnosis
             } } catch (c: CancellationException) { throw c }
                 catch (e: Exception) { diagnosis = TeamOnChannels.Diagnosis(-1, -1, -1, e.javaClass.simpleName); games }
             teamNames = teams.map { it.name }
@@ -192,8 +192,12 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             delay(TeamOnChannels.REFRESH_MS)
         }
     }
+    // How far the sports channels' guide reaches, read once their list is in: the teams' search above can
+    // run before the live channels have loaded, and then had none to read.
+    var reach by remember(profileId) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(channels.map { it.id }, active, now) { if (active && channels.isNotEmpty()) reach = guideEnd(epgDao, channels) }
     val currentPlay by rememberUpdatedState(onPlay)
-    return MinTvSportRows(channels, guide, games, teamNames, now, diagnosis) { c, list -> currentPlay(c, list) }
+    return MinTvSportRows(channels, guide, games, teamNames, now, diagnosis?.copy(guideEnd = reach)) { c, list -> currentPlay(c, list) }
 }
 
 /** The latest stop in the stored guide of the first live sports channels (each read up to 600 rows ahead). */
