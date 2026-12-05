@@ -168,8 +168,10 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
         .collectAsStateWithLifecycle(initialValue = tv.own.owntv.core.sports.SportsConfig())
     val epgDao = koinInject<tv.own.owntv.core.database.dao.EpgDao>()
     val watchData = koinInject<tv.own.owntv.core.sports.WatchData>()
+    val liveChannels by rememberUpdatedState(channels)
     val reader = remember(epgDao, watchData) {
-        TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 500) }, watchData::channelsForGuideKeys)
+        TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 500) }, watchData::channelsForGuideKeys,
+            sportsGuide = { from, to -> sportsProgrammes(epgDao, liveChannels, from, to) })
     }
     var games by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
     var diagnosis by remember(profileId) { mutableStateOf<TeamOnChannels.Diagnosis?>(null) }
@@ -199,6 +201,12 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     val currentPlay by rememberUpdatedState(onPlay)
     return MinTvSportRows(channels, guide, games, teamNames, now, diagnosis?.copy(guideEnd = reach)) { c, list -> currentPlay(c, list) }
 }
+
+/** The live sports channels' programmes from [from] to [to], descriptions included (each read up to 600 rows). */
+private suspend fun sportsProgrammes(epgDao: tv.own.owntv.core.database.dao.EpgDao, channels: List<ChannelEntity>, from: Long, to: Long) =
+    channels.take(12).mapNotNull { it.epgChannelId?.trim()?.lowercase()?.takeIf(String::isNotEmpty) }.distinct()
+        .flatMap { key -> runCatching { epgDao.upcoming(key, from, 600).first() }.getOrDefault(emptyList()) }
+        .filter { it.startMs < to }
 
 /** The latest stop in the stored guide of the first live sports channels (each read up to 600 rows ahead). */
 private suspend fun guideEnd(epgDao: tv.own.owntv.core.database.dao.EpgDao, channels: List<ChannelEntity>): Long? {

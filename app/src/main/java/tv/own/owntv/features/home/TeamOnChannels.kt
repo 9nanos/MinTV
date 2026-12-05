@@ -53,6 +53,12 @@ internal class TeamOnChannels(
     private val search: suspend (query: String, from: Long, to: Long) -> List<EpgProgrammeEntity>,
     private val channels: suspend (epgKeys: Set<String>) -> Map<String, List<ChannelEntity>>,
     private val now: () -> Long = System::currentTimeMillis,
+    /**
+     * The sports channels' programmes between two instants, with their descriptions. Some guides title
+     * a game only by its show ("Hockeylördag") and name the clubs in the description; a Swedish club's
+     * game is looked for there when no title names it.
+     */
+    private val sportsGuide: suspend (from: Long, to: Long) -> List<EpgProgrammeEntity> = { _, _ -> emptyList() },
 ) {
     /**
      * What the last [read] saw on its way, for the row's empty line: guide programmes from now on whose
@@ -76,6 +82,7 @@ internal class TeamOnChannels(
         val gamesSeen = mutableListOf<EpgProgrammeEntity>()
         var hits = 0
         val past = mutableListOf<EpgProgrammeEntity>()
+        val described by lazy { DescribedGames(t, days) }
         val found = teams.distinctBy { it.id }.flatMap { team ->
             val key = TeamNames.keyOf(tv.own.owntv.core.sports.model.Team(team.id, team.name, aliases = team.aliases))
             val stems = searchStems(listOf(team.name) + team.aliases)
@@ -91,7 +98,7 @@ internal class TeamOnChannels(
             // before it (only to tell replays). One week-long window filled its limit with the past.
             val window = stems.flatMap { search(it, t - LOOKBACK_MS, t + days * DAY_MS) }
                 .distinctBy { it.id }.filter { it.stopMs > t && it.startMs > t - LOOKBACK_MS }
-            val coming = window.games()
+            val coming = window.games().ifEmpty { if (team.swedishHockey) described.of(team.id) else emptyList() }
             named += window.filter { p -> key.foundIn(TeamNames.tokens(p.title).toSet()) }
             gamesSeen += coming
             hits += window.size
@@ -128,6 +135,15 @@ internal class TeamOnChannels(
         // The real games first, in time order; then a few replays.
         val (replays, real) = all.partition { it.replay }
         return (real.sortedBy { it.startMs } + replays.sortedBy { it.startMs }.take(MAX_REPLAYS)).take(MAX)
+    }
+
+    /** The sports channels' coming programmes whose description names exactly two clubs, read once per [read]. */
+    private inner class DescribedGames(private val t: Long, private val days: Int) {
+        private var rows: List<EpgProgrammeEntity>? = null
+        suspend fun of(teamId: String): List<EpgProgrammeEntity> {
+            val all = rows ?: runCatching { sportsGuide(t - LOOKBACK_MS, t + days * DAY_MS) }.getOrDefault(emptyList()).also { rows = it }
+            return all.distinctBy { it.id }.mapNotNull { p -> describedGame(teamId, p, t) }
+        }
     }
 
     private class Broadcast(val teamId: String, val p: EpgProgrammeEntity, val channels: List<ChannelEntity>, val replay: Boolean)
@@ -204,6 +220,30 @@ internal class TeamOnChannels(
             val sides = found.filter { (id, words) -> found.none { (other, otherWords) -> other != id && otherWords.size > words.size && otherWords.containsAll(words) } }
             if (sides.size >= 2) return sides.sortedBy { (_, words) -> words.minOf { w -> ordered.indexOf(w).takeIf { it >= 0 } ?: Int.MAX_VALUE } }.map { it.first }
             return ordered.filter { it !in FRAME && it !in REPLAY_WORDS }
+        }
+
+        /**
+         * [p] as [teamId]'s game when its title names no club, its description names exactly two (one of
+         * them [teamId]) and it is not a studio show or highlights: titled "Show: Home – Away" for the row.
+         */
+        internal fun describedGame(teamId: String, p: EpgProgrammeEntity, now: Long): EpgProgrammeEntity? {
+            if (p.stopMs <= now) return null
+            val titleTokens = TeamNames.tokens(p.title)
+            if (titleTokens.any { it in NOT_A_GAME } || clubsIn(titleTokens).isNotEmpty()) return null
+            val sides = clubsIn(TeamNames.tokens(p.description ?: return null))
+            if (sides.size != 2 || teamId !in sides) return null
+            val names = sides.map { id -> SportsCatalog.teams.firstOrNull { it.id == id }?.name ?: return null }
+            return p.copy(title = p.title.trim() + ": " + names.joinToString(" – "))
+        }
+
+        /** The known clubs [ordered] names, in the order it names them; a club inside another's name is not one. */
+        private fun clubsIn(ordered: List<String>): List<String> {
+            val tokens = ordered.toSet()
+            val found = swedishKeys.mapNotNull { (id, key) ->
+                key.variants.filter { tokens.containsAll(it) }.maxByOrNull { it.size }?.let { id to it }
+            }
+            return found.filter { (id, words) -> found.none { (other, otherWords) -> other != id && otherWords.size > words.size && otherWords.containsAll(words) } }
+                .sortedBy { (_, words) -> words.minOf { w -> ordered.indexOf(w).takeIf { it >= 0 } ?: Int.MAX_VALUE } }.map { it.first }
         }
 
         internal fun searchStems(names: List<String>): List<String> {

@@ -166,4 +166,30 @@ class TeamOnChannelsTest {
         assertTrue(!foundIn("Färjestad BK", "Frölunda HC - Luleå HF"))
         assertTrue(foundIn("HV 71", "HV71 - Frölunda"))
     }
+
+    @Test fun `a game titled only by its show is found from its description`() = runBlocking {
+        fun shown(title: String, description: String, start: Long) =
+            programme(title, "tv4hockey.se", start).copy(description = description)
+        val sports = listOf(
+            shown("Hockeylördag", "SHL. Färjestad BK tar emot HV71 i Löfbergs Arena.", at(29, 18)),
+            // A studio show naming every game, and highlights, are not a game.
+            shown("Hockeylördag: Studio", "Färjestad – HV71 och Rögle – Brynäs.", at(29, 17)),
+            shown("Hockeylördag", "Färjestad – HV71, Rögle – Brynäs och Växjö – Linköping.", at(29, 21)),
+            shown("Höjdpunkter", "Färjestad mot HV71.", at(29, 22)),
+            // Already over.
+            shown("Hockeyfredag", "Färjestad BK mot Luleå.", at(28, 18)),
+        )
+        val described = TeamOnChannels({ _, _, _ -> emptyList() }, { keys -> channels.filterKeys { it in keys } }, { now },
+            sportsGuide = { _, _ -> sports })
+        val found = described.read(listOf(GuideTeam.swedish(fbk)))
+        assertEquals(listOf("Hockeylördag: Färjestad BK – HV 71"), found.map { it.title })
+        assertEquals(listOf("TV4 Hockey HD"), found.single().channels.map { it.name })
+    }
+
+    @Test fun `a title naming the team wins over descriptions`() = runBlocking {
+        val withGuide = TeamOnChannels({ q, _, _ -> guide.filter { it.title.lowercase().contains(q) } },
+            { keys -> channels.filterKeys { it in keys } }, { now },
+            sportsGuide = { _, _ -> error("not read when a title names the team") })
+        assertEquals(2, withGuide.read(listOf(GuideTeam.swedish(fbk))).size)
+    }
 }
