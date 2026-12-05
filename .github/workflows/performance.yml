@@ -41,6 +41,8 @@ jobs:
             adb install app/build/outputs/apk/androidTest/qa/debug/app-qa-debug-androidTest.apk
             ANDROID_SERIAL=$(adb get-serialno) bash tools/performance/run-journey.sh
             python3 tools/performance/summarize.py performance-evidence/journey-*.json > performance-evidence/summary.txt
+            cat performance-evidence/summary.txt
+            { echo '### Synthetic performance'; echo '```'; cat performance-evidence/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -39,8 +39,9 @@ internal class MinTvSportRows(
     private val games: List<TeamBroadcast>,
     private val teamNames: List<String>?,
     private val now: Long,
-    /** Why no game was found, shown under the empty line: see [TeamOnChannels.Diagnosis]. */
-    private val diagnosis: TeamOnChannels.Diagnosis? = null,
+    /** Under the empty line: how far the sports channels' guide reaches, and the latest game. */
+    private val reach: Long? = null,
+    private val lastGame: tv.own.owntv.core.database.entity.EpgProgrammeEntity? = null,
     private val onPlay: (ChannelEntity, List<ChannelEntity>) -> Unit,
 ) : SportsTopRows {
     override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty()
@@ -91,14 +92,13 @@ internal class MinTvSportRows(
                     // Say it, instead of showing nothing, when the guide has no game for the followed teams, and how
                     // far the guide reaches: the IPTV guide often covers only a day or two, not the week searched.
                     val names = teamNames.orEmpty().joinToString(stringResource(R.string.mintv_team_separator))
-                    val reach = diagnosis?.guideEnd
                     TvText(if (reach != null) stringResource(R.string.v026_team_tv_no_game_until, names, broadcastWhen(reach, now))
                         else stringResource(R.string.v023_team_tv_no_game, names),
                         size = 20, color = MinTvMuted, lines = 2, modifier = Modifier.padding(start = contentStart))
-                    diagnosis?.last?.let { last ->
-                        TvText(stringResource(R.string.v025_team_tv_diagnosis_last, last.title.trim(), broadcastWhen(last.startMs, now)),
+                    lastGame?.let { last ->
+                        TvText(stringResource(R.string.v025_team_tv_last_game, last.title.trim(), broadcastWhen(last.startMs, now)),
                             size = 16, color = MinTvMuted, lines = 1,
-                            modifier = Modifier.padding(start = contentStart).testTag("sport-teamtv-diagnosis"))
+                            modifier = Modifier.padding(start = contentStart).testTag("sport-teamtv-last"))
                     }
                 } else {
                 // ▲ from the page below lands on the game card last focused here, as in the live row.
@@ -174,7 +174,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             sportsGuide = { from, to -> sportsProgrammes(epgDao, liveChannels, from, to) })
     }
     var games by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
-    var diagnosis by remember(profileId) { mutableStateOf<TeamOnChannels.Diagnosis?>(null) }
+    var lastGame by remember(profileId) { mutableStateOf<tv.own.owntv.core.database.entity.EpgProgrammeEntity?>(null) }
     var teamNames by remember(profileId) { mutableStateOf<List<String>?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     // Also keyed on the live channels: the description search reads their guide, and on a first visit
@@ -189,9 +189,9 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             }).distinctBy { it.id }
         while (true) {
             games = try { reader.read(teams).also { found ->
-                diagnosis = reader.diagnosis
+                lastGame = reader.lastGame
             } } catch (c: CancellationException) { throw c }
-                catch (e: Exception) { diagnosis = TeamOnChannels.Diagnosis(-1, -1, -1, e.javaClass.simpleName); games }
+                catch (e: Exception) { games }
             teamNames = teams.map { it.name }
             now = System.currentTimeMillis()
             delay(TeamOnChannels.REFRESH_MS)
@@ -202,7 +202,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     var reach by remember(profileId) { mutableStateOf<Long?>(null) }
     LaunchedEffect(channels.map { it.id }, active, now) { if (active && channels.isNotEmpty()) reach = guideEnd(epgDao, channels) }
     val currentPlay by rememberUpdatedState(onPlay)
-    return MinTvSportRows(channels, guide, games, teamNames, now, diagnosis?.copy(guideEnd = reach)) { c, list -> currentPlay(c, list) }
+    return MinTvSportRows(channels, guide, games, teamNames, now, reach, lastGame) { c, list -> currentPlay(c, list) }
 }
 
 /** The live sports channels' programmes from [from] to [to], descriptions included (each read up to 600 rows). */
