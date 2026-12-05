@@ -61,26 +61,15 @@ internal class TeamOnChannels(
     private val sportsGuide: suspend (from: Long, to: Long) -> List<EpgProgrammeEntity> = { _, _ -> emptyList() },
 ) {
     /**
-     * What the last [read] saw on its way, for the row's empty line: guide programmes from now on whose
-     * title names a followed team, how many of those read as a game of theirs, how many of those are on
-     * the profile's channels, and one title that fell out (the first step where everything did). [hits]
-     * is the raw guide rows the title search returned before any check; [last] is the latest airing in
-     * the past two days that names the team, to tell "the search works, the guide ends too soon" from
-     * "the search never sees the title".
+     * When the last [read] found no game to come: the latest game of a followed team in the past two
+     * days, for the row's empty line ("Senaste match"); null otherwise.
      */
-    internal data class Diagnosis(val named: Int, val games: Int, val onChannels: Int, val example: String?,
-        val hits: Int = 0, val last: EpgProgrammeEntity? = null,
-        /** When the stored guide of the sports channels ends: a game after it cannot be found yet. */
-        val guideEnd: Long? = null)
-    @Volatile internal var diagnosis: Diagnosis? = null
+    @Volatile internal var lastGame: EpgProgrammeEntity? = null
         private set
 
     suspend fun read(teams: List<GuideTeam>, days: Int = DAYS): List<TeamBroadcast> {
         if (teams.isEmpty()) return emptyList()
         val t = now()
-        val named = mutableListOf<EpgProgrammeEntity>()
-        val gamesSeen = mutableListOf<EpgProgrammeEntity>()
-        var hits = 0
         val past = mutableListOf<EpgProgrammeEntity>()
         val described by lazy { DescribedGames(t, days) }
         val found = teams.distinctBy { it.id }.flatMap { team ->
@@ -99,19 +88,15 @@ internal class TeamOnChannels(
             val window = stems.flatMap { search(it, t - LOOKBACK_MS, t + days * DAY_MS) }
                 .distinctBy { it.id }.filter { it.stopMs > t && it.startMs > t - LOOKBACK_MS }
             val coming = window.games().ifEmpty { if (team.swedishHockey) described.of(team.id) else emptyList() }
-            named += window.filter { p -> key.foundIn(TeamNames.tokens(p.title).toSet()) }
-            gamesSeen += coming
-            hits += window.size
             if (coming.isEmpty()) {
-                past += stems.flatMap { search(it, t - REPLAY_LOOKBACK_MS, t) }.distinctBy { it.id }
-                    .filter { p -> p.stopMs <= t && key.foundIn(TeamNames.tokens(p.title).toSet()) }
+                past += stems.flatMap { search(it, t - REPLAY_LOOKBACK_MS, t) }.games().filter { it.stopMs <= t }
                 return@flatMap emptyList()
             }
             val earlier = stems.flatMap { search(it, t - REPLAY_LOOKBACK_MS, t) }.games()
             withReplays(coming, earlier).map { (p, replay) -> Triple(team, p, replay) }
         }
         if (found.isEmpty()) {
-            diagnosis = Diagnosis(named.size, 0, 0, named.minByOrNull { it.startMs }?.title?.trim(), hits, past.maxByOrNull { it.startMs })
+            lastGame = past.maxByOrNull { it.startMs }
             return emptyList()
         }
         val byKey = channels(found.map { it.second.epgChannelId }.toSet())
@@ -130,8 +115,7 @@ internal class TeamOnChannels(
                     same.flatMap { it.channels }.distinctBy { it.id }.sortedByDescending { SportOnChannels.isSportsChannel(it.name) },
                     replay = same.all { it.replay })
             }
-        diagnosis = Diagnosis(named.size, gamesSeen.size, all.size,
-            gamesSeen.filter { byKey[it.epgChannelId].isNullOrEmpty() }.minByOrNull { it.startMs }?.title?.trim(), hits)
+        lastGame = null
         // The real games first, in time order; then a few replays.
         val (replays, real) = all.partition { it.replay }
         return (real.sortedBy { it.startMs } + replays.sortedBy { it.startMs }.take(MAX_REPLAYS)).take(MAX)

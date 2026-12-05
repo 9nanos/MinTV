@@ -14,5 +14,5 @@
     <string name="v023_more_sport">More sport</string>
     <string name="v023_team_tv_no_game">No upcoming game for %1$s in your TV guide in the next 7 days.</string>
     <string name="v026_team_tv_no_game_until">No game for %1$s in the TV guide, which currently reaches %2$s.</string>
-    <string name="v025_team_tv_diagnosis_last">Latest: “%1$s”, %2$s</string>
+    <string name="v025_team_tv_last_game">Latest: “%1$s”, %2$s</string>
 </resources>

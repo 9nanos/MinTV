@@ -48,26 +48,15 @@ class TeamOnChannelsTest {
         assertTrue(titles.none { "dokument" in it || "Leksand" in it || "LHF" in it })
     }
 
-    @Test fun `the diagnosis says how far the guide got - named, games, on your channels, and what fell out`() = runBlocking {
-        reader.read(listOf(GuideTeam.swedish(fbk)))
-        // Coming: two Brynäs feeds, Frölunda, the documentary, FBK - LHF (no channel).
-        val d = reader.diagnosis!!
-        assertEquals(5, d.named); assertEquals(4, d.games); assertEquals(2, d.onChannels)
-        assertEquals("FBK - LHF", d.example)
-        // Nothing naming the team at all: zero, and no example.
-        val empty = TeamOnChannels({ _, _, _ -> emptyList() }, { emptyMap() }, { now })
-        assertTrue(empty.read(listOf(GuideTeam.swedish(fbk))).isEmpty())
-        assertEquals(TeamOnChannels.Diagnosis(0, 0, 0, null), empty.diagnosis)
-        // Named, but never as a game: that title is the example.
-        val doc = programme("Färjestad – en dokumentär", "svt1.se", at(29, 21))
-        val docs = TeamOnChannels({ _, _, _ -> listOf(doc) }, { emptyMap() }, { now })
-        docs.read(listOf(GuideTeam.swedish(fbk)))
-        assertEquals(TeamOnChannels.Diagnosis(1, 0, 0, "Färjestad – en dokumentär", hits = 1), docs.diagnosis)
-        // Nothing to come, but tonight's game is in the past two days: the search works, the guide ends.
+    @Test fun `with nothing to come, the latest game of the past two days is kept, never a documentary`() = runBlocking {
         val tonight = programme("SHL: Färjestad - Luleå", "sportkanalen.se", now - 5 * 60 * 60_000L)
-        val ended = TeamOnChannels({ _, from, to -> listOf(tonight).filter { it.startMs in from until to } }, { emptyMap() }, { now })
+        val doc = programme("Färjestad – en dokumentär", "svt1.se", now - 4 * 60 * 60_000L)
+        val ended = TeamOnChannels({ _, from, to -> listOf(tonight, doc).filter { it.startMs in from until to } }, { emptyMap() }, { now })
         assertTrue(ended.read(listOf(GuideTeam.swedish(fbk))).isEmpty())
-        assertEquals(TeamOnChannels.Diagnosis(0, 0, 0, null, hits = 0, last = tonight), ended.diagnosis)
+        assertEquals(tonight, ended.lastGame)
+        // A game to come clears it.
+        assertTrue(reader.read(listOf(GuideTeam.swedish(fbk))).isNotEmpty())
+        assertEquals(null, reader.lastGame)
     }
 
     @Test fun `a game written without spaces around the dash is found on Sportkanalen`() = runBlocking {
