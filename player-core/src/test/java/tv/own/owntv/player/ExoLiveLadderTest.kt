@@ -83,7 +83,9 @@ class ExoLiveLadderTest {
     @Test
     fun channelThatPlayedThenLostItsProviderGivesUpAfterTheLadder() {
         engine.play(url, muted = true)
-        runUntil(10_000) { engine.state.value == LivePreviewEngine.State.PLAYING }
+        // Real time: the first load reads the local server on real threads, and the engine's own
+        // timeouts run on the fake clock. Ahead of real time, a slow runner times out a healthy load.
+        runUntil(10_000, realTime = true) { engine.state.value == LivePreviewEngine.State.PLAYING }
         assertEquals("built through the factory", 1, builds)
         val before = requests.get()
 
@@ -102,14 +104,17 @@ class ExoLiveLadderTest {
     /**
      * Moves the clock in small steps until [done], failing after [limitMs] of player time — and, since
      * ExoPlayer's loader reads the local server on real threads, not before [minWallMs] of real time:
-     * a busy CI runner otherwise spends the whole player-time budget in well under a second.
+     * a busy CI runner otherwise spends the whole player-time budget in well under a second. With
+     * [realTime] the clock never runs ahead of real time, so a timeout fires only on a load that is
+     * really that slow, not on one the runner merely scheduled late.
      */
-    private fun runUntil(limitMs: Long, minWallMs: Long = 5_000, done: () -> Boolean) {
+    private fun runUntil(limitMs: Long, minWallMs: Long = 5_000, realTime: Boolean = false, done: () -> Boolean) {
         var spent = 0L
         val started = System.nanoTime()
         while (!done()) {
             val wallMs = (System.nanoTime() - started) / 1_000_000
             check(spent < limitMs || wallMs < minWallMs) { "not reached after ${spent}ms (${wallMs}ms real): state=${engine.state.value} error=${engine.error.value}" }
+            if (realTime && spent >= wallMs) { Thread.sleep(5); continue }
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(20))
             Thread.sleep(1)
             spent += 20
