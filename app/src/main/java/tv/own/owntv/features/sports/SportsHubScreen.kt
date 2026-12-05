@@ -143,7 +143,7 @@ fun SportsHubScreen(
         .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { !it.isMine() }, { it.startMs }))
     val soon = state.board.startingSoon(now) { it.passes() }
         .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { it.startMs })).take(12)
-    val onNow = state.onNow.values.flatten().take(6)
+    val onNow = state.onNow.values.flatten().filter(filter::passes).take(6)
 
     val featuredFocus = remember { FocusRequester() }
     val chipFocus = remember { FocusRequester() }

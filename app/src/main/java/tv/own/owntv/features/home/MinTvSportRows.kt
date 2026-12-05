@@ -88,16 +88,16 @@ internal class MinTvSportRows(
                     TvText(stringResource(R.string.v023_team_tv_hint), size = 18, color = MinTvMuted, lines = 1)
                 }
                 if (games.isEmpty()) {
-                    // Say it, instead of showing nothing, when the guide has no game for the followed teams.
-                    TvText(stringResource(R.string.v023_team_tv_no_game, teamNames.orEmpty().joinToString(stringResource(R.string.mintv_team_separator))),
+                    // Say it, instead of showing nothing, when the guide has no game for the followed teams, and how
+                    // far the guide reaches: the IPTV guide often covers only a day or two, not the week searched.
+                    val names = teamNames.orEmpty().joinToString(stringResource(R.string.mintv_team_separator))
+                    val reach = diagnosis?.guideEnd
+                    TvText(if (reach != null) stringResource(R.string.v026_team_tv_no_game_until, names, broadcastWhen(reach, now))
+                        else stringResource(R.string.v023_team_tv_no_game, names),
                         size = 20, color = MinTvMuted, lines = 2, modifier = Modifier.padding(start = contentStart))
-                    diagnosis?.let { d ->
-                        TvText(stringResource(R.string.v025_team_tv_diagnosis_hits, d.hits) + " · " +
-                            stringResource(R.string.v025_team_tv_diagnosis, d.named, d.games, d.onChannels) +
-                            (d.example?.let { " " + stringResource(R.string.v025_team_tv_diagnosis_example, it) } ?: "") +
-                            (d.last?.let { " " + stringResource(R.string.v025_team_tv_diagnosis_last, it.title.trim(), broadcastWhen(it.startMs, now)) } ?: "") +
-                            (d.guideEnd?.let { " " + stringResource(R.string.v025_team_tv_diagnosis_guide_end, broadcastWhen(it, now)) } ?: ""),
-                            size = 16, color = MinTvMuted, lines = 2,
+                    diagnosis?.last?.let { last ->
+                        TvText(stringResource(R.string.v025_team_tv_diagnosis_last, last.title.trim(), broadcastWhen(last.startMs, now)),
+                            size = 16, color = MinTvMuted, lines = 1,
                             modifier = Modifier.padding(start = contentStart).testTag("sport-teamtv-diagnosis"))
                     }
                 } else {

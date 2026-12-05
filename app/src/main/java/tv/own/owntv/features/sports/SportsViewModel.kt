@@ -111,6 +111,22 @@ internal class ChipFilter(val config: SportsConfig, val chips: Set<HubChip>, lea
         return bySport || (myTeams && isMine(m))
     }
 
+    private val myTeamNames by lazy {
+        config.teams.map { tv.own.owntv.core.sports.TeamNames.keyOf(tv.own.owntv.core.sports.model.Team(it.id, it.name)) }
+    }
+
+    /**
+     * A card of "Sport on your channels now": the same chips as the matches. A chosen sport keeps its
+     * programmes; My teams keeps only titles naming a followed team, so it never shows other sport.
+     */
+    fun passes(item: GuideSportItem): Boolean {
+        if (chips.isEmpty()) return true
+        if (chosenSports.any { guideSportOf(it) == item.sport }) return true
+        if (!myTeams) return false
+        val tokens = tv.own.owntv.core.sports.TeamNames.tokens(item.title).toSet()
+        return myTeamNames.any { it.foundIn(tokens) }
+    }
+
     private fun leaguesOf(sport: Sport) = activeLeagues.filterTo(HashSet()) { k -> sportLeagues.any { it.key == k && it.sport == sport } }
 
     /** The followed leagues whose matches can pass, in the profile's order. */
@@ -123,6 +139,23 @@ internal class ChipFilter(val config: SportsConfig, val chips: Set<HubChip>, lea
             (l.sport in chosenSports && leaguesOf(l.sport).let { it.isEmpty() || l.key in it }) || (myTeams && l.sport in teamSports)
         }.map { it.key }
     }
+}
+
+/** The guide's sport for a results sport, so a sport chip also filters what the TV guide shows. */
+internal fun guideSportOf(sport: Sport): GuideSport? = when (sport) {
+    Sport.SOCCER -> GuideSport.FOOTBALL
+    Sport.BASKETBALL -> GuideSport.BASKETBALL
+    Sport.TENNIS -> GuideSport.TENNIS
+    Sport.CRICKET -> GuideSport.CRICKET
+    Sport.RACING -> GuideSport.MOTORSPORT
+    Sport.HOCKEY -> GuideSport.ICE_HOCKEY
+    Sport.FOOTBALL -> GuideSport.AMERICAN_FOOTBALL
+    Sport.MMA -> GuideSport.COMBAT
+    Sport.BASEBALL -> GuideSport.BASEBALL
+    Sport.GOLF -> GuideSport.GOLF
+    Sport.RUGBY, Sport.RUGBY_LEAGUE -> GuideSport.RUGBY
+    Sport.VOLLEYBALL -> GuideSport.VOLLEYBALL
+    Sport.AUSSIE_RULES, Sport.LACROSSE -> null
 }
 
 /** A team page: the team, in the league its schedule is fetched for. [from] is the match row it was opened from, which takes focus again on Back. */
