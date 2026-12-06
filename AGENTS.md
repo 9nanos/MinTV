@@ -18,6 +18,7 @@
 
 - Never disable, bypass or weaken existing GitHub CI requirements or reduce mandatory test coverage. Full required GitHub CI must pass before merging or releasing.
 - Preserve signing, update and user-data safeguards.
-- Never merge, sign, publish or install without authorization.
+- Never sign, publish or install without authorization.
+- The agent may merge its own pull requests into main once every CI check on the exact head commit has completed successfully and the change has been verified locally and reviewed. Merge only that tested head SHA. Signing and distribution always require the owner's environment approval.
 
 - Author substantive Swedish release notes from verified merged changes and tests for every QA/Stable proposal. Prepare a reviewed notes file for the protected workflow; never use placeholders or ask the owner to write release copy.

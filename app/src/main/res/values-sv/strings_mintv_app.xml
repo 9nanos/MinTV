@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Min TV app-only strings; the shared OwnTV strings live in Core. -->
 <resources>
-    <string name="mintv_export_crash">Exportera kraschrapport</string>
     <string name="mintv_provider_rating">Leverantörsbetyg</string>
     <string name="mintv_tmdb_rating">Betyg från TMDB</string>
     <string name="mintv_v0111_svt_play">SVT Play</string>
