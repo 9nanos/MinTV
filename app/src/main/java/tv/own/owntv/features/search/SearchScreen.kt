@@ -309,6 +309,12 @@ fun SearchScreen(
             // ▼ lands on a filter button that is on, not whichever one is nearest below.
             focusDown = if (searching) filterEntry else if (!showingResults) jumpFocus else FocusRequester.Default,
             modifier = Modifier.padding(start = listX, top = 118.mpx).width(listW),
+            // Done typing: the first result, else the filter buttons; never the top bar.
+            onDone = {
+                val first = entries.firstOrNull { it.isResult() }?.key
+                (first != null && runCatching { requesterFor(first).requestFocus() }.getOrDefault(false)) ||
+                    (searching && runCatching { filterEntry.requestFocus() }.getOrDefault(false))
+            },
         )
 
         if (!showingResults) {

@@ -191,6 +191,9 @@ jobs:
           import xml.etree.ElementTree as E
           required = {
               ('tv.own.owntv.home.MinTvSportRowsTest', 'liveSportRowKeepsFocusWhileChannelsReload'),
+              ('tv.own.owntv.home.SearchFieldFocusTest', 'keyboardClosingWhileTypingSendsFocusToTheResultsNotTheTop'),
+              ('tv.own.owntv.home.SearchFieldFocusTest', 'withoutAResultTargetFocusStaysOnTheField'),
+              ('tv.own.owntv.home.SearchFieldFocusTest', 'keyboardThatNeverOpenedDoesNothing'),
               ('tv.own.owntv.home.MinTvSportRowsTest', 'liveSportRowArrivingLaterIsTheNextEntry'),
               ('tv.own.owntv.home.MinTvSportRowsTest', 'profileSwitchAndEmptyArrivalNeverRecallAnotherProfilesFocus'),
               ('tv.own.owntv.home.MinTvSportRowsTest', 'returnFromBelowLandsOnTheLastLiveCardAt1080'),
