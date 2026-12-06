@@ -368,7 +368,7 @@ class ProductionStartupTest {
                 compose.onNodeWithTag("smart-channel-tv3").assertIsFocused()
                 press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_UP)
                 compose.onNodeWithTag("top-HOME").assertIsFocused()
-                press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
+                press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
                 compose.onNodeWithTag("smart-channel-tv3").assertIsFocused()
             }
             if (premium) {

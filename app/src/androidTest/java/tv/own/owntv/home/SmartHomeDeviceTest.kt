@@ -87,7 +87,8 @@ class SmartHomeDeviceTest {
         assertTrue(opened.isEmpty()); assertEquals(0, played)
         press(KeyEvent.KEYCODE_DPAD_UP)
         held(1)
-        press(KeyEvent.KEYCODE_DPAD_DOWN); repeat(3) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN) // hero → apps → channels
+        repeat(3) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
         compose.onNodeWithTag("smart-channel-TV4").assertIsFocused()
         held(4)
         assertEquals(listOf(1L, 4L), opened.toList()); assertEquals(0, played)
