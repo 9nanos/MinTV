@@ -66,13 +66,11 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
     DisposableEffect(profile) { onDispose { movement?.cancel() } }
     val pendingSourcePress = remember(profile) { SourcePressCancellation() }
     val companionFocus = remember(profile) { FocusRequester() }
-    var utilityRow by remember(profile) { mutableIntStateOf(0) }
-    val utilityFocus = remember(profile) { List(2) { FocusRequester() } }
     var sourceFromCompanion by remember(profile) { mutableStateOf(false) }
     val heroSource: ((ChannelEntity, Long, Boolean) -> Unit)? = if (onSource == null) null else { channel, down, companion ->
         sourceFromCompanion = companion; onSource(channel, down)
     }
-    val nav = rememberHomeDpadNavigation(firstFocus, 4, profile, firstSection = 0)
+    val nav = rememberHomeDpadNavigation(firstFocus, 5, profile, firstSection = 0)
     var channelKey by rememberSaveable(profile) { mutableStateOf<String?>(null) }
     var resumeKey by rememberSaveable(profile) { mutableStateOf<String?>(null) }
     val keys = channels.map { it.key }
@@ -155,10 +153,7 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
                     val delta = when (event.key) { Key.DirectionDown -> 1; Key.DirectionUp -> -1; else -> 0 }
                     val from = if (movement?.isActive == true) pendingSection else nav.selected
                     val target = nextHomeSection(from, delta, indices)
-                    if (from == 0 && (delta == 1 && utilityRow == 1 || delta == -1 && utilityRow == 2)) {
-                        if (event.type == KeyEventType.KeyDown) utilityFocus[if (delta > 0) 1 else 0].requestSafely()
-                        true
-                    } else if (delta == -1 && from == 0) {
+                    if (delta == -1 && from == 0) {
                         if (event.type == KeyEventType.KeyDown) { movement?.cancel(); onHeader() }
                         true
                     } else if (target == null) false else {
@@ -184,7 +179,16 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
                 Column(verticalArrangement = Arrangement.spacedBy(20.mpx)) {
                 TvText(stringResource(R.string.mintv_smart_evening), size = 34, bold = true)
                 SmartHomeHero(current, guide, onLive, onResume, onEpisodes, onTv, onGuide, onSources,
-                    nav.section(0), heroSource, pendingSourcePress, companionFocus, matchday, companion, { utilityRow = it; nav.selected = 0 }, utilityFocus)
+                    nav.section(0), heroSource, pendingSourcePress, companionFocus, matchday) { nav.selected = 0 }
+                }
+            }
+            // The apps, one ▼ under the hero: Twitch, SVT Play and Telenor Stream side by side.
+            item(key = "smart-apps") {
+                // No heading: the tiles name themselves, and the resume row must stay above the fold.
+                Row(Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) nav.selected = 4 }.then(nav.section(4)).focusGroup()
+                    .testTag("smart-apps"), horizontalArrangement = Arrangement.spacedBy(12.mpx), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { companion() }
+                    Box(Modifier.weight(2f)) { ExternalTvShortcuts() }
                 }
             }
             if (channels.isNotEmpty()) item(key = "smart-now") {
@@ -252,14 +256,14 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
     onLive: (ChannelEntity) -> Unit, onResume: (SmartResume) -> Unit, onEpisodes: (Long) -> Unit,
     onTv: () -> Unit, onGuide: () -> Unit, onSources: () -> Unit, first: Modifier,
     onSource: ((ChannelEntity, Long, Boolean) -> Unit)?, pendingSourcePress: SourcePressCancellation, companionFocus: FocusRequester,
-    matchday: (@Composable (Modifier) -> Unit)?, companion: @Composable () -> Unit, onUtilityFocus: (Int) -> Unit, utilityFocus: List<FocusRequester>) {
+    matchday: (@Composable (Modifier) -> Unit)?, onHeroFocus: () -> Unit) {
     val live = snapshot?.live
     val resume = snapshot?.heroResume
     val info = live?.let { guide.rows[it.homeEpgKey()]?.at(guide.at) }
     val time = rememberSystemTimeFormatter()
     val scale = maxOf(1f, LocalDensity.current.fontScale)
     Row(Modifier.fillMaxWidth().heightIn(min = 274.mpx * scale).testTag("smart-hero"), horizontalArrangement = Arrangement.spacedBy(24.mpx)) {
-        if (matchday != null) Column(Modifier.onFocusChanged { if (it.hasFocus) onUtilityFocus(0) }.weight(3.8f), verticalArrangement = Arrangement.spacedBy(8.mpx)) {
+        if (matchday != null) Column(Modifier.onFocusChanged { if (it.hasFocus) onHeroFocus() }.weight(3.8f), verticalArrangement = Arrangement.spacedBy(8.mpx)) {
             matchday(first)
             if (live != null) SmartAction(stringResource(R.string.mintv_smart_last_tv) + stringResource(R.string.mintv_v08_separator) + live.name, { onLive(live) },
                 Modifier.testTag("smart-last-live").focusRequester(companionFocus)
@@ -270,7 +274,7 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
                     time(it.startMs) + stringResource(R.string.mintv_v08_separator) + it.title), size = 17, color = MinTvMuted, lines = 1) }
             }
         }
-        else Column(Modifier.onFocusChanged { if (it.hasFocus) onUtilityFocus(0) }.weight(3.8f).heightIn(min = 274.mpx * scale).background(Color(0xFF162E27), RoundedCornerShape(24.mpx)).clip(RoundedCornerShape(24.mpx)).neutralArtwork().padding(26.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
+        else Column(Modifier.onFocusChanged { if (it.hasFocus) onHeroFocus() }.weight(3.8f).heightIn(min = 274.mpx * scale).background(Color(0xFF162E27), RoundedCornerShape(24.mpx)).clip(RoundedCornerShape(24.mpx)).neutralArtwork().padding(26.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
             TvText(stringResource(when {
                 resume?.kind == SmartResumeKind.EPISODE -> R.string.mintv_smart_continue_series
                 resume != null -> R.string.search_continue
@@ -315,10 +319,6 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
                     Modifier.testTag("smart-last-live").focusRequester(companionFocus).then(if (onSource != null)
                         Modifier.logicalChannelKeys({ onLive(live) }, { onSource(live, it, true) }, pendingSourcePress) else Modifier), compact = true)
             }
-        }
-        Column(Modifier.weight(1f).padding(8.mpx), verticalArrangement = Arrangement.spacedBy(12.mpx)) {
-            Box(Modifier.focusRequester(utilityFocus[0]).onFocusChanged { if (it.hasFocus) onUtilityFocus(1) }.focusGroup()) { companion() }
-            Box(Modifier.focusRequester(utilityFocus[1]).onFocusChanged { if (it.hasFocus) onUtilityFocus(2) }.focusGroup()) { ExternalTvShortcuts() }
         }
     }
 }

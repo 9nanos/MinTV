@@ -73,24 +73,25 @@ internal fun HockeyQuickCard(game: SportFixture?, now: Long, channel: String?, w
 
 @Composable
 internal fun TwitchQuickCard(state: TwitchState, onOpen: () -> Unit, modifier: Modifier = Modifier, authenticated: Boolean = true) {
-    HomeSurface(onOpen, modifier.testTag("twitch-app-entry").fillMaxWidth().heightIn(min = 190.mpx), surfaceColor = Color(0xFF221D32)) {
-        tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.HEADPHONES, Color(0xFFC1A8EE), Modifier.size(36.mpx))
-        Column(verticalArrangement = Arrangement.spacedBy(8.mpx)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalAlignment = Alignment.CenterVertically) {
-                TvText(stringResource(R.string.mintv_ohnepixel), Modifier.weight(1f), size = 22, bold = true, lines = 1)
-                if (state is TwitchState.Live) TvText(stringResource(R.string.mintv_v08_live), size = 13, color = MinTvTeal, lines = 1)
-            }
-            if (!authenticated && state == TwitchState.Unavailable) TvText(stringResource(R.string.mintv_v011_signed_out), size = 17, color = MinTvMuted, lines = 2)
-            else when (state) {
-                TwitchState.Offline -> TvText(stringResource(R.string.mintv_twitch_offline), size = 17, color = MinTvMuted, lines = 1)
-                TwitchState.Unavailable -> TvText(stringResource(R.string.mintv_companion_unavailable), size = 17, color = MinTvMuted, lines = 1)
-                is TwitchState.Live -> {
-                    TvText(state.title, size = 19, lines = 1)
-                    val viewers = stringResource(R.string.mintv_v08_viewers, NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(state.viewers))
-                    TvText(state.category?.let { stringResource(R.string.mintv_v08_variant, it, viewers) } ?: viewers, size = 15, color = MinTvMuted, lines = 1)
+    // One compact tile in Home's apps row: two lines, so the resume row stays above the fold.
+    HomeSurface(onOpen, modifier.testTag("twitch-app-entry").fillMaxWidth(), surfaceColor = Color(0xFF221D32)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalAlignment = Alignment.CenterVertically) {
+            tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.HEADPHONES, Color(0xFFC1A8EE), Modifier.size(30.mpx))
+            Column(Modifier.weight(1f)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.mpx), verticalAlignment = Alignment.CenterVertically) {
+                    TvText(stringResource(R.string.mintv_ohnepixel), Modifier.weight(1f, fill = false), size = 19, bold = true, lines = 1)
+                    val status = when {
+                        state is TwitchState.Live -> stringResource(R.string.mintv_v08_live) + stringResource(R.string.mintv_v08_separator) + stringResource(R.string.mintv_v08_viewers,
+                            NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(state.viewers))
+                        !authenticated && state == TwitchState.Unavailable -> stringResource(R.string.mintv_v011_signed_out)
+                        state == TwitchState.Offline -> stringResource(R.string.mintv_twitch_offline)
+                        else -> stringResource(R.string.mintv_companion_unavailable)
+                    }
+                    TvText(status, size = 14, color = if (state is TwitchState.Live) MinTvTeal else MinTvMuted, lines = 1)
                 }
+                if (state is TwitchState.Live) TvText(state.title, size = 16, lines = 1)
+                else TvText(stringResource(R.string.mintv_twitch_open_app), size = 16, color = MinTvTeal, bold = true, lines = 1)
             }
         }
-        TvText(stringResource(R.string.mintv_twitch_open_app), size = 16, color = MinTvTeal, bold = true, lines = 1)
     }
 }
