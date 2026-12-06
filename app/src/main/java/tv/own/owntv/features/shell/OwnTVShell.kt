@@ -1104,9 +1104,9 @@ fun OwnTVShell(
           }, { restoreFocus = false; runCatching { sidebarFocus.requestFocus() } }, { nativeEntryRequest = 0 })
 
           NativeTopNavigation(primary, sidebarFocus, { destination ->
+              // OK on a tab opens it and keeps focus on the tab, the same for every tab; ▼ enters the page.
               nativeEntryRequest = 0
               activateNative(destination)
-              if (destination in listOf(TopDestination.TV, TopDestination.MOVIES, TopDestination.SERIES, TopDestination.PROFILE)) nativeEntryRequest++
           }, { destination ->
               activateNative(destination)
               nativeEntryRequest++
