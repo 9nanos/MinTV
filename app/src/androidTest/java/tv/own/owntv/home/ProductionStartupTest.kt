@@ -576,6 +576,14 @@ class ProductionStartupTest {
                 compose.waitUntil(5_000) { compose.onAllNodes(vodContentFocused).fetchSemanticsNodes().size == 1 }
                 press(KeyEvent.KEYCODE_BACK)
                 compose.onNodeWithTag("top-SERIES").assertIsFocused()
+                // OK on any top tab opens it and leaves focus on that tab, the same for every tab.
+                for (destination in listOf("TV", "HOME", "SPORT", "MOVIES", "SERIES", "TV")) {
+                    compose.onNodeWithTag("top-$destination").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
+                    press(KeyEvent.KEYCODE_DPAD_CENTER)
+                    compose.waitForIdle()
+                    compose.onNodeWithTag("top-$destination").assertIsSelected()
+                    compose.onNodeWithTag("top-$destination").assertIsFocused()
+                }
                 compose.onNodeWithTag("top-PROFILE").performClick()
                 compose.onNodeWithTag("sub-MORE").assertDoesNotExist()
                 compose.onNodeWithTag("settings-section-PROFILE").assertIsDisplayed()
