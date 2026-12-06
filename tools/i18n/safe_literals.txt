@@ -669,6 +669,7 @@
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-resume
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-resume-${item.key}
 1	locale	app/src/main/java/tv/own/owntv/features/home/SmartHomePolicy.kt	Europe/Stockholm
+1	technical	app/src/main/java/tv/own/owntv/features/home/SmartHomePolicy.kt	varmland
 2	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeReader.kt	,
 2	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeReader.kt	?
 1	sql	app/src/main/java/tv/own/owntv/features/home/SmartHomeReader.kt	SELECT p.mediaType,p.itemId,p.positionMs,p.durationMs,p.updatedAt FROM playback_progress p LEFT JOIN movies m ON p.mediaType='MOVIE' AND p.itemId=m.id LEFT JOIN episodes e ON p.mediaType='EPISODE' AND p.itemId=e.id LEFT JOIN series s ON e.seriesId=s.id WHERE p.profileId=? AND p.positionMs>0 AND p.durationMs>0 AND CAST(p.positionMs AS REAL)/p.durationMs<0.9 AND (m.sourceId IN ($movieSlots) OR s.sourceId IN ($seriesSlots)) ORDER BY p.updatedAt DESC,p.mediaType,p.itemId LIMIT 96
@@ -1020,6 +1021,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	#$it
 1	sql	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	AND
 2	technical	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	C More
+1	technical	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	Eurosport
 1	log	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	Live history write failed
 1	log	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	LiveEngine
 1	log	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	OwnTVHome
@@ -1028,6 +1030,8 @@
 1	technical	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	TV4
 1	protocol	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	TV4 Hockey
 1	protocol	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	TV4 Sport Live
+1	technical	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	V Sport
+1	technical	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	Viaplay
 1	log	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	catch-up '${ch.name}' prog='${programme.title}' -> ${tv.own.owntv.core.network.HttpClient.redactUrl(url)}
 1	log	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	catch-up external '${ch.name}' prog='${programme.title}'
 2	technical	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	hockey
@@ -1116,6 +1120,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport Motor
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport Premium
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport Vinter
+3	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Viaplay
+1	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Viaplay Sport
 2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Värmland
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\\s+
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\\s+(SE|SWE|SVERIGE|SWEDEN)$
@@ -1138,6 +1144,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	uhd
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	ultrahd
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	varmland
+1	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	viaplay(sport)?(premium|extra|hockey|motor|vinter|fotboll|golf|[1-9])
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	värmland
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	categories
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	channels

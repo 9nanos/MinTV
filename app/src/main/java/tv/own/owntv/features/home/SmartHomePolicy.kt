@@ -82,3 +82,6 @@ internal fun smartHomeFavorite(channel: tv.own.owntv.core.database.entity.Channe
     val sourceKey = tv.own.owntv.core.customize.CustomizeKeys.channel(channel)
     return SmartChannel(logicalBySource[sourceKey] ?: sourceKey, channel.name, channel)
 }
+
+/** Home shows one card per broadcaster: "svt1", "svt1varmland" and "svt1:<regional epg>" are one family. */
+internal fun homeChannelFamily(identity: String): String = identity.substringBefore(':').removeSuffix("varmland")

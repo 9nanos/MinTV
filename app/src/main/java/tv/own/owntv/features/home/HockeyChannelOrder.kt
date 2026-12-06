@@ -39,3 +39,19 @@ internal fun logicalHockeyChannels(channels: List<ChannelEntity>, choices: tv.ow
         candidates.singleOrNull { it.id == chosen?.id && it.sourceId == chosen.sourceId }
     })
 }
+
+/** The Sport tab's channels: TV4's hockey/sport channels first, then the other sport channels (Viaplay, V Sport, Eurosport …). */
+internal fun logicalSportChannels(channels: List<ChannelEntity>, choices: tv.own.owntv.features.live.SwedishChoices): List<ChannelEntity> {
+    val hockey = logicalHockeyChannels(channels, choices)
+    val candidates = hockeyGuideChannels(channels, choices).filter { ch ->
+        hockeyOrder(ch.name) == null && hockey.none { it.id == ch.id } &&
+            SwedishChannels.recognize(ch.name)?.collection == tv.own.owntv.features.live.SwedishCollection.SPORT
+    }
+    val variants = candidates.mapNotNull { ch -> SwedishChannels.recognize(ch.name)?.let { name ->
+        tv.own.owntv.features.live.SwedishVariant(ch.id, ch.sourceId, tv.own.owntv.core.customize.CustomizeKeys.channel(ch), ch.name, name, ch.number)
+    } }
+    return hockey + SwedishChannels.group(variants, choices.order, choices.hidden).mapNotNull { group ->
+        val chosen = group.preferred(choices.preferred[group.identity], choices.showUhd)
+        candidates.singleOrNull { it.id == chosen?.id && it.sourceId == chosen.sourceId }
+    }
+}

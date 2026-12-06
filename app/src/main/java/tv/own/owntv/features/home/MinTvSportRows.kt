@@ -151,7 +151,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
         if (!active || profileId == null || libraryContext.first != profileId) return@LaunchedEffect
         try {
             val rows = liveVm.homeSportsChannels("", favorites, profileId)
-            val loaded = logicalHockeyChannels(rows, swedishChannels.choices(profileId)).take(48)
+            val loaded = logicalSportChannels(rows, swedishChannels.choices(profileId)).take(48)
             if (liveVm.homeLibraryContext.value == libraryContext) { channels = loaded; SportLiveRowMemory.put(profileId, loaded) }
         } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
     }
