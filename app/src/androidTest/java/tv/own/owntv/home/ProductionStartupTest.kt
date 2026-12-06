@@ -361,10 +361,12 @@ class ProductionStartupTest {
                 compose.onNodeWithTag("smart-hero-play").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
                 compose.onNodeWithTag("smart-hero-play").assertIsFocused()
                 press(KeyEvent.KEYCODE_DPAD_DOWN)
+                compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag("smart-apps"))).assertCountEquals(1)
+                press(KeyEvent.KEYCODE_DPAD_DOWN)
                 compose.onNodeWithTag("smart-channel-svt1").assertIsFocused()
                 press(KeyEvent.KEYCODE_DPAD_RIGHT); press(KeyEvent.KEYCODE_DPAD_RIGHT)
                 compose.onNodeWithTag("smart-channel-tv3").assertIsFocused()
-                press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_UP)
+                press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_UP)
                 compose.onNodeWithTag("top-HOME").assertIsFocused()
                 press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
                 compose.onNodeWithTag("smart-channel-tv3").assertIsFocused()
@@ -388,13 +390,16 @@ class ProductionStartupTest {
                     assertTrue("All three full resume cards fit above the fold: $top..$bottom in $viewport",
                         top >= viewport.top && bottom <= viewport.bottom)
                 }
+                // The apps row: Twitch, SVT Play and Telenor Stream side by side, ▼ to the channels and back.
                 compose.onNodeWithTag("twitch-app-entry").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
-                press(KeyEvent.KEYCODE_DPAD_DOWN)
+                press(KeyEvent.KEYCODE_DPAD_RIGHT)
                 compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("external-se.svt.android.svtplay").assertIsFocused(); true }.getOrDefault(false) }
                 press(KeyEvent.KEYCODE_DPAD_RIGHT)
                 compose.onNodeWithTag("external-se.telenor.stream").assertIsFocused()
+                press(KeyEvent.KEYCODE_DPAD_DOWN)
+                compose.onNodeWithTag("smart-channel-tv3").assertIsFocused()
                 press(KeyEvent.KEYCODE_DPAD_UP)
-                compose.onNodeWithTag("twitch-app-entry").assertIsFocused()
+                compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag("smart-apps"))).assertCountEquals(1)
                 assertNavigationLevels(contextual = false)
                 nativeCapture("home-restored")
                 val sourceStore = GlobalContext.get().get<tv.own.owntv.features.live.SwedishChannelStore>()

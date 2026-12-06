@@ -46,10 +46,11 @@ internal fun selectSmartHome(profile: Long, hasSources: Boolean, channels: List<
 
 /** Stable logical sections; absent rows have no focus target. */
 internal fun smartHomeSectionIndices(channels: Boolean, favorites: Boolean, resumes: Boolean): List<Int> {
-    var index = 0
+    // Section 4, the apps row (Twitch, SVT Play, Telenor Stream), is always the item right under the hero.
+    var index = 1
     val channelIndex = if (channels) ++index else -1
     val resumeIndex = if (resumes) ++index else -1
-    return listOf(0, channelIndex, if (favorites) ++index else -1, resumeIndex)
+    return listOf(0, channelIndex, if (favorites) ++index else -1, resumeIndex, 1)
 }
 
 /** A schedule or specific EPG can justify matchday, never a channel name alone. */

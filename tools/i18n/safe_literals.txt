@@ -657,6 +657,7 @@
 2	preference-key	app/src/main/java/tv/own/owntv/features/home/ShlRepository.kt	shl-access-blocked
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/ShlRepository.kt	shl-blocked-code
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/ShlRepository.kt	shl-enabled
+2	technical	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-apps
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-channel-${item.key}
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-channel-row
 1	technical	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-favorite-${favorite.key}

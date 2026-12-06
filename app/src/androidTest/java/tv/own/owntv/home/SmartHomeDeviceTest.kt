@@ -133,6 +133,9 @@ class SmartHomeDeviceTest {
         mount(); press(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithTag("smart-hero-play").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_DOWN)
+        // The apps row sits right under the hero: one ▼ reaches SVT Play and Telenor Stream.
+        compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag("smart-apps"))).assertCountEquals(1)
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithTag("smart-channel-SVT1").assertIsFocused()
         // Designlab 04 density: first five fit before scrolling; the sixth is reachable.
         for (name in names.take(5)) compose.onNodeWithTag("smart-channel-$name").assertIsDisplayed()
@@ -156,6 +159,7 @@ class SmartHomeDeviceTest {
         val remote = InstrumentationRegistry.getInstrumentation()
         remote.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
         remote.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
+        remote.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.waitForIdle()
         compose.onNodeWithTag("smart-favorite-extra-SVT1").assertIsFocused().assertIsDisplayed()
         press(KeyEvent.KEYCODE_DPAD_RIGHT); press(KeyEvent.KEYCODE_DPAD_RIGHT)
@@ -169,7 +173,7 @@ class SmartHomeDeviceTest {
         assertEquals(0, played)
     }
     @Test fun programmeRefreshAndMidnightDoNotMoveChannelFocusOrCreateHistory() {
-        mount(); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
+        mount(); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
         press(KeyEvent.KEYCODE_DPAD_RIGHT); press(KeyEvent.KEYCODE_DPAD_RIGHT)
         compose.onNodeWithTag("smart-channel-TV3").assertIsFocused()
         val beforeBounds = compose.onNodeWithTag("smart-channel-TV3").getUnclippedBoundsInRoot()
@@ -180,12 +184,12 @@ class SmartHomeDeviceTest {
         compose.runOnIdle { assertEquals(0, played) }
     }
     @Test fun headerRoundTripRestoresLogicalChannel() {
-        mount(); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
+        mount(); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
         repeat(3) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
         compose.onNodeWithTag("smart-channel-TV4").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_UP)
+        press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_UP); press(KeyEvent.KEYCODE_DPAD_UP)
         compose.onNodeWithTag("top-HOME").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
+        press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithTag("smart-channel-TV4").assertIsFocused()
         compose.onNodeWithTag("top-HOME").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
         compose.runOnIdle { snapshot = snapshot!!.copy(channels = channels.filterNot { it.key == "TV4" }) }
@@ -205,7 +209,7 @@ class SmartHomeDeviceTest {
         compose.onNodeWithTag("top-HOME").assertIsFocused()
     }
     @Test fun removedRowsFallbackToHeroWithoutFocusTrap() {
-        mount(); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
+        mount(); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithTag("smart-channel-SVT1").assertIsFocused()
         compose.runOnIdle { snapshot = snapshot!!.copy(channels = emptyList(), live = null, liveWatchedAt = null) }
         compose.onNodeWithTag("smart-hero-play").assertIsFocused()
