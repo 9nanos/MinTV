@@ -184,13 +184,11 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
             }
             // The apps, one ▼ under the hero: Twitch, SVT Play and Telenor Stream side by side.
             item(key = "smart-apps") {
-                Column(Modifier.onFocusChanged { if (it.hasFocus) nav.selected = 4 }.focusGroup().testTag("smart-apps"),
-                    verticalArrangement = Arrangement.spacedBy(8.mpx)) {
-                    TvText(stringResource(R.string.mintv_smart_apps), size = 27, bold = true, lines = 1)
-                    Row(Modifier.fillMaxWidth().then(nav.section(4)).focusGroup(), horizontalArrangement = Arrangement.spacedBy(12.mpx)) {
-                        Box(Modifier.weight(1f)) { companion() }
-                        Box(Modifier.weight(2f)) { ExternalTvShortcuts() }
-                    }
+                // No heading: the tiles name themselves, and the resume row must stay above the fold.
+                Row(Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) nav.selected = 4 }.then(nav.section(4)).focusGroup()
+                    .testTag("smart-apps"), horizontalArrangement = Arrangement.spacedBy(12.mpx), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { companion() }
+                    Box(Modifier.weight(2f)) { ExternalTvShortcuts() }
                 }
             }
             if (channels.isNotEmpty()) item(key = "smart-now") {

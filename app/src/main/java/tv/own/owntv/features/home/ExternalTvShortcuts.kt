@@ -2,6 +2,7 @@ package tv.own.owntv.features.home
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -29,10 +30,10 @@ internal fun ExternalTvShortcuts() {
                 val intent = runCatching { MinTvExternalApps.launch(context, listOf(pkg)) ?: MinTvExternalApps.store(context, pkg) }.getOrNull()
                 unavailable = intent == null || runCatching { context.startActivity(intent); true }.getOrDefault(false).not()
             }, Modifier.weight(1f).testTag("external-$pkg")) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.mpx)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.mpx), verticalAlignment = Alignment.CenterVertically) {
                     if (icon != null) AsyncImage(icon, null, Modifier.size(30.mpx))
                     Column(Modifier.weight(1f)) {
-                        TvText(stringResource(label), size = 19, bold = true, lines = 2)
+                        TvText(stringResource(label), size = 19, bold = true, lines = 1)
                         if (launch == null) TvText(stringResource(R.string.mintv_v0111_open_store), size = 16, color = MinTvMuted, lines = 1)
                     }
                 }

@@ -1,6 +1,5 @@
 <resources>
     <string name="mintv_smart_evening">Your evening</string>
-    <string name="mintv_smart_apps">Apps</string>
     <string name="mintv_smart_back_channel">Back to your channel</string>
     <string name="mintv_smart_continue_series">Continue your series</string>
     <string name="mintv_smart_last_tv">Last on TV</string>

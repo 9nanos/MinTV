@@ -1,6 +1,5 @@
 <resources>
     <string name="mintv_smart_evening">Din kväll</string>
-    <string name="mintv_smart_apps">Appar</string>
     <string name="mintv_smart_back_channel">Tillbaka till din kanal</string>
     <string name="mintv_smart_continue_series">Fortsätt din serie</string>
     <string name="mintv_smart_last_tv">Senast på TV</string>
