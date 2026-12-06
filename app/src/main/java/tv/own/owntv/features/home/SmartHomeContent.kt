@@ -50,7 +50,8 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
     onVisibleChannels: (List<ChannelEntity>) -> Unit = {}, onHeader: () -> Unit,
     onSource: ((ChannelEntity, Long) -> Unit)? = null,
     restoreSourceFocus: Boolean = false, onSourceRestored: () -> Unit = {},
-    matchday: (@Composable (Modifier) -> Unit)? = null, companion: @Composable () -> Unit = {}) {
+    matchday: (@Composable (Modifier) -> Unit)? = null, companion: @Composable () -> Unit = {},
+    showTwitch: Boolean = true, showApps: Boolean = true) {
     val current = snapshot?.takeIf { it.profile == profile }
     val channels = current?.channels.orEmpty()
     val resumes = smartHomeResumeRows(current?.heroResume, current?.resumes.orEmpty(), matchday != null)
@@ -85,7 +86,7 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
             previousKeys = keys; previousResumes = resumeKeys
         }
     }
-    val indices = smartHomeSectionIndices(channels.isNotEmpty(), favorites.isNotEmpty(), resumes.isNotEmpty())
+    val indices = smartHomeSectionIndices(channels.isNotEmpty(), favorites.isNotEmpty(), resumes.isNotEmpty(), showTwitch || showApps)
     LaunchedEffect(indices, current != null) {
         if (current != null && indices.getOrNull(nav.selected) == -1) {
             nav.selected = 0; list.scrollToItem(0)
@@ -183,12 +184,12 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
                 }
             }
             // The apps, one ▼ under the hero: Twitch, SVT Play and Telenor Stream side by side.
-            item(key = "smart-apps") {
+            if (showTwitch || showApps) item(key = "smart-apps") {
                 // No heading: the tiles name themselves, and the resume row must stay above the fold.
                 Row(Modifier.fillMaxWidth().onFocusChanged { if (it.hasFocus) nav.selected = 4 }.then(nav.section(4)).focusGroup()
                     .testTag("smart-apps"), horizontalArrangement = Arrangement.spacedBy(12.mpx), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { companion() }
-                    Box(Modifier.weight(2f)) { ExternalTvShortcuts() }
+                    if (showTwitch) Box(Modifier.weight(1f)) { companion() }
+                    if (showApps) Box(Modifier.weight(2f)) { ExternalTvShortcuts() }
                 }
             }
             if (channels.isNotEmpty()) item(key = "smart-now") {

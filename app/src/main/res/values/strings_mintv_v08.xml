@@ -11,8 +11,6 @@
     <string name="mintv_v08_source_quality">Source / quality</string>
     <string name="mintv_v08_quick_channels">Your channels</string>
     <string name="mintv_v08_now">On TV now</string>
-    <string name="mintv_v08_default_layout">Restore default layout</string>
-    <string name="mintv_v08_move_up">Move %1$s up</string>
     <string name="mintv_v08_notes">What’s new?</string>
     <string name="mintv_v08_version_current">Installed: %1$s · Build %2$s</string>
     <string name="mintv_v08_version_target">Available: %1$s · Build %2$s</string>

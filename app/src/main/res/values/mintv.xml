@@ -24,7 +24,6 @@
     <string name="mintv_epg_unavailable">Programme information unavailable</string>
     <string name="mintv_next">Next programme · %1$s</string>
     <string name="mintv_ok_hint">Press OK on a channel for fullscreen with sound.</string>
-    <string name="mintv_apps_title">More apps</string>
     <string name="mintv_smarttube">SmartTube</string>
     <string name="mintv_svt">SVT Play</string>
     <string name="mintv_install_smarttube">Install SmartTube with Downloader from the official site smarttubeapp.github.io, then return here.</string>

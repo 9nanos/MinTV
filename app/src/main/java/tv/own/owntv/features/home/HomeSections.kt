@@ -13,6 +13,9 @@ internal enum class HomeSection { LIVE, FAVORITES, CONTINUE, SPORT, MOVIES, SERI
 internal class HomeSections(context: Context, private val profiles: ProfileDao) {
     private val writes = Mutex()
     private val prefs = context.getSharedPreferences("mintv-home-sections", 0)
+    private val revision = kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** Bumps after every save so an open Home re-reads its rows. */
+    val changes: kotlinx.coroutines.flow.StateFlow<Int> = revision
     suspend fun hidden(profile: Long): Set<HomeSection> = withContext(Dispatchers.IO) {
         val owner = profiles.getById(profile)?.createdAt ?: return@withContext emptySet()
         runCatching {
@@ -42,6 +45,7 @@ internal class HomeSections(context: Context, private val profiles: ProfileDao) 
             check(prefs.edit().putString("profile:$profile", previous.put("owner", owner)
             .put("order", JSONArray(normalizedHomeOrder(order).map { it.name })).toString()).commit())
         }
+        revision.value++
     }
     private fun readOwned(profile: Long, owner: Long): JSONObject = runCatching {
         val raw = prefs.getString("profile:$profile", null) ?: return@runCatching JSONObject()
@@ -54,6 +58,7 @@ internal class HomeSections(context: Context, private val profiles: ProfileDao) 
             check(prefs.edit().putString("profile:$profile", readOwned(profile, owner).put("owner", owner)
             .put("hidden", JSONArray(hidden.map { it.name })).toString()).commit())
         }
+        revision.value++
     }
 }
 

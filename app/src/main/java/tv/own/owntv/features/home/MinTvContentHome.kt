@@ -191,6 +191,12 @@ internal fun MinTvContentHome(
             }
         }
     }
+    // Twitch and the SVT Play/Telenor tiles can be hidden per profile under Settings › Customize Home.
+    val homeSections = koinInject<HomeSections>()
+    val sectionsRevision by homeSections.changes.collectAsStateWithLifecycle()
+    val hiddenSections by produceState(emptySet<HomeSection>(), activeProfileId, sectionsRevision) {
+        value = activeProfileId?.let { homeSections.hidden(it) }.orEmpty()
+    }
     MinSportCompanion(previewEnabled, active, liveVm, activeProfileId,
         home.channels.takeIf { home.profileId == activeProfileId }.orEmpty(), onPlayChannel, contentStart, onSources,
         reservedTop = reservedTop, compact = true, homeHero = true, freezeHomeHero = homeInteracted,
@@ -204,7 +210,8 @@ internal fun MinTvContentHome(
         restoreSourceFocus = restoreAfterPicker, onSourceRestored = { restoreAfterPicker = false },
         matchday = if (matchdayHero) { focus -> Box(focus) { hockey() } } else null,
         companion = { TwitchCompanion(!details, active && !details, compact = true,
-            onOpenSettings = { onOpenSettings(MinTvSettingsDestination.TWITCH) }) })
+            onOpenSettings = { onOpenSettings(MinTvSettingsDestination.TWITCH) }) },
+        showTwitch = HomeSection.TWITCH !in hiddenSections, showApps = HomeSection.APPS !in hiddenSections)
     }
 }
 
@@ -231,7 +238,7 @@ internal fun homeSectionLabel(section: HomeSection) = when (section) {
     HomeSection.SPORT -> R.string.mintv_my_hockey
     HomeSection.MOVIES -> R.string.common_nav_movies
     HomeSection.SERIES -> R.string.common_nav_series
-    HomeSection.TWITCH -> R.string.mintv_twitch_connect
+    HomeSection.TWITCH -> R.string.mintv_home_label_twitch
     HomeSection.NOW -> R.string.mintv_v08_now
-    HomeSection.APPS -> R.string.mintv_apps_title
+    HomeSection.APPS -> R.string.mintv_home_label_external_apps
 }

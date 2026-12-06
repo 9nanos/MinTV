@@ -8,4 +8,6 @@
     <string name="mintv_nav_unavailable">This page is hidden or has no available content. Your saved settings are unchanged.</string>
     <string name="mintv_nav_top">Top navigation</string>
     <string name="mintv_nav_library">Library &amp; profile</string>
+    <string name="mintv_home_label_twitch">Twitch</string>
+    <string name="mintv_home_label_external_apps">SVT Play and Telenor Stream</string>
 </resources>
