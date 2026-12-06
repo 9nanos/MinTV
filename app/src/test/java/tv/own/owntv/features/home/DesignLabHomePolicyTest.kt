@@ -42,12 +42,12 @@ class DesignLabHomePolicyTest {
         assertFalse(homeMatchdayEligible(game("2026-10-25T17:00:00Z"), preferences, now, true, zone))
     }
     @Test fun everyOptionalRowCombinationHasStableLogicalFocusSections() {
-        for (channels in listOf(false, true)) for (favorites in listOf(false, true)) for (resumes in listOf(false, true)) {
-            val indices = smartHomeSectionIndices(channels, favorites, resumes)
-            assertEquals((0..1 + listOf(channels, favorites, resumes).count { it }).toList(), indices.filter { it >= 0 }.sorted())
+        for (channels in listOf(false, true)) for (favorites in listOf(false, true)) for (resumes in listOf(false, true)) for (apps in listOf(false, true)) {
+            val indices = smartHomeSectionIndices(channels, favorites, resumes, apps)
+            assertEquals((0 until 1 + listOf(channels, favorites, resumes, apps).count { it }).toList(), indices.filter { it >= 0 }.sorted())
             assertEquals(0, indices.first())
-            // The apps row is always right under the hero.
-            assertEquals(1, indices[4])
+            // The apps row is right under the hero, or absent when hidden in Settings.
+            assertEquals(if (apps) 1 else -1, indices[4])
             val sections = indices.indices.filter { indices[it] >= 0 }.sortedBy { indices[it] }
             sections.zipWithNext().forEach { (a, b) ->
                 assertEquals(b, nextHomeSection(a, 1, indices))

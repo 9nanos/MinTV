@@ -361,6 +361,7 @@
 1	regex	app/src/main/java/tv/own/owntv/features/home/MinTvPresentation.kt	^(?:IF|HC)\\s+|\\s+(?:BK|HC|IK|Redhawks|Lakers)$
 1	empty	app/src/main/java/tv/own/owntv/features/home/MinTvSettings.kt	\0
 4	preference-key	app/src/main/java/tv/own/owntv/features/home/MinTvSettings.kt	broadcast-enabled
+1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSettings.kt	home-toggle-${section.name}
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/MinTvSettings.kt	shl-access-blocked
 4	preference-key	app/src/main/java/tv/own/owntv/features/home/MinTvSettings.kt	shl-enabled
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	\0

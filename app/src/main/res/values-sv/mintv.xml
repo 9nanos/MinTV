@@ -23,7 +23,6 @@
     <string name="mintv_epg_unavailable">Programinformation saknas</string>
     <string name="mintv_next">Nästa program · %1$s</string>
     <string name="mintv_ok_hint">OK på en kanal öppnar helskärm med ljud.</string>
-    <string name="mintv_apps_title">Fler appar</string>
     <string name="mintv_smarttube">SmartTube</string>
     <string name="mintv_svt">SVT Play</string>
     <string name="mintv_install_smarttube">Installera SmartTube med Downloader från den officiella sidan smarttubeapp.github.io. Återvänd sedan hit.</string>

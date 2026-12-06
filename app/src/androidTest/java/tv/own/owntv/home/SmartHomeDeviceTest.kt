@@ -46,7 +46,7 @@ class SmartHomeDeviceTest {
         instrumentation.sendKeySync(KeyEvent(down, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, code, 0))
         compose.waitForIdle()
     }
-    private fun mount(onSource: ((ChannelEntity, Long) -> Unit)? = null) { compose.setContent {
+    private fun mount(apps: Boolean = true, onSource: ((ChannelEntity, Long) -> Unit)? = null) { compose.setContent {
         MaterialTheme {
             val header = remember(profile) { FocusRequester() }
             val first = remember(profile) { FocusRequester() }
@@ -58,7 +58,8 @@ class SmartHomeDeviceTest {
                         first, { entered = it }, {}, false, {}, 64.mpx, 0.mpx,
                         Modifier.weight(1f).nativeContentNavigation(header, manager), onHeader = { header.requestFocus() }, onSource = onSource,
                         restoreSourceFocus = restoreSource, onSourceRestored = { restoreSource = false },
-                        matchday = if (matchday) { focus -> HomeButton("Synthetic match action", {}, focus) } else null)
+                        matchday = if (matchday) { focus -> HomeButton("Synthetic match action", {}, focus) } else null,
+                        showTwitch = apps, showApps = apps)
                 }
             }
             LaunchedEffect(profile) { withFrameNanos { }; header.requestFocus() }
@@ -129,6 +130,16 @@ class SmartHomeDeviceTest {
         compose.runOnIdle { restoreSource = true }
         compose.waitUntil(5000) { runCatching { compose.onNodeWithTag("smart-last-live").assertIsFocused(); true }.getOrDefault(false) }
         assertEquals(0, played)
+    }
+    @Test fun hiddenAppsRowIsGoneAndHeroGoesStraightToChannels() {
+        mount(apps = false); press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.onNodeWithTag("smart-hero-play").assertIsFocused()
+        compose.onAllNodesWithTag("smart-apps").assertCountEquals(0)
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.onNodeWithTag("smart-channel-SVT1").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        compose.onNodeWithTag("smart-hero-play").assertIsFocused()
+        compose.runOnIdle { assertEquals(0, played) }
     }
     @Test fun fiveLogicalChannelsFitAndRightScrollsToAdditionalChannel() {
         mount(); press(KeyEvent.KEYCODE_DPAD_DOWN)

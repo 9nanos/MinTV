@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -85,32 +86,21 @@ private fun HomeLayoutSettings(profile: Long?, modifier: Modifier, entry: FocusR
     val settings = koinInject<SettingsRepository>()
     val previews by settings.livePreviewEnabled.collectAsStateWithLifecycle(initialValue = false)
     var hidden by remember(profile) { mutableStateOf<Set<HomeSection>>(emptySet()) }
-    var order by remember(profile) { mutableStateOf(defaultHomeOrder) }
     var loaded by remember(profile) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(profile) { if (profile != null) { hidden = store.hidden(profile); order = store.order(profile); loaded = true } }
+    LaunchedEffect(profile) { if (profile != null) { hidden = store.hidden(profile); loaded = true } }
     LaunchedEffect(profile, loaded) {
         if (loaded) { withFrameNanos { }; withFrameNanos { }; entry.requestSafely() }
     }
     if (!loaded) { TvText(stringResource(R.string.mintv_companion_loading)); return }
     HomeButton(stringResource(if (previews) R.string.mintv_preview_on else R.string.mintv_preview_off),
         { scope.launch { settings.setLivePreviewEnabled(!previews) } }, modifier)
-    order.forEachIndexed { index, section ->
-        Row(horizontalArrangement = Arrangement.spacedBy(12.mpx)) {
-            HomeButton(stringResource(if (section in hidden) R.string.mintv_show_home_section else R.string.mintv_hide_home_section,
-                stringResource(homeSectionLabel(section))), { scope.launch { profile?.let {
-                    val next = if (section in hidden) hidden - section else hidden + section
-                    store.save(it, next); hidden = next
-                } } }, Modifier.weight(1f))
-            if (index > 3) DashboardAction(stringResource(R.string.mintv_v08_move_up, stringResource(homeSectionLabel(section))), {
-                scope.launch { profile?.let {
-                    val next = order.toMutableList().apply { set(index, order[index - 1]); set(index - 1, section) }
-                    store.saveOrder(it, next); order = normalizedHomeOrder(next)
-                } }
-            })
-        }
+    // Only rows the Home screen honours: the Twitch tile and the SVT Play/Telenor Stream tiles.
+    listOf(HomeSection.TWITCH, HomeSection.APPS).forEach { section ->
+        HomeButton(stringResource(if (section in hidden) R.string.mintv_show_home_section else R.string.mintv_hide_home_section,
+            stringResource(homeSectionLabel(section))), { scope.launch { profile?.let {
+                val next = if (section in hidden) hidden - section else hidden + section
+                store.save(it, next); hidden = next
+            } } }, Modifier.testTag("home-toggle-${section.name}"))
     }
-    HomeButton(stringResource(R.string.mintv_v08_default_layout), { scope.launch { profile?.let {
-        store.save(it, emptySet()); store.saveOrder(it, defaultHomeOrder); hidden = emptySet(); order = defaultHomeOrder
-    } } })
 }

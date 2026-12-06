@@ -11,8 +11,6 @@
     <string name="mintv_v08_source_quality">Källa / kvalitet</string>
     <string name="mintv_v08_quick_channels">Dina kanaler</string>
     <string name="mintv_v08_now">På TV just nu</string>
-    <string name="mintv_v08_default_layout">Återställ standardlayout</string>
-    <string name="mintv_v08_move_up">Flytta upp %1$s</string>
     <string name="mintv_v08_notes">Vad är nytt?</string>
     <string name="mintv_v08_version_current">Installerad: %1$s · Bygge %2$s</string>
     <string name="mintv_v08_version_target">Tillgänglig: %1$s · Bygge %2$s</string>
