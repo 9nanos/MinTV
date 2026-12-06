@@ -36,6 +36,8 @@ internal object SwedishChannels {
     private val whitespace = Regex("\\s+")
     private val sportLive = Regex("tv4sportlive[1-9][0-9]{0,2}")
     private val hockeyLive = Regex("(?:tv4|tv)hockeylive[1-9][0-9]{0,2}")
+    // Viaplay's linear sport channels (formerly V Sport); Vinter carries cross-country skiing.
+    private val viaplaySport = Regex("viaplay(sport)?(premium|extra|hockey|motor|vinter|fotboll|golf|[1-9])")
     fun recognize(raw: String): SwedishName? {
         if (raw.length !in 1..512) return null
         var value = Normalizer.normalize(raw, Normalizer.Form.NFKC).trim()
@@ -66,6 +68,10 @@ internal object SwedishChannels {
                 compact == "sportkanalen" -> "TV4 Sportkanalen"
                 sportLive.matches(compact) -> "TV4 Sport Live ${compact.removePrefix("tv4sportlive").toInt()}"
                 hockeyLive.matches(compact) -> "TV4 Sport Live ${compact.substringAfter("hockeylive").toInt()}"
+                viaplaySport.matches(compact) -> viaplaySport.matchEntire(compact)!!.let { m ->
+                    val kind = m.groupValues[2]
+                    (if (m.groupValues[1].isNotEmpty() || kind.first().isDigit()) "Viaplay Sport " else "Viaplay ") + kind.replaceFirstChar { it.uppercase() }
+                }
                 else -> null
             }
         // Unknown suffixes (regions, +1, audio, alternate broadcasts) stay in a distinct identity.
@@ -75,7 +81,7 @@ internal object SwedishChannels {
         val label = exact ?: value
         val collection = when {
             label in general || label.endsWith(" Värmland") -> SwedishCollection.GENERAL
-            exact?.contains("Sport", true) == true || exact?.contains("Hockey", true) == true || exact?.startsWith("Eurosport") == true || exact == "TV4 Fotboll" -> SwedishCollection.SPORT
+            exact?.contains("Sport", true) == true || exact?.contains("Hockey", true) == true || exact?.startsWith("Eurosport") == true || exact?.startsWith("Viaplay ") == true || exact == "TV4 Fotboll" -> SwedishCollection.SPORT
             exact in listOf("BBC News", "CNN", "Al Jazeera") -> SwedishCollection.NEWS
             exact in listOf("Nickelodeon", "Nick Jr", "Disney Channel", "Cartoon Network") -> SwedishCollection.CHILDREN
             else -> SwedishCollection.OTHER
@@ -88,6 +94,7 @@ internal object SwedishChannels {
         label.startsWith("TV4 Sport Live ") -> 100 + (label.substringAfterLast(' ').toIntOrNull() ?: 999)
         label == "TV4 Sportkanalen" -> 1200
         label.startsWith("TV4 ") -> 1201
+        label.startsWith("Viaplay ") -> 1250
         label.startsWith("Eurosport ") -> 1300 + (label.substringAfterLast(' ').toIntOrNull() ?: 9)
         else -> 1400
     }

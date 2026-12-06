@@ -79,4 +79,13 @@ class SwedishChannelsTest {
         assertEquals(3, rows.size)
         assertEquals(3, SwedishChannels.group(rows).size)
     }
+    @Test fun viaplaySportChannelsLandInSport() {
+        for ((raw, label) in listOf("SE: Viaplay Sport 1 HD" to "Viaplay Sport 1", "Viaplay Vinter FHD" to "Viaplay Vinter",
+            "VIAPLAY SPORT PREMIUM" to "Viaplay Sport Premium", "Viaplay Hockey SE" to "Viaplay Hockey")) {
+            val name = SwedishChannels.recognize(raw)!!
+            assertEquals(label, name.label)
+            assertEquals(SwedishCollection.SPORT, name.collection)
+        }
+        assertNull(SwedishChannels.recognize("Viaplay Film"))
+    }
 }

@@ -101,7 +101,8 @@ internal fun MinTvContentHome(
             val choices = store.choices(profile)
             val allGroups = store.library(profile, expected.sourceIds, choices.copy(hidden = emptySet())).groups
             logicalBySource = allGroups.flatMap { g -> g.variants.map { it.stableKey to g.identity } }.toMap()
-            val groups = allGroups.filterNot { it.identity in choices.hidden }.take(48)
+            // One card per channel on Home: regional and EPG variants (SVT1 Värmland) stay on the TV page.
+            val groups = allGroups.filterNot { it.identity in choices.hidden }.distinctBy { homeChannelFamily(it.identity) }.take(48)
             val recent = db.channelDao().recentlyWatchedWithTimestampFiltered(profile, expected.sourceIds, 20).first()
             val selectedIds = (groups + recent.mapNotNull { row -> allGroups.firstOrNull { g -> g.variants.any { it.id == row.channel.id } } })
                 .mapNotNull { it.preferred(choices.preferred[it.identity], choices.showUhd)?.id }
