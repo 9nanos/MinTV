@@ -236,6 +236,7 @@ jobs:
               ('tv.own.owntv.home.ChannelGridDeviceTest', 'verticalMovesKeepColumnAcrossPartialRowAndHorizontalNeverWraps'),
               ('tv.own.owntv.home.ChannelGridDeviceTest', 'shortOkPlaysAndHeldOkOnlyOpensExistingSourceAction'),
               ('tv.own.owntv.home.SmartHomeDeviceTest', 'fiveLogicalChannelsFitAndRightScrollsToAdditionalChannel'),
+              ('tv.own.owntv.home.SmartHomeDeviceTest', 'hiddenAppsRowIsGoneAndHeroGoesStraightToChannels'),
               ('tv.own.owntv.home.SmartHomeDeviceTest', 'removedRowsFallbackToHeroWithoutFocusTrap'),
               ('tv.own.owntv.home.SmartHomeDeviceTest', 'favoritesKeepExactFocusAcrossHeaderReturnAndDoNotLeakOnProfileChange'),
               ('tv.own.owntv.home.SmartHomeDeviceTest', 'matchdayLastLiveSourceDismissRestoresExactAction'),
