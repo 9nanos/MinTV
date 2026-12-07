@@ -508,12 +508,20 @@ fun OwnTVShell(
     }
     // At launch focus rests on the selected tab (Home), not inside the page; ▼ enters the page.
     // Without this, Compose hands initial focus to the first focusable it finds in the content.
+    // The same on a warm app-icon entry (see normalAppEntry below). Asks until the bar reports focus,
+    // since the first frames can still be laying the bar out.
+    var tabFocusSeen by remember { mutableStateOf(false) }
+    suspend fun focusSelectedTab() {
+        tabFocusSeen = false
+        repeat(90) {
+            withFrameNanos { }
+            if (tabFocusSeen) return
+            runCatching { sidebarFocus.requestFocus() }
+        }
+    }
     LaunchedEffect(activeProfileId) {
         if (activeProfileId == null || selectedSection != MainSection.HOME || playerMode != PlayerMode.NONE) return@LaunchedEffect
-        repeat(30) {
-            withFrameNanos { }
-            if (runCatching { sidebarFocus.requestFocus(); true }.getOrDefault(false)) return@LaunchedEffect
-        }
+        focusSelectedTab()
     }
 
     // Movies/Series/Live load on first open via their reactive Paging flows — their indexed first page is
@@ -849,7 +857,9 @@ fun OwnTVShell(
             liveVm.homePreview.endPromotion()
             liveVm.stopPreview()
             onSelectSection(MainSection.HOME)
-            restoreFocus = true
+            // Back on Home from the app icon: focus on the Home tab, like a cold start.
+            restoreFocus = false
+            focusSelectedTab()
         }
     }
 
@@ -1119,7 +1129,7 @@ fun OwnTVShell(
           }, { destination ->
               activateNative(destination)
               nativeEntryRequest++
-          }, { focusedLayer = ShellLayer.SIDEBAR }, utilities = {
+          }, { focusedLayer = ShellLayer.SIDEBAR; tabFocusSeen = true }, utilities = {
               NativeHeaderActions(epgVm, activeProfileId, { selectFromNav(MainSection.EPG) },
                   { selectFromNav(MainSection.SEARCH) },
                   enterNowPlaying.takeIf { playerMode == PlayerMode.MINI || playerMode == PlayerMode.AUDIO })
