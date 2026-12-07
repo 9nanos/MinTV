@@ -521,6 +521,8 @@ fun OwnTVShell(
     }
     // Saveable: an activity recreation restores the focus it had (e.g. a channel card) instead.
     var launchFocusDone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    // True only in a recreated activity: the saved flag is already set at the first composition.
+    val recreated = remember { launchFocusDone }
     LaunchedEffect(activeProfileId) {
         if (launchFocusDone || activeProfileId == null) return@LaunchedEffect
         launchFocusDone = true
@@ -854,16 +856,24 @@ fun OwnTVShell(
         }
     }
 
+    var entryRuns by remember { mutableStateOf(0) }
     LaunchedEffect(normalAppEntry) {
+        val firstRun = entryRuns++ == 0
         if (normalAppEntry > 0) {
             stopForSleep() // includes retained Multiview/mini/audio sessions, not just fullscreen
             liveVm.clearMultiviewSelection()
             liveVm.homePreview.endPromotion()
             liveVm.stopPreview()
             onSelectSection(MainSection.HOME)
-            // Back on Home from the app icon: focus on the Home tab, like a cold start.
-            restoreFocus = false
-            focusSelectedTab()
+            if (recreated && firstRun) {
+                // The same activity recreated (configuration change, process restore): back to the card it had.
+                restoreFocus = true
+            } else {
+                // Opened from the app icon, cold or warm: focus on the Home tab; ▼ enters the page.
+                restoreFocus = false
+                launchFocusDone = true
+                focusSelectedTab()
+            }
         }
     }
 
