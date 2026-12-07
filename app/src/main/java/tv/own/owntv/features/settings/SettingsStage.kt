@@ -202,7 +202,7 @@ fun settingHints(value: SettingValue?, pinnable: Boolean = true): List<Pair<Stri
     val change = stringResource(R.string.settings_key_change)
     val keys = when (value) {
         is SettingValue.Stepper -> listOf(ok to stringResource(R.string.settings_key_open), "◀ ▶" to change)
-        is SettingValue.Segmented -> listOf("◀ ▶" to change)
+        is SettingValue.Segmented -> listOf(ok to change)
         is SettingValue.Switch -> listOf(ok to stringResource(R.string.settings_key_switch))
         is SettingValue.Opens, null -> listOf(ok to stringResource(R.string.settings_key_open))
         else -> listOf(ok to change)
@@ -626,7 +626,8 @@ private val HeadingCount: Color @Composable get() = stageTone(Color(0xFF4D5955),
  * `.srow`: 84 high, radius 20, padding 0 22, gap 18 — a 24 px muted icon, the title 21/700 over a
  * 15.5 px muted line, and the value on the right. Idle = nothing, focused = FX. A held OK calls
  * [onLongClick] (pin to Quick) without the release also firing [onClick]. [onStep] receives −1 / +1
- * for ◀ ▶ on a stepper or segmented value.
+ * for ◀ ▶ on a numeric stepper. Other values (segmented, presets) step forward with ▶ only, so ◀
+ * always leaves the row for the category menu, the same on every settings row.
  */
 @Composable
 fun StageSettingRow(
@@ -672,9 +673,10 @@ fun StageSettingRow(
             .height(84.mpx)
             .then(
                 if (onStep != null) {
+                    val numeric = value is SettingValue.Stepper
                     Modifier.onPreviewKeyEvent { e ->
                         val step = when (e.key) {
-                            Key.DirectionLeft -> -1
+                            Key.DirectionLeft -> if (numeric) -1 else 0
                             Key.DirectionRight -> 1
                             else -> 0
                         }

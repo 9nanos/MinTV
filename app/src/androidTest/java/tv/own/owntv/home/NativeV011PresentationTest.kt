@@ -505,6 +505,44 @@ class NativeV011PresentationTest {
         assertEquals(tv.own.owntv.features.shell.components.SettingsSection.PLAYBACK.ordinal, selected)
         press(KeyEvent.KEYCODE_DPAD_LEFT); compose.onNodeWithTag("settings-section-PLAYBACK").assertIsFocused()
     }
+    @Test fun settingsLeftOnChoiceRowReturnsToMenuWhileNumbersStillStep() {
+        var theme by mutableIntStateOf(0)
+        var zoom by mutableIntStateOf(100)
+        lateinit var category: FocusRequester
+        compose.setContent {
+            MaterialTheme {
+                category = remember { FocusRequester() }
+                val content = remember { FocusRequester() }
+                tv.own.owntv.features.settings.StageSettingsPage(
+                    group = tv.own.owntv.features.shell.components.SettingsSection.SYSTEM.name, count = "", searchQuery = "", onSearchQuery = {},
+                    scroll = androidx.compose.foundation.rememberScrollState(), showSearch = false,
+                    rowsFocus = content, rowsReturnFocus = category,
+                    categories = { tv.own.owntv.features.shell.components.SettingsCategoryMenu(
+                        tv.own.owntv.features.shell.components.SettingsSection.SYSTEM.ordinal, {},
+                        { if (!content.restoreFocusedChild()) content.requestFocus() }, category) }) {
+                    tv.own.owntv.features.settings.StageSettingRow(tv.own.owntv.ui.components.OwnTVIcon.THEME, "Theme", null,
+                        tv.own.owntv.features.settings.SettingValue.Segmented(listOf("Dark", "Light", "System"), theme),
+                        { theme = (theme + 1) % 3 }, Modifier.testTag("choice-row"), onStep = { theme = (theme + it).mod(3) })
+                    tv.own.owntv.features.settings.StageSettingRow(tv.own.owntv.ui.components.OwnTVIcon.THEME, "Zoom", null,
+                        tv.own.owntv.features.settings.SettingValue.Stepper("$zoom%"), {}, Modifier.testTag("number-row"),
+                        onStep = { zoom += it * 10 })
+                }
+            }
+        }
+        compose.runOnIdle { category.requestFocus() }; compose.waitForIdle()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("choice-row").assertIsFocused()
+        // ▶ and OK change a choice; ◀ never does, it goes back to the category menu.
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.runOnIdle { assertEquals(1, theme) }
+        press(KeyEvent.KEYCODE_DPAD_CENTER); compose.runOnIdle { assertEquals(2, theme) }
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        compose.onNodeWithTag("settings-section-SYSTEM").assertIsFocused()
+        compose.runOnIdle { assertEquals(2, theme) }
+        // A number keeps ◀ ▶ for − and +.
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.onNodeWithTag("number-row").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_LEFT); compose.runOnIdle { assertEquals(90, zoom) }
+        compose.onNodeWithTag("number-row").assertIsFocused()
+    }
     @Test fun homeGuideArrivalsAndMissingNextPreserveActionFocus() {
         var currentGuide by mutableStateOf(HomeGuideState(now, emptyMap()))
         lateinit var first: FocusRequester
