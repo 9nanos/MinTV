@@ -311,6 +311,8 @@ class ProductionStartupTest {
             Thread.sleep(8_000) // Real elapsed survival beyond the reported one-second fatal window.
             compose.onNodeWithText(homeLabel).assertIsDisplayed()
             compose.onNodeWithTag("smart-hero-play").assertIsDisplayed()
+            // Launch rests on the Home tab in the top bar, not on the first control inside Home.
+            compose.onNodeWithTag("top-HOME").assertIsFocused()
             val premium = InstrumentationRegistry.getArguments().getString("premiumHome") == "true"
             if (premium) {
                 compose.waitUntil(15_000) {

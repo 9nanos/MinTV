@@ -34,4 +34,19 @@ class MinTvForegroundPolicyTest {
         policy.onResume(allowFullscreenResume = false)
         assertEquals(listOf("discard", "discard"), calls)
     }
+
+    @Test fun setSwitchedBackOnWhileResumedEndsTheHiddenStateLikeAReturn() {
+        val calls = mutableListOf<String>()
+        val policy = MinTvForegroundPolicy({ calls.add("discard") }, { calls.add("restore") })
+        policy.onResume(allowFullscreenResume = true)
+        policy.onOutputReturned(resumed = true, allowFullscreenResume = true)
+        policy.onOutputReturned(resumed = true, allowFullscreenResume = false)
+        assertEquals(listOf("discard", "restore", "discard"), calls)
+    }
+    @Test fun outputReturningDuringStartLeavesTheDecisionToOnResume() {
+        val calls = mutableListOf<String>()
+        val policy = MinTvForegroundPolicy({ calls.add("discard") }, { calls.add("restore") })
+        policy.onOutputReturned(resumed = false, allowFullscreenResume = true)
+        assertEquals(emptyList<String>(), calls)
+    }
 }

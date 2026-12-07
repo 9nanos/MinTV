@@ -506,6 +506,29 @@ fun OwnTVShell(
         tv.own.owntv.core.util.Perf.stamp("startup-settled")
         onStartupSettled()
     }
+    // At launch focus rests on the selected tab (Home), not inside the page; ▼ enters the page.
+    // Without this, Compose hands initial focus to the first focusable it finds in the content.
+    // The same on a warm app-icon entry (see normalAppEntry below). Asks until the bar reports focus,
+    // since the first frames can still be laying the bar out.
+    var tabFocusSeen by remember { mutableStateOf(false) }
+    suspend fun focusSelectedTab() {
+        tabFocusSeen = false
+        repeat(90) {
+            withFrameNanos { }
+            if (tabFocusSeen) return
+            runCatching { sidebarFocus.requestFocus() }
+        }
+    }
+    // Saveable: an activity recreation restores the focus it had (e.g. a channel card) instead.
+    var launchFocusDone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    // True only in a recreated activity: the saved flag is already set at the first composition.
+    val recreated = remember { launchFocusDone }
+    LaunchedEffect(activeProfileId) {
+        if (launchFocusDone || activeProfileId == null) return@LaunchedEffect
+        launchFocusDone = true
+        if (selectedSection != MainSection.HOME || playerMode != PlayerMode.NONE) return@LaunchedEffect
+        focusSelectedTab()
+    }
 
     // Movies/Series/Live load on first open via their reactive Paging flows — their indexed first page is
     // cheap, so they need NO preloading (a Live-TV-only user pays nothing for them). The TV Guide is the ONE
@@ -833,14 +856,24 @@ fun OwnTVShell(
         }
     }
 
+    var entryRuns by remember { mutableStateOf(0) }
     LaunchedEffect(normalAppEntry) {
+        val firstRun = entryRuns++ == 0
         if (normalAppEntry > 0) {
             stopForSleep() // includes retained Multiview/mini/audio sessions, not just fullscreen
             liveVm.clearMultiviewSelection()
             liveVm.homePreview.endPromotion()
             liveVm.stopPreview()
             onSelectSection(MainSection.HOME)
-            restoreFocus = true
+            if (recreated && firstRun) {
+                // The same activity recreated (configuration change, process restore): back to the card it had.
+                restoreFocus = true
+            } else {
+                // Opened from the app icon, cold or warm: focus on the Home tab; ▼ enters the page.
+                restoreFocus = false
+                launchFocusDone = true
+                focusSelectedTab()
+            }
         }
     }
 
@@ -1110,7 +1143,7 @@ fun OwnTVShell(
           }, { destination ->
               activateNative(destination)
               nativeEntryRequest++
-          }, { focusedLayer = ShellLayer.SIDEBAR }, utilities = {
+          }, { focusedLayer = ShellLayer.SIDEBAR; tabFocusSeen = true }, utilities = {
               NativeHeaderActions(epgVm, activeProfileId, { selectFromNav(MainSection.EPG) },
                   { selectFromNav(MainSection.SEARCH) },
                   enterNowPlaying.takeIf { playerMode == PlayerMode.MINI || playerMode == PlayerMode.AUDIO })
