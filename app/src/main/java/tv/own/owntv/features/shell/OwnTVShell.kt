@@ -506,6 +506,15 @@ fun OwnTVShell(
         tv.own.owntv.core.util.Perf.stamp("startup-settled")
         onStartupSettled()
     }
+    // At launch focus rests on the selected tab (Home), not inside the page; ▼ enters the page.
+    // Without this, Compose hands initial focus to the first focusable it finds in the content.
+    LaunchedEffect(activeProfileId) {
+        if (activeProfileId == null || selectedSection != MainSection.HOME || playerMode != PlayerMode.NONE) return@LaunchedEffect
+        repeat(30) {
+            withFrameNanos { }
+            if (runCatching { sidebarFocus.requestFocus(); true }.getOrDefault(false)) return@LaunchedEffect
+        }
+    }
 
     // Movies/Series/Live load on first open via their reactive Paging flows — their indexed first page is
     // cheap, so they need NO preloading (a Live-TV-only user pays nothing for them). The TV Guide is the ONE

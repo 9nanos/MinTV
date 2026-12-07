@@ -110,6 +110,8 @@ open class MainActivity : ComponentActivity() {
         discardRestore = {
             player.discardBackgroundRestore()
             previewEngine.discardBackgroundRestore()
+            // The live tuner too: left hidden, it would hold every channel back until a later return.
+            engines.liveTuner?.discardBackgroundRestore()
             if (intent.action == Intent.ACTION_MAIN) get<tv.own.owntv.player.LiveEnginePool>().releaseAll()
         },
         // The relock check runs first: what it found sealed must not come back before it.
@@ -151,8 +153,11 @@ open class MainActivity : ComponentActivity() {
      */
     private val onVisibility: (Boolean) -> Unit = { visible ->
         // Min TV: MinTvForegroundPolicy.onResume decides restore vs discard (no autoplay of an old session).
-        if (visible) Unit
-        else { shellViewModel.relockCategories(); engines.onAppBackgrounded() }
+        if (visible) {
+            // During onStart the activity is only STARTED and onResume decides; this is the set coming back on.
+            foregroundPolicy.onOutputReturned(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED), allowPlaybackResume)
+            shellViewModel.checkAutoRefresh(includeStartup = false)
+        } else { shellViewModel.relockCategories(); engines.onAppBackgrounded() }
     }
 
     override fun onStop() {

@@ -2785,7 +2785,7 @@ private fun stageRowExtras(
             onStep = accentStep,
             hints = listOf(
                 stringResource(R.string.common_ok) to stringResource(R.string.settings_key_palette),
-                "◀ ▶" to stringResource(R.string.settings_presets),
+                "▶" to stringResource(R.string.settings_presets),
                 stringResource(R.string.content_key_hold_ok) to stringResource(R.string.settings_row_menu_pin),
                 stringResource(R.string.common_back) to stringResource(R.string.common_nav_settings),
             ),
