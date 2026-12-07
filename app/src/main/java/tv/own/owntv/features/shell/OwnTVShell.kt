@@ -519,8 +519,12 @@ fun OwnTVShell(
             runCatching { sidebarFocus.requestFocus() }
         }
     }
+    // Saveable: an activity recreation restores the focus it had (e.g. a channel card) instead.
+    var launchFocusDone by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(activeProfileId) {
-        if (activeProfileId == null || selectedSection != MainSection.HOME || playerMode != PlayerMode.NONE) return@LaunchedEffect
+        if (launchFocusDone || activeProfileId == null) return@LaunchedEffect
+        launchFocusDone = true
+        if (selectedSection != MainSection.HOME || playerMode != PlayerMode.NONE) return@LaunchedEffect
         focusSelectedTab()
     }
 
