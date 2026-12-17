@@ -1,0 +1,54 @@
+name: Startup A/B (temporary)
+on:
+  push:
+    branches: [claude/startup-ab]
+permissions:
+  contents: read
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: bash tools/prepare-core.sh
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build A (main), B (database prewarm), C (B + auto start off main) + debug seeder
+        run: |
+          ./gradlew :app:assembleQaDebug :app:assembleQaDebugAndroidTest -Pmintv.upgradeTestAbi=x86_64 --max-workers=4 --console=plain -q
+          mkdir -p ab
+          build() { ./gradlew :app:assembleQaRelease -Pmintv.upgradeTestAbi=x86_64 --max-workers=4 --console=plain -q; cp app/build/outputs/apk/qa/release/*-unsigned.apk ab/$1.apk; }
+          build C
+          git checkout b36a8190c867b12a4f7ac0d8e3066f3b2a5907e8 -- app/src tools/i18n
+          build B
+          git checkout origin/main -- app/src tools/i18n
+          build A
+          key=$(mktemp -d)/t.jks
+          keytool -genkeypair -keystore "$key" -storepass abtest -keypass abtest -alias t -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=AB' >/dev/null 2>&1
+          s=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          for v in A B C; do "$s" sign --ks "$key" --ks-pass pass:abtest --out ab/$v-signed.apk ab/$v.apk; done
+      - name: Enable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          profile: tv_1080p
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/performance/startup-ab.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: startup-ab
+          path: ab-results.txt
