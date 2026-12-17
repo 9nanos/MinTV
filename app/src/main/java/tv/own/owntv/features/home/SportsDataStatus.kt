@@ -44,7 +44,7 @@ internal fun SportsStatusPanel(competition: Competition, enabled: Boolean, state
     Column(modifier.fillMaxWidth().background(MinTvPanel, RoundedCornerShape(16.mpx)).padding(22.mpx),
         horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.mpx)) {
         TvText(sportsStatusText(competition, enabled, state, timestamp != null || state.cached), size = 25, lines = 3)
-        if (timestamp != null) TvText(stringResource(R.string.mintv_cached_updated, updateLabel(timestamp, now)), color = MinTvMuted, size = 19)
+        if (timestamp != null) TvText(stringResource(R.string.mintv_cached_updated, updateLabel(timestamp, now)), color = MinTvMuted, size = TvType.Meta)
         if (enabled && competition.scheduleAvailable && state.issue?.retryable == true) {
             if (retryReady(state.issue, now)) HomeButton(stringResource(R.string.mintv_sports_retry), onRetry)
             else TvText(stringResource(R.string.mintv_sports_retry_at, stockholmTime(state.issue.retryAt!!)), size = 21, color = MinTvMuted)

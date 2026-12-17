@@ -587,7 +587,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                     val showingCache = selectedLoad.cached || selectedLoad.issue != null
                     TvText(if (timestamp != null) stringResource(if (showingCache) R.string.mintv_cached_updated else R.string.mintv_updated, updateLabel(timestamp, now))
                         else sportsStatusText(selectedCompetition, enabled, selectedLoad),
-                        modifier = Modifier.widthIn(max = 440.mpx), size = 18, color = MinTvMuted, lines = 2)
+                        modifier = Modifier.widthIn(max = 440.mpx), size = TvType.Meta, color = MinTvMuted, lines = 2)
                     HomeButton(stringResource(R.string.mintv_back), ::back, Modifier.focusRequester(backFocus))
                 }
                 if (selectedId == null && !picker) {
@@ -712,13 +712,13 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                         item { TvText(pairLabel(selected), size = 38, bold = true); TvText(fixtureWhen(selected, now), size = 26, color = MinTvMuted) }
                         selected.result?.takeUnless { selectedTeams.hideScores }?.let { result -> item { TvText(stringResource(R.string.mintv_result_snapshot, result), size = 27, color = MinTvMuted) } }
                         validBroadcast?.takeIf { localEvidence == null }?.let { assignment -> item { TvText(stringResource(if (assignment.evidence == BroadcastEvidence.PROBABLE_EXTERNAL) R.string.mintv_probable_channel else R.string.mintv_confirmed_channel, assignment.channels.filter { it.linear }.joinToString { it.name }), size = 30, color = MinTvTeal, bold = true)
-                            TvText(stringResource(R.string.mintv_broadcast_evidence_source, assignment.source), size = 18, color = MinTvMuted)
-                            TvText(stringResource(R.string.mintv_updated, updateLabel(assignment.checkedAt.toEpochMilli(), now)), size = 18, color = MinTvMuted) } }
+                            TvText(stringResource(R.string.mintv_broadcast_evidence_source, assignment.source), size = TvType.Meta, color = MinTvMuted)
+                            TvText(stringResource(R.string.mintv_updated, updateLabel(assignment.checkedAt.toEpochMilli(), now)), size = TvType.Meta, color = MinTvMuted) } }
                         if (manualChannel != null) item { TvText(stringResource(R.string.mintv_v0111_manual_channel, manualChannel.name), size = 25) }
                         if (localEvidence != null) item {
                             TvText(stringResource(R.string.mintv_hockey_epg_evidence), color = MinTvTeal, size = 21)
-                            if (localCheckedAt > 0) TvText(stringResource(R.string.mintv_broadcast_epg_checked, updateLabel(localCheckedAt, now)), size = 18, color = MinTvMuted)
-                            if (localEvidence.timeFromEpg) TvText(stringResource(R.string.mintv_hockey_epg_time), color = MinTvMuted, size = 18)
+                            if (localCheckedAt > 0) TvText(stringResource(R.string.mintv_broadcast_epg_checked, updateLabel(localCheckedAt, now)), size = TvType.Meta, color = MinTvMuted)
+                            if (localEvidence.timeFromEpg) TvText(stringResource(R.string.mintv_hockey_epg_time), color = MinTvMuted, size = TvType.Meta)
                         }
                         item {
                             HomeButton(stringResource(if (hasChannels == false) R.string.mintv_add_source else if (directChannel != null) R.string.mintv_watch_match else R.string.mintv_shl_choose), {
@@ -749,18 +749,18 @@ internal fun MatchScorecard(game: SportFixture, now: Long, hideScores: Boolean, 
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.mpx), verticalAlignment = Alignment.CenterVertically) {
     TvCard(onClick, Modifier.weight(1f), selected = favorite) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            TvText(game.competition.name, size = 18, color = MinTvMuted, lines = 1)
+            TvText(game.competition.name, size = TvType.Meta, color = MinTvMuted, lines = 1)
             TvText(fixtureWhen(game, now), size = 20, color = MinTvMuted, lines = 1)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.mpx), verticalAlignment = Alignment.CenterVertically) {
             SportsTeamLabel(game.home, Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 TvText(game.result?.takeUnless { hideScores } ?: stockholmTime(game.faceoff), size = 32, bold = true, lines = 1)
-                if (game.result != null && !hideScores) TvText(stringResource(R.string.mintv_saved_result), size = 16, color = MinTvMuted, lines = 1)
+                if (game.result != null && !hideScores) TvText(stringResource(R.string.mintv_saved_result), size = TvType.Meta, color = MinTvMuted, lines = 1)
             }
             SportsTeamLabel(game.away, Modifier.weight(1f))
         }
-        TvText(broadcaster?.takeIf(String::isNotBlank) ?: stringResource(R.string.mintv_shl_choose), size = 19, color = MinTvTeal, lines = 1)
+        TvText(broadcaster?.takeIf(String::isNotBlank) ?: stringResource(R.string.mintv_shl_choose), size = TvType.Meta, color = MinTvTeal, lines = 1)
     }
     onWatch?.let { HomeButton(stringResource(R.string.mintv_watch_match), it, primary = true) }
     }
@@ -771,7 +771,7 @@ internal fun MatchScorecard(game: SportFixture, now: Long, hideScores: Boolean, 
 private fun SportsTeamLabel(name: String, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.mpx), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(48.mpx).background(Color(0xFF0D1722), CircleShape), contentAlignment = Alignment.Center) {
-            TvText(shortTeam(name).take(2).uppercase(java.util.Locale.ROOT), size = 19, color = MinTvTeal, bold = true, lines = 1)
+            TvText(shortTeam(name).take(2).uppercase(java.util.Locale.ROOT), size = TvType.Meta, color = MinTvTeal, bold = true, lines = 1)
         }
         TvText(shortTeam(name), Modifier.weight(1f), size = 27, bold = true, lines = 2)
     }
