@@ -50,6 +50,10 @@ splashscreen = "1.2.0"
 benchmark = "1.5.0-rc02"
 uiautomator = "2.4.0"
 
+# Unit-test coverage for :app (CI reports the line figure in the PR summary; not a gate yet).
+# 0.9.x is the line that supports AGP 9's built-in Kotlin.
+kover = "0.9.11"
+
 # --- Kotlin libs ---
 coroutines = "1.11.0"
 
@@ -184,3 +188,4 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 # generated profile and packages it as baseline.prof.
 android-test = { id = "com.android.test", version.ref = "agp" }
 baselineprofile = { id = "androidx.baselineprofile", version.ref = "benchmark" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

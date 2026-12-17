@@ -45,6 +45,35 @@ jobs:
       - name: Lint
         if: always()
         run: ./gradlew :app:lintStandardDebug :app:lintQaDebug --stacktrace
+      # Coverage of the standardDebug unit tests, reported in the job summary only. Not a gate yet:
+      # the step may fail without failing the job. It runs only after the tests passed, so Gradle
+      # reuses their up-to-date results instead of running the suite again.
+      - name: Unit test coverage (report only)
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:koverXmlReportStandardDebug --stacktrace
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+          root = ET.parse("app/build/reports/kover/reportStandardDebug.xml").getroot()
+          line = next(c for c in root.findall("counter") if c.get("type") == "LINE")
+          missed, covered = int(line.get("missed")), int(line.get("covered"))
+          total = missed + covered
+          pct = 100.0 * covered / total if total else 0.0
+          print("### Unit test coverage (:app standardDebug, Kover)")
+          print()
+          print(f"Line coverage: **{pct:.1f}%** ({covered} of {total} lines). Report only, not enforced.")
+          PY
+      - name: Upload coverage report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: mintv-coverage-standardDebug
+          path: app/build/reports/kover/reportStandardDebug.xml
+          if-no-files-found: warn
+          retention-days: 7
       - name: Assemble ARM debug APK and device tests
         run: ./gradlew :app:assembleStandardDebug :app:assembleQaDebug :app:assembleStandardDebugAndroidTest :app:assembleQaDebugAndroidTest --stacktrace
       - name: Verify public Twitch configuration in optimized ARM release APKs
