@@ -132,43 +132,12 @@ class SubtitleSearchViewModel(
         _state.value = UiState.Loading
         runCatching { controller.search(languages, editedQuery) }
             .onSuccess { json ->
-                val results = parse(json)
+                val results = parseSubtitleResults(json)
                 _state.value =
                     if (results.isEmpty()) UiState.Empty(showingAll) else UiState.Results(results, showingAll)
             }
             .onFailure { e -> _state.value = errorState(e) }
     }
-
-    private fun parse(json: JSONObject): List<Result> {
-        val data = json.optJSONArray("data") ?: return emptyList()
-        val out = ArrayList<Result>(data.length())
-        for (i in 0 until data.length()) {
-            val attrs = data.optJSONObject(i)?.optJSONObject("attributes") ?: continue
-            val files = attrs.optJSONArray("files") ?: continue
-            val fileId = (0 until files.length())
-                .firstNotNullOfOrNull { files.optJSONObject(it)?.optLong("file_id")?.takeIf { id -> id > 0 } }
-                ?: continue
-            val lang = attrs.optString("language").takeIf { it.isNotBlank() }
-            out.add(
-                Result(
-                    fileId = fileId,
-                    language = lang,
-                    languageName = lang?.let(::languageDisplayName),
-                    releaseName = attrs.optString("release").takeIf { it.isNotBlank() }
-                        ?: attrs.optJSONObject("feature_details")?.optString("movie_name").orEmpty()
-                            .ifBlank { null },
-                    hearingImpaired = attrs.optBoolean("hearing_impaired"),
-                    aiTranslated = attrs.optBoolean("ai_translated") || attrs.optBoolean("machine_translated"),
-                    fromTrusted = attrs.optBoolean("from_trusted"),
-                    downloads = attrs.optInt("download_count"),
-                ),
-            )
-        }
-        return out
-    }
-
-    private fun languageDisplayName(code: String): String =
-        runCatching { java.util.Locale.forLanguageTag(code).displayLanguage.ifBlank { code } }.getOrDefault(code)
 
     /** Error mapping. 401 here means the one-shot silent re-login already failed → sign in via Settings. */
     private fun errorState(e: Throwable): UiState = when {
@@ -177,3 +146,38 @@ class SubtitleSearchViewModel(
         else -> UiState.Error(UiState.ErrorKind.NETWORK)
     }
 }
+
+/**
+ * OpenSubtitles' answer as result rows, each file once. The list is keyed by file id, and a repeated id
+ * crashes Compose's lazy list, so a file the answer lists twice keeps only its first (best ranked) row.
+ */
+internal fun parseSubtitleResults(json: JSONObject): List<SubtitleSearchViewModel.Result> {
+    val data = json.optJSONArray("data") ?: return emptyList()
+    val out = ArrayList<SubtitleSearchViewModel.Result>(data.length())
+    for (i in 0 until data.length()) {
+        val attrs = data.optJSONObject(i)?.optJSONObject("attributes") ?: continue
+        val files = attrs.optJSONArray("files") ?: continue
+        val fileId = (0 until files.length())
+            .firstNotNullOfOrNull { files.optJSONObject(it)?.optLong("file_id")?.takeIf { id -> id > 0 } }
+            ?: continue
+        val lang = attrs.optString("language").takeIf { it.isNotBlank() }
+        out.add(
+            SubtitleSearchViewModel.Result(
+                fileId = fileId,
+                language = lang,
+                languageName = lang?.let(::languageDisplayName),
+                releaseName = attrs.optString("release").takeIf { it.isNotBlank() }
+                    ?: attrs.optJSONObject("feature_details")?.optString("movie_name").orEmpty()
+                        .ifBlank { null },
+                hearingImpaired = attrs.optBoolean("hearing_impaired"),
+                aiTranslated = attrs.optBoolean("ai_translated") || attrs.optBoolean("machine_translated"),
+                fromTrusted = attrs.optBoolean("from_trusted"),
+                downloads = attrs.optInt("download_count"),
+            ),
+        )
+    }
+    return out.distinctBy { it.fileId }
+}
+
+private fun languageDisplayName(code: String): String =
+    runCatching { java.util.Locale.forLanguageTag(code).displayLanguage.ifBlank { code } }.getOrDefault(code)
