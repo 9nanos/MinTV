@@ -55,6 +55,8 @@ class ShellViewModel(
     private val importFinalizer: tv.own.owntv.core.sync.ImportFinalizer,
     private val categoryUnlocks: CategoryUnlockSession,
     private val customize: CustomizationStore,
+    // Survives process death (Koin supplies it from the Activity's saved state): the selected tab.
+    private val savedState: androidx.lifecycle.SavedStateHandle,
 ) : ViewModel() {
 
     companion object {
@@ -247,11 +249,19 @@ class ShellViewModel(
         .map<Long, Long?> { it }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _selectedSection = MutableStateFlow(MainSection.HOME)
+    // Restored after process death, so the app returns to the tab it was left on (Home on a fresh start).
+    private val _selectedSection = MutableStateFlow(
+        ShellRestore.section(savedState.get<String>(ShellRestore.SECTION_KEY), MainSection.HOME),
+    )
     val selectedSection: StateFlow<MainSection> = _selectedSection.asStateFlow()
 
     // The section Settings was opened from, for Back out of its PIN prompt.
-    private var sectionBeforeSettings = MainSection.MORE
+    private var sectionBeforeSettings =
+        ShellRestore.section(savedState.get<String>(ShellRestore.BEFORE_SETTINGS_KEY), MainSection.MORE)
+        set(value) {
+            field = value
+            savedState[ShellRestore.BEFORE_SETTINGS_KEY] = value.name
+        }
 
     fun selectSection(section: MainSection) {
         if (section == MainSection.SETTINGS && _selectedSection.value != MainSection.SETTINGS) {
@@ -271,6 +281,10 @@ class ShellViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainSection.allBrowse)
 
     init {
+        // Every change of tab (including the redirects below) is written to the saved state.
+        _selectedSection
+            .onEach { savedState[ShellRestore.SECTION_KEY] = it.name }
+            .launchIn(viewModelScope)
         // v4.3.0 — if the section the user is viewing becomes hidden (in either mode), jump to the first
         // still-visible browse item; if every browse item is hidden, fall back to Settings (always pinned).
         // SEARCH and SETTINGS are never auto-redirected away from.
