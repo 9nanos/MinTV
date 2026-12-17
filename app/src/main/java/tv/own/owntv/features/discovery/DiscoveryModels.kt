@@ -2,6 +2,7 @@ package tv.own.owntv.features.discovery
 
 import tv.own.owntv.core.metadata.MetadataType
 import tv.own.owntv.core.metadata.TrendingCandidate
+import tv.own.owntv.core.metadata.TrendingFeedPage
 import tv.own.owntv.core.metadata.TitleNormalizer
 import tv.own.owntv.features.metadata.ConservativeTitles
 
@@ -58,8 +59,16 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
     fun add(card: DiscoveryCard) {
         DiscoverySelection.candidate(card, candidates)?.let { candidate ->
             val previous = ranked[candidate.tmdbId]
-            if (previous == null && ranked.size < 20 || previous != null && versionOrder.compare(card, previous.second) < 0)
-                ranked[candidate.tmdbId] = candidate to card
+            if (previous != null) {
+                if (versionOrder.compare(card, previous.second) < 0) ranked[candidate.tmdbId] = candidate to card
+            } else if (ranked.size < 20) ranked[candidate.tmdbId] = candidate to card
+            else {
+                // Keep the 20 best-ranked titles the library owns, not the first 20 the scan happens to meet.
+                val worst = ranked.maxByOrNull { it.value.first.trendingRank } ?: return@let
+                if (candidate.trendingRank < worst.value.first.trendingRank) {
+                    ranked.remove(worst.key); ranked[candidate.tmdbId] = candidate to card
+                }
+            }
         }
         if (card.addedAt != null && card.addedAt > 0) keep(recent, card, recentOrder)
         if (card.rating != null && card.rating in 7.0..10.0) keep(rated, card, ratingOrder)
@@ -79,4 +88,13 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
         if (recommended.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.RECOMMENDED, recommended.toList()))
         genres.forEach { (genre, cards) -> if (cards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.GENRE, cards.toList(), genre)) }
     }
+}
+
+/** How deep MinTV reads the external TMDB trending feed. Shared cache with Core, which stores at most two pages. */
+internal object TrendingDepth {
+    const val PAGES = 3
+    const val CANDIDATES = PAGES * 20
+    fun extraPages(totalPages: Int): List<Int> = (2..minOf(PAGES, totalPages)).toList()
+    fun deepEnough(loaded: Int, total: Int): Boolean = loaded >= minOf(PAGES, maxOf(total, 1))
+    fun merge(pages: List<TrendingFeedPage>): List<TrendingCandidate> = TrendingFeedPage.merge(pages, CANDIDATES)
 }

@@ -34,15 +34,22 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         if (!settings.metadataConfig().enabled) return@withLock true
         val now = System.currentTimeMillis()
         val stored = schedule.candidates()
-        if (stored != null && now - stored.fetchedAt in 0 until 24 * 60 * 60_000L) return@withLock true
+        if (stored != null && now - stored.fetchedAt in 0 until 24 * 60 * 60_000L &&
+            TrendingDepth.deepEnough(stored.moviePagesLoaded, stored.movieTotalPages) &&
+            TrendingDepth.deepEnough(stored.seriesPagesLoaded, stored.seriesTotalPages)) return@withLock true
         if (now < retryAt) return@withLock false
         try {
             withTimeout(25_000) {
                 val movies = provider.trendingPage(MetadataType.MOVIE, 1)
                 val series = provider.trendingPage(MetadataType.TV, 1)
                 if (movies == null || series == null) { retryAt = now + 15 * 60_000; return@withTimeout false }
+                // Levande hyllor: three TMDB pages per type (60 titles) so a normal IPTV catalog actually owns
+                // enough of what trends. Later pages are best effort; page 1 alone is still a valid result.
+                val moviePages = listOf(movies) + TrendingDepth.extraPages(movies.totalPages).mapNotNull { provider.trendingPage(MetadataType.MOVIE, it) }
+                val seriesPages = listOf(series) + TrendingDepth.extraPages(series.totalPages).mapNotNull { provider.trendingPage(MetadataType.TV, it) }
                 schedule.storeCandidates(TrendingScheduleStore.Candidates(settings.metadataConfig().resolvedLanguage, now,
-                    movies.candidates.take(20), series.candidates.take(20), movies.totalPages, series.totalPages, 1, 1))
+                    TrendingDepth.merge(moviePages), TrendingDepth.merge(seriesPages), movies.totalPages, series.totalPages,
+                    moviePages.maxOf { it.page }, seriesPages.maxOf { it.page }))
                 revision.value += 1
                 true
             }
@@ -69,7 +76,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         val config = settings.metadataConfig()
         val metadataEnabled = config.enabled
         val stored = schedule.candidates().takeIf { metadataEnabled }
-        val candidates = (if (type == MetadataType.MOVIE) stored?.movies else stored?.series).orEmpty().take(20)
+        val candidates = (if (type == MetadataType.MOVIE) stored?.movies else stored?.series).orEmpty().take(TrendingDepth.CANDIDATES)
         val lang = config.resolvedLanguage
         val matchTail = if (owner.isKids) ":kids" else ""
         val cachePrefix = if (lang.isBlank()) "$metadataType:" else "$metadataType:$lang:"
