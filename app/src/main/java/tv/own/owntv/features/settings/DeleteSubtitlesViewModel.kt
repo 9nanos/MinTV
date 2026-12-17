@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import tv.own.owntv.core.database.dao.LinkedSubtitle
 import tv.own.owntv.core.subtitles.SubtitleController
+import tv.own.owntv.core.coroutines.launchCatching
+
+private const val TAG = "DeleteSubtitlesVM"
 
 /** Backs the "Delete subtitles" screen: downloaded subs per Movies/Series, with delete. */
 class DeleteSubtitlesViewModel(
@@ -38,26 +40,26 @@ class DeleteSubtitlesViewModel(
     }
 
     fun deleteOne(item: LinkedSubtitle) {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG) {
             controller.deleteCached(item.cacheId)
             refresh()
         }
     }
 
     fun deleteAll() {
-        viewModelScope.launch { controller.deleteAllDownloads(); refresh() }
+        viewModelScope.launchCatching(TAG) { controller.deleteAllDownloads(); refresh() }
     }
 
     fun deleteAllMovies() {
-        viewModelScope.launch { controller.deleteAllForType(Section.MOVIES.mediaType); refresh() }
+        viewModelScope.launchCatching(TAG) { controller.deleteAllForType(Section.MOVIES.mediaType); refresh() }
     }
 
     fun deleteAllSeries() {
-        viewModelScope.launch { controller.deleteAllForType(Section.SERIES.mediaType); refresh() }
+        viewModelScope.launchCatching(TAG) { controller.deleteAllForType(Section.SERIES.mediaType); refresh() }
     }
 
     private fun refresh() {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG) {
             _movieCount.value = controller.downloadsForType(Section.MOVIES.mediaType).size
             _seriesCount.value = controller.downloadsForType(Section.SERIES.mediaType).size
             reloadItems()
@@ -65,6 +67,6 @@ class DeleteSubtitlesViewModel(
     }
 
     private fun reloadItems() {
-        viewModelScope.launch { _items.value = controller.downloadsForType(_section.value.mediaType) }
+        viewModelScope.launchCatching(TAG) { _items.value = controller.downloadsForType(_section.value.mediaType) }
     }
 }
