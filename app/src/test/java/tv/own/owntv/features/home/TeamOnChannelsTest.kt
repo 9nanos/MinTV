@@ -188,4 +188,29 @@ class TeamOnChannelsTest {
         assertEquals("SHL: Swedish Hockey League: Färjestad BK – HV 71",
             TeamOnChannels.describedGame(SportsCatalog.farjestadId, p, now)?.title)
     }
+
+    @Test fun `a game on a channel whose guide comes from a guide match is shown with that channel`() = runBlocking {
+        // As on the owner's Chromecast: TV4 Sport Live 1 has no guide id of its own in the playlist; its guide
+        // comes from a match. The game was found in the guide and then lost for want of a channel.
+        val game = programme("SHL : Färjestad - Örebro SK", "tv4sportlive1.se", at(29, 19))
+        val matched = ChannelEntity(id = 31, sourceId = 1, name = "TV4 Sport Live 1 HD SE", streamUrl = "m", epgChannelId = null)
+        val guideMatch = mapOf(31L to "TV4SportLive1.se")
+        fun keyOf(ch: ChannelEntity) = (guideMatch[ch.id] ?: ch.epgChannelId)?.trim()?.lowercase()
+        val library = TeamOnChannels({ q, _, _ -> listOf(game).filter { it.title.lowercase().contains(q) } },
+            { keys -> emptyMap() }, { now })
+        assertTrue("the playlist-id lookup alone finds no channel", library.read(listOf(GuideTeam.swedish(fbk))).isEmpty())
+        val withLive = TeamOnChannels({ q, _, _ -> listOf(game).filter { it.title.lowercase().contains(q) } },
+            { keys -> mergeGuideChannels(emptyMap(), liveChannelsByGuideKey(listOf(matched), keys, ::keyOf)) }, { now })
+        val found = withLive.read(listOf(GuideTeam.swedish(fbk)))
+        assertEquals(listOf("SHL : Färjestad - Örebro SK"), found.map { it.title })
+        assertEquals(listOf(31L), found.single().channels.map { it.id })
+    }
+
+    @Test fun `both channel lookups are merged, each channel once`() {
+        val a = ChannelEntity(id = 1, sourceId = 1, name = "A", streamUrl = "a")
+        val b = ChannelEntity(id = 2, sourceId = 1, name = "B", streamUrl = "b")
+        val merged = mergeGuideChannels(mapOf("k" to listOf(a)), mapOf("k" to listOf(a, b), "j" to listOf(b)))
+        assertEquals(listOf(1L, 2L), merged.getValue("k").map { it.id })
+        assertEquals(listOf(2L), merged.getValue("j").map { it.id })
+    }
 }
