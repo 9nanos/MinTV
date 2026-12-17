@@ -169,9 +169,19 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     val epgDao = koinInject<tv.own.owntv.core.database.dao.EpgDao>()
     val watchData = koinInject<tv.own.owntv.core.sports.WatchData>()
     val liveChannels by rememberUpdatedState(channels)
+    // The guide each channel really reads, as the cards above show it: a manual or automatic guide match
+    // first, the playlist's own id second. Reading only the playlist id lost every game on a channel whose
+    // guide comes from a match (TV4 Sport Live in many playlists): found in the guide, then no channel.
+    val rowContext by liveVm.swedishRowContext.collectAsStateWithLifecycle()
+    val custom = rowContext?.takeIf { it.profileId == profileId }?.custom
+    val currentCustom by rememberUpdatedState(custom)
     val reader = remember(epgDao, watchData) {
-        TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 500) }, watchData::channelsForGuideKeys,
-            sportsGuide = { from, to -> sportsProgrammes(epgDao, liveChannels, from, to) })
+        TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 500) },
+            channels = { keys ->
+                mergeGuideChannels(watchData.channelsForGuideKeys(keys),
+                    liveChannelsByGuideKey(liveChannels, keys) { guideKeyOf(it, currentCustom) })
+            },
+            sportsGuide = { from, to -> sportsProgrammes(epgDao, liveChannels, from, to) { guideKeyOf(it, currentCustom) } })
     }
     var games by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
     var lastGame by remember(profileId) { mutableStateOf<tv.own.owntv.core.database.entity.EpgProgrammeEntity?>(null) }
@@ -180,7 +190,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     // Also keyed on the live channels: the description search reads their guide, and on a first visit
     // they load after this starts. Without the key that search had no channels until the next refresh.
     val liveIds = channels.map { it.id }
-    LaunchedEffect(profileId, minTvTeams, upstream.teams, active, liveIds) {
+    LaunchedEffect(profileId, minTvTeams, upstream.teams, active, liveIds, custom) {
         if (!active) return@LaunchedEffect
         val teams = (minTvTeams.mapNotNull(SportsCatalog::team).filter { it.sport == Sport.ICE_HOCKEY }.map(GuideTeam::swedish) +
             upstream.teams.map { followed ->
@@ -200,21 +210,25 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     // How far the sports channels' guide reaches, read once their list is in: the teams' search above can
     // run before the live channels have loaded, and then had none to read.
     var reach by remember(profileId) { mutableStateOf<Long?>(null) }
-    LaunchedEffect(channels.map { it.id }, active, now) { if (active && channels.isNotEmpty()) reach = guideEnd(epgDao, channels) }
+    LaunchedEffect(channels.map { it.id }, active, now, custom) {
+        if (active && channels.isNotEmpty()) reach = guideEnd(epgDao, channels) { guideKeyOf(it, custom) }
+    }
     val currentPlay by rememberUpdatedState(onPlay)
     return MinTvSportRows(channels, guide, games, teamNames, now, reach, lastGame) { c, list -> currentPlay(c, list) }
 }
 
 /** The live sports channels' programmes from [from] to [to], descriptions included (each read up to 600 rows). */
-private suspend fun sportsProgrammes(epgDao: tv.own.owntv.core.database.dao.EpgDao, channels: List<ChannelEntity>, from: Long, to: Long) =
-    channels.take(12).mapNotNull { it.epgChannelId?.trim()?.lowercase()?.takeIf(String::isNotEmpty) }.distinct()
+private suspend fun sportsProgrammes(epgDao: tv.own.owntv.core.database.dao.EpgDao, channels: List<ChannelEntity>, from: Long, to: Long,
+    keyOf: (ChannelEntity) -> String?) =
+    channels.take(12).mapNotNull(keyOf).distinct()
         .flatMap { key -> runCatching { epgDao.upcoming(key, from, 600).first() }.getOrDefault(emptyList()) }
         .filter { it.startMs < to }
 
 /** The latest stop in the stored guide of the first live sports channels (each read up to 600 rows ahead). */
-private suspend fun guideEnd(epgDao: tv.own.owntv.core.database.dao.EpgDao, channels: List<ChannelEntity>): Long? {
+private suspend fun guideEnd(epgDao: tv.own.owntv.core.database.dao.EpgDao, channels: List<ChannelEntity>,
+    keyOf: (ChannelEntity) -> String?): Long? {
     val at = System.currentTimeMillis()
-    return channels.take(6).mapNotNull { it.epgChannelId?.trim()?.lowercase()?.takeIf(String::isNotEmpty) }.distinct()
+    return channels.take(6).mapNotNull(keyOf).distinct()
         .mapNotNull { key -> runCatching { epgDao.upcoming(key, at, 600).first().lastOrNull()?.stopMs }.getOrNull() }
         .maxOrNull()
 }
@@ -238,3 +252,17 @@ internal fun broadcastWhen(startMs: Long, now: Long): String {
     }
     return stringResource(R.string.mintv_fixture_time, date, stockholmTime(startMs))
 }
+
+/** The guide id [channel] reads, as Home's cards and the Guide read it: its guide match first, its own id second. */
+internal fun guideKeyOf(channel: ChannelEntity, custom: tv.own.owntv.core.customize.SectionCustomizations?): String? =
+    (custom?.epgMatchResolver?.epgIdFor(channel) ?: channel.epgChannelId)
+        ?.trim()?.lowercase(java.util.Locale.ROOT)?.takeIf { it.isNotEmpty() }
+
+/** The already-loaded live sports [channels] reading each of [keys], by [keyOf]. */
+internal fun liveChannelsByGuideKey(channels: List<ChannelEntity>, keys: Set<String>, keyOf: (ChannelEntity) -> String?): Map<String, List<ChannelEntity>> =
+    channels.mapNotNull { ch -> keyOf(ch)?.takeIf { it in keys }?.let { it to ch } }.groupBy({ it.first }, { it.second })
+
+/** Both lookups per guide id, each channel once, the library's order first. */
+internal fun mergeGuideChannels(a: Map<String, List<ChannelEntity>>, b: Map<String, List<ChannelEntity>>): Map<String, List<ChannelEntity>> =
+    (a.keys + b.keys).associateWith { key -> (a[key].orEmpty() + b[key].orEmpty()).distinctBy { it.id } }
+
