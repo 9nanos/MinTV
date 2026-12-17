@@ -1,15 +1,17 @@
-name: Record ART profile (temporary)
+name: Profile A/B startup (temporary)
 on:
   push:
     branches: [claude/record-profile]
 permissions:
   contents: read
 jobs:
-  record:
+  ab:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - run: bash tools/prepare-core.sh
       - uses: actions/setup-java@v6
         with:
@@ -17,7 +19,18 @@ jobs:
           java-version: '25'
       - uses: android-actions/setup-android@v4
       - uses: gradle/actions/setup-gradle@v6
-      - run: ./gradlew :app:assembleQaDebug :app:assembleQaDebugAndroidTest -Pmintv.upgradeTestAbi=x86_64 --max-workers=4 --console=plain
+      - name: Build A (main profile) and B (new profile) release + debug seeder
+        run: |
+          ./gradlew :app:assembleQaDebug :app:assembleQaDebugAndroidTest -Pmintv.upgradeTestAbi=x86_64 --max-workers=4 --console=plain -q
+          ./gradlew :app:assembleQaRelease -Pmintv.upgradeTestAbi=x86_64 --max-workers=4 --console=plain -q
+          mkdir -p ab; cp app/build/outputs/apk/qa/release/*-unsigned.apk ab/B.apk
+          git checkout origin/main -- app/src/main/generated/baselineProfiles
+          ./gradlew :app:assembleQaRelease -Pmintv.upgradeTestAbi=x86_64 --max-workers=4 --console=plain -q
+          cp app/build/outputs/apk/qa/release/*-unsigned.apk ab/A.apk
+          key=$(mktemp -d)/t.jks
+          keytool -genkeypair -keystore "$key" -storepass abtest -keypass abtest -alias t -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=AB' >/dev/null 2>&1
+          s=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          for v in A B; do "$s" sign --ks "$key" --ks-pass pass:abtest --out ab/$v-signed.apk ab/$v.apk; unzip -l ab/$v.apk | grep dexopt; done
       - name: Enable emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -31,4 +44,4 @@ jobs:
           target: default
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/performance/record-profile.sh
+          script: bash tools/performance/profile-ab.sh
