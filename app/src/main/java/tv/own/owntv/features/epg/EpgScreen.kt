@@ -209,6 +209,10 @@ fun EpgScreen(
     var guideTime by remember {
         mutableStateOf(GuideTimeState(liveNow, lastInteractionElapsed = android.os.SystemClock.elapsedRealtime()))
     }
+    // Every key press stamps guideTime's idle clock. Composition reads only these two fields, derived, so a
+    // press (or a held key's repeats) does not recompose the whole guide unless the cursor really moves.
+    val guideCursor by remember { derivedStateOf { guideTime.cursor } }
+    val guideFollowsNow by remember { derivedStateOf { guideTime.followsNow } }
     var guideOverlayOpen by remember { mutableStateOf(false) }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     // Runs immediately on entry/resume, then while visible. Never advances a manual cursor on a key press.
@@ -307,7 +311,7 @@ fun EpgScreen(
     }
     var previousWindowStart by remember { mutableStateOf<Long?>(null) }
     var previousTimelinePx by remember { mutableIntStateOf(0) }
-    LaunchedEffect(state.windowStart, timelinePx, state.channels.isNotEmpty(), guideTime.followsNow) {
+    LaunchedEffect(state.windowStart, timelinePx, state.channels.isNotEmpty(), guideFollowsNow) {
         if (timelinePx <= 0 || state.channels.isEmpty()) return@LaunchedEffect
         val oldStart = previousWindowStart
         val anchor = if (guideTime.followsNow || oldStart == null) guideTime.cursor
@@ -316,7 +320,7 @@ fun EpgScreen(
         previousWindowStart = state.windowStart
         previousTimelinePx = timelinePx
     }
-    LaunchedEffect(guideTime.cursor) {
+    LaunchedEffect(guideCursor) {
         if (guideTime.followsNow && timelinePx > 0) showTime(guideTime.cursor)
     }
 
@@ -330,7 +334,7 @@ fun EpgScreen(
         derivedStateOf { guideRowIndex(state.channels, focusedChannelId, focusedRow) }
     }
     var gridHasFocus by remember { mutableStateOf(false) }
-    val cursorTime = guideTime.cursor
+    val cursorTime = guideCursor
     // Row stage (false): ▲ ▼ move between channels, ◀ leaves for the menu. Cell stage (true): ◀ ▶ go
     // through the programmes. Without it, reaching the channel list meant ◀ past every programme.
     var inCellMode by remember { mutableStateOf(false) }
@@ -736,7 +740,9 @@ fun EpgScreen(
                                     onFocused = {
                                         focusedRow = index
                                         focusedChannelId = channel.id
-                                        if (cursorTime !in state.windowStart until state.windowEnd) {
+                                        // Read at the event, not captured: a captured cursor re-created this
+                                        // callback, and so recomposed every visible row, on each ◀ ▶ step.
+                                        if (guideTime.cursor !in state.windowStart until state.windowEnd) {
                                             guideTime = guideTime.now(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime())
                                         }
                                         if (!effectivePreview || !previewOnOk) liveVm.onChannelFocused(channel)
