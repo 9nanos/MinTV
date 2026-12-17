@@ -2551,12 +2551,12 @@ class LiveViewModel(
         val known = cachedNowPlaying()
         val missing = loaded.filter { it.id !in known }
         if (missing.isEmpty()) return
-        nowPlayingJob?.cancel()
-        nowPlayingJob = viewModelScope.launch {
-            val found = runCatching { nowPlayingFor(missing) }.getOrDefault(emptyMap())
+        // Separate lists (zap, peek, history) ask back to back: each lookup runs on its own, so a
+        // later list never cancels an earlier one before its titles are in.
+        viewModelScope.launch {
             // Remember the ones with no guide too, as null — otherwise they are re-queried on
             // every single append, which is most of the cost this removes.
-            publishNowPlaying(found + missing.filter { it.id !in found }.associate { it.id to null })
+            publishNowPlaying(resolveNowPlaying(missing.map { it.id }) { nowPlayingFor(missing) })
         }
     }
 
@@ -2571,8 +2571,7 @@ class LiveViewModel(
         if (loaded.isEmpty()) return
         nowPlayingJob?.cancel()
         nowPlayingJob = viewModelScope.launch {
-            val found = runCatching { nowPlayingFor(loaded) }.getOrDefault(emptyMap())
-            publishNowPlaying(found + loaded.filter { it.id !in found }.associate { it.id to null })
+            publishNowPlaying(resolveNowPlaying(loaded.map { it.id }) { nowPlayingFor(loaded) })
         }
     }
 
