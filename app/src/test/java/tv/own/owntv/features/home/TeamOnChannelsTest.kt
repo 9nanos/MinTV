@@ -213,4 +213,70 @@ class TeamOnChannelsTest {
         assertEquals(listOf(1L, 2L), merged.getValue("k").map { it.id })
         assertEquals(listOf(2L), merged.getValue("j").map { it.id })
     }
+
+    // --- Trippelkoll av Mina lag på TV (Färjestad) ---------------------------------------------------
+
+    private fun later(title: String, epg: String, hours: Double, length: Double = 3.0) = programme(title, epg, now + (hours * 3_600_000).toLong())
+        .let { it.copy(stopMs = it.startMs + (length * 3_600_000).toLong()) }
+    private fun readerOf(vararg guide: EpgProgrammeEntity) = TeamOnChannels(
+        { q, from, to -> guide.filter { it.title.lowercase().contains(q) && it.startMs < to && it.stopMs > from } },
+        { keys -> keys.associateWith { listOf(ChannelEntity(id = it.hashCode().toLong(), sourceId = 1, name = it, streamUrl = it)) } }, { now })
+    private fun titlesFor(vararg guide: EpgProgrammeEntity) = runBlocking { readerOf(*guide).read(listOf(GuideTeam.swedish(fbk))).map { it.title } }
+
+    @Test fun `a game between two followed teams is one card, under the team followed first`() = runBlocking {
+        val fhc = SportsCatalog.identity("Frölunda HC", Sport.ICE_HOCKEY)!!
+        val found = readerOf(later("SHL: Färjestad - Frölunda", "tv4hockey.se", 7.0)).read(listOf(GuideTeam.swedish(fbk), GuideTeam.swedish(fhc)))
+        assertEquals(listOf(SportsCatalog.farjestadId), found.map { it.teamId })
+    }
+
+    @Test fun `one game under other titles or a little earlier on another feed is one card with both channels`() = runBlocking {
+        val found = readerOf(
+            later("SHL: Färjestad - Frölunda", "tv4sportlive2.se", 7.0),
+            later("Hockey: Färjestad BK - Frölunda HC", "tv4hockey.se", 6.5, 3.5),
+            // The replay three hours later stays its own card.
+            later("SHL: Färjestad - Frölunda", "tv4hockey.se", 10.0),
+        ).read(listOf(GuideTeam.swedish(fbk)))
+        assertEquals(listOf(false, true), found.map { it.replay })
+        assertEquals(setOf("tv4sportlive2.se", "tv4hockey.se"), found[0].channels.map { it.name }.toSet())
+        // The card says when the first feed starts.
+        assertEquals(now + (6.5 * 3_600_000).toLong(), found[0].startMs)
+    }
+
+    @Test fun `a long game still on is shown, a day-long block naming the team is not`() {
+        assertEquals(listOf("SHL: Färjestad - Frölunda"), titlesFor(later("SHL: Färjestad - Frölunda", "tv4hockey.se", -3.5, 4.0)))
+        assertEquals(emptyList<String>(), titlesFor(later("SHL: Färjestad - Frölunda", "tv4hockey.se", -10.0, 24.0)))
+    }
+
+    @Test fun `pre-game shows, summaries and junior games are not the team's game`() {
+        for (title in listOf("SHL: Förmatch Färjestad - Frölunda", "Sammandrag: Färjestad - Frölunda", "J20 Nationell: Färjestad - Frölunda",
+                "SHL Highlights: Färjestad - Frölunda", "SHL Studio: Färjestad - Frölunda"))
+            assertEquals(title, emptyList<String>(), titlesFor(later(title, "tv4hockey.se", 7.0)))
+    }
+
+    @Test fun `Champions Hockey League and Hockeyallsvenskan games against unknown clubs are found`() {
+        for (title in listOf("CHL: Färjestad BK - Tappara", "CHL: Tappara - Färjestad", "Spengler Cup: Färjestad - Davos",
+                "Hockeyallsvenskan: Färjestad - Okänt lag"))
+            assertEquals(title, listOf(title), titlesFor(later(title, "sportkanalen.se", 7.0)))
+        // On a hockey channel the game needs no hockey word.
+        assertEquals(listOf("Färjestad - Davos"), titlesFor(later("Färjestad - Davos", "tv4hockey.se", 7.0)))
+        assertEquals(emptyList<String>(), titlesFor(later("Färjestad - Davos", "svt1.se", 7.0)))
+    }
+
+    @Test fun `realistic guide titles for Färjestad are all found`() {
+        for (title in listOf("SHL: Färjestad BK - Frölunda HC", "Ishockey: SHL: Färjestad - Frölunda", "FÄRJESTAD - FRÖLUNDA",
+                "Färjestad mot Frölunda", "Färjestad/Frölunda", "SHL: Farjestad BK - Frolunda HC", "SHL: Faerjestad - Froelunda",
+                "Hockey: Färjestads BK - Luleå Hockey", "SHL: Färjestad - Örebro Hockey", "SM-final: Färjestad - Skellefteå",
+                "Frölunda HC vs Färjestad BK", "SHL: Färjestad - IF Malmö Redhawks", "Hockeyallsvenskan: BIK Karlskoga - Färjestad"))
+            assertEquals(title, listOf(title), titlesFor(later(title, "tv4sportlive1.se", 7.0)))
+        assertEquals(emptyList<String>(), titlesFor(later("Färjestads BK", "tv4hockey.se", 7.0)))
+    }
+
+    @Test fun `a game that has ended leaves the row before the next read`() {
+        val ch = listOf(ChannelEntity(id = 1, sourceId = 1, name = "TV4 Hockey", streamUrl = "x"))
+        val ended = TeamBroadcast("t", "SHL: Färjestad - Frölunda", now - 10_000, now - 1, ch)
+        val coming = TeamBroadcast("t", "SHL: Brynäs - Färjestad", now + 10_000, now + 20_000, ch)
+        assertEquals(listOf(coming), gamesOnAt(listOf(ended, coming), now))
+        val both = listOf(coming)
+        assertTrue(gamesOnAt(both, now) === both)
+    }
 }
