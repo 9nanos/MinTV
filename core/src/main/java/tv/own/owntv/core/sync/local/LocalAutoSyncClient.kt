@@ -79,11 +79,11 @@ class LocalAutoSyncClient(private val clock: () -> Long = System::currentTimeMil
             }
             val code = connection.responseCode
             if (code != HttpURLConnection.HTTP_OK) {
-                val reason = runCatching { JSONObject(connection.errorStream.use { it.readBytes() }.toString(Charsets.UTF_8)).optString("reason") }.getOrNull()
+                val reason = runCatching { JSONObject(connection.errorStream.use { LocalSyncClient.readBounded(it, LocalSyncClient.SMALL_RESPONSE_LIMIT) }.toString(Charsets.UTF_8)).optString("reason") }.getOrNull()
                 Log.w(TAG, "auto-sync $path refused: HTTP $code $reason")
                 throw AutoSyncHttpException(code, reason)
             }
-            return connection.inputStream.use { it.readBytes() }
+            return connection.inputStream.use { LocalSyncClient.readBounded(it, LocalSyncClient.BACKUP_RESPONSE_LIMIT) }
         } finally {
             connection.disconnect()
         }

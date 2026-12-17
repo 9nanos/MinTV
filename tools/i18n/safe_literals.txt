@@ -425,11 +425,15 @@
 1	protocol	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	/sync/auto/import
 1	technical	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	1
 1	technical	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	Body ended at $total of $declared bytes
+1	technical	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	Conflicting Content-Length
+1	technical	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	Invalid Content-Length
+1	technical	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	Line too long
 1	protocol	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	OFF
+1	technical	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	Too many headers
 1	protocol	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	application/json
 1	protocol	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	autoRefresh
 1	protocol	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	auto_refresh
-1	protocol	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	content-length
+2	protocol	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	content-length
 1	protocol	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	deviceId
 1	protocol	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	deviceId2
 1	protocol	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpProtocol.kt	device_id
@@ -493,6 +497,8 @@
 1	log	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpServer.kt	Companion connection refused — $MAX_IN_FLIGHT already in flight
 1	log	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpServer.kt	Companion link locked after $attempts incorrect PIN attempts
 1	log	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpServer.kt	Companion request dropped: ${e.javaClass.simpleName}
+1	log	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpServer.kt	Companion request failed: ${e.javaClass.simpleName}
+1	log	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpServer.kt	Companion request refused: ${e.message}
 1	log	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpServer.kt	CompanionServer
 2	protocol	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpServer.kt	Connection: close
 1	protocol	core/src/main/java/tv/own/owntv/core/companion/CompanionHttpServer.kt	Content-Disposition: attachment; filename="
@@ -5384,6 +5390,8 @@
 1	log	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	auto-sync listener up on $AUTO_SYNC_PORT
 1	log	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	auto-sync request dropped: ${e.javaClass.simpleName}
 1	log	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	auto-sync request failed
+1	log	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	auto-sync request failed: ${e.javaClass.simpleName}
+1	log	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	auto-sync request refused: ${e.message}
 1	json	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	device
 1	json	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	failed
 1	json	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	items
@@ -5391,7 +5399,7 @@
 1	json	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	not-found
 1	json	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	ok
 1	json	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	port
-5	json	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	reason
+6	json	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	reason
 1	json	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	sections
 1	json	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncServer.kt	too-large
 1	preference-key	core/src/main/java/tv/own/owntv/core/sync/local/LocalAutoSyncStore.kt	$AGREEMENT_PREFIX$id
@@ -5424,6 +5432,7 @@
 1	log	core/src/main/java/tv/own/owntv/core/sync/local/LocalSyncClient.kt	LocalSyncClient
 1	log	core/src/main/java/tv/own/owntv/core/sync/local/LocalSyncClient.kt	No secret in pairing response
 1	protocol	core/src/main/java/tv/own/owntv/core/sync/local/LocalSyncClient.kt	POST
+1	technical	core/src/main/java/tv/own/owntv/core/sync/local/LocalSyncClient.kt	Response over $limit bytes
 1	protocol	core/src/main/java/tv/own/owntv/core/sync/local/LocalSyncClient.kt	X-Companion-Pin
 1	protocol	core/src/main/java/tv/own/owntv/core/sync/local/LocalSyncClient.kt	app
 1	mime	core/src/main/java/tv/own/owntv/core/sync/local/LocalSyncClient.kt	application/json
