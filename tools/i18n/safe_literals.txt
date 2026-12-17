@@ -39,6 +39,7 @@
 1	log	app/src/main/java/tv/own/owntv/OwnTVApp.kt	--- sports context ---
 1	url	app/src/main/java/tv/own/owntv/OwnTVApp.kt	9nanos/MinTV
 1	compiler	app/src/main/java/tv/own/owntv/OwnTVApp.kt	DEPRECATION
+1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	after-first-frame
 1	file-path	app/src/main/java/tv/own/owntv/OwnTVApp.kt	image_cache
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	koin-started
 1	log	app/src/main/java/tv/own/owntv/core/coroutines/SafeCoroutines.kt	Background work failed
