@@ -12,6 +12,7 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.allowRgb565
 import coil3.request.crossfade
+import androidx.room.useWriterConnection
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -137,6 +138,15 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
             modules(coreModule, appModule, databaseModule, dataModule, playerModule, tv.own.owntv.di.minTvMetadataModule)
         }
         Perf.stamp("koin-started")
+        // Open the database (and run any pending migration) now, off the main thread, so MainActivity's
+        // probe — which blocks the main thread until the database answers — finds it already open
+        // instead of starting the open itself. Failures are left to that probe, which shows recovery.
+        appScope.launch {
+            runCatching {
+                GlobalContext.get().get<tv.own.owntv.core.database.OwnTVDatabase>().useWriterConnection { }
+                Perf.stamp("db-prewarmed")
+            }
+        }
         // A chosen icon colour ("Later", the first-run pick, a restore) reaches the launcher when the app
         // is next in the background, never while it is on screen.
         tv.own.owntv.core.brand.AppIconSwitcher.start(this, GlobalContext.get().get())
