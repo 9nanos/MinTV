@@ -2263,6 +2263,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/update/UpdatePolicy.kt	tv.mintv.app.qa
 1	protocol	app/src/main/java/tv/own/owntv/features/update/UpdatePolicy.kt	version_code
 1	protocol	app/src/main/java/tv/own/owntv/features/update/UpdatePolicy.kt	version_name
+1	protocol	app/src/main/java/tv/own/owntv/features/update/UpdateRecovery.kt	ENOSPC
+1	protocol	app/src/main/java/tv/own/owntv/features/update/UpdateRecovery.kt	No space left
 1	protocol	app/src/main/java/tv/own/owntv/features/update/UpdateTransport.kt	.apk
 1	protocol	app/src/main/java/tv/own/owntv/features/update/UpdateTransport.kt	Location
 1	protocol	app/src/main/java/tv/own/owntv/features/update/UpdateTransport.kt	Not visible
