@@ -126,7 +126,7 @@ fun AppDiagnosticsTile(modifier: Modifier = Modifier) {
         value = runCatching { loadAppDiagnostics(settings, sourceDao, channelDao, epgStore) }.getOrNull()
     }
     val sep = stringResource(R.string.content_epg_bits_separator)
-    val line = stageText(16, 500)
+    val line = stageText(20, 500)
     StageTile(modifier.testTag("about-diagnostics")) {
         Text(stringResource(R.string.settings_diagnostics), style = stageText(20, 800), color = StageColors.Text, maxLines = 1)
         Column(Modifier.padding(top = 6.mpx)) {
@@ -156,7 +156,7 @@ fun AppDiagnosticsTile(modifier: Modifier = Modifier) {
                 )
             }
             val more = shown.size - MAX_SOURCE_LINES
-            if (more > 0) Text(pluralStringResource(R.plurals.mintv_diag_more_sources, more, more), style = line, color = StageColors.Dim, maxLines = 1)
+            if (more > 0) Text(pluralStringResource(R.plurals.mintv_diag_more_sources, more, more), style = line, color = StageColors.Muted, maxLines = 1)
         }
     }
 }
