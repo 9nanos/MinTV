@@ -57,7 +57,7 @@ internal fun SwedishChannelRow(label: String, quality: ChannelQuality, info: Swe
         colors = ButtonDefaults.colors(containerColor = if (selected) Color(0xFF1B3034) else MinTvPanel,
             contentColor = Color.White, focusedContainerColor = Color(0xFF253542)),
         border = ButtonDefaults.border(border = Border(BorderStroke(1.mpx, if (selected) MinTvTeal else Color.Transparent)),
-            focusedBorder = Border(BorderStroke(3.mpx, MinTvTeal))),
+            focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.mpx)) {
@@ -97,6 +97,6 @@ internal fun SwedishLiveAction(label: String, onClick: () -> Unit, modifier: Mod
         shape = ButtonDefaults.shape(shape = RoundedCornerShape(10.mpx)),
         colors = ButtonDefaults.colors(containerColor = if (selected) Color(0xFF234C45) else MinTvPanel,
             contentColor = Color.White, focusedContainerColor = Color(0xFF2B3B47)),
-        border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(3.mpx, MinTvTeal))),
+        border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) { TvText(label, size = TvType.Meta, lines = 1, bold = selected) }
 }

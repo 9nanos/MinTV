@@ -38,6 +38,11 @@ internal object TvType {
     const val Headline = 36
 }
 
+/** The one focus treatment on Min TV screens: the user's focus colour and ring width, a small lift, no shadow. */
+internal val tvFocusColor: Color @Composable get() = tv.own.owntv.ui.theme.stageAccent.focus
+internal val tvFocusWidth: androidx.compose.ui.unit.Dp @Composable get() = tv.own.owntv.ui.theme.LocalFocusBorderWidth.current
+internal const val TvFocusScale = 1.02f
+
 @Composable
 internal fun TvText(value: String, modifier: Modifier = Modifier, size: Int = 22, color: Color = Color.White,
     lines: Int = 2, bold: Boolean = false, minLines: Int = 1) {
@@ -55,8 +60,8 @@ internal fun TvCard(onClick: () -> Unit, modifier: Modifier = Modifier, selected
         colors = ButtonDefaults.colors(containerColor = if (selected) Color(0xFF1B3034) else MinTvPanel,
             contentColor = Color.White, focusedContainerColor = Color(0xFF253542), focusedContentColor = Color.White),
         border = ButtonDefaults.border(border = Border(BorderStroke(1.mpx, if (selected) MinTvTeal else Color.Transparent)),
-            focusedBorder = Border(BorderStroke(3.mpx, MinTvTeal))),
-        scale = ButtonDefaults.scale(focusedScale = 1.015f)) {
+            focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
+        scale = ButtonDefaults.scale(focusedScale = TvFocusScale)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.mpx), content = content)
     }
 }
@@ -92,6 +97,6 @@ internal fun ProgrammeProgress(progress: Float, modifier: Modifier = Modifier) {
 internal fun FocusPanel(highlighted: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().background(if (highlighted) Color(0xFF1B3034) else MinTvPanel, RoundedCornerShape(12.mpx))
-        .onFocusChanged { focused = it.isFocused }.border(if (focused) 3.mpx else 1.mpx, if (focused) MinTvTeal else Color.Transparent,
+        .onFocusChanged { focused = it.isFocused }.border(if (focused) tvFocusWidth else 1.mpx, if (focused) tvFocusColor else Color.Transparent,
             RoundedCornerShape(12.mpx)).focusable().padding(14.mpx), content = content)
 }
