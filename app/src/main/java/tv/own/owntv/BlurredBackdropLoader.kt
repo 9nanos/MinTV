@@ -65,10 +65,12 @@ internal suspend fun produceBlurredBackdrop(
                 return@runCatching null
             }
 
+            // Every bitmap this pass still owns, so a failure part-way frees them all (not just the first).
+            var src = decoded
+            var scaled: Bitmap? = null
             try {
                 // Center-crop to the screen aspect ratio so the bitmap maps 1:1 to the root viewport.
                 val curAspect = decoded.width.toFloat() / decoded.height.toFloat()
-                var src = decoded
                 if (abs(curAspect - aspect) > 0.02f) {
                     val cw: Int; val ch: Int
                     if (curAspect > aspect) { ch = decoded.height; cw = (ch * aspect).toInt() }
@@ -94,8 +96,8 @@ internal suspend fun produceBlurredBackdrop(
                 ).apply {
                     postConcat(android.graphics.ColorMatrix().apply { setSaturation(1.06f) })
                 }
-                val scaled = createBitmap(targetW, targetH)
-                android.graphics.Canvas(scaled).apply {
+                val frost = createBitmap(targetW, targetH).also { scaled = it }
+                android.graphics.Canvas(frost).apply {
                     val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG).apply {
                         colorFilter = android.graphics.ColorMatrixColorFilter(diffuse)
                     }
@@ -103,9 +105,9 @@ internal suspend fun produceBlurredBackdrop(
                 }
                 src.recycle()
                 val levels = if (buildFrostPyramid) {
-                    buildFrostMipPyramid(scaled)
+                    buildFrostMipPyramid(frost)
                 } else {
-                    scaled.recycle()
+                    frost.recycle()
                     emptyList()
                 }
                 BlurredBackdrop(
@@ -114,7 +116,9 @@ internal suspend fun produceBlurredBackdrop(
                 )
             } catch (t: Throwable) {
                 Log.w(BG_TAG, "blur: crop/scale/blur threw ${t.javaClass.simpleName}: ${t.message}")
-                decoded.recycle()
+                if (!decoded.isRecycled) decoded.recycle()
+                if (!src.isRecycled) src.recycle()
+                scaled?.takeIf { !it.isRecycled }?.recycle()
                 null
             }
         }.onFailure { Log.w(BG_TAG, "blur: produceState failed: ${it.javaClass.simpleName}: ${it.message}") }
