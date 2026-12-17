@@ -31,6 +31,7 @@ med PR-nummer.
 - #45 Stabilitet: sex krasch-, läck- och racefixar
 - #46 Live TV: förhandsladda kanallogotyper
 - #42 Release notes 0.25.1 (release kräver ägarens godkännande)
+- B7 Nätverkskrasch i OwnTV_Core (egen tråd)
 
 ---
 
@@ -69,9 +70,9 @@ med PR-nummer.
   efter att systemet dödat den. Testa sparat tillstånd.
 - [ ] **B6 (P2)** StrictMode i debug-bygget för att hitta disk- och
   nätverksanrop på huvudtråden, och åtgärda fynden.
-- [ ] **B7 ⏸ (P0)** Krasch i OwnTV_Core: ett trasigt anrop från hemnätverket
-  kraschar appen före PIN-kontrollen. Väntar på att `9nanos/owntv_core` läggs
-  till i projektet.
+- [ ] **B7 (P0, pågår i annan tråd)** Krasch i OwnTV_Core: ett trasigt anrop
+  från hemnätverket kraschar appen före PIN-kontrollen. Fixas i
+  `9nanos/owntv_core`; följ upp med en Core-bump i MinTV när fixen är mergad.
 
 ## Spår C – Funktioner
 
