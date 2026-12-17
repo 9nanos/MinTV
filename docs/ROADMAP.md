@@ -101,13 +101,9 @@ med PR-nummer.
   på #43).
 - [ ] **C7 (P2)** Inställningar: samla diagnostik (version, Core-version,
   EPG-ålder, källstatus) på ett ställe.
-- [ ] **C8 (P1)** Insomningstimer i spelaren (30/60/90 min, "när programmet
-  slutar"). Vanligt önskemål på TV, saknas i dag.
-- [ ] **C9 (P2)** "Tittar du fortfarande?" efter flera timmar utan knapptryck;
-  pausar eller stänger strömmen så att den inte går hela natten.
-- [ ] **C10 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
+- [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
   originalljud eller svensk text), så att valet inte måste göras om varje gång.
-- [ ] **C11 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
+- [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
   favorit, dölj, påminn, spela in, på ett ställe.
 
 ## Spår D – Tester och kvalitet
