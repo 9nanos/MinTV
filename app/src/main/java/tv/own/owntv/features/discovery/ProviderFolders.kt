@@ -4,7 +4,7 @@ import tv.own.owntv.core.metadata.MetadataType
 
 /** Actual provider category identity. Names never assert a streaming subscription or ranking. */
 internal data class ProviderFolder(val id: Long, val sourceId: Long, val stableKey: String,
-    val name: String, val sourceName: String, val priority: Int)
+    val name: String, val sourceName: String, val priority: Int, val pinned: Boolean = false)
 
 internal object ProviderFolderOrder {
     private val prefix = Regex("^(?:MOVIE|MOVIES|SERIES)\\s*:\\s*", RegexOption.IGNORE_CASE)
@@ -50,4 +50,38 @@ internal class ProviderFolderCollector(private val folders: Map<Long, ProviderFo
     }
     fun rows(): List<DiscoveryRow> = groups.entries.sortedWith(compareBy({ folders.getValue(it.key).priority }, { it.key }))
         .map { (id, cards) -> DiscoveryRow(DiscoveryKind.PROVIDER, cards.toList(), folder = folders.getValue(id)) }
+}
+
+/**
+ * Levande hyllor (vision 2027, idé 1): live rows lead and provider lists earn their place by freshness.
+ * Order: personal rows, folders the profile placed by hand, live rows (top/trending/new/for you), provider
+ * folders with recent additions, high rated and genres, and last the folders that have gone stale. A folder
+ * without any addedAt is unknown, never stale. Stable within each group so focus memory keeps working.
+ */
+internal object LivingShelf {
+    const val STALE_AFTER_MS = 60L * 24 * 60 * 60_000
+    private val live = listOf(DiscoveryKind.TOP, DiscoveryKind.TRENDING, DiscoveryKind.RECENT, DiscoveryKind.RECOMMENDED)
+    private val personal = setOf(DiscoveryKind.FAVORITES, DiscoveryKind.HISTORY)
+
+    /** Newest addedAt of a row in epoch millis, or null when unknown. Accepts seconds or millis. */
+    fun newest(row: DiscoveryRow): Long? = row.cards.asSequence().flatMap { sequenceOf(it) + it.variants.asSequence() }
+        .mapNotNull { it.addedAt?.takeIf { at -> at > 0 } }.map { if (it < 100_000_000_000L) it * 1000 else it }.maxOrNull()
+
+    fun stale(row: DiscoveryRow, now: Long): Boolean = newest(row)?.let { now - it > STALE_AFTER_MS } ?: false
+
+    fun arrange(rows: List<DiscoveryRow>, now: Long): List<DiscoveryRow> {
+        val folders = rows.filter { it.kind == DiscoveryKind.PROVIDER }
+        val pinned = folders.filter { it.folder?.pinned == true }
+        val loose = folders - pinned.toSet()
+        val (old, fresh) = loose.partition { stale(it, now) }
+        return buildList {
+            addAll(rows.filter { it.kind in personal })
+            addAll(pinned)
+            live.forEach { kind -> addAll(rows.filter { it.kind == kind }) }
+            addAll(fresh)
+            addAll(rows.filter { it.kind == DiscoveryKind.RATED })
+            addAll(rows.filter { it.kind == DiscoveryKind.GENRE })
+            addAll(old)
+        }
+    }
 }

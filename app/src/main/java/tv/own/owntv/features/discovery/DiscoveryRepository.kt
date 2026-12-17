@@ -89,7 +89,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             compareBy<tv.own.owntv.core.database.entity.CategoryEntity> { explicitOrder[CustomizeKeys.category(it)] ?: Int.MAX_VALUE }
                 .thenBy { ProviderFolderOrder.priority(it.name, type) }.thenBy { scopedSources.indexOf(it.sourceId) }.thenBy { it.sortOrder }.thenBy { it.id })
             .mapIndexed { index, cat -> cat.id to ProviderFolder(cat.id, cat.sourceId, CustomizeKeys.category(cat),
-                cust.categoryNames[CustomizeKeys.category(cat)] ?: cat.name, sourceNames[cat.sourceId].orEmpty(), index) }.toMap()
+                cust.categoryNames[CustomizeKeys.category(cat)] ?: cat.name, sourceNames[cat.sourceId].orEmpty(), index,
+                pinned = CustomizeKeys.category(cat) in explicitOrder) }.toMap()
         val folderCollector = ProviderFolderCollector(folders)
         // Min TV 0.21: the profile's own Favourites and Recently watched as the first rows of the Film/Serier
         // tabs. Ids only here (both tables are small and indexed); the cards come from the same scan below, so
@@ -137,7 +138,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             if (favoriteCards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.FAVORITES, favoriteCards.sortedBy { favoriteRank.getValue(it.id) }))
             if (historyCards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.HISTORY, historyCards.sortedBy { historyRank.getValue(it.id) }))
         }
-        val rows = personal + folderCollector.rows() + collector.rows()
+        val rows = LivingShelf.arrange(personal + folderCollector.rows() + collector.rows(), System.currentTimeMillis())
         val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY }).flatMap { it.cards }
             .distinctBy { it.stableKey }.take(6)
         var hero: DiscoveryHero? = null
