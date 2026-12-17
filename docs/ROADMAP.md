@@ -1,0 +1,108 @@
+# Min TV – långsiktig roadmap
+
+Senast uppdaterad: 2026-12-17. Ägare: Jonas (9nanos). Underhålls av Claude.
+
+Den här filen är arbetskön för det schemalagda arbetet. Var tredje timme tas
+**den första ogjorda punkten** (P0 före P1 före P2, uppifrån och ned) och görs
+klar i en egen PR som mergas när all CI är grön. Punkten bockas sedan av här,
+med PR-nummer.
+
+## Regler för varje punkt
+
+- En punkt = en liten, sammanhållen PR mot `main`. Är punkten för stor: gör
+  första delen, bocka av den och lägg resten som en ny punkt direkt under.
+- Följ `AGENTS.md`: kör bara relevanta tester lokalt, hela sviten i CI. Merga
+  bara exakt det head-SHA där alla checkar är gröna. Ingen signering,
+  distribution eller installation.
+- Allt som kan påverka starttiden A/B-mäts före och efter (kallstart, median,
+  n=16 på samma emulator och seedade data). Behåll ändringen bara vid vinst
+  eller ingen skillnad, och skriv siffrorna i PR:en.
+- Hårdkodade strängar fäller `verifyI18nLiterals`; använd strängresurser.
+- Punkter som kräver ett annat repo (t.ex. OwnTV_Core) eller en fysisk
+  Chromecast hoppas över tills de är möjliga och markeras ⏸ med orsak.
+- Hittas en ny bugg eller idé under arbetet: lägg den som en ny punkt i rätt
+  spår i stället för att utöka den pågående PR:en.
+
+## Pågår i andra trådar (rör inte)
+
+- #41 Tester för frostad bakgrund och CH+/CH−, plus buggfixar
+- #43 Sport: påminn mig om matchen, bevaka laget
+- #44 Film/Serier: förhandsladda affischer
+- #45 Stabilitet: sex krasch-, läck- och racefixar
+- #46 Live TV: förhandsladda kanallogotyper
+- #42 Release notes 0.25.1 (release kräver ägarens godkännande)
+
+---
+
+## Spår A – Prestanda och starttid
+
+- [ ] **A1 (P0)** Flytta A/B-mätningen till `main`: `tools/performance/profile-ab.sh`
+  och ett `workflow_dispatch`-jobb (från den tillfälliga grenen
+  `claude/record-profile`), så att varje startändring kan mätas utan specialgren.
+- [ ] **A2 (P0)** Kartlägg vad som körs i `Application.onCreate` och före första
+  frame i `MainActivity` (DI, databas, EPG, nätverk). Skjut upp allt som inte
+  behövs för första skärmen till efter första frame. A/B-mät.
+- [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
+  visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
+- [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
+  mät TTFD utöver TTID.
+- [ ] **A5 (P1)** Granska Compose-rekompositioner på Hem och i TV-rutnätet
+  (stabila klasser, `remember`, `key`) och åtgärda de dyraste.
+- [ ] **A6 (P1)** Förhandsladda bilder i Hem och TV-guiden (fortsättning på
+  #44 och #46).
+- [ ] **A7 (P2)** Mät och minska APK-storlek och antal klasser som laddas vid
+  start (oanvända resurser, R8-regler).
+- [ ] **A8 (P2)** Starttidsbudget i CI: varna i PR:en om kallstarten ökar mer
+  än 5 %.
+
+## Spår B – Stabilitet
+
+- [ ] **B1 (P0)** Sammanställ alla kända kraschvägar (från #45 och
+  kraschjakten) i `docs/stability.md` med status per punkt.
+- [ ] **B2 (P0)** Gå igenom `!!`, osäkra `as`-casts och `lateinit` i `player/`
+  och `home/`, och ersätt dem där en krasch är möjlig.
+- [ ] **B3 (P1)** Coroutines: inga jobb i `GlobalScope`, och nätverksfel
+  fångas i alla `viewModelScope`-anrop.
+- [ ] **B4 (P1)** Robust EPG-tolkning: trasig eller avbruten XMLTV ska ge en tom
+  guide, inte en krasch. Tester med trasiga indata.
+- [ ] **B5 (P1)** Processdöd: appen ska komma tillbaka till rätt flik och fokus
+  efter att systemet dödat den. Testa sparat tillstånd.
+- [ ] **B6 (P2)** StrictMode i debug-bygget för att hitta disk- och
+  nätverksanrop på huvudtråden, och åtgärda fynden.
+- [ ] **B7 ⏸ (P0)** Krasch i OwnTV_Core: ett trasigt anrop från hemnätverket
+  kraschar appen före PIN-kontrollen. Väntar på att `9nanos/owntv_core` läggs
+  till i projektet.
+
+## Spår C – Funktioner
+
+- [ ] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
+  (efter #43).
+- [ ] **C2 (P1)** Live TV: hoppa tillbaka till förra kanalen med en knapp, om
+  det inte redan finns, med test.
+- [ ] **C3 (P1)** TV-guiden: hoppa till "nu" och till kvällen (20:00) med en knapp.
+- [ ] **C4 (P1)** Fortsätt titta: dölj färdigsedda avsnitt och visa nästa
+  avsnitt i serier.
+- [ ] **C5 (P2)** Sök: visa senaste sökningar och populära kanaler när
+  sökfältet är tomt.
+- [ ] **C6 (P2)** Påminnelser även för vanliga TV-program från guiden (bygger
+  på #43).
+- [ ] **C7 (P2)** Inställningar: samla diagnostik (version, Core-version,
+  EPG-ålder, källstatus) på ett ställe.
+
+## Spår D – Tester och kvalitet
+
+- [ ] **D1 (P0)** Mät testtäckning (Kover eller JaCoCo) i CI och visa siffran i
+  PR-sammanfattningen, utan att göra den blockerande än.
+- [ ] **D2 (P1)** Enhetstester för Hem: tomt läge, cachat läge, nätverksfel.
+- [ ] **D3 (P1)** Enhetstester för Sport-matchning (lagalias, kanal-EPG,
+  tidszoner, midnatt).
+- [ ] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
+  samma fokus.
+- [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
+  1080p och 720p.
+- [ ] **D6 (P2)** Gör långsamma eller fladdriga CI-jobb stabilare och snabbare
+  (cache, parallellisering) utan att sänka kraven.
+
+## Klart
+
+_(Bockade punkter flyttas hit med PR-nummer och datum.)_
