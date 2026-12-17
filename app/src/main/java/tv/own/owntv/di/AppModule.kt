@@ -80,6 +80,7 @@ val appModule = module {
     singleOf(::HomeSections)
     singleOf(::DiscoveryRepository)
     singleOf(::SwedishChannelStore)
+    single { tv.own.owntv.features.live.LogicalTrackMemory(get(), get(), get()) }
     singleOf(::ShlRepository)
     singleOf(::SportsPreferences)
     singleOf(::SportsRepository)
