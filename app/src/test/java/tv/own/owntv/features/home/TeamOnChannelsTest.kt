@@ -279,4 +279,27 @@ class TeamOnChannelsTest {
         val both = listOf(coming)
         assertTrue(gamesOnAt(both, now) === both)
     }
+
+    /** SQLite's LIKE: A–Z fold to lower case, "_" matches any one character. */
+    private fun like(title: String, q: String) = Regex(q.split('_').joinToString(".") { Regex.escape(it) })
+        .containsMatchIn(title.map { if (it in 'A'..'Z') it.lowercaseChar() else it }.joinToString(""))
+    private fun likeTitles(name: String, vararg titles: String) = runBlocking {
+        val guide = titles.map { later(it, "tv4hockey.se", 7.0) }
+        TeamOnChannels({ q, _, _ -> guide.filter { like(it.title, q) } },
+            { keys -> keys.associateWith { listOf(ChannelEntity(id = 1, sourceId = 1, name = it, streamUrl = it)) } }, { now })
+            .read(listOf(GuideTeam.swedish(SportsCatalog.identity(name, Sport.ICE_HOCKEY)!!))).map { it.title }
+    }
+
+    @Test fun `AIK is not found in Skellefteå AIK's game, and AIK's own game still is`() {
+        assertEquals(emptyList<String>(), likeTitles("AIK", "SHL: Skellefteå AIK - Luleå HF"))
+        assertEquals(listOf("Hockeyallsvenskan: AIK - Mora IK"), likeTitles("AIK", "Hockeyallsvenskan: AIK - Mora IK"))
+        assertEquals(listOf("SHL: Skellefteå AIK - Luleå HF"), likeTitles("Skellefteå AIK", "SHL: Skellefteå AIK - Luleå HF"))
+    }
+
+    @Test fun `Växjö and HV 71 written as the clubs write them are found by the guide search`() {
+        assertEquals(listOf("SHL: Växjö - Rögle"), likeTitles("Växjö Lakers HC", "SHL: Växjö - Rögle"))
+        assertEquals(listOf("SHL: VÄXJÖ - RÖGLE"), likeTitles("Växjö Lakers HC", "SHL: VÄXJÖ - RÖGLE"))
+        assertEquals(listOf("SHL: HV 71 - Frölunda"), likeTitles("HV 71", "SHL: HV 71 - Frölunda"))
+        assertEquals(listOf("SHL: HV71 - Frölunda"), likeTitles("HV 71", "SHL: HV71 - Frölunda"))
+    }
 }

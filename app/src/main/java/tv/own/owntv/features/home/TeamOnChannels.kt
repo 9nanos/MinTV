@@ -75,8 +75,12 @@ internal class TeamOnChannels(
         val found = teams.distinctBy { it.id }.flatMap { team ->
             val key = TeamNames.keyOf(tv.own.owntv.core.sports.model.Team(team.id, team.name, aliases = team.aliases))
             val stems = searchStems(listOf(team.name) + team.aliases)
+            val known = team.swedishHockey && swedishKeys.any { it.first == team.id }
             fun List<EpgProgrammeEntity>.games() = distinctBy { it.id }.filter { p ->
-                val tokens = TeamNames.tokens(p.title).toSet()
+                val ordered = TeamNames.tokens(p.title)
+                val tokens = ordered.toSet()
+                // "AIK" inside "Skellefteå AIK" is Skellefteå, not AIK.
+                if (known && team.id !in clubsIn(ordered)) return@filter false
                 // A Swedish club's title naming another club is a game even without a spaced dash
                 // ("Färjestad-Luleå", "Färjestad–Luleå"), as some guides write it.
                 (SportOnChannels.isFixture(p.title) || team.swedishHockey && namesAnotherClub(team.id, tokens)) &&
@@ -190,6 +194,9 @@ internal class TeamOnChannels(
             }
         }
         private const val MAX = 12
+
+        /** [text] for SQLite LIKE: every character but a–z and 0–9 matches any one character. */
+        private fun wildcarded(text: String) = text.map { if (it in 'a'..'z' || it in '0'..'9') it else '_' }.joinToString("")
         private val ASCII_RUN = Regex("[a-z0-9]{3,}")
 
         /**
@@ -257,7 +264,11 @@ internal class TeamOnChannels(
 
         internal fun searchStems(names: List<String>): List<String> {
             val stems = names.flatMap { name ->
-                name.lowercase().split(' ', '\t').mapNotNull { word -> ASCII_RUN.findAll(word).maxByOrNull { it.value.length }?.value }
+                val words = name.lowercase().split(' ', '\t').filter { it.isNotEmpty() }
+                // A word with no ASCII run of 3 ("Växjö") is searched with LIKE's one-character wildcard for
+                // its Swedish letters ("v_xj_"); a name of short words ("HV 71") as a whole ("hv_71").
+                words.mapNotNull { word -> ASCII_RUN.findAll(word).maxByOrNull { it.value.length }?.value ?: word.takeIf { it.length >= 3 }?.let(::wildcarded) }
+                    .ifEmpty { listOfNotNull(words.joinToString(" ").takeIf { it.length >= 4 }?.let(::wildcarded)) }
             }.distinct()
             return stems.filter { s -> stems.none { other -> other != s && other.length < s.length && s.contains(other) } }
         }
