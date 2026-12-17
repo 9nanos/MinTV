@@ -911,7 +911,11 @@ class SeriesViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
+    /** Bumped on every [openSeries]: a slower load for a show opened earlier must not write over this one. */
+    private var openGeneration = 0
+
     fun openSeries(s: SeriesEntity) {
+        val generation = ++openGeneration
         _openedSeries.value = s
         _selectedSeason.value = 1 // reset season when opening a different show
         _lastPlayedEpisodeId.value = null
@@ -919,12 +923,15 @@ class SeriesViewModel(
         viewModelScope.launch {
             _episodesLoading.value = true
             _episodesFailure.value = null
-            _episodesFailure.value = (seriesRepository.loadEpisodes(s) as? EpisodeLoad.Failed)?.reason
+            val failure = (seriesRepository.loadEpisodes(s) as? EpisodeLoad.Failed)?.reason
+            if (generation != openGeneration) return@launch
+            _episodesFailure.value = failure
             // Jump to where you left off: seed the last-watched episode (and its season) from saved progress
             // BEFORE clearing loading, so the screen's focus effect lands on it instead of episode 1.
             val eps = seriesDao.episodesBySeries(s.id).first()
             val lastEp = progressDao.lastWatchedEpisodeId(ctx.value.profileId, s.id)
                 ?.let { id -> eps.firstOrNull { it.id == id } }
+            if (generation != openGeneration) return@launch
             if (lastEp != null) {
                 _selectedSeason.value = lastEp.seasonNumber
                 _lastPlayedEpisodeId.value = lastEp.id
