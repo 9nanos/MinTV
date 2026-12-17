@@ -151,7 +151,9 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
         // is next in the background, never while it is on screen.
         tv.own.owntv.core.brand.AppIconSwitcher.start(this, GlobalContext.get().get())
         // Auto start on wake-up: a force stop ends the wake listener, so the next app start brings it back.
-        tv.own.owntv.features.autostart.AutoStart.onAppStarted(this)
+        // Off the main thread: a preferences read plus three binder calls (overlay permission, leanback
+        // feature, start/stop service) on every cold start, none of which the first screen needs.
+        appScope.launch { runCatching { tv.own.owntv.features.autostart.AutoStart.onAppStarted(this@OwnTVApp) } }
         tv.own.owntv.features.autostart.AutoStartProfileGate(this).register()
         // Diagnostics switch and the one-shot settings migrations — core's, shared with the phone, which
         // used to run none of them.
