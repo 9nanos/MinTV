@@ -231,4 +231,22 @@ class TeamOnChannelsTest {
         assertEquals(220L, g.reminderIn(listOf(reminder(4, at(30, 19)), reminder(22, at(30, 19))))?.id)
         assertEquals(null, g.reminderIn(listOf(reminder(2, at(29, 19)), reminder(4, at(30, 19)))))
     }
+
+    private fun replay(start: Long, id: Long) = game(start, id).copy(replay = true)
+
+    @Test fun `watching the team reminds of real games to come once, not replays, started or skipped games`() {
+        val now = at(29, 12)
+        val coming = game(at(29, 19), 4)
+        val twice = game(at(30, 19), 2).copy(teamId = "other")
+        val games = listOf(game(at(29, 11), 3), coming, game(at(30, 19), 2), twice, replay(at(29, 22), 5), game(at(30, 21), 6))
+        assertEquals(listOf(at(29, 19), at(30, 19), at(30, 21)), gamesToRemind(games, emptyList(), emptySet(), now).map { it.startMs })
+        assertEquals(listOf(at(30, 19), at(30, 21)), gamesToRemind(games, listOf(reminder(4, at(29, 19))), emptySet(), now).map { it.startMs })
+        // Taken away for one followed team: not set again for the other team in the same game.
+        assertEquals(listOf(at(29, 19)), gamesToRemind(games, emptyList(), setOf(games[2].reminderKey, games[5].reminderKey), now).map { it.startMs })
+    }
+
+    @Test fun `skipped reminders keep only games to come`() {
+        val keys = setOf("a|${at(29, 11)}", "a|${at(29, 19)}", "broken")
+        assertEquals(setOf("a|${at(29, 19)}"), pruneSkippedReminders(keys, at(29, 12)))
+    }
 }

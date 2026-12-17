@@ -49,6 +49,20 @@ internal data class TeamBroadcast(val teamId: String, val title: String, val sta
     /** The profile's reminder for this game, set on any of its channels for its start; null when none. */
     fun reminderIn(reminders: List<ReminderEntity>): ReminderEntity? =
         reminders.firstOrNull { r -> r.startMs == startMs && channels.any { it.id == r.channelId } }
+
+    /** The game's key among the automatic reminders the profile took away. */
+    val reminderKey: String get() = "$teamId|$startMs"
+}
+
+/**
+ * "Bevaka laget": the games that get a reminder by themselves. Real games still to come that have none,
+ * not replays, and not a game whose reminder the profile took away ([skipped]). A game found for two
+ * followed teams (Färjestad – Frölunda) is reminded once.
+ */
+internal fun gamesToRemind(games: List<TeamBroadcast>, reminders: List<ReminderEntity>, skipped: Set<String>, now: Long): List<TeamBroadcast> {
+    val due = games.filter { !it.replay && it.okReminds(now) && it.reminderIn(reminders) == null && it.reminderKey !in skipped }
+    return due.filter { g -> games.none { o -> o.startMs == g.startMs && o.reminderKey in skipped && o.channels.any { c -> g.channels.any { it.id == c.id } } } }
+        .distinctBy { g -> g.startMs to g.channels.first().id }
 }
 
 /**

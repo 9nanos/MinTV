@@ -174,8 +174,11 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     val teamStore = koinInject<SportsPreferences>()
     val teamRevision by teamStore.changes.collectAsStateWithLifecycle()
     var minTvTeams by remember(profileId) { mutableStateOf<List<String>>(emptyList()) }
+    var remindGames by remember(profileId) { mutableStateOf(false) }
     LaunchedEffect(profileId, teamRevision) {
-        minTvTeams = try { profileId?.let { teamStore.read(it).teamIds }.orEmpty() } catch (c: CancellationException) { throw c } catch (_: Exception) { emptyList() }
+        val selection = try { profileId?.let { teamStore.read(it) } } catch (c: CancellationException) { throw c } catch (_: Exception) { null }
+        minTvTeams = selection?.teamIds.orEmpty()
+        remindGames = selection?.remindGames == true
     }
     val upstream by koinInject<tv.own.owntv.core.settings.SettingsRepository>().activeSportsConfig
         .collectAsStateWithLifecycle(initialValue = tv.own.owntv.core.sports.SportsConfig())
@@ -245,8 +248,23 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             else b.channels.first().let { ch ->
                 reminderManager.add(pid, ch.id, ch.name, ch.epgChannelId, b.title, b.startMs, b.stopMs, currentLead)
             }
+            // Taken away while the team is watched: do not set it again by itself. Set again: forget that.
+            runCatching { teamStore.setReminderSkipped(pid, b.reminderKey, skipped = existing != null, now = System.currentTimeMillis()) }
         }
     } }
+    // "Bevaka laget": each read of the guide gives the followed teams' games to come a reminder. The
+    // reminders are read from the database here, not the composed list, which starts empty.
+    LaunchedEffect(profileId, remindGames, games) {
+        val pid = profileId ?: return@LaunchedEffect
+        if (!remindGames || games.isEmpty()) return@LaunchedEffect
+        try {
+            val now = System.currentTimeMillis()
+            gamesToRemind(games, reminderManager.observe(pid).first(), teamStore.skippedReminders(pid), now).forEach { b ->
+                val ch = b.channels.first()
+                reminderManager.add(pid, ch.id, ch.name, ch.epgChannelId, b.title, b.startMs, b.stopMs, currentLead)
+            }
+        } catch (c: CancellationException) { throw c } catch (_: Exception) { }
+    }
     val currentPlay by rememberUpdatedState(onPlay)
     return MinTvSportRows(channels, guide, games, teamNames, now, reach, lastGame, reminders, onRemind) { c, list -> currentPlay(c, list) }
 }
