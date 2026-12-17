@@ -1231,6 +1231,13 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/ChannelSlots.kt	NO EVENTS STREAMING
 1	empty	app/src/main/java/tv/own/owntv/features/live/GuideClock.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/live/GuideClock.kt	[^\\p{L}\\p{N}]+
+1	protocol	app/src/main/java/tv/own/owntv/features/live/ChannelQuickMenu.kt	channel-quick-menu
+1	protocol	app/src/main/java/tv/own/owntv/features/live/ChannelQuickMenu.kt	quick-favorite
+1	protocol	app/src/main/java/tv/own/owntv/features/live/ChannelQuickMenu.kt	quick-hide
+1	protocol	app/src/main/java/tv/own/owntv/features/live/ChannelQuickMenu.kt	quick-play
+1	protocol	app/src/main/java/tv/own/owntv/features/live/ChannelQuickMenu.kt	quick-record
+1	protocol	app/src/main/java/tv/own/owntv/features/live/ChannelQuickMenu.kt	quick-remind
+1	protocol	app/src/main/java/tv/own/owntv/features/live/ChannelQuickMenu.kt	quick-sources
 2	empty	app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt	+
 1	technical	app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt	EEE
