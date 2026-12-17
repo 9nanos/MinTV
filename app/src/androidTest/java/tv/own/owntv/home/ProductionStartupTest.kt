@@ -684,4 +684,111 @@ class ProductionStartupTest {
         assertEquals(selectedProfile, settings.activeProfileId.first())
         assertTrue(app.getSharedPreferences("mintv-home-sections", Context.MODE_PRIVATE).getString("profile:7", "")!!.contains("MOVIES"))
     }
+
+    /**
+     * Remote only: no performClick and no RequestFocus. Every main tab is entered with ▼, browsed a few
+     * steps, and left again with ▲ and Back. After every key exactly one control must hold focus, and the
+     * selected tab may only change where the key is meant to change it. The trace (key → focused control)
+     * is printed to the instrumentation output, so a failure says where focus went.
+     */
+    @Test fun remoteOnlyJourneyKeepsFocusOnEveryMainTab(): Unit = runBlocking {
+        assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
+        val intent = app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            compose.waitUntil(30_000) { runCatching { compose.onNodeWithTag("top-HOME").assertIsFocused(); true }.getOrDefault(false) }
+            val trace = StringBuilder()
+            val tabs = listOf("HOME", "TV", "SPORT", "MOVIES", "SERIES", "PROFILE")
+            fun tagOf(node: androidx.compose.ui.semantics.SemanticsNode?): String {
+                var current = node
+                while (current != null) {
+                    current.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.let { return it }
+                    current = current.parent
+                }
+                return "?"
+            }
+            fun focused(): List<androidx.compose.ui.semantics.SemanticsNode> =
+                compose.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false)
+            fun describe(): String = focused().joinToString { node ->
+                val text = node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString()?.take(30)
+                "${tagOf(node)}${text?.let { " '$it'" }.orEmpty()}"
+            }.ifEmpty { "INGEN FOKUS" }
+            fun selectedTab(): String? = tabs.firstOrNull { tab ->
+                compose.onAllNodes(hasTestTag("top-$tab") and isSelected()).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            }
+            fun fail(message: String): Nothing {
+                // The runner prints the end of the message: the trace goes last.
+                throw AssertionError("$message\nFOKUS NU: ${describe()}\nSPÅR:\n$trace")
+            }
+            fun inHeader(tab: String) = runCatching { compose.onNodeWithTag("top-$tab").assertIsFocused(); true }.getOrDefault(false)
+            fun press(code: Int, expectTab: String?) {
+                compose.waitForIdle()
+                instrumentation.sendKeyDownUpSync(code)
+                compose.waitForIdle()
+                // Asynchronous page entry has a bounded number of frames to attach focus.
+                runCatching { compose.waitUntil(3_000) { focused().size == 1 } }
+                val name = KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
+                trace.append("$name → ${describe()} [vald: ${selectedTab()}]\n")
+                if (focused().size != 1) fail("Fokus tappades efter $name")
+                if (expectTab != null && selectedTab() != expectTab) fail("Fel flik vald efter $name: ${selectedTab()}, väntade $expectTab")
+            }
+            fun headerTo(tab: String, selected: String) {
+                val from = tabs.indexOfFirst { inHeader(it) }
+                if (from < 0) fail("Inte i toppraden före $tab")
+                val to = tabs.indexOf(tab)
+                repeat(kotlin.math.abs(to - from)) { press(if (to > from) KeyEvent.KEYCODE_DPAD_RIGHT else KeyEvent.KEYCODE_DPAD_LEFT, selected) }
+                if (!inHeader(tab)) fail("Kom inte till fliken $tab med ◀/▶")
+            }
+
+            // 1. The top row: ▶ reaches every tab and the utilities without opening a page; Back returns.
+            headerTo("PROFILE", "HOME")
+            press(KeyEvent.KEYCODE_DPAD_RIGHT, "HOME")
+            if (inHeader("PROFILE")) fail("▶ från Profil når inte verktygsknapparna")
+            press(KeyEvent.KEYCODE_BACK, "HOME")
+            if (!inHeader("HOME")) fail("Back från verktygsknapparna landar inte på den valda fliken")
+
+            // 2. Each tab: ▼ enters, a few steps browse, ▲ climbs back to the same tab, Back is one level.
+            for (tab in tabs) {
+                trace.append("— $tab —\n")
+                headerTo(tab, "HOME")
+                press(KeyEvent.KEYCODE_DPAD_DOWN, tab)
+                compose.waitUntil(5_000) { focused().singleOrNull()?.let { node ->
+                    generateSequence(node) { it.parent }.none { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == "navigation-global" }
+                } == true }
+                trace.append("in: ${describe()}\n")
+                repeat(3) { press(KeyEvent.KEYCODE_DPAD_DOWN, tab) }
+                repeat(2) { press(KeyEvent.KEYCODE_DPAD_RIGHT, tab) }
+                var ups = 0
+                while (!inHeader(tab) && ups < 12) {
+                    press(KeyEvent.KEYCODE_DPAD_UP, tab); ups++
+                    if (tabs.any { it != tab && inHeader(it) }) fail("▲ från $tab landade på fel flik")
+                }
+                if (!inHeader(tab)) fail("▲ når aldrig tillbaka till fliken $tab")
+                trace.append("$tab: ▲ ×$ups till fliken\n")
+                press(KeyEvent.KEYCODE_DPAD_DOWN, tab)
+                repeat(2) { press(KeyEvent.KEYCODE_DPAD_DOWN, tab) }
+                var backs = 0
+                while (!inHeader(tab) && backs < 3) { press(KeyEvent.KEYCODE_BACK, tab); backs++ }
+                if (!inHeader(tab)) fail("Back når inte fliken $tab på tre tryck")
+                trace.append("$tab: Back ×$backs till fliken\n")
+                if (tab != "HOME") {
+                    press(KeyEvent.KEYCODE_BACK, "HOME")
+                    if (!inHeader("HOME")) fail("Back från fliken $tab går inte till Hem")
+                }
+            }
+
+            // 3. Back on Home asks before leaving; Back again closes the question and keeps the Home tab.
+            var exitLabel = ""
+            scenario.onActivity { exitLabel = it.getString(R.string.content_exit_owntv) }
+            press(KeyEvent.KEYCODE_BACK, "HOME")
+            compose.waitUntil(5_000) { compose.onAllNodesWithText(exitLabel).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+            press(KeyEvent.KEYCODE_BACK, "HOME")
+            compose.waitUntil(5_000) { compose.onAllNodesWithText(exitLabel).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty() }
+            if (!inHeader("HOME")) fail("Efter att avslutafrågan stängts står fokus inte på Hem")
+            assertEquals(Lifecycle.State.RESUMED, scenario.state)
+            val status = android.os.Bundle().apply { putString("stream", "\nFJÄRRKONTROLLSPÅR\n$trace") }
+            instrumentation.sendStatus(0, status)
+        }
+    }
 }
