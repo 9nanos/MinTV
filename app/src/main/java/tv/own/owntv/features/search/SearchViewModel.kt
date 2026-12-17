@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.transformLatest
 import tv.own.owntv.core.database.dao.CategoryDao
 import tv.own.owntv.core.database.dao.ProfileDao
+import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.MetadataCacheEntity
 import tv.own.owntv.core.database.entity.MovieEntity
 import tv.own.owntv.core.database.entity.SeriesEntity
@@ -86,14 +87,33 @@ class SearchViewModel(
 
     // --- Empty-state launcher (recent search terms + Continue / Unwatched / Channels) ---
 
-    /** Persisted recent search terms (most-recent first). */
+    /** Persisted recent search terms (most-recent first, per profile), cleaned and capped by [RecentSearchHistory].
+     *  Read only while Search is on screen (WhileSubscribed), never at app start. */
     val recentSearches: StateFlow<List<String>> = settings.recentSearches
+        .map { RecentSearchHistory.trim(it) }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Channels for the empty page: recently watched, then favourites (both already respect locked
+     *  categories and the profile's playlists). Loaded only while Search is on screen. */
+    val popularChannels: StateFlow<List<ChannelEntity>> = ctx
+        .mapLatest { c ->
+            if (c.profileId < 0) emptyList()
+            else popularOf(
+                searchReader.curated(c.profileId, c, SearchIntent.CONTINUE, POPULAR_CHANNELS).channels.map { it.channel },
+                searchReader.curated(c.profileId, c, SearchIntent.CHANNELS, POPULAR_CHANNELS).channels.map { it.channel },
+                POPULAR_CHANNELS,
+            ) { it.id }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun clearRecentSearches() { viewModelScope.launch { settings.clearRecentSearches() } }
 
     /** Save the current query into recents — called when the user actually opens a result. */
-    fun rememberCurrentQuery() { viewModelScope.launch { settings.addRecentSearch(_query.value) } }
+    fun rememberCurrentQuery() {
+        val term = RecentSearchHistory.normalize(_query.value) ?: return
+        viewModelScope.launch { settings.addRecentSearch(term) }
+    }
 
     private val _intent = MutableStateFlow<SearchIntent?>(null)
     val intent: StateFlow<SearchIntent?> = _intent.asStateFlow()
@@ -163,6 +183,10 @@ class SearchViewModel(
             emit(key to cache)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private companion object {
+        const val POPULAR_CHANNELS = 5
+    }
 
     private suspend fun currentProfileId(): Long? {
         val preferred = settings.activeProfileId.first()
