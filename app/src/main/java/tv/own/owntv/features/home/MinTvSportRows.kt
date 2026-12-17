@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
@@ -42,6 +43,11 @@ internal class MinTvSportRows(
     /** Under the empty line: how far the sports channels' guide reaches, and the latest game. */
     private val reach: Long? = null,
     private val lastGame: tv.own.owntv.core.database.entity.EpgProgrammeEntity? = null,
+    /** The profile's programme reminders: a game to come shows whether it has one. */
+    private val reminders: List<tv.own.owntv.core.database.entity.ReminderEntity> = emptyList(),
+    /** OK on a game still to come: set its reminder, or take it away again. */
+    private val onRemind: (TeamBroadcast) -> Unit = {},
+    private val clock: () -> Long = System::currentTimeMillis,
     private val onPlay: (ChannelEntity, List<ChannelEntity>) -> Unit,
 ) : SportsTopRows {
     override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty()
@@ -109,7 +115,8 @@ internal class MinTvSportRows(
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                     itemsIndexed(games, key = { i, b -> "${b.teamId}:${b.startMs}:$i" }) { i, b ->
                         val channel = b.channels.first()
-                        HomeSurface({ onPlay(channel, b.channels) },
+                        // The click reads the clock itself: [now] is refreshed only every few minutes.
+                        HomeSurface({ if (b.okReminds(clock())) onRemind(b) else onPlay(channel, b.channels) },
                             Modifier.card("team:$i", entry).then(if ("team:$i" == teamKey) Modifier.focusRequester(restore) else Modifier)
                                 .width(520.mpx).heightIn(min = 178.mpx).testTag("sport-teamtv-$i")) {
                             val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
@@ -118,6 +125,12 @@ internal class MinTvSportRows(
                             TvText(b.title, size = 26, bold = true, lines = 2)
                             TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
                                 size = 19, color = MinTvMuted, lines = 2)
+                            if (b.okReminds(now)) {
+                                val reminded = b.reminderIn(reminders) != null
+                                TvText(stringResource(if (reminded) R.string.v027_team_tv_reminder_set else R.string.v027_team_tv_remind_me),
+                                    size = 17, bold = reminded, color = if (reminded) MinTvTeal else MinTvMuted, lines = 1,
+                                    modifier = Modifier.testTag("sport-teamtv-reminder-$i"))
+                            }
                         }
                     }
                 }
@@ -213,8 +226,29 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     LaunchedEffect(channels.map { it.id }, active, now, custom) {
         if (active && channels.isNotEmpty()) reach = guideEnd(epgDao, channels) { guideKeyOf(it, custom) }
     }
+    // "Remind me" on a game to come: the guide's own programme reminders, so the usual prompt (or switch)
+    // comes up when the game starts, over whatever is on screen.
+    val reminderManager = koinInject<tv.own.owntv.core.reminder.ReminderManager>()
+    val reminders by remember(profileId, reminderManager) {
+        profileId?.let(reminderManager::observe) ?: kotlinx.coroutines.flow.flowOf(emptyList())
+    }.collectAsStateWithLifecycle(emptyList())
+    val lead by koinInject<tv.own.owntv.core.settings.SettingsRepository>().reminderLeadMinutes
+        .collectAsStateWithLifecycle(tv.own.owntv.core.reminder.ReminderSchedule.DEFAULT_LEAD_MINUTES)
+    val scope = rememberCoroutineScope()
+    val currentReminders by rememberUpdatedState(reminders)
+    val currentLead by rememberUpdatedState(lead)
+    val onRemind: (TeamBroadcast) -> Unit = remember(profileId, reminderManager) { { b ->
+        val pid = profileId
+        if (pid != null) scope.launch {
+            val existing = b.reminderIn(currentReminders)
+            if (existing != null) reminderManager.dismiss(existing.id)
+            else b.channels.first().let { ch ->
+                reminderManager.add(pid, ch.id, ch.name, ch.epgChannelId, b.title, b.startMs, b.stopMs, currentLead)
+            }
+        }
+    } }
     val currentPlay by rememberUpdatedState(onPlay)
-    return MinTvSportRows(channels, guide, games, teamNames, now, reach, lastGame) { c, list -> currentPlay(c, list) }
+    return MinTvSportRows(channels, guide, games, teamNames, now, reach, lastGame, reminders, onRemind) { c, list -> currentPlay(c, list) }
 }
 
 /** The live sports channels' programmes from [from] to [to], descriptions included (each read up to 600 rows). */

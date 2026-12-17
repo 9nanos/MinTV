@@ -2,6 +2,8 @@ package tv.own.owntv.features.home
 
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
+import tv.own.owntv.core.database.entity.ReminderEntity
+import tv.own.owntv.core.reminder.ReminderSchedule
 import tv.own.owntv.core.sports.SportOnChannels
 import tv.own.owntv.core.sports.TeamNames
 
@@ -37,6 +39,16 @@ internal data class GuideTeam(val id: String, val name: String, val aliases: Lis
 internal data class TeamBroadcast(val teamId: String, val title: String, val startMs: Long, val stopMs: Long,
     val channels: List<ChannelEntity>, val replay: Boolean = false) {
     fun live(now: Long) = now in startMs until stopMs
+
+    /**
+     * What OK on the game's card does: play a game that has started (live, or a replay on air), and
+     * remind of one still to come. Playing a future game's channel only showed whatever was on it now.
+     */
+    fun okReminds(now: Long) = ReminderSchedule.canRemind(startMs, now)
+
+    /** The profile's reminder for this game, set on any of its channels for its start; null when none. */
+    fun reminderIn(reminders: List<ReminderEntity>): ReminderEntity? =
+        reminders.firstOrNull { r -> r.startMs == startMs && channels.any { it.id == r.channelId } }
 }
 
 /**

@@ -213,4 +213,22 @@ class TeamOnChannelsTest {
         assertEquals(listOf(1L, 2L), merged.getValue("k").map { it.id })
         assertEquals(listOf(2L), merged.getValue("j").map { it.id })
     }
+
+    private fun game(start: Long, vararg ids: Long) = TeamBroadcast(SportsCatalog.farjestadId, "Färjestad – Brynäs", start, start + 3 * 60 * 60_000L,
+        ids.map { ChannelEntity(id = it, sourceId = 1, name = "Kanal $it", streamUrl = "u$it") })
+    private fun reminder(channel: Long, start: Long) = tv.own.owntv.core.database.entity.ReminderEntity(id = channel * 10, profileId = 1,
+        channelId = channel, channelName = "Kanal $channel", title = "x", startMs = start, stopMs = start + 1, leadMinutes = 5, createdAt = 0)
+
+    @Test fun `OK reminds of a game to come and plays one that has started`() {
+        val g = game(at(29, 19), 4)
+        assertTrue(g.okReminds(at(29, 18)))
+        assertEquals(false, g.okReminds(at(29, 19)))
+        assertEquals(false, g.okReminds(at(29, 20)))
+    }
+
+    @Test fun `a game's reminder is the one at its start on any of its channels`() {
+        val g = game(at(30, 19), 2, 22)
+        assertEquals(220L, g.reminderIn(listOf(reminder(4, at(30, 19)), reminder(22, at(30, 19))))?.id)
+        assertEquals(null, g.reminderIn(listOf(reminder(2, at(29, 19)), reminder(4, at(30, 19)))))
+    }
 }
