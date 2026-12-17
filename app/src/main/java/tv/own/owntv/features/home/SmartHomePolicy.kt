@@ -85,3 +85,37 @@ internal fun smartHomeFavorite(channel: tv.own.owntv.core.database.entity.Channe
 
 /** Home shows one card per broadcaster: "svt1", "svt1varmland" and "svt1:<regional epg>" are one family. */
 internal fun homeChannelFamily(identity: String): String = identity.substringBefore(':').removeSuffix("varmland")
+
+/** A failed local read cannot invent a channel or progress: an empty, source-backed snapshot keeps TV reachable. */
+internal fun smartHomeReadFailed(profile: Long) = SmartHomeSnapshot(profile, true, emptyList(), null, null, null, emptyList())
+
+/** What the hero's primary button does: real progress, then the actual channel, then the source/TV fallbacks. */
+internal enum class SmartHeroAction { RESUME, WATCH_CHANNEL, ADD_SOURCE, OPEN_TV }
+internal fun smartHeroAction(snapshot: SmartHomeSnapshot?): SmartHeroAction = when {
+    snapshot?.heroResume != null -> SmartHeroAction.RESUME
+    snapshot?.live != null -> SmartHeroAction.WATCH_CHANNEL
+    snapshot?.hasSources == false -> SmartHeroAction.ADD_SOURCE
+    else -> SmartHeroAction.OPEN_TV
+}
+internal fun smartHeroActionLabel(action: SmartHeroAction): Int = when (action) {
+    SmartHeroAction.RESUME -> tv.own.owntv.R.string.content_action_resume
+    SmartHeroAction.WATCH_CHANNEL -> tv.own.owntv.R.string.mintv_watch_channel
+    SmartHeroAction.ADD_SOURCE -> tv.own.owntv.R.string.mintv_smart_add_source
+    SmartHeroAction.OPEN_TV -> tv.own.owntv.R.string.mintv_home_live
+}
+internal fun smartHeroEyebrow(snapshot: SmartHomeSnapshot?): Int = when {
+    snapshot?.heroResume?.kind == SmartResumeKind.EPISODE -> tv.own.owntv.R.string.mintv_smart_continue_series
+    snapshot?.heroResume != null -> tv.own.owntv.R.string.search_continue
+    snapshot?.liveWatchedAt != null -> tv.own.owntv.R.string.mintv_smart_back_channel
+    else -> tv.own.owntv.R.string.mintv_smart_evening
+}
+/** Title when neither progress, programme nor channel name exists: loading until a snapshot, then a start prompt. */
+internal fun smartHeroFallbackTitle(snapshot: SmartHomeSnapshot?): Int = when {
+    snapshot?.live != null -> tv.own.owntv.R.string.mintv_v08_empty_now
+    snapshot == null -> tv.own.owntv.R.string.mintv_smart_loading
+    else -> tv.own.owntv.R.string.mintv_smart_start
+}
+/** Only a published snapshot with nothing to play explains itself; loading stays quiet. */
+internal fun smartHeroHint(snapshot: SmartHomeSnapshot?): Int? =
+    if (snapshot == null || snapshot.live != null || snapshot.heroResume != null) null
+    else if (snapshot.hasSources) tv.own.owntv.R.string.mintv_smart_browse_hint else tv.own.owntv.R.string.mintv_smart_source_hint
