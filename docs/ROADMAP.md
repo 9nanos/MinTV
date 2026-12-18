@@ -139,4 +139,4 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   stämpel. Karta i `docs/performance/startup-map.md`. PR #70, 2026-12-18.
 - [x] **A2b del 1 (P0)** Mät varför profil-id dröjer: stämplar för läsning från
   IO och första lediga huvudtråd. Svar: inte I/O utan en upptagen huvudtråd.
-  PR #PRNUM, 2026-12-18.
+  PR #81, 2026-12-18.
