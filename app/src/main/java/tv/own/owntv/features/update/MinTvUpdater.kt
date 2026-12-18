@@ -43,7 +43,7 @@ class MinTvUpdater(private val context: Context, private val settings: SettingsR
         data class Failed(val reason: Problem) : State
     }
     internal enum class Problem { SETUP, NETWORK, RATE_LIMIT, INVALID, STORAGE, INSTALL, UNSUPPORTED }
-    private class UpdateError(val problem: Problem) : IOException()
+    internal class UpdateError(val problem: Problem) : IOException()
     private val mutableState = MutableStateFlow<State>(State.Idle)
     internal val state = mutableState.asStateFlow()
     private val lock = Mutex()
@@ -120,10 +120,10 @@ class MinTvUpdater(private val context: Context, private val settings: SettingsR
                 }
                 settings.recordUpdateCheck(now)
             }
-        } catch (cancel: CancellationException) { mutableState.value = State.Idle; throw cancel }
-        catch (error: Exception) { mutableState.value = if (!foreground) State.Idle else State.Failed(problem(error)) }
+        } catch (error: Throwable) {
+            mutableState.value = updateStateAfterError(error, foreground, State.Idle); rethrowAfterUpdateError(error)
+        }
     }
-    private fun problem(error: Exception) = (error as? UpdateError)?.problem ?: if (error is IOException) Problem.NETWORK else Problem.INVALID
     private fun response(initial: String): Response = try { transport.response(initial) }
         catch (error: UpdateTransport.HttpFailure) {
             if (error.blockedUntil > 0) prefs.edit().putLong("blocked_until", error.blockedUntil).apply()
@@ -170,9 +170,9 @@ class MinTvUpdater(private val context: Context, private val settings: SettingsR
                 prefs.edit().putLong("download_code", info.code).remove("interrupted_code").apply()
                 if (context.packageManager.canRequestPackageInstalls()) install(info) else mutableState.value = State.Permission
             }
-        } catch (cancel: CancellationException) { mutableState.value = State.Available(info, interrupted = true); throw cancel }
-        catch (error: Exception) { mutableState.value = if (!foreground) State.Available(info, interrupted = true) else State.Failed(problem(error)) }
-        finally { partial.delete() }
+        } catch (error: Throwable) {
+            mutableState.value = updateStateAfterError(error, foreground, State.Available(info, interrupted = true)); rethrowAfterUpdateError(error)
+        } finally { runCatching { partial.delete() } }
     }
     private fun verifyApk(file: File, info: UpdatePolicy.Candidate) {
         require(ready() && file.length() == info.bytes)
@@ -214,7 +214,13 @@ class MinTvUpdater(private val context: Context, private val settings: SettingsR
             }; apk.delete()
         } catch (error: Exception) { installer.abandonSession(id); prefs.edit().remove("session").remove("confirmation").apply(); throw error }
     }
-    internal suspend fun resume() = lock.withLock { withContext(Dispatchers.IO) {
+    internal suspend fun resume() = lock.withLock { try { resumeLocked() } catch (error: Throwable) {
+        // A broken installer query must not crash the caller or leave a spinner from a stale session.
+        val current = mutableState.value
+        if (updateExperience(current).busy) mutableState.value = updateStateAfterError(error, foreground = true, current, Problem.INSTALL)
+        rethrowAfterUpdateError(error)
+    } }
+    private suspend fun resumeLocked() = withContext(Dispatchers.IO) {
         if (!ready()) return@withContext
         val target = prefs.getLong("target", 0)
         if (target == 0L && mutableState.value == State.Installed) return@withContext
@@ -233,7 +239,6 @@ class MinTvUpdater(private val context: Context, private val settings: SettingsR
                 interrupted = prefs.getLong("interrupted_code", 0) == candidate?.code)
         }
     }
-    }
     internal fun permissionIntent() = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
     internal fun confirmationIntent(): Intent? = runCatching { Intent.parseUri(prefs.getString("confirmation", null), Intent.URI_INTENT_SCHEME) }.getOrNull()
     internal fun openInstallerScreen(intent: Intent?) {
@@ -243,8 +248,10 @@ class MinTvUpdater(private val context: Context, private val settings: SettingsR
     internal suspend fun continueInstall() = lock.withLock {
         val info = candidate ?: return@withLock
         try { withContext(Dispatchers.IO) { install(info) } }
-        catch (cancel: CancellationException) { throw cancel }
-        catch (_: Exception) { mutableState.value = State.Failed(Problem.INSTALL) }
+        catch (error: Throwable) {
+            val current = mutableState.value
+            mutableState.value = updateStateAfterError(error, foreground = true, current, Problem.INSTALL); rethrowAfterUpdateError(error)
+        }
     }
     internal fun availableStorage(): Long? = runCatching { android.os.StatFs(context.cacheDir.path).availableBytes }.getOrNull()
     internal fun hasDownload() = apk.exists() && prefs.getLong("download_code", 0) == candidate?.code
