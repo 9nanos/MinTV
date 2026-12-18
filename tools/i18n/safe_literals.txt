@@ -2109,7 +2109,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	r:${it.rank}:${it.team.id}
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	s:${it.key}
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	t:${g.name}:${it.team.id}
-1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	w:$heading
+1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	w:$i
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	–
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	• – •
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	›
