@@ -281,6 +281,17 @@ androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         variant.androidResources.localeFilters.addAll("en-rXA", "ar-rXB")
     }
+    // StrictMode (log only) in the developer debug builds: standardDebug and x86_64Debug. Never in
+    // qaDebug, which CI's synthetic performance journey measures (launch-to-Home timings), and never
+    // in release or the release-derived baseline-profile/benchmark build types. A constant false in
+    // those variants, so R8 drops the branch from every shipped APK (see DebugStrictMode).
+    onVariants { variant ->
+        val strictMode = variant.buildType == "debug" && variant.flavorName != "qa"
+        variant.buildConfigFields?.put(
+            "STRICT_MODE",
+            com.android.build.api.variant.BuildConfigField("boolean", strictMode.toString(), null),
+        )
+    }
 }
 
 // The profile is a list of code paths, not machine code, so one recording serves every ABI flavor.
