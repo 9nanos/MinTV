@@ -40,10 +40,6 @@ med PR-nummer.
 - [ ] **A2b (P0)** Korta väntan på profil-id (~150 ms efter första
   kompositionen enligt `docs/performance/startup-map.md`), t.ex. genom att läsa
   senaste profil cachat eller förhämta den i `onCreate`. A/B-mät.
-- [ ] **A2c (P1)** Hitta de ~1 000 ms som ligger utanför appens tidslinje
-  (processstart till `onCreate`, ContentProviders, första ritningen): stämpel i
-  `attachBaseContext` och `Process.getStartElapsedRealtime()`. Därefter
-  `startKoin` (~65 ms).
 - [ ] **A2e (P1)** Även med förhämtade värden kommer stämpeln
   `profile-id-loaded` först efter första ritningen (~390 ms, ~220 ms efter
   `first-composition`). Ta reda på vad första kompositionen och ritningen gör
@@ -161,6 +157,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **A2 del 1 (P0)** Kartlägg uppstarten: OwnTVPerf-stämplar i
   `Application.onCreate` och `MainActivity`, och Startup A/B skriver medianen per
   stämpel. Karta i `docs/performance/startup-map.md`. PR #70, 2026-12-18.
+- [x] **A2c (P1)** Tiden före `onCreate` mätt: processbegäran → `onCreate` är
+  bara ~156 ms (`attachBaseContext` och ContentProviders ~2 ms vardera). De ~900 ms
+  som saknas ligger alltså **efter** `shell-composed`: första ritningen av Hem när
+  splashen släpps (se A2e). `startKoin` ~50 ms kvar att granska. PR #85, 2026-12-18.
 - [x] **A2b2 (P0)** Profil-id och profillistan förhämtas på IO i
   `Application.onCreate` och blir startvärde i `ShellViewModel` och
   `ProfilesViewModel`. Startup A/B: `destination-ready` 497 → 390 ms (−107 ms),

@@ -30,7 +30,7 @@ measure() {
     adb shell am force-stop $qa; sleep 2; adb logcat -c
     t=$(adb shell am start -W -n $comp | grep TotalTime | awk '{print $2}' | tr -d '\r'); times+=("$t"); sleep 6
     # OwnTVPerf startup timeline (ms since Application.onCreate) of this cold start, one line per start.
-    echo "$v $(adb logcat -d -s OwnTVPerf:D | grep -oE '[a-z-]+ @[0-9]+ms' | tr '\n' ' ')" >> ab/timeline.txt
+    echo "$v $(adb logcat -d -s OwnTVPerf:D | grep -oE '[a-z-]+ @-?[0-9]+ms' | tr '\n' ' ')" >> ab/timeline.txt
   done
   adb shell dumpsys gfxinfo $qa reset >/dev/null
   for k in DOWN DOWN RIGHT RIGHT RIGHT LEFT LEFT UP UP RIGHT DOWN RIGHT RIGHT UP RIGHT DOWN DOWN UP UP LEFT LEFT LEFT; do
