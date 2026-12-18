@@ -182,7 +182,9 @@ jobs:
           emulator-options: -no-window -gpu software -noaudio -no-boot-anim -camera-back none
           # AGP normally uninstalls the disposable test app and removes its scoped files after
           # instrumentation. Keep it only until this runner shuts down, so screenshots survive.
-          script: bash tools/run-tv-regressions.sh
+          # StrictMode (penaltyLog) is on in x86_64Debug. The wrapper only records its logcat lines
+          # while the unchanged runner executes, and always returns the runner's own exit status.
+          script: bash tools/strictmode/capture.sh strictmode-logs -- bash tools/run-tv-regressions.sh
       - name: Require all Home regression tests to execute
         if: always()
         run: |
@@ -384,6 +386,20 @@ jobs:
             app/build/outputs/androidTest-results/**
           if-no-files-found: warn
           retention-days: 3
+
+      - name: Summarize StrictMode violations
+        if: always()
+        continue-on-error: true
+        run: python3 tools/strictmode/summarize.py --out strictmode-logs/summary.md strictmode-logs/strictmode-stream.txt strictmode-logs/strictmode-dump.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload StrictMode violations
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: mintv-strictmode-violations
+          path: strictmode-logs/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload synthetic presentation screenshots
         if: always()
