@@ -1128,6 +1128,9 @@ fun OwnTVShell(
           var settingsCategoryEntry by remember(activeProfileId) { mutableStateOf<(() -> Boolean)?>(null) }
           var tvCategoryEntry by remember(activeProfileId) { mutableStateOf<(() -> Boolean)?>(null) }
           var nativeEntryRequest by remember(activeProfileId) { mutableStateOf(0) }
+          // Frames waited for the Settings menu's entry in the current request; not state, no recomposition.
+          val settingsEntryWaits = remember { intArrayOf(0) }
+          LaunchedEffect(nativeEntryRequest) { settingsEntryWaits[0] = 0 }
           val activateNative: (TopDestination) -> Unit = { destination ->
               restoreFocus = false // A new header selection must not inherit a previous page's entry request.
               val target = nativeEntry(destination, nativeVisible, lastTv)
@@ -1137,7 +1140,12 @@ fun OwnTVShell(
           NativeContentEntry(nativeEntryRequest, nativePageKey(activeProfileId, selectedSection, presentation), {
               when (selectedSection) {
                   MainSection.LIVE_TV -> tvCategoryEntry?.invoke() == true || tryEnterNativeContent()
-                  MainSection.SETTINGS -> settingsCategoryEntry?.invoke() ?: tryEnterNativeContent()
+                  // ▼ into Profil always lands on the category menu, like Back does. The menu registers
+                  // its entry a frame or two after the page composes; entering the rows meanwhile made the
+                  // first visit land in the rows and every later visit in the menu. Wait a few frames for
+                  // it, then fall back (a PIN gate or search has no menu).
+                  MainSection.SETTINGS -> settingsCategoryEntry?.invoke()
+                      ?: (settingsEntryWaits[0]++ >= 8 && tryEnterNativeContent())
                   else -> tryEnterNativeContent()
               }
           }, { restoreFocus = false; runCatching { sidebarFocus.requestFocus() } }, { nativeEntryRequest = 0 })

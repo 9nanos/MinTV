@@ -711,7 +711,10 @@ class ProductionStartupTest {
             fun focused(): List<androidx.compose.ui.semantics.SemanticsNode> =
                 compose.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false)
             fun describe(): String = focused().joinToString { node ->
-                val text = node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString()?.take(30)
+                // The merged node carries the control's visible label for untagged rows.
+                val merged = compose.onAllNodes(isFocused()).fetchSemanticsNodes(atLeastOneRootRequired = false)
+                    .firstOrNull { it.boundsInRoot == node.boundsInRoot }
+                val text = (merged ?: node).config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString()?.take(30)
                 "${tagOf(node)}${text?.let { " '$it'" }.orEmpty()}"
             }.ifEmpty { "INGEN FOKUS" }
             fun selectedTab(): String? = tabs.firstOrNull { tab ->
@@ -757,6 +760,9 @@ class ProductionStartupTest {
                     generateSequence(node) { it.parent }.none { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == "navigation-global" }
                 } == true }
                 trace.append("in: ${describe()}\n")
+                fun inMenu() = focused().singleOrNull()?.let { node -> generateSequence(node) { it.parent }
+                    .any { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == "settings-categories" } } == true
+                if (tab == "PROFILE" && !inMenu()) fail("▼ in i Profil landar inte i kategorimenyn")
                 repeat(3) { press(KeyEvent.KEYCODE_DPAD_DOWN, tab) }
                 repeat(2) { press(KeyEvent.KEYCODE_DPAD_RIGHT, tab) }
                 var ups = 0
@@ -767,6 +773,7 @@ class ProductionStartupTest {
                 if (!inHeader(tab)) fail("▲ når aldrig tillbaka till fliken $tab")
                 trace.append("$tab: ▲ ×$ups till fliken\n")
                 press(KeyEvent.KEYCODE_DPAD_DOWN, tab)
+                if (tab == "PROFILE" && !inMenu()) fail("▼ in i Profil igen landar inte i kategorimenyn")
                 repeat(2) { press(KeyEvent.KEYCODE_DPAD_DOWN, tab) }
                 var backs = 0
                 while (!inHeader(tab) && backs < 3) { press(KeyEvent.KEYCODE_BACK, tab); backs++ }
@@ -781,9 +788,10 @@ class ProductionStartupTest {
             // 3. Back on Home asks before leaving; Back again closes the question and keeps the Home tab.
             var exitLabel = ""
             scenario.onActivity { exitLabel = it.getString(R.string.content_exit_owntv) }
-            press(KeyEvent.KEYCODE_BACK, "HOME")
+            // The question is its own window, which holds focus beside the shell's: raw keys, no invariant.
+            compose.waitForIdle(); instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             compose.waitUntil(5_000) { compose.onAllNodesWithText(exitLabel).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
-            press(KeyEvent.KEYCODE_BACK, "HOME")
+            compose.waitForIdle(); instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
             compose.waitUntil(5_000) { compose.onAllNodesWithText(exitLabel).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty() }
             if (!inHeader("HOME")) fail("Efter att avslutafrågan stängts står fokus inte på Hem")
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
