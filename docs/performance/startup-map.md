@@ -37,3 +37,18 @@ att splashen släpps.
    manifestet.
 4. Små block (AutoStart, ikonbyte, DB-sond) är under 15 ms; att flytta dem ger
    inget mätbart (bekräftat tidigare: ingen vinst).
+
+## Före `onCreate` (A2c, 2026-12-18)
+
+Startup A/B-körning 50307162326, n=16, ms relativt `OwnTVApp.onCreate`:
+
+| Stämpel | ms |
+|---|---:|
+| process-requested (`Process.getStartRequestedElapsedRealtime`) | −156 |
+| process-start (`Process.getStartElapsedRealtime`) | −48 |
+| attach-base-context | −5 |
+| providers-start (ContentProviders/androidx.startup till `onCreate`) | −3 |
+
+Processbegäran → `shell-composed` är alltså ~440 ms, men `am start -W` TotalTime
+är ~1 200–1 400 ms. Resten (~800–900 ms) ligger efter att splashen släppts: första
+mätningen/ritningen av skalet och Hem på huvudtråden. Det är nästa mål (A2d).

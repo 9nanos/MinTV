@@ -38,10 +38,6 @@ med PR-nummer.
 - [ ] **A2b (P0)** Korta väntan på profil-id (~150 ms efter första
   kompositionen enligt `docs/performance/startup-map.md`), t.ex. genom att läsa
   senaste profil cachat eller förhämta den i `onCreate`. A/B-mät.
-- [ ] **A2c (P1)** Hitta de ~1 000 ms som ligger utanför appens tidslinje
-  (processstart till `onCreate`, ContentProviders, första ritningen): stämpel i
-  `attachBaseContext` och `Process.getStartElapsedRealtime()`. Därefter
-  `startKoin` (~65 ms).
 - [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
   visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
 - [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
@@ -130,3 +126,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **A2 del 1 (P0)** Kartlägg uppstarten: OwnTVPerf-stämplar i
   `Application.onCreate` och `MainActivity`, och Startup A/B skriver medianen per
   stämpel. Karta i `docs/performance/startup-map.md`. PR #70, 2026-12-18.
+- [x] **A2c (P1)** Tiden före `onCreate` mätt: processbegäran → `onCreate` är
+  bara ~156 ms (`attachBaseContext` och ContentProviders ~2 ms vardera). De ~900 ms
+  som saknas ligger alltså **efter** `shell-composed`: första ritningen av Hem när
+  splashen släpps (se A2d i #81). `startKoin` ~50 ms kvar att granska. PR #85, 2026-12-18.
