@@ -76,9 +76,11 @@ med PR-nummer.
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
 - [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
-- [ ] **B21 (P0)** Kraschlogg på enheten: en `UncaughtExceptionHandler` som
-  sparar senaste kraschens stackspår lokalt och visar det under diagnostik vid
-  nästa start. Gör "appen känns buggig" till konkreta, åtgärdbara fel.
+- [ ] **B21b (P1)** Kraschlogg, del 2: efter en krasch, visa en diskret rad vid
+  nästa start ("Appen stängdes oväntat – se Fellogg") som går att avfärda, utan
+  att röra startvägen (läs filen på IO efter första ritningen, A/B-mät). Kräver
+  också `CrashRecorder.clear()` i Core (`core/v5.2`) så att Rensa tar bort
+  kraschen och raden inte visas om och om igen.
 - [ ] **B22 (P1)** Nätverksmedvetenhet: lyssna på `ConnectivityManager`, visa en
   diskret "Ingen anslutning"-rad och starta om ström och EPG automatiskt när
   nätet kommer tillbaka, i stället för att fastna i fel- eller laddläge.
@@ -98,6 +100,13 @@ med PR-nummer.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
   favorit, dölj, påminn, spela in, på ett ställe.
 
+- [ ] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
+  ("Hockeylördag", lagen i beskrivningen) söks bara när ingen titel namnger
+  laget. Har Färjestad en match eller repris med lagnamnet i titeln saknas
+  därför lördagens match i raden så länge den titeln finns kvar. "Senaste match" minns inte
+  heller sådana matcher. Belägg: `LagsidanReleaseGateTest`. Tänk på kostnaden
+  (beskrivningssökningen läser upp till 12 kanaler × 600 rader).
+
 ## Spår D – Tester och kvalitet
 
 - [ ] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
@@ -112,10 +121,10 @@ med PR-nummer.
   1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
   Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
   att vanliga enhetstester inte beror på Robolectric.
-- [ ] **D7 (P0)** Releasegrind för Lagsidan: före varje release ska Lagsidan
-  (särskilt Färjestad) testas tre gånger, med fixtur av riktig EPG, ett
-  skärmdumps- eller UI-test och en manuell checklista i `docs/release-checklist.md`.
-  Ägaren upplever sidan som osäker; ingen release utan grön grind.
+- [ ] **D7b (P0)** Releasegrind för Lagsidan, del 2: låt releaseflödet kräva
+  att `LagsidanReleaseGateTest` och `MinTvSportRowsTest` är gröna på release-SHA:n,
+  och att checklistan i `docs/sport/lagsidan-release-checklista.md` är körd på tv.
+  Lägg till ett skärmdumpstest av raden (hänger ihop med D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
 - [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
@@ -181,6 +190,9 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
     klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **B21 del 1 (P0)** Senaste kraschen syns nu överst i Mer › Fellogg (typ,
+  meddelande, tid och första rad i appens egen kod), inte bara i exporten.
+  Core sparade redan stackspåret (`CrashRecorder`). PR #88, 2026-12-18.
 - [x] **D1** Kover-täckning i CI-sammanfattningen, ej blockerande (#66, 2026-12-18)
 - [x] **D2** Hem: tomt läge, cachat läge, fel – `HomeStatesTest` (#66, 2026-12-18)
 - [x] **D3** Sport-matchning: alias, kanal-EPG, sommartid, midnatt – `SportMatchingTest` (#66, 2026-12-18)
@@ -195,3 +207,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **A2b del 1 (P0)** Mät varför profil-id dröjer: stämplar för läsning från
   IO och första lediga huvudtråd. Svar: inte I/O utan en upptagen huvudtråd.
   PR #81, 2026-12-18.
+- [x] **D7 del 1 (P0)** Releasegrind för Lagsidan: `LagsidanReleaseGateTest`
+  läser en matchkväll för Färjestad ur XMLTV (två kanaler, förmatch, J20,
+  sammandrag, dokumentär, repris, "Hockeylördag") och prövar raden före, under
+  och efter matchen. Checklistan för tv finns sedan #84. PR #89, 2026-12-18.

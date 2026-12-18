@@ -6,7 +6,10 @@ guidens titel.
 
 Enhetstesterna (`TeamOnChannelsTest`, `SportMatchingTest`, `LeaguePageListsTest`)
 täcker matchningen av titlar, dubbletter, repriser, Stockholmstid och ligalistor.
-Det här är det som bara går att se på riktig tv.
+`LagsidanReleaseGateTest` läser en hel matchkväll för Färjestad ur XMLTV
+(`app/src/test/resources/lagsidan-epg/`) och kontrollerar raden före, under och
+efter matchen, dagen efter och när guiden tagit slut. Den ska vara grön före
+releasen. Det här är det som bara går att se på riktig tv.
 
 ## Förberedelse
 - [ ] Profilen följer Färjestad BK (Inställningar › Profiler › Mina lag).

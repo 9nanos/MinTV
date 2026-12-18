@@ -546,13 +546,17 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
     val entries by produceState<List<PlaybackErrorLog.Entry>?>(initialValue = null, refresh) {
         value = withContext(Dispatchers.IO) { PlaybackErrorLog.read(context) }
     }
+    // The last crash survives the process (Core's CrashRecorder); show it above the playback log.
+    val crash by produceState<LastCrash?>(initialValue = null) {
+        value = withContext(Dispatchers.IO) { parseLastCrash(tv.own.owntv.core.util.CrashRecorder.read(context)) }
+    }
     val exportFocus = remember { FocusRequester() }
     val firstRow = remember { FocusRequester() }
     val sep = stringResource(R.string.content_epg_bits_separator)
 
     Column(Modifier.fillMaxSize().focusGroup()) {
         PageHead(stringResource(R.string.settings_playback_error_log)) {
-            Text((entries?.size ?: 0).toString(), style = stageText(22, 700), color = StageColors.Muted)
+            Text(((entries?.size ?: 0) + (if (crash != null) 1 else 0)).toString(), style = stageText(22, 700), color = StageColors.Muted)
             Spacer(Modifier.weight(1f))
             // Export also carries the live diagnostics ring, so it stays even when the list is empty.
             StageTool(stringResource(R.string.settings_export), boxed = true, icon = OwnTVIcon.DOWNLOADS, modifier = Modifier.focusRequester(exportFocus), onClick = {
@@ -571,15 +575,33 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
                 runCatching { exportFocus.requestFocus() }
             })
         }
-        androidx.compose.runtime.SideEffect { setEntry { runCatching { (if (entries.isNullOrEmpty()) exportFocus else firstRow).requestFocus() }.getOrDefault(false) } }
+        val hasRows = !entries.isNullOrEmpty() || crash != null
+        androidx.compose.runtime.SideEffect { setEntry { runCatching { (if (hasRows) firstRow else exportFocus).requestFocus() }.getOrDefault(false) } }
         Text(stringResource(R.string.settings_playback_error_description_full), style = stageText(17, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 10.mpx))
         exportPath?.let { Text(stringResource(R.string.settings_backup_saved_to, it), style = stageText(16, 500), color = stageAccent.accent, modifier = Modifier.padding(top = 8.mpx)) }
         if (exportFailed) Text(stringResource(R.string.settings_backup_export_error), style = stageText(16, 500), color = StageColors.Danger, modifier = Modifier.padding(top = 8.mpx))
         val list = entries
+        val lastCrash = crash
         when {
             list == null -> Unit
-            list.isEmpty() -> EmptyNote(stringResource(R.string.settings_no_playback_errors))
+            list.isEmpty() && lastCrash == null -> EmptyNote(stringResource(R.string.settings_no_playback_errors))
             else -> LazyColumn(Modifier.padding(top = 22.mpx).fillMaxSize(), contentPadding = PaddingValues(bottom = 40.mpx)) {
+                if (lastCrash != null) item(key = "last-crash") {
+                    val crashAt = lastCrash.atMs
+                    StageActionRow(
+                        height = 96.mpx,
+                        focus = firstRow,
+                        onClick = {},
+                        titleSize = 21,
+                        leading = { ErrorKindTag(stringResource(R.string.mintv_last_crash_kind), StageColors.Danger) },
+                        title = lastCrash.headline,
+                        line = stringResource(R.string.mintv_last_crash_line),
+                        trailing = if (crashAt == null) null else { { Text(formatBestDateTime(context, "dMMM", crashAt), style = stageText(17, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+                        extra = { focused ->
+                            if (focused) lastCrash.ownFrame?.let { Text(it, style = stageText(15, 500), color = StageColors.Dim, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.mpx)) }
+                        },
+                    )
+                }
                 itemsIndexed(list) { i, e ->
                     val kind = when (e.kind) {
                         PlaybackErrorLog.Kind.ERROR -> stringResource(R.string.settings_playback_kind_error) to StageColors.Danger
@@ -588,19 +610,10 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
                     }
                     StageActionRow(
                         height = 96.mpx,
-                        focus = if (i == 0) firstRow else null,
+                        focus = if (i == 0 && lastCrash == null) firstRow else null,
                         onClick = {},
                         titleSize = 21,
-                        leading = {
-                            Text(
-                                kind.first.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
-                                style = stageText(13, 800, 0.05.em), color = kind.second, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.widthIn(min = 72.mpx)
-                                    .background(if (kind.second == StageColors.TagText) StageColors.Ink.copy(alpha = 0.08f) else kind.second.copy(alpha = 0.16f), RoundedCornerShape(6.mpx))
-                                    .padding(horizontal = 7.mpx, vertical = 3.mpx),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            )
-                        },
+                        leading = { ErrorKindTag(kind.first, kind.second) },
                         title = e.reason?.displayText() ?: e.legacyReason ?: e.engine.playbackDisplayName(),
                         line = listOfNotNull(
                             e.engine.playbackDisplayName(),
@@ -619,6 +632,18 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
             }
         }
     }
+}
+
+@Composable
+private fun ErrorKindTag(label: String, color: Color) {
+    Text(
+        label.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
+        style = stageText(13, 800, 0.05.em), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.widthIn(min = 72.mpx)
+            .background(if (color == StageColors.TagText) StageColors.Ink.copy(alpha = 0.08f) else color.copy(alpha = 0.16f), RoundedCornerShape(6.mpx))
+            .padding(horizontal = 7.mpx, vertical = 3.mpx),
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
