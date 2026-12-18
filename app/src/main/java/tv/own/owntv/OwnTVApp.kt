@@ -68,9 +68,11 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
      * every Locale.getDefault() reader still depend on it.
      */
     override fun attachBaseContext(base: Context) {
+        tv.own.owntv.perf.PreOnCreateTimeline.attachStarted()
         val tag = tv.own.owntv.core.i18n.LocaleStore.from(base).readBlocking()
         tv.own.owntv.core.i18n.AppLocale.applyGlobally(tag)
         super.attachBaseContext(tv.own.owntv.core.i18n.AppLocale.wrap(base, tag))
+        tv.own.owntv.perf.PreOnCreateTimeline.attachEnded()
     }
 
     /**
@@ -95,6 +97,7 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
 
     override fun onCreate() {
         Perf.begin() // zero-point for the OwnTVPerf startup timeline (adb logcat -s OwnTVPerf)
+        tv.own.owntv.perf.PreOnCreateTimeline.log() // process start, attachBaseContext, providers (A2c)
         super.onCreate()
         // Developer debug builds only (standardDebug, x86_64Debug); a constant false elsewhere.
         if (BuildConfig.STRICT_MODE) DebugStrictMode.install()
