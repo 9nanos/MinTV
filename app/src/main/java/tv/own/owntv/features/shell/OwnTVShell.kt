@@ -912,11 +912,14 @@ fun OwnTVShell(
             // Reached from a Search result: Back returns to Search once, its query, tab and row kept.
             searchReturn == selectedSection && focusedLayer != ShellLayer.SIDEBAR -> returnToSearch()
             nativeBack(focusedLayer == ShellLayer.SIDEBAR, primary) == NativeBack.HOME -> {
+                // Back asked for the Home tab, not a page: a restore left armed by a page that never
+                // consumed it (Sport) made Home pull focus off the tab onto its last card a moment later.
+                restoreFocus = false
                 onSelectSection(MainSection.HOME)
                 scope.launch { withFrameNanos { }; sidebarFocus.requestFocus() }
             }
             focusedLayer == ShellLayer.SIDEBAR -> showExit = true
-            else -> focusRail()
+            else -> { restoreFocus = false; focusRail() }
         }
     }
 
@@ -1101,9 +1104,12 @@ fun OwnTVShell(
               }
           } else null
           val tryEnterNativeContent: () -> Boolean = {
-              restoreFocus = true
+              val sport = presentation == TopDestination.SPORT || selectedSection == MainSection.SPORTS
+              // Sport enters through its own hook and never consumes the shared restore; left armed, it
+              // made the next page (Home after Back) pull focus away from the tab bar.
+              restoreFocus = !sport
               // 0.20: MainSection.SPORTS (Settings → My teams, the player's match button) shows the one Sport destination.
-              val hook = if (presentation == TopDestination.SPORT || selectedSection == MainSection.SPORTS) sportEntry else when (selectedSection) {
+              val hook = if (sport) sportEntry else when (selectedSection) {
                   MainSection.HOME -> homeEntry
                   MainSection.EPG, MainSection.LIVE_TV -> guideEntry
                   MainSection.MOVIES, MainSection.SERIES -> vodEntry
