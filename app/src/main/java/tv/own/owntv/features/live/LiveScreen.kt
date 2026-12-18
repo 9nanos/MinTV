@@ -806,6 +806,8 @@ fun LiveScreen(
                     // It is laid out [glowRoom] wider at each side and padded back by the same amount,
                     // so the rows sit exactly where they did and the glow has room to show.
                     val glowRoom = 24.mpx
+                    // Channel logos: same size, Fit and software bitmap as LivePlate's ChannelLogoTile, so the row hits the cache.
+                    tv.own.owntv.ui.components.PrefetchListImages(effectiveListState, 76.mpx, 54.mpx, { channels.itemCount }, { i -> channels.peek(i)?.displayLogoUrl }, rowsAhead = 6, scale = coil3.size.Scale.FIT, allowHardware = false)
                     // Scroll only as far as the focused row needs to be on screen, as Home does: the TV
                     // default pins focus a third of the way down, so each ▼ moved the highlight a row
                     // and then slid the whole list back under it — a double step.

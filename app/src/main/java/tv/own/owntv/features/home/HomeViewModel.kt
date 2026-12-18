@@ -158,8 +158,9 @@ class HomeViewModel(
      * shell runs its own refresh as soon as Home is the selected section. Measured on a TCL, that put
      * two full loads — ~15 dependent queries each — on the database concurrently at the single most
      * contended moment of launch, and the two completion stamps landed 6ms apart, so the second one was
-     * pure duplicated work. Conflating buffer + debounce collapses that burst into one load, and
-     * collectLatest keeps a genuine post-sync invalidation from queueing behind a stale in-flight pass.
+     * pure duplicated work. A one-slot DROP_OLDEST buffer plus collectLatest collapses that burst: a
+     * newer request cancels the in-flight load and replaces any queued one, so the last request wins and
+     * a genuine post-sync invalidation never queues behind a stale pass. (There is no debounce.)
      */
     private val reloadRequests = MutableSharedFlow<Long?>(
         replay = 1, // the first request is emitted before the collector below is running — don't lose it

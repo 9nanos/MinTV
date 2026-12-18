@@ -713,6 +713,7 @@ private fun SeriesGrid(
                         val columns = vodBrowseColumns(rowW / 1.mpx)
                         // A fixed gap under the toolbar that scrolling posters never enter; the grid's own
                         // top padding is only the room the focused poster's lift and ring need.
+                        tv.own.owntv.ui.components.PrefetchGridImages(effectiveGridState, columns, 196.mpx, 294.mpx, { series.itemCount }, { i -> series.peek(i)?.let(posterOf) })
                         Spacer(Modifier.height(14.mpx))
                         CompositionLocalProvider(LocalBringIntoViewSpec provides edgeScrollSpec) {
                             LazyVerticalGrid(
@@ -834,6 +835,7 @@ private fun SeriesGrid(
                         tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, horizontalAlignment = Alignment.CenterHorizontally, onNavigateLeft = { openCategories() }.takeIf { lockedKey == null })
                     }
                 } else if (viewMode == SettingsRepository.VodViewMode.LIST) {
+                    tv.own.owntv.ui.components.PrefetchListImages(effectiveListState, 66.mpx, 99.mpx, { series.itemCount }, { i -> series.peek(i)?.let(posterOf) })
                     Spacer(Modifier.height(20.mpx))
                     CompositionLocalProvider(LocalBringIntoViewSpec provides edgeScrollSpec) {
                         LazyColumn(
@@ -881,6 +883,7 @@ private fun SeriesGrid(
                     // 156 × 234 posters 20 apart (5 across in an 860 panel); a wider panel gains columns.
                     val columns = ((listW + 20.mpx) / 176.mpx).toInt().coerceAtLeast(1)
                     val posterW = (listW - 20.mpx * (columns - 1)) / columns
+                    tv.own.owntv.ui.components.PrefetchGridImages(effectiveGridState, columns, posterW, posterW * 1.5f, { series.itemCount }, { i -> series.peek(i)?.let(posterOf) })
                     // A fixed gap under the toolbar that scrolled posters never enter (as Cinematic).
                     Spacer(Modifier.height(20.mpx))
                     CompositionLocalProvider(LocalBringIntoViewSpec provides edgeScrollSpec) {
