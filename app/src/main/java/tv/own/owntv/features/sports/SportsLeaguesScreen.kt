@@ -96,6 +96,14 @@ private fun panesOf(league: League): List<LeaguePane> = when {
     else -> listOf(LeaguePane.FIXTURES, LeaguePane.RESULTS)
 }
 
+/**
+ * The open tab of [league]: [index] while it is the league [tabOf] belongs to (Back from one of its
+ * matches), else its first. Read while drawing, so a newly opened league never shows, nor takes the
+ * focus on, the previous league's tab for a frame before [SportsViewModel.leagueTab] is reset.
+ */
+internal fun leaguePaneIndex(league: String?, tabOf: String?, index: Int): Int =
+    if (league != null && league != tabOf) 0 else index
+
 /** Football keeps "Table" and "Fixtures"; other sports say "Standings" and "Games". */
 private fun LeaguePane.label(sport: Sport): Int = when (this) {
     LeaguePane.TABLE -> if (sport == Sport.SOCCER) R.string.sports_tab_table else R.string.sports_tab_standings
@@ -145,7 +153,7 @@ internal fun SportsLeaguesScreen(
     // Set when a card opens its league: the card is gone, so the league's open tab takes the focus.
     var focusPane by remember { mutableStateOf(false) }
     val paneIndex by vm.leagueTab.collectAsStateWithLifecycle()
-    val pane = panes.getOrNull(paneIndex) ?: panes.firstOrNull()
+    val pane = panes.getOrNull(leaguePaneIndex(oneKey, vm.leagueTabOf, paneIndex)) ?: panes.firstOrNull()
     // A new league starts on its first tab; Back from one of its matches keeps the tab it was on.
     LaunchedEffect(oneKey) {
         if (oneKey != null && oneKey != vm.leagueTabOf) {
@@ -405,7 +413,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaguePage(
                     }
                 }
                 // This matchday: today's and tomorrow's games, else the next round from the fixtures.
-                val matchday = view.onBoard.ifEmpty { view.fixtures.let { f -> f.firstOrNull()?.let { first -> f.filter { it.startMs - first.startMs < 4 * 86_400_000L } }.orEmpty() } }
+                val matchday = matchdayOf(view.onBoard, view.fixtures, System.currentTimeMillis())
                 SidePanel(right, stringResource(R.string.sports_this_matchday), rangeText(matchday, locale)) {
                     items(matchday, key = { it.key }) { m -> rowOf(m, true) }
                 }
@@ -413,8 +421,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.LeaguePage(
             LeaguePane.FIXTURES, LeaguePane.RESULTS -> {
                 val list = if (pane == LeaguePane.FIXTURES) view.fixtures else view.results
                 LazyColumn(left.focusRestorer().focusGroup(), contentPadding = PaddingValues(bottom = 24.mpx)) {
-                    byRound(list, locale).forEach { (heading, ms) ->
-                        item(key = "w:$heading") { Heading(heading) }
+                    // Keyed by place: two rounds can share a heading, and a key used twice crashes the list.
+                    byRound(list, locale).forEachIndexed { i, (heading, ms) ->
+                        item(key = "w:$i") { Heading(heading) }
                         items(ms, key = { it.key }) { m -> rowOf(m, true) }
                     }
                 }
@@ -633,15 +642,26 @@ private fun rangeText(matches: List<Match>, locale: Locale): String? {
     return "${dm.format(first)} – ${dm.format(last)}"
 }
 
-/** [list] in rounds — matches on days next to each other ("6 – 8 Nov") — each headed by the days it covers, in [list]'s order. */
-private fun byRound(list: List<Match>, locale: Locale): List<Pair<String, List<Match>>> {
+/** [list] in rounds ([roundsOf]), each headed by the days it covers ("6 – 8 Nov"). */
+private fun byRound(list: List<Match>, locale: Locale): List<Pair<String, List<Match>>> =
+    roundsOf(list, ZoneId.systemDefault()).map { ms -> rangeText(ms, locale).orEmpty() to ms }
+
+/**
+ * [list] in rounds, in [list]'s order: matches on days next to each other in [zone]. The postponed and
+ * cancelled ones that end Fixtures ([fixtureOrder]) are a round of their own, never part of the last
+ * coming one. Two rounds can cover the same days (a postponed game on a coming matchday), so their
+ * headings are not unique.
+ */
+internal fun roundsOf(list: List<Match>, zone: ZoneId): List<List<Match>> {
     val rounds = ArrayList<MutableList<Match>>()
+    var last: Match? = null
     var lastDay: LocalDate? = null
     for (m in list) {
-        val day = localDate(m.startMs)
-        if (lastDay == null || kotlin.math.abs(day.toEpochDay() - lastDay.toEpochDay()) > 1) rounds.add(ArrayList())
+        val day = Instant.ofEpochMilli(m.startMs).atZone(zone).toLocalDate()
+        if (last == null || lastDay == null || kotlin.math.abs(day.toEpochDay() - lastDay.toEpochDay()) > 1 || m.off != last.off) rounds.add(ArrayList())
         rounds.last().add(m)
+        last = m
         lastDay = day
     }
-    return rounds.map { ms -> rangeText(ms, locale).orEmpty() to ms }
+    return rounds
 }

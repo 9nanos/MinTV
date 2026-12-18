@@ -10,7 +10,6 @@ import tv.own.owntv.core.recording.RecordingManager
 import tv.own.owntv.core.database.dao.RecordingDao
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 /**
@@ -43,13 +42,17 @@ fun rememberRecordingConflict(error: PlaybackFailure?): RecordingConflict? {
     if (active.isEmpty() || error == null) return null
     if (!isSessionLimitFailure(error)) return null
 
-    val scope = remember { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    // The process scope, not one tied to this screen: the stop must finish even when the failure
+    // screen leaves composition halfway (the first stop frees the stream and playback recovers, so
+    // `error` goes null) — otherwise a second recording would keep holding the connection. A scope
+    // created here was never cancelled either; this one is app-long by design and logs failures.
+    val scope: CoroutineScope = koinInject()
     val ids = active.keys.toList()
     return remember(ids) {
         RecordingConflict {
             // Stop every running recording, not merely the first: the user asked to watch, and
             // leaving a second one holding the connection would fail again for the same reason.
-            scope.launch {
+            scope.launch(Dispatchers.Main.immediate) {
                 ids.forEach { id -> recordingDao.getById(id)?.let { manager.stop(it) } }
             }
         }
