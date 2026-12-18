@@ -353,6 +353,10 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
             confirmed = hockeyGuideChannels(matches.distinctBy { it.id }, choices); matchedGame = game; matchedAt = System.currentTimeMillis(); now = matchedAt
             matchedBroadcast = validBroadcast
             candidatesComplete = if (local != null) !local.truncated else if (validBroadcast != null) !discovered.truncated else !pool.truncated
+        } catch (timeout: TimeoutCancellationException) {
+            // The guide read ran out of time: a failure to show, not a cancellation to pass on.
+            kotlinx.coroutines.currentCoroutineContext().ensureActive()
+            matchFailed = true; SportsDiagnostics.failure(timeout, HockeyStage.CACHE)
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (error: Exception) { matchFailed = true; SportsDiagnostics.failure(error, HockeyStage.CACHE) }
         finally { matching = false }

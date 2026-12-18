@@ -41,13 +41,25 @@ fun frostMipDimensions(
  * any future arithmetic slip darkening instead of rainbow-wrapping.
  */
 fun stackBlur(bitmap: Bitmap, radius: Int = 18): Bitmap {
-    val r = radius.coerceIn(1, 60)
     val w = bitmap.width
     val h = bitmap.height
-    if (w < 3 || h < 3 || r < 1) return bitmap
+    if (w < 3 || h < 3) return bitmap
+    val pixels = IntArray(w * h)
+    bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+    blurPixels(pixels, w, h, radius)
+    bitmap.setPixels(pixels, 0, w, 0, 0, w, h)
+    return bitmap
+}
 
-    val src = IntArray(w * h)
-    bitmap.getPixels(src, 0, w, 0, 0, w, h)
+/**
+ * The blur itself, over packed ARGB pixels ([w] × [h], row-major), in place. Kept apart from
+ * [Bitmap] so the sliding-window arithmetic can be checked on the JVM. Alpha comes out opaque.
+ * Images smaller than 3 px on either side are left untouched.
+ */
+internal fun blurPixels(src: IntArray, w: Int, h: Int, radius: Int) {
+    require(src.size == w * h)
+    val r = radius.coerceIn(1, 60)
+    if (w < 3 || h < 3) return
     val tmp = IntArray(w * h)
     var a = src
     var b = tmp
@@ -116,6 +128,5 @@ fun stackBlur(bitmap: Bitmap, radius: Int = 18): Bitmap {
         }
     }
 
-    bitmap.setPixels(a, 0, w, 0, 0, w, h)
-    return bitmap
+    // Three passes end with the vertical one writing back into [src] (a), so the result is in place.
 }
