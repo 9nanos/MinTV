@@ -20,6 +20,8 @@ med PR-nummer.
 - Hårdkodade strängar fäller `verifyI18nLiterals`; använd strängresurser.
 - Punkter som kräver ett annat repo (t.ex. OwnTV_Core) eller en fysisk
   Chromecast hoppas över tills de är möjliga och markeras ⏸ med orsak.
+- Kolla först om punkten redan finns i appen (sök i koden och testerna). Finns
+  den: bocka av den med belägg i stället för att bygga den igen.
 - Hittas en ny bugg eller idé under arbetet: lägg den som en ny punkt i rätt
   spår i stället för att utöka den pågående PR:en.
 
@@ -94,17 +96,6 @@ med PR-nummer.
 
 - [ ] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
   (efter #43).
-- [ ] **C2 (P1)** Live TV: hoppa tillbaka till förra kanalen med en knapp, om
-  det inte redan finns, med test.
-- [ ] **C3 (P1)** TV-guiden: hoppa till "nu" och till kvällen (20:00) med en knapp.
-- [ ] **C4 (P1)** Fortsätt titta: dölj färdigsedda avsnitt och visa nästa
-  avsnitt i serier.
-- [ ] **C5 (P2)** Sök: visa senaste sökningar och populära kanaler när
-  sökfältet är tomt.
-- [ ] **C6 (P2)** Påminnelser även för vanliga TV-program från guiden (bygger
-  på #43).
-- [ ] **C7 (P2)** Inställningar: samla diagnostik (version, Core-version,
-  EPG-ålder, källstatus) på ett ställe.
 - [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
   originalljud eller svensk text), så att valet inte måste göras om varje gång.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
@@ -119,6 +110,9 @@ med PR-nummer.
   tidszoner, midnatt).
 - [ ] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
   samma fokus.
+- [ ] **D9 (P2)** Enhetstester för påminnelser från TV-guiden
+  (`EpgViewModel.toggleReminder`/`reminderFor`); i dag testas bara Sports
+  påminnelser.
 - [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
   1080p och 720p.
 - [ ] **D6 (P2)** Gör långsamma eller fladdriga CI-jobb stabilare och snabbare
@@ -161,3 +155,18 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   `Application.onCreate` och blir startvärde i `ShellViewModel` och
   `ProfilesViewModel`. Startup A/B: `destination-ready` 497 → 390 ms (−107 ms),
   kallstart 1916 → 1878 ms (−38 ms). PR #83, 2026-12-18.
+- [x] **C2–C7 (P1/P2)** Fanns redan i appen, kontrollerat 2026-12-18 utan
+  kodändring (PR #86):
+  - C2 förra kanalen: `LiveViewModel.previousChannel()` på fjärrens
+    sista-kanal-knapp och i spelarens HUD; profilskyddet ligger i
+    `requestLivePlayback`. Tester: Core `ChannelRecallTest`,
+    `RemoteShortcutBindingsTest`.
+  - C3 TV-guiden: verktygen Nu och Kväll (`guideEveningTarget`, 20:00, nästa
+    dag efter 20:00). Test: `GuideEveningTargetTest`.
+  - C4 Fortsätt titta: `ContinueSelection` döljer färdigsett och ger nästa
+    avsnitt. Test: `ContinueSelectionTest`.
+  - C5 Sök: senaste sökningar och populära kanaler när fältet är tomt
+    (`RecentSearchHistory`, `popularChannels`). Test: `RecentSearchHistoryTest`.
+  - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
+    klockan i guiden. Saknar tester, se D9.
+  - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
