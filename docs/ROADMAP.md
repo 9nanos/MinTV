@@ -45,6 +45,10 @@ med PR-nummer.
   `first-composition`). Ta reda på vad första kompositionen och ritningen gör
   innan splashen släpps (Compose-klassladdning, tema, bakgrundsbild) och korta
   det. A/B-mät.
+- [ ] **A2d (P1)** Huvudtråden blir ledig först efter ~2 450 ms (stämpeln
+  `main-idle`). Ta reda på vad som håller den efter att skalet är komponerat
+  (Hem-data, bilder, EPG-förladdning vid ~1 650 ms) och skjut upp det som inte
+  syns på första skärmen.
 - [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
   visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
 - [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
@@ -200,6 +204,9 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **B5** Processdöd: appen ska komma tillbaka till rätt flik och fokus efter att systemet dödat den. Testa sparat tillstånd. — #52, 2026-12-18.
 - [x] **B6** StrictMode i debug-bygget för att hitta disk- och nätverksanrop på huvudtråden, och åtgärda fynden. — #58, 2026-12-18.
 - [x] **B7** Krasch i OwnTV_Core: ett trasigt anrop från hemnätverket kraschar appen före PIN-kontrollen. Fixad i Core. — OwnTV_Core #3, #49, 2026-12-18.
+- [x] **A2b del 1 (P0)** Mät varför profil-id dröjer: stämplar för läsning från
+  IO och första lediga huvudtråd. Svar: inte I/O utan en upptagen huvudtråd.
+  PR #81, 2026-12-18.
 - [x] **D7 del 1 (P0)** Releasegrind för Lagsidan: `LagsidanReleaseGateTest`
   läser en matchkväll för Färjestad ur XMLTV (två kanaler, förmatch, J20,
   sammandrag, dokumentär, repris, "Hockeylördag") och prövar raden före, under

@@ -28,6 +28,9 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.androidx.compose.koinViewModel
@@ -233,6 +236,23 @@ open class MainActivity : ComponentActivity() {
         return error
     }
 
+    /**
+     * Startup timeline only (roadmap A2b): when the two launch inputs are readable off the main
+     * thread, and when the main thread first goes idle after setContent. Compared with
+     * profile-id-loaded / profiles-loaded this tells I/O wait apart from a busy main thread.
+     */
+    private fun traceStartupReads() {
+        android.os.Looper.myQueue().addIdleHandler { Perf.stamp("main-idle"); false }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                get<tv.own.owntv.core.settings.SettingsRepository>().activeProfileId.first()
+                Perf.stamp("profile-id-read-io")
+                get<tv.own.owntv.core.database.dao.ProfileDao>().getAllOnce()
+                Perf.stamp("profiles-read-io")
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Must be installed BEFORE super.onCreate() per the library's contract. It also applies
         // postSplashScreenTheme (Theme.OwnTV), so the activity ends up in the same theme as before.
@@ -283,6 +303,7 @@ open class MainActivity : ComponentActivity() {
         previewEngine.discardBackgroundRestore()
         get<tv.own.owntv.player.LiveEnginePool>().releaseAll()
         Perf.stamp("engines-reset")
+        traceStartupReads()
         setContent {
             // First composition pass — splits "process start → Compose is running" from
             // "Compose is running → the destination's data arrived".
