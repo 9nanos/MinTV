@@ -238,6 +238,7 @@ open class MainActivity : ComponentActivity() {
         // postSplashScreenTheme (Theme.OwnTV), so the activity ends up in the same theme as before.
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        Perf.stamp("activity-created")
         tv.own.owntv.features.pip.PictureInPictureWindow.attach(this, get())
         // The window only pauses the activity, so onStop's relock never runs while it is open: going into
         // it is leaving the app, and a channel from a category the PIN opened stops there too.
@@ -281,6 +282,7 @@ open class MainActivity : ComponentActivity() {
         player.discardBackgroundRestore()
         previewEngine.discardBackgroundRestore()
         get<tv.own.owntv.player.LiveEnginePool>().releaseAll()
+        Perf.stamp("engines-reset")
         setContent {
             // First composition pass — splits "process start → Compose is running" from
             // "Compose is running → the destination's data arrived".

@@ -35,12 +35,13 @@ med PR-nummer.
 
 ## Spår A – Prestanda och starttid
 
-- [ ] **A1 (P0)** Flytta A/B-mätningen till `main`: `tools/performance/profile-ab.sh`
-  och ett `workflow_dispatch`-jobb (från den tillfälliga grenen
-  `claude/record-profile`), så att varje startändring kan mätas utan specialgren.
-- [ ] **A2 (P0)** Kartlägg vad som körs i `Application.onCreate` och före första
-  frame i `MainActivity` (DI, databas, EPG, nätverk). Skjut upp allt som inte
-  behövs för första skärmen till efter första frame. A/B-mät.
+- [ ] **A2b (P0)** Korta väntan på profil-id (~150 ms efter första
+  kompositionen enligt `docs/performance/startup-map.md`), t.ex. genom att läsa
+  senaste profil cachat eller förhämta den i `onCreate`. A/B-mät.
+- [ ] **A2c (P1)** Hitta de ~1 000 ms som ligger utanför appens tidslinje
+  (processstart till `onCreate`, ContentProviders, första ritningen): stämpel i
+  `attachBaseContext` och `Process.getStartElapsedRealtime()`. Därefter
+  `startKoin` (~65 ms).
 - [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
   visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
 - [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
@@ -127,6 +128,12 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **A1 (P0)** Startup A/B som `workflow_dispatch` på `main`
+  (`tools/performance/build-ab.sh`, `profile-ab.sh`, `summarize-ab.py`). PR #69,
+  2026-12-18.
+- [x] **A2 del 1 (P0)** Kartlägg uppstarten: OwnTVPerf-stämplar i
+  `Application.onCreate` och `MainActivity`, och Startup A/B skriver medianen per
+  stämpel. Karta i `docs/performance/startup-map.md`. PR #70, 2026-12-18.
 - [x] **D1** Kover-täckning i CI-sammanfattningen, ej blockerande (#66, 2026-12-18)
 - [x] **D2** Hem: tomt läge, cachat läge, fel – `HomeStatesTest` (#66, 2026-12-18)
 - [x] **D3** Sport-matchning: alias, kanal-EPG, sommartid, midnatt – `SportMatchingTest` (#66, 2026-12-18)

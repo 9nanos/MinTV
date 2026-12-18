@@ -3,6 +3,7 @@ package tv.own.owntv.features.setup
 import tv.own.owntv.core.brand.AppIcon
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.loggingFailures
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -21,36 +22,41 @@ import tv.own.owntv.core.theme.UiZoom
  * from these flows, which is what makes the step's sample text resize as the user presses.
  */
 class DisplaySizeViewModel(private val settings: SettingsRepository) : ViewModel() {
+    // viewModelScope with a logging exception handler: a failing database, Core or network call in
+    // one of the launches below is logged instead of crashing the app. Same job, so leaving the
+    // screen still cancels the work.
+    private val scope = viewModelScope.loggingFailures("DisplaySizeViewModel")
+
 
     val uiZoomPercent: StateFlow<Int> = settings.uiZoomPercent
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiZoom.DEFAULT)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), UiZoom.DEFAULT)
 
     val fontSizePercent: StateFlow<Int> = settings.fontCustomization
         .map { it.sizePercent }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiFontScale.DEFAULT)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), UiFontScale.DEFAULT)
 
     /**
      * The full [UiZoom.MIN]..[UiZoom.MAX] range, exactly as Settings offers it. Stepping below
      * [UiZoom.LOW_RAM_WARN] is gated by the same accept-the-risk warning — the screen owns
      * that prompt, this only writes what the user settled on.
      */
-    fun setZoom(percent: Int) = viewModelScope.launch {
+    fun setZoom(percent: Int) = scope.launch {
         settings.setUiZoomPercent(UiZoom.clamp(percent))
     }
 
     /** Font size only — the rest of the stored customization (families, popup sizes) is preserved. */
-    fun setFontSize(percent: Int) = viewModelScope.launch {
+    fun setFontSize(percent: Int) = scope.launch {
         val current = settings.fontCustomization.first()
         settings.setFontCustomization(current.copy(sizePercent = UiFontScale.clamp(percent)))
     }
 
     /** The icon colour picked here reaches the launcher once the app is in the background. */
     val appIcon: StateFlow<AppIcon> = settings.appIcon
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppIcon.DEFAULT)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), AppIcon.DEFAULT)
 
-    fun setAppIcon(icon: AppIcon) = viewModelScope.launch { settings.setAppIcon(icon) }
+    fun setAppIcon(icon: AppIcon) = scope.launch { settings.setAppIcon(icon) }
 
-    fun reset() = viewModelScope.launch {
+    fun reset() = scope.launch {
         settings.setUiZoomPercent(UiZoom.DEFAULT)
         val current = settings.fontCustomization.first()
         settings.setFontCustomization(current.copy(sizePercent = UiFontScale.DEFAULT))
