@@ -84,6 +84,12 @@ open class MainActivity : ComponentActivity() {
      */
     @Volatile
     private var contentReady = false
+    /**
+     * The database would not open, so the recovery screen is all this activity shows. The lifecycle
+     * work below (auto refresh, relock, restore) reads that database; run, it would crash the app
+     * off the very screen meant to recover it.
+     */
+    private var databaseFailed = false
 
     /**
      * Whether the shell has opened where the profile's start-up choice says (the TV Guide, Live TV, the
@@ -151,7 +157,8 @@ open class MainActivity : ComponentActivity() {
      * the live edge — so Play resumes instead of sitting on a dead stream. No-op on a fresh launch. Not
      * before the relock check is done: what it found sealed must not come back first.
      */
-    private val onVisibility: (Boolean) -> Unit = { visible ->
+    private val onVisibility: (Boolean) -> Unit = onVisibility@{ visible ->
+        if (databaseFailed) return@onVisibility
         // Min TV: MinTvForegroundPolicy.onResume decides restore vs discard (no autoplay of an old session).
         if (visible) {
             // During onStart the activity is only STARTED and onResume decides; this is the set coming back on.
@@ -183,6 +190,7 @@ open class MainActivity : ComponentActivity() {
         super.onStart()
         // Paired with onStop (see [onVisibility]); notably the TV screensaver, which kicks in during a long pause.
         visibility.activityStarted()
+        if (databaseFailed) return
         // Staleness-based auto refresh on resume (interval modes only — STARTUP is cold-start only). The
         // ViewModel throttles this internally so a quick toggle doesn't re-run the check.
         shellViewModel.checkAutoRefresh(includeStartup = false)
@@ -191,6 +199,7 @@ open class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         handOff.onActivityResumed()
+        if (databaseFailed) return
         // A normal app-icon intent must suppress restoration before it reconnects anything.
         // Ordinary task/screensaver return still resumes the existing fullscreen session.
         foregroundPolicy.onResume(allowPlaybackResume)
@@ -229,6 +238,7 @@ open class MainActivity : ComponentActivity() {
         // postSplashScreenTheme (Theme.OwnTV), so the activity ends up in the same theme as before.
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        Perf.stamp("activity-created")
         tv.own.owntv.features.pip.PictureInPictureWindow.attach(this, get())
         // The window only pauses the activity, so onStop's relock never runs while it is open: going into
         // it is leaving the app, and a channel from a category the PIN opened stops there too.
@@ -250,6 +260,7 @@ open class MainActivity : ComponentActivity() {
         normalAppEntry = if (intent.action == Intent.ACTION_MAIN) 1 else 0
         val dbError = probeDatabase()
         if (dbError != null) {
+            databaseFailed = true
             contentReady = true // the recovery screen IS the destination — don't hold the splash over it
             startupSettled = true
             setContent {
@@ -271,6 +282,7 @@ open class MainActivity : ComponentActivity() {
         player.discardBackgroundRestore()
         previewEngine.discardBackgroundRestore()
         get<tv.own.owntv.player.LiveEnginePool>().releaseAll()
+        Perf.stamp("engines-reset")
         setContent {
             // First composition pass — splits "process start → Compose is running" from
             // "Compose is running → the destination's data arrived".

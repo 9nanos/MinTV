@@ -116,15 +116,27 @@ class RailCountsViewModel(
             }
             val downloads = downloadDao.observeForProfile(pid).map { all -> all.filter { it.status == DownloadStatus.RUNNING } }
             combine(live, movie, episode, downloads) { l, m, e, running ->
-                val total = running.sumOf { it.totalBytes }
                 RailDetails(
                     lastChannel = l,
                     resumeMovie = m,
                     episode = e,
                     downloading = running.size,
-                    downloadProgress = if (total > 0) running.sumOf { it.downloadedBytes }.toFloat() / total else null,
+                    downloadProgress = runningDownloadProgress(running),
                 )
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RailDetails())
+}
+
+/**
+ * Bytes done over bytes expected, across the running downloads whose size is known, or null when none
+ * is. A download of unknown length (totalBytes 0) used to add its bytes to the numerator only, so the
+ * rail could read "250 %"; a transfer that overran its expected size is held at 100 %.
+ */
+internal fun runningDownloadProgress(running: List<tv.own.owntv.core.database.entity.DownloadEntity>): Float? {
+    val sized = running.filter { it.totalBytes > 0 }
+    val total = sized.sumOf { it.totalBytes }
+    if (total <= 0) return null
+    val done = sized.sumOf { it.downloadedBytes.coerceIn(0L, it.totalBytes) }
+    return (done.toDouble() / total).toFloat()
 }

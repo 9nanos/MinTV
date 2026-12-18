@@ -125,6 +125,17 @@ private const val ARCHIVE_ROW_VISIBLE_MS = 600L
 /** Cursor passed to rows that are not focused, so a cursor move does not recompose them. */
 internal const val NO_CURSOR = -1L
 
+/** What a guide row does on focus, keys and OK, read through one State so the row's lambdas stay stable. */
+private class GuideRowActions(
+    val onEnterCell: (ChannelEntity) -> Unit,
+    val onFocused: (index: Int, ChannelEntity) -> Unit,
+    val onCursor: (Long) -> Unit,
+    val onStep: (index: Int, delta: Int) -> Boolean,
+    val onOk: (ChannelEntity, EpgProgrammeEntity?) -> Unit,
+    val onMenu: (ChannelEntity, EpgProgrammeEntity?) -> Unit,
+    val onDetails: (ChannelEntity, EpgProgrammeEntity?) -> Unit,
+)
+
 internal data class GuideRowFocusArgs(val selectedRow: Boolean, val cursorTime: Long, val cellMode: Boolean)
 
 internal fun guideRowFocusArgs(
@@ -619,6 +630,11 @@ fun EpgScreen(
                 showTime(now)
                 vm.load()
             })
+            StageTool(text = stringResource(R.string.mintv_epg_evening_short), icon = OwnTVIcon.BEDTIME, onClick = {
+                val target = guideEveningTarget(System.currentTimeMillis())
+                guideTime = guideTime.browse(target, android.os.SystemClock.elapsedRealtime())
+                showTime(target)
+            })
             StageTool(
                 text = null, icon = OwnTVIcon.LIST, value = categoryLabel, valueAccent = true, trailingIcon = OwnTVIcon.CHEVRON_DOWN,
                 onClick = { sheetOpen = true },
@@ -664,7 +680,7 @@ fun EpgScreen(
         // The grid: ruler at 518, rows from 566.
         Box(Modifier.fillMaxWidth().weight(1f).padding(top = 18.mpx)) {
             when {
-                state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { OwnTVSpinner(sizeDp = 44) }
+                state.loading -> tv.own.owntv.ui.components.OwnTVPlaceholderRows(8, GuideGridDefaults.RowHeight, GuideGridDefaults.RowGap, Modifier.fillMaxWidth())
                 // No EPG feed added yet → a guide it can't fill. Point the user to EPG Sources.
                 !state.hasEpgSources && state.channels.isEmpty() -> GuideEmpty(
                     title = stringResource(R.string.content_epg_empty),
@@ -680,6 +696,35 @@ fun EpgScreen(
                 )
                 state.channels.isEmpty() -> GuideEmpty(title = state.message?.let { epgMessageText(it) } ?: stringResource(R.string.content_epg_no_guide))
                 else -> {
+                    val rowActions = androidx.compose.runtime.rememberUpdatedState(
+                        GuideRowActions(
+                            onEnterCell = { channel ->
+                                inCellMode = true
+                                if (okPreviews(channel)) liveVm.onChannelFocused(channel)
+                            },
+                            onFocused = { index, channel ->
+                                focusedRow = index
+                                focusedChannelId = channel.id
+                                if (cursorTime !in state.windowStart until state.windowEnd) {
+                                    guideTime = guideTime.now(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime())
+                                }
+                                if (!effectivePreview || !previewOnOk) liveVm.onChannelFocused(channel)
+                            },
+                            onCursor = { guideTime = guideTime.browse(it, android.os.SystemClock.elapsedRealtime()) },
+                            onStep = { index, delta ->
+                                val from = stepTarget ?: index
+                                val to = from + delta
+                                when {
+                                    to < 0 -> false // ▲ from the first row: up to the control line
+                                    to >= state.channels.size -> true
+                                    else -> { stepTo(to); true }
+                                }
+                            },
+                            onOk = { channel, p -> if (okPreviews(channel)) liveVm.onChannelFocused(channel) else onOk(channel, p) },
+                            onMenu = { channel, p -> returnTo = null; if (p != null) menuFor = channel to p else channelMenuFor = channel },
+                            onDetails = { channel, p -> if (p != null) { returnTo = null; detailsFor = channel to p } },
+                        ),
+                    )
                     val gx = fx(48) + labelW
                     // The number column fits the longest channel number (38 = three digits).
                     val numberWidth = maxOf(38f, (state.channels.maxOfOrNull { it.number?.toString()?.length ?: 0 } ?: 0) * 11f).mpx
@@ -707,6 +752,12 @@ fun EpgScreen(
                                     delay(ARCHIVE_ROW_VISIBLE_MS)
                                     vm.requestArchiveGuide(channel)
                                 }
+                                // Every callback goes through [rowActions] (one State object, updated on each
+                                // recomposition), so the row's lambdas below stay the same instances from one
+                                // D-pad press to the next. They used to capture the cursor time, okPreviews and
+                                // stepTo directly, all of which change on every press, so every visible row
+                                // recomposed (and re-bound its key and focus modifiers) for each step.
+                                val actions = rowActions
                                 GuideRow(
                                     vm = vm,
                                     channel = channel,
@@ -722,33 +773,15 @@ fun EpgScreen(
                                     selectedRow = focus.selectedRow,
                                     cursorTime = focus.cursorTime,
                                     cellMode = focus.cellMode,
-                                    onEnterCell = {
-                                        inCellMode = true
-                                        if (okPreviews(channel)) liveVm.onChannelFocused(channel)
-                                    },
+                                    onEnterCell = remember(index, channel) { { actions.value.onEnterCell(channel) } },
                                     recordingStarts = recordingsByChannel[channel.id].orEmpty(),
                                     reminderStarts = remindersByChannel[channel.id].orEmpty(),
-                                    onFocused = {
-                                        focusedRow = index
-                                        focusedChannelId = channel.id
-                                        if (cursorTime !in state.windowStart until state.windowEnd) {
-                                            guideTime = guideTime.now(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime())
-                                        }
-                                        if (!effectivePreview || !previewOnOk) liveVm.onChannelFocused(channel)
-                                    },
-                                    onCursor = { guideTime = guideTime.browse(it, android.os.SystemClock.elapsedRealtime()) },
-                                    onStep = { delta ->
-                                        val from = stepTarget ?: index
-                                        val to = from + delta
-                                        when {
-                                            to < 0 -> false // ▲ from the first row: up to the control line
-                                            to >= state.channels.size -> true
-                                            else -> { stepTo(to); true }
-                                        }
-                                    },
-                                    onOk = { p -> if (okPreviews(channel)) liveVm.onChannelFocused(channel) else onOk(channel, p) },
-                                    onMenu = { p -> returnTo = null; if (p != null) menuFor = channel to p else channelMenuFor = channel },
-                                    onDetails = { p -> if (p != null) { returnTo = null; detailsFor = channel to p } },
+                                    onFocused = remember(index, channel) { { actions.value.onFocused(index, channel) } },
+                                    onCursor = remember { { t: Long -> actions.value.onCursor(t) } },
+                                    onStep = remember(index) { { delta: Int -> actions.value.onStep(index, delta) } },
+                                    onOk = remember(channel) { { p: EpgProgrammeEntity? -> actions.value.onOk(channel, p) } },
+                                    onMenu = remember(channel) { { p: EpgProgrammeEntity? -> actions.value.onMenu(channel, p) } },
+                                    onDetails = remember(channel) { { p: EpgProgrammeEntity? -> actions.value.onDetails(channel, p) } },
                                 )
                             }
                         }

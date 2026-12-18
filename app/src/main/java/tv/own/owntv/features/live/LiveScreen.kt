@@ -87,7 +87,6 @@ import tv.own.owntv.core.model.ContentMenu
 import tv.own.owntv.ui.components.MenuAction
 import tv.own.owntv.ui.components.arranged
 import tv.own.owntv.ui.components.OwnTVIcon
-import tv.own.owntv.ui.components.OwnTVSpinner
 import tv.own.owntv.ui.components.TextInputDialog
 import tv.own.owntv.ui.components.gridFocusTarget
 import tv.own.owntv.ui.format.rememberBestDateFormatter
@@ -806,6 +805,8 @@ fun LiveScreen(
                     // It is laid out [glowRoom] wider at each side and padded back by the same amount,
                     // so the rows sit exactly where they did and the glow has room to show.
                     val glowRoom = 24.mpx
+                    // Channel logos: same size, Fit and software bitmap as LivePlate's ChannelLogoTile, so the row hits the cache.
+                    tv.own.owntv.ui.components.PrefetchListImages(effectiveListState, 76.mpx, 54.mpx, { channels.itemCount }, { i -> channels.peek(i)?.displayLogoUrl }, rowsAhead = 6, scale = coil3.size.Scale.FIT, allowHardware = false)
                     // Scroll only as far as the focused row needs to be on screen, as Home does: the TV
                     // default pins focus a third of the way down, so each ▼ moved the highlight a row
                     // and then slid the whole list back under it — a double step.
@@ -1377,7 +1378,7 @@ private fun CatchupDialog(
         buttons = { tv.own.owntv.ui.stage.StageButton(stringResource(R.string.content_close), onClick = onDismiss, height = 56.mpx, textSize = 19) },
     ) {
         when (val progs = list) {
-            null -> Box(Modifier.fillMaxWidth().height(100.mpx), contentAlignment = Alignment.Center) { OwnTVSpinner(sizeDp = 28) }
+            null -> tv.own.owntv.ui.components.OwnTVPlaceholderRows(2, 44.mpx, 6.mpx, Modifier.fillMaxWidth())
             else -> if (progs.isEmpty()) {
                 // No guide for this channel. The archive still exists, so offer times to jump to; only
                 // fall back to the "match your EPG" note when there is no archive window either.
@@ -1489,7 +1490,7 @@ internal fun EpgMatchDialog(
                 Spacer(Modifier.height(12.mpx))
                 val list = results
                 when {
-                    list == null -> androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(120.mpx), contentAlignment = Alignment.Center) { OwnTVSpinner(sizeDp = 24) }
+                    list == null -> tv.own.owntv.ui.components.OwnTVPlaceholderRows(3, 34.mpx, 6.mpx, Modifier.fillMaxWidth().padding(horizontal = 8.mpx))
                     list.isEmpty() -> Text(
                         if (query.isBlank()) stringResource(R.string.content_no_epg_data) else stringResource(R.string.content_no_guide_channels, query),
                         style = tv.own.owntv.ui.theme.stageText(18, 500), color = tv.own.owntv.ui.theme.StageColors.Muted,

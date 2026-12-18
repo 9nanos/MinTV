@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mintv_diag_versions">Min TV %1$s · OwnTV Core %2$s</string>
+    <string name="mintv_diag_guide_updated">Guide updated: %1$s</string>
+    <string name="mintv_diag_age_now">just now</string>
+    <plurals name="mintv_diag_age_minutes">
+        <item quantity="one">%1$d min ago</item>
+        <item quantity="other">%1$d min ago</item>
+    </plurals>
+    <plurals name="mintv_diag_age_hours">
+        <item quantity="one">%1$d h ago</item>
+        <item quantity="other">%1$d h ago</item>
+    </plurals>
+    <plurals name="mintv_diag_age_days">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
+    <string name="mintv_diag_kind_playlist">Playlist</string>
+    <string name="mintv_diag_kind_guide">Guide</string>
+    <string name="mintv_diag_ok">OK</string>
+    <string name="mintv_diag_error">Error</string>
+    <string name="mintv_diag_not_synced">Not synced</string>
+    <plurals name="mintv_diag_channels">
+        <item quantity="one">%1$d channel</item>
+        <item quantity="other">%1$d channels</item>
+    </plurals>
+    <plurals name="mintv_diag_more_sources">
+        <item quantity="one">and %1$d more source</item>
+        <item quantity="other">and %1$d more sources</item>
+    </plurals>
+</resources>

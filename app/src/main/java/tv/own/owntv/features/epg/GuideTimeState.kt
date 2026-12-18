@@ -20,6 +20,21 @@ internal data class GuideTimeState(
     companion object { const val IDLE_RESET_MS = 30L * 60 * 1000 }
 }
 
+/** Hour the guide's Evening tool jumps to, in the viewer's local time. */
+internal const val GUIDE_EVENING_HOUR = 20
+
+/**
+ * Where the Evening tool lands: today's 20:00 local time until it has begun, then tomorrow's. From 20:00
+ * on, tonight is already what Now shows, so the next evening is the one worth jumping to. The local
+ * date and wall clock are resolved in [zone], so DST days still land on 20:00.
+ */
+internal fun guideEveningTarget(nowMs: Long, zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Long {
+    val now = java.time.Instant.ofEpochMilli(nowMs).atZone(zone)
+    val today = now.toLocalDate().atTime(GUIDE_EVENING_HOUR, 0).atZone(zone)
+    val target = if (now.isBefore(today)) today else now.toLocalDate().plusDays(1).atTime(GUIDE_EVENING_HOUR, 0).atZone(zone)
+    return target.toInstant().toEpochMilli()
+}
+
 /** Never retain a programme object after its channel/cursor or backing row changes. */
 internal fun programmeAt(programmes: List<tv.own.owntv.core.database.entity.EpgProgrammeEntity>?, time: Long) =
     programmes?.firstOrNull { time in it.startMs until it.stopMs }

@@ -15,6 +15,7 @@ import androidx.compose.ui.input.key.type
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.settings.RemoteShortcutAction
+import tv.own.owntv.core.settings.RemoteShortcutBinding
 import tv.own.owntv.core.settings.RemoteShortcutPress
 
 /**
@@ -68,27 +69,16 @@ fun Modifier.chNavPaging(
             KeyEventType.KeyUp -> {
                 if (activeKeyCode != keyCode) return@onPreviewKeyEvent false
                 val heldLong = event.nativeKeyEvent.eventTime - pressedAt >= PAGING_LONG_PRESS_MS
-                val binding = if (heldLong) {
-                    keyBindings.firstOrNull { it.press == RemoteShortcutPress.LONG }
-                        ?: keyBindings.firstOrNull { it.press == RemoteShortcutPress.SHORT }
-                } else {
-                    keyBindings.firstOrNull { it.press == RemoteShortcutPress.SHORT }
-                }
+                val binding = pagingBindingFor(keyBindings, heldLong)
                 activeKeyCode = android.view.KeyEvent.KEYCODE_UNKNOWN
                 binding?.let { selected ->
+                    if (selected.action !in PAGING_ACTIONS) {
+                        remote.dispatch(selected.action)
+                        return@let
+                    }
                     val current = currentTargetIndex()
-                    val last = lastIndex()
-                    val target = when (selected.action) {
-                        RemoteShortcutAction.PAGE_TOWARD_FIRST -> current - upSkip
-                        RemoteShortcutAction.PAGE_TOWARD_LAST -> current + downSkip
-                        RemoteShortcutAction.JUMP_TO_FIRST -> if (longPressEnabled()) 0 else current
-                        RemoteShortcutAction.JUMP_TO_LAST -> if (longPressEnabled()) last else current
-                        else -> {
-                            remote.dispatch(selected.action)
-                            return@let
-                        }
-                    }.coerceIn(0, last.coerceAtLeast(0))
-                    if (last >= 0 && target != current) onJumpToIndex(target)
+                    pagingTarget(selected.action, current, lastIndex(), upSkip, downSkip, longPressEnabled())
+                        ?.let(onJumpToIndex)
                 }
                 true
             }
@@ -98,6 +88,41 @@ fun Modifier.chNavPaging(
 }
 
 private const val PAGING_LONG_PRESS_MS = 600L
+
+private val PAGING_ACTIONS = setOf(
+    RemoteShortcutAction.PAGE_TOWARD_FIRST,
+    RemoteShortcutAction.PAGE_TOWARD_LAST,
+    RemoteShortcutAction.JUMP_TO_FIRST,
+    RemoteShortcutAction.JUMP_TO_LAST,
+)
+
+/** The binding a release selects: a long hold prefers the LONG binding, else falls back to SHORT. */
+internal fun pagingBindingFor(keyBindings: List<RemoteShortcutBinding>, heldLong: Boolean): RemoteShortcutBinding? =
+    (if (heldLong) keyBindings.firstOrNull { it.press == RemoteShortcutPress.LONG } else null)
+        ?: keyBindings.firstOrNull { it.press == RemoteShortcutPress.SHORT }
+
+/**
+ * Where a paging [action] moves from [current] in a list ending at [last], or null when nothing moves
+ * (empty list, already there, or a long-press jump on a list that disables it). Non-paging actions → null.
+ */
+internal fun pagingTarget(
+    action: RemoteShortcutAction,
+    current: Int,
+    last: Int,
+    upSkip: Int,
+    downSkip: Int,
+    longPressEnabled: Boolean,
+): Int? {
+    if (last < 0) return null
+    val target = when (action) {
+        RemoteShortcutAction.PAGE_TOWARD_FIRST -> current - upSkip
+        RemoteShortcutAction.PAGE_TOWARD_LAST -> current + downSkip
+        RemoteShortcutAction.JUMP_TO_FIRST -> if (longPressEnabled) 0 else current
+        RemoteShortcutAction.JUMP_TO_LAST -> if (longPressEnabled) last else current
+        else -> return null
+    }.coerceIn(0, last)
+    return target.takeIf { it != current }
+}
 
 /**
  * Helper for screens that hold a [LazyListState]: scroll instantly to [index] and (optionally) request

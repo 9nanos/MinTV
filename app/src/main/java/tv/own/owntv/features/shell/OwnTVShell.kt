@@ -859,16 +859,17 @@ fun OwnTVShell(
     var entryRuns by remember { mutableStateOf(0) }
     LaunchedEffect(normalAppEntry) {
         val firstRun = entryRuns++ == 0
-        if (normalAppEntry > 0) {
-            stopForSleep() // includes retained Multiview/mini/audio sessions, not just fullscreen
-            liveVm.clearMultiviewSelection()
-            liveVm.homePreview.endPromotion()
-            liveVm.stopPreview()
-            onSelectSection(MainSection.HOME)
-            if (recreated && firstRun) {
-                // The same activity recreated (configuration change, process restore): back to the card it had.
-                restoreFocus = true
-            } else {
+        when (appEntryAction(normalAppEntry, recreated, firstRun)) {
+            AppEntryAction.NONE -> Unit
+            // The same activity recreated (configuration change, process restore): it still carries the
+            // launcher intent, but keeps its restored tab and player, and goes back to the card it had.
+            AppEntryAction.KEEP_RESTORED -> restoreFocus = true
+            AppEntryAction.RESET_TO_HOME -> {
+                stopForSleep() // includes retained Multiview/mini/audio sessions, not just fullscreen
+                liveVm.clearMultiviewSelection()
+                liveVm.homePreview.endPromotion()
+                liveVm.stopPreview()
+                onSelectSection(MainSection.HOME)
                 // Opened from the app icon, cold or warm: focus on the Home tab; ▼ enters the page.
                 restoreFocus = false
                 launchFocusDone = true

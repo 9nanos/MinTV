@@ -52,4 +52,18 @@ class DiscoverySelectionTest {
             assertEquals(listOf(2L), collector.rows().single { it.kind == DiscoveryKind.TOP }.cards.map { it.id })
         }
     }
+    @Test fun deepFeedKeepsTheBestRankedOwnedTitlesNotTheFirstScanned() {
+        val feed = (1..60).map { candidate(it, "T$it", rank = it) }
+        val acc = DiscoveryAccumulator(feed, emptySet())
+        (60 downTo 1).forEach { acc.add(card(it.toLong(), "T$it", tmdb = it)) }
+        val shown = acc.rows().filter { it.kind == DiscoveryKind.TOP || it.kind == DiscoveryKind.TRENDING }.flatMap { it.cards }
+        assertEquals((1L..20L).toList(), shown.map { it.id })
+    }
+    @Test fun trendingDepthReadsThreePagesAndRefetchesWhenCoreStoredFewer() {
+        assertEquals(listOf(2, 3), TrendingDepth.extraPages(500))
+        assertEquals(emptyList<Int>(), TrendingDepth.extraPages(1))
+        assertFalse(TrendingDepth.deepEnough(2, 500))
+        assertTrue(TrendingDepth.deepEnough(3, 500))
+        assertTrue(TrendingDepth.deepEnough(1, 1))
+    }
 }

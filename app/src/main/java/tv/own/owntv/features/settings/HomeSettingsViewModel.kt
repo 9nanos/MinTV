@@ -4,6 +4,7 @@ package tv.own.owntv.features.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.loggingFailures
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -39,16 +40,21 @@ class HomeSettingsViewModel(
     private val trendingActivity: TrendingActivityTracker,
     private val syncScheduler: CatalogSyncScheduler,
 ) : ViewModel() {
+    // viewModelScope with a logging exception handler: a failing database, Core or network call in
+    // one of the launches below is logged instead of crashing the app. Same job, so leaving the
+    // screen still cancels the work.
+    private val scope = viewModelScope.loggingFailures("HomeSettingsViewModel")
+
     val config: StateFlow<HomeConfig> = settings.activeProfileId
         .flatMapLatest { pid -> if (pid < 0) flowOf(HomeConfig()) else settings.homeConfig(pid) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeConfig())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), HomeConfig())
 
     /** Whether the expanded Home hero plays its video. Defaults off on low-RAM devices. */
     val heroPreviewEnabled: StateFlow<Boolean> = settings.heroPreviewEnabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), settings.heroPreviewDefault)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), settings.heroPreviewDefault)
 
     fun setHeroPreviewEnabled(enabled: Boolean) {
-        viewModelScope.launch { settings.setHeroPreviewEnabled(enabled) }
+        scope.launch { settings.setHeroPreviewEnabled(enabled) }
     }
 
     private data class TrendingSettingsData(
@@ -84,7 +90,7 @@ class HomeSettingsViewModel(
             metadataEnabled = data.metadataEnabled,
             building = active.keys.any { it in data.sourceIds },
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrendingAvailability.WaitingForSync)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), TrendingAvailability.WaitingForSync)
 
     private val _devRebuild = MutableStateFlow(DevRebuildState.IDLE)
 
@@ -97,7 +103,7 @@ class HomeSettingsViewModel(
      */
     fun rebuildTrendingNow() {
         if (_devRebuild.value != DevRebuildState.IDLE) return
-        viewModelScope.launch {
+        scope.launch {
             val profileId = settings.activeProfileId.first()
             val sourceIds = if (profileId < 0) emptyList() else sourceDao.sourceIdsForProfile(profileId)
             if (sourceIds.isEmpty()) return@launch
@@ -178,7 +184,7 @@ class HomeSettingsViewModel(
     }
 
     private fun updateConfig(transform: (HomeConfig) -> HomeConfig) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = settings.activeProfileId.first()
             if (pid < 0) return@launch
             settings.updateHomeConfig(pid) { current -> transform(current) }

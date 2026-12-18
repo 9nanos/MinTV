@@ -671,6 +671,14 @@ class ProductionStartupTest {
                 assertEquals(anchorBefore.y, anchorAfter.y, 2f)
             } else compose.onNodeWithText(homeLabel).assertIsDisplayed()
             assertEquals(Lifecycle.State.RESUMED, scenario.state)
+            // B5: a recreated activity still carries the launcher intent, but stays on the tab it had.
+            if (premium) {
+                compose.onNodeWithTag("top-TV").performClick()
+                compose.onNodeWithTag("top-TV").assertIsSelected()
+                scenario.recreate()
+                compose.waitUntil(15_000) { runCatching { compose.onNodeWithTag("top-TV").assertIsSelected(); true }.getOrDefault(false) }
+                compose.onNodeWithTag("top-HOME").assertIsNotSelected()
+            }
         }
         assertEquals(profileName, db.profileDao().getById(7)!!.name)
         assertEquals(2, db.profileDao().getAllOnce().size)

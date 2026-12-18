@@ -80,6 +80,7 @@ internal fun SportsTeamPicker(profileId: Long, onDismiss: () -> Unit) {
                         item { Row(horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
                             HomeButton(stringResource(if (selection.prominent) R.string.mintv_sports_hide_home else R.string.mintv_sports_show_home), { save { it.copy(prominent = !it.prominent) } })
                             HomeButton(stringResource(if (selection.hideScores) R.string.mintv_sports_show_scores else R.string.mintv_sports_hide_scores), { save { it.copy(hideScores = !it.hideScores) } })
+                            HomeButton(stringResource(if (selection.remindGames) R.string.v027_sports_stop_reminding else R.string.v027_sports_remind_games), { save { it.copy(remindGames = !it.remindGames) } })
                         } }
                         if (selection.teamIds.isEmpty()) item { TvText(stringResource(R.string.mintv_sports_no_teams), color = MinTvMuted) }
                         items(selection.teamIds, key = { it }) { id ->
