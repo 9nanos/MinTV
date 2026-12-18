@@ -430,16 +430,25 @@ class ProductionStartupTest {
                 nativeCapture("home-restored")
                 val sourceStore = GlobalContext.get().get<tv.own.owntv.features.live.SwedishChannelStore>()
                 val originalChoices = sourceStore.choices(7)
-                fun openSources(tag: String) {
+                // Hold OK opens the source picker on Home; on the TV grid it opens the quick menu,
+                // whose "Choose source" row leads to the same picker.
+                fun openSources(tag: String, viaQuickMenu: Boolean = false) {
                     compose.onNodeWithTag(tag).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
                     compose.onNodeWithTag(tag).assertIsFocused()
                     val down = android.os.SystemClock.uptimeMillis()
                     instrumentation.sendKeySync(KeyEvent(down, down, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, 0))
                     Thread.sleep(650)
-                    compose.waitUntil(10_000) { compose.onAllNodesWithTag("source-picker").fetchSemanticsNodes().isNotEmpty() }
+                    val opened = if (viaQuickMenu) "channel-quick-menu" else "source-picker"
+                    compose.waitUntil(10_000) { compose.onAllNodesWithTag(opened).fetchSemanticsNodes().isNotEmpty() }
                     instrumentation.sendKeySync(KeyEvent(down, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, 3))
                     instrumentation.sendKeySync(KeyEvent(down, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER, 0))
                     compose.waitForIdle()
+                    if (viaQuickMenu) {
+                        compose.onNodeWithTag("channel-quick-menu").assertIsDisplayed() // its own release pressed nothing
+                        compose.onNodeWithTag("quick-sources").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
+                        press(KeyEvent.KEYCODE_DPAD_CENTER)
+                        compose.waitUntil(10_000) { compose.onAllNodesWithTag("source-picker").fetchSemanticsNodes().isNotEmpty() }
+                    }
                 }
                 openSources("smart-channel-tv3")
                 compose.waitUntil(10_000) { compose.onAllNodesWithTag("source-variant-7002").fetchSemanticsNodes().isNotEmpty() }
@@ -458,7 +467,7 @@ class ProductionStartupTest {
                 compose.onNodeWithTag("top-TV").performClick()
                 compose.waitUntil(10_000) { compose.onAllNodesWithTag("swedish-channel-tv3").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithTag("swedish-channel-tv3").assert(hasText("UHD", substring = true))
-                openSources("swedish-channel-tv3")
+                openSources("swedish-channel-tv3", viaQuickMenu = true)
                 compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("source-variant-7002").assertIsFocused(); true }.getOrDefault(false) }
                 nativeCapture("source-picker-tv-saved")
                 press(KeyEvent.KEYCODE_BACK)
