@@ -29,7 +29,7 @@ if len(sys.argv) > 2:
         if not line.strip():
             continue
         v = line[0]
-        for label, ms in re.findall(r"([a-z-]+) @(\d+)ms", line):
+        for label, ms in re.findall(r"([a-z-]+) @(-?\d+)ms", line):
             if label not in stamps:
                 order.append(label)
             stamps.setdefault(label, {}).setdefault(v, []).append(int(ms))
