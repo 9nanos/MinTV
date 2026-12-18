@@ -324,4 +324,21 @@ class LiveZapListTest {
         assertFalse(h.zap.canZap.value)
         h.stop()
     }
+
+    @Test
+    fun `a list carrying one channel twice publishes it once, in its first place`() {
+        val h = Harness()
+        val (a, b, c) = listOf(channel(1), channel(2), channel(3))
+        h.zap.armFromBrowse(listOf(a, b, a, c, b), title = null, key = null, categoryId = null)
+        assertEquals(listOf(a, b, c), h.zap.channels.value)
+        h.stop()
+    }
+
+    @Test
+    fun `zapListOf drops sealed categories and repeats but keeps the order`() {
+        val sealed = channel(4).copy(categoryId = 99)
+        val list = listOf(channel(2), channel(1), sealed, channel(2), channel(3))
+        assertEquals(listOf(2L, 1L, 3L), zapListOf(list, setOf(99L)).map { it.id })
+        assertEquals(listOf(2L, 1L, 4L, 3L), zapListOf(list, emptySet()).map { it.id })
+    }
 }

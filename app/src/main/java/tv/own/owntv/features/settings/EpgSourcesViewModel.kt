@@ -22,6 +22,9 @@ import tv.own.owntv.core.sync.work.EpgSyncState
 import tv.own.owntv.core.settings.EpgAutoRefresh
 import tv.own.owntv.core.settings.EpgRefresh
 import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.core.coroutines.launchCatching
+
+private const val TAG = "EpgSourcesVM"
 
 /** Manage standalone EPG (XMLTV) sources: list, add (auto-sync), edit, re-sync, delete. */
 class EpgSourcesViewModel(
@@ -58,7 +61,7 @@ class EpgSourcesViewModel(
     }
 
     fun add(name: String, url: String, userAgent: String? = null, autoRefresh: EpgRefresh = EpgRefresh.OFF, useLogos: Boolean = false) {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG) {
             val source = store.add(name, url, userAgent)
             settings.setEpgAutoRefresh(source.id, autoRefresh)
             if (useLogos) settings.setEpgUseLogos(source.id, true)
@@ -72,21 +75,21 @@ class EpgSourcesViewModel(
      * opens, because the ordered source ids it loaded from no longer match.
      */
     fun move(source: EpgSource, up: Boolean) {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG) {
             store.move(source.id, up)
             liveEpgReader.clearCache()
         }
     }
 
     fun resync(source: EpgSource) {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG) {
             val base = epgDao.countForSources(listOf(source.id))
             epgSyncScheduler.enqueueSync(source.id, "manual_resync", base)
         }
     }
 
     fun update(source: EpgSource, name: String, url: String, userAgent: String?) {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG) {
             val updated = source.copy(name = name.trim().ifBlank { source.name }, url = url.trim(), userAgent = userAgent?.trim()?.takeIf { it.isNotBlank() })
             store.update(updated)
             val base = epgDao.countForSources(listOf(updated.id))
@@ -101,7 +104,7 @@ class EpgSourcesViewModel(
 
     fun delete(source: EpgSource) {
         if (source.id in _deletingIds.value) return
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG) {
             epgSyncScheduler.cancelSync(source.id)
             _deletingIds.value = _deletingIds.value + source.id
             try {
