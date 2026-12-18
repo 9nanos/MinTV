@@ -51,7 +51,9 @@ import tv.own.owntv.ui.theme.stageText
 import java.util.Date
 
 /** The Continue pill's content: the icon, the small action label ("Resume") and the title. */
-data class ContinuePill(val icon: OwnTVIcon, val iconFilled: Boolean, val action: String, val title: String, val onClick: () -> Unit)
+data class ContinuePill(val icon: OwnTVIcon, val iconFilled: Boolean, val action: String, val title: String, val onClick: () -> Unit,
+    /** Hold OK: "Remove from Continue watching"; null for the last channel. */
+    val onLongClick: (() -> Unit)? = null)
 
 /**
  * The top-right cluster on every screen: the Continue pill —
@@ -94,6 +96,7 @@ fun StageStatusCluster(
                     icon = continuePill.icon,
                     iconFilled = continuePill.iconFilled,
                     onClick = continuePill.onClick,
+                    onLongClick = continuePill.onLongClick,
                     // Narrower than a pill's usual cap: "Last channel" and a long channel name, in a
                     // long language, otherwise reach across the section's own header.
                     modifier = Modifier.widthIn(max = 300.mpx).focusProperties { canFocus = pillsFocusable },

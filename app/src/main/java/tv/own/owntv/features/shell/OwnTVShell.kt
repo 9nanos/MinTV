@@ -180,6 +180,8 @@ fun OwnTVShell(
     var showAvatarPicker by remember { mutableStateOf(false) }
     var showAvatarChooser by remember { mutableStateOf(false) }
     var showPlaylistPicker by remember { mutableStateOf(false) }
+    // Hold OK on the Continue chip: "Remove from Continue watching".
+    var continueChipMenu by remember { mutableStateOf<tv.own.owntv.features.home.ContinueTarget?>(null) }
     // Held by the Activity-scoped ShellViewModel, so a recreation (a script-family language switch)
     // does not close a film that is playing.
     val shellVm = org.koin.androidx.compose.koinViewModel<ShellViewModel>()
@@ -1460,6 +1462,7 @@ fun OwnTVShell(
                         ),
                         title = target.name,
                         onClick = continueLastWatched,
+                        onLongClick = if (tv.own.owntv.features.home.ContinueRemoval.target(target) != null) ({ continueChipMenu = target }) else null,
                     )
                 },
                 audioBar = audioBarContent,
@@ -2063,6 +2066,16 @@ fun OwnTVShell(
                 onClear = { onClearCustomAvatar(); showAvatarChooser = false },
                 onDismiss = { showAvatarChooser = false },
             )
+    }
+    continueChipMenu?.let { target ->
+        // The chip itself may vanish or retitle, so focus moves on to the page beneath it.
+        val refocus = { scope.launch { withFrameNanos { }
+            runCatching { (if (selectedSection == MainSection.HOME) homeFirstRowFocus else shellContentFocus).requestFocus() } } }
+        tv.own.owntv.features.home.ContinueRemoveMenu(target.name, onDismiss = { continueChipMenu = null }, onRemove = {
+            continueChipMenu = null
+            tv.own.owntv.features.home.ContinueRemoval.target(target)?.let { homeVm.removeFromContinue(it) }
+            refocus()
+        })
     }
     if (showPlaylistPicker) {
         tv.own.owntv.ui.components.OwnTVPopup(onDismissRequest = { showPlaylistPicker = false }, stageLayout = true) {
