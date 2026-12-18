@@ -2,7 +2,6 @@ package tv.own.owntv.core.sync.local
 
 import android.util.Log
 import java.io.BufferedInputStream
-import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -127,9 +126,21 @@ class LocalAutoSyncServer(
             }
             scope.launch {
                 try {
-                    client.use { handle(it) }
+                    client.use {
+                        try {
+                            handle(it)
+                        } catch (e: CompanionHttpProtocol.BadRequestException) {
+                            Log.w(TAG, "auto-sync request refused: ${e.message}")
+                            send(it, 400, JSONObject().put("reason", AutoSyncRefusal.BAD_REQUEST.reason))
+                        }
+                    }
                 } catch (e: IOException) {
                     Log.w(TAG, "auto-sync request dropped: ${e.javaClass.simpleName}")
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: RuntimeException) {
+                    // Reached before any signature is checked: one bad request must never take the app down.
+                    Log.w(TAG, "auto-sync request failed: ${e.javaClass.simpleName}")
                 } finally {
                     inFlight.release()
                 }
@@ -143,18 +154,12 @@ class LocalAutoSyncServer(
         val address = peer.hostAddress.orEmpty()
         if (!isLocal(peer)) return refuse(socket, AutoSyncRefusal.NOT_LAN)
         val input = BufferedInputStream(socket.getInputStream())
-        val line = readLine(input) ?: return
+        val line = CompanionHttpProtocol.readLine(input) ?: return
         val parts = line.split(' ')
         if (parts.size < 3) return send(socket, 400, JSONObject().put("reason", AutoSyncRefusal.BAD_REQUEST.reason))
         val method = parts[0].uppercase()
         val path = parts[1].substringBefore('?')
-        val headers = HashMap<String, String>()
-        while (true) {
-            val h = readLine(input) ?: break
-            if (h.isEmpty()) break
-            val colon = h.indexOf(':')
-            if (colon > 0) headers[h.substring(0, colon).trim().lowercase()] = h.substring(colon + 1).trim()
-        }
+        val headers = CompanionHttpProtocol.readHeaders(input)
         val route = routeOf(method, path) ?: return send(socket, 404, JSONObject().put("reason", "not-found"))
         val body = CompanionHttpProtocol.readBodyBytes(input, headers, CompanionHttpProtocol.maxBodyBytes(path))
             ?: return send(socket, 413, JSONObject().put("reason", "too-large"))
@@ -250,18 +255,6 @@ class LocalAutoSyncServer(
         }
     }
 
-    private fun readLine(input: BufferedInputStream): String? {
-        val buffer = ByteArrayOutputStream()
-        while (true) {
-            val next = input.read()
-            if (next == -1) return if (buffer.size() == 0) null else buffer.toString(StandardCharsets.UTF_8.name())
-            if (next == '\n'.code) break
-            if (next != '\r'.code) buffer.write(next)
-            if (buffer.size() > MAX_LINE) return null
-        }
-        return buffer.toString(StandardCharsets.UTF_8.name())
-    }
-
     /** The four things a paired device may ask. */
     enum class Route { HELLO, EXPORT, IMPORT, NOTICE }
 
@@ -269,7 +262,6 @@ class LocalAutoSyncServer(
         private const val TAG = "LocalAutoSync"
         private const val MAX_IN_FLIGHT = 4
         private const val READ_TIMEOUT_MS = 30_000
-        private const val MAX_LINE = 8 * 1024
 
         /** The route for a request line; null (answered 404) for anything else — the PIN and pairing routes included. */
         fun routeOf(method: String, path: String): Route? = ROUTES[method.uppercase() to path]
