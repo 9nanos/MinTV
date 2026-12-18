@@ -1,0 +1,7 @@
+# Handskrivna regler (wildcards) för koden som ritar första skärmen.
+# Den inspelade profilen i generated/ pekar på exakta metodnamn; när Hem eller skalet får en ny
+# parameter eller lambda byts namnen och metoderna faller ur profilen (A/B 2026-12-18: +41 ms
+# kallstart). Reglerna nedan håller hela klasserna förkompilerade tills profilen spelas in igen.
+HSPLtv/own/owntv/features/shell/OwnTVShellKt**;->**(**)**
+HSPLtv/own/owntv/features/home/SmartHomeContentKt**;->**(**)**
+HSPLtv/own/owntv/features/home/MinTvContentHomeKt**;->**(**)**
