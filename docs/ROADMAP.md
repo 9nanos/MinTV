@@ -40,10 +40,13 @@ med PR-nummer.
 - [ ] **A1 (P0)** Flytta A/B-mätningen till `main`: `tools/performance/profile-ab.sh`
   och ett `workflow_dispatch`-jobb (från den tillfälliga grenen
   `claude/record-profile`), så att varje startändring kan mätas utan specialgren.
-- [ ] **A2b (P0)** Skjut upp det som tidslinjen från A2 (se
-  `docs/performance/startup-map.md`) visar kostar mest före första frame och inte
-  behövs för första skärmen. A/B-mät varje flytt för sig (tidigare försök med
-  DB-förvärmning och AutoStart utanför huvudtråden gav ingen vinst).
+- [ ] **A2b (P0)** Korta väntan på profil-id (~150 ms efter första
+  kompositionen enligt `docs/performance/startup-map.md`), t.ex. genom att läsa
+  senaste profil cachat eller förhämta den i `onCreate`. A/B-mät.
+- [ ] **A2c (P1)** Hitta de ~1 000 ms som ligger utanför appens tidslinje
+  (processstart till `onCreate`, ContentProviders, första ritningen): stämpel i
+  `attachBaseContext` och `Process.getStartElapsedRealtime()`. Därefter
+  `startKoin` (~65 ms).
 - [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
   visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
 - [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
