@@ -249,7 +249,11 @@ class ShellViewModel(
     /** null = still loading; < 0 = first run (show setup wizard); >= 0 = active profile (show shell). */
     val activeProfileId: StateFlow<Long?> = settings.activeProfileId
         .map<Long, Long?> { it }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            tv.own.owntv.features.profiles.StartupProfilePrefetch.activeProfileId.take(),
+        )
 
     // Restored after process death, so the app returns to the tab it was left on (Home on a fresh start).
     private val _selectedSection = MutableStateFlow(

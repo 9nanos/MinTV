@@ -44,6 +44,11 @@ med PR-nummer.
   (processstart till `onCreate`, ContentProviders, första ritningen): stämpel i
   `attachBaseContext` och `Process.getStartElapsedRealtime()`. Därefter
   `startKoin` (~65 ms).
+- [ ] **A2e (P1)** Även med förhämtade värden kommer stämpeln
+  `profile-id-loaded` först efter första ritningen (~390 ms, ~220 ms efter
+  `first-composition`). Ta reda på vad första kompositionen och ritningen gör
+  innan splashen släpps (Compose-klassladdning, tema, bakgrundsbild) och korta
+  det. A/B-mät.
 - [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
   visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
 - [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
@@ -105,26 +110,36 @@ med PR-nummer.
 
 ## Spår D – Tester och kvalitet
 
-- [ ] **D1 (P0)** Mät testtäckning (Kover eller JaCoCo) i CI och visa siffran i
-  PR-sammanfattningen, utan att göra den blockerande än.
-- [ ] **D2 (P1)** Enhetstester för Hem: tomt läge, cachat läge, nätverksfel.
-- [ ] **D3 (P1)** Enhetstester för Sport-matchning (lagalias, kanal-EPG,
-  tidszoner, midnatt).
 - [ ] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
-  samma fokus.
+  samma fokus. Ett första test (`HomeChannelBackFocusTest`) togs ur #66: i CI
+  nådde ned-trycken aldrig kanalraden i testets skal (SaveableStateProvider runt
+  `SmartHomeContent`), trots att `SmartHomeDeviceTest` gör samma väg. Felsök med
+  emulator eller testa via riktiga `OwnTVShell`.
 - [ ] **D9 (P2)** Enhetstester för påminnelser från TV-guiden
   (`EpgViewModel.toggleReminder`/`reminderFor`); i dag testas bara Sports
   påminnelser.
 - [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
-  1080p och 720p.
-- [ ] **D6 (P2)** Gör långsamma eller fladdriga CI-jobb stabilare och snabbare
-  (cache, parallellisering) utan att sänka kraven.
+  1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
+  Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
+  att vanliga enhetstester inte beror på Robolectric.
 - [ ] **D7b (P0)** Releasegrind för Lagsidan, del 2: låt releaseflödet kräva
   att `LagsidanReleaseGateTest` och `MinTvSportRowsTest` är gröna på release-SHA:n,
   och att checklistan i `docs/sport/lagsidan-release-checklista.md` är körd på tv.
   Lägg till ett skärmdumpstest av raden (hänger ihop med D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
+- [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
+  inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
+  ligger i OwnTV_Core.
+- [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
+  och källval/reservkällor i spelaren.
+- [ ] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
+  sommartidsbytet visas morgondagen som "Idag" (`guideDayOffset`, test med
+  `@Ignore` i `GuideDaysTest`).
+- [ ] **D13 (P2)** Bugg: `catchupDays = 0` ger 1 dags arkiv i guiden men 7 dagar
+  på dagsidan och i Live TV (test med `@Ignore` i `GuideWindowTest`).
+- [ ] **D14 (P1)** Bugg: när Hem inte kan läsa lokal data ser det ut som ett tomt
+  bibliotek, utan felindikation och utan nytt försök (`smartHomeReadFailed`).
 
 ## Spår E – UI
 
@@ -153,6 +168,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **A2 del 1 (P0)** Kartlägg uppstarten: OwnTVPerf-stämplar i
   `Application.onCreate` och `MainActivity`, och Startup A/B skriver medianen per
   stämpel. Karta i `docs/performance/startup-map.md`. PR #70, 2026-12-18.
+- [x] **A2b2 (P0)** Profil-id och profillistan förhämtas på IO i
+  `Application.onCreate` och blir startvärde i `ShellViewModel` och
+  `ProfilesViewModel`. Startup A/B: `destination-ready` 497 → 390 ms (−107 ms),
+  kallstart 1916 → 1878 ms (−38 ms). PR #83, 2026-12-18.
 - [x] **C2–C7 (P1/P2)** Fanns redan i appen, kontrollerat 2026-12-18 utan
   kodändring (PR #86):
   - C2 förra kanalen: `LiveViewModel.previousChannel()` på fjärrens
@@ -168,6 +187,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
     klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **D1** Kover-täckning i CI-sammanfattningen, ej blockerande (#66, 2026-12-18)
+- [x] **D2** Hem: tomt läge, cachat läge, fel – `HomeStatesTest` (#66, 2026-12-18)
+- [x] **D3** Sport-matchning: alias, kanal-EPG, sommartid, midnatt – `SportMatchingTest` (#66, 2026-12-18)
+- [x] **D6** Release-APK:erna byggs i ett parallellt jobb, `check-and-build` som grind (#66, 2026-12-18)
 - [x] **D7 del 1 (P0)** Releasegrind för Lagsidan: `LagsidanReleaseGateTest`
   läser en matchkväll för Färjestad ur XMLTV (två kanaler, förmatch, J20,
   sammandrag, dokumentär, repris, "Hockeylördag") och prövar raden före, under
