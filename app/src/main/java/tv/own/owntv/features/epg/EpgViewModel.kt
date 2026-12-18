@@ -1227,14 +1227,7 @@ class EpgViewModel(
             val resolved = remoteIds.chunked(QUERY_CHUNK)
                 .flatMap { channelDao.findByRemoteIds(playlistIds, it) }
                 .groupBy { it.remoteId ?: it.name }
-            for (key in missingKeys) {
-                val epgId = matches[key] ?: continue
-                val ch = resolved[CustomizeKeys.tailOf(key)]?.singleOrNull() ?: continue
-                if (CustomizeKeys.channel(ch) in byKey) continue // already in the list, already overridden
-                val name = cust.itemNames[key] ?: ch.name
-                if (query.isNotBlank() && !name.contains(query, ignoreCase = true)) continue
-                overridden.add(ch.copy(epgChannelId = epgId, name = name))
-            }
+            return withMatchedChannels(overridden, byKey.keys, missingKeys, matches, resolved, cust.itemNames, query)
         }
         return overridden
     }
