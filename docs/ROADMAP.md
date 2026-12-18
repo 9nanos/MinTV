@@ -125,7 +125,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   `Application.onCreate` och `MainActivity`, och Startup A/B skriver medianen per
   stämpel. Karta i `docs/performance/startup-map.md`. PR #70, 2026-12-18.
 - [x] **C2–C7 (P1/P2)** Fanns redan i appen, kontrollerat 2026-12-18 utan
-  kodändring (PR #PRNR):
+  kodändring (PR #86):
   - C2 förra kanalen: `LiveViewModel.previousChannel()` på fjärrens
     sista-kanal-knapp och i spelarens HUD; profilskyddet ligger i
     `requestLivePlayback`. Tester: Core `ChannelRecallTest`,
