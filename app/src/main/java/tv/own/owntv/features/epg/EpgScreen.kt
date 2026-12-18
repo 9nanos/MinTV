@@ -619,6 +619,11 @@ fun EpgScreen(
                 showTime(now)
                 vm.load()
             })
+            StageTool(text = stringResource(R.string.mintv_epg_evening_short), icon = OwnTVIcon.BEDTIME, onClick = {
+                val target = guideEveningTarget(System.currentTimeMillis())
+                guideTime = guideTime.browse(target, android.os.SystemClock.elapsedRealtime())
+                showTime(target)
+            })
             StageTool(
                 text = null, icon = OwnTVIcon.LIST, value = categoryLabel, valueAccent = true, trailingIcon = OwnTVIcon.CHEVRON_DOWN,
                 onClick = { sheetOpen = true },
@@ -664,7 +669,7 @@ fun EpgScreen(
         // The grid: ruler at 518, rows from 566.
         Box(Modifier.fillMaxWidth().weight(1f).padding(top = 18.mpx)) {
             when {
-                state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { OwnTVSpinner(sizeDp = 44) }
+                state.loading -> tv.own.owntv.ui.components.OwnTVPlaceholderRows(8, GuideGridDefaults.RowHeight, GuideGridDefaults.RowGap, Modifier.fillMaxWidth())
                 // No EPG feed added yet → a guide it can't fill. Point the user to EPG Sources.
                 !state.hasEpgSources && state.channels.isEmpty() -> GuideEmpty(
                     title = stringResource(R.string.content_epg_empty),

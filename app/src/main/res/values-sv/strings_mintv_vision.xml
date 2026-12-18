@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="mintv_wish_found_row">Bevakat – finns nu i ditt bibliotek</string>
+  <string name="mintv_wish_missing_row">Finns inte hos dig än – bevaka</string>
+  <string name="mintv_wish_action">Tryck OK för att bevaka</string>
+  <string name="mintv_wish_watching">Bevakas ✓</string>
+</resources>

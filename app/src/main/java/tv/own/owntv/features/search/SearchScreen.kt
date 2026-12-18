@@ -176,6 +176,7 @@ fun SearchScreen(
     val curated by vm.curatedResults.collectAsStateWithLifecycle()
     val intent by vm.intent.collectAsStateWithLifecycle()
     val recent by vm.recentSearches.collectAsStateWithLifecycle()
+    val popular by vm.popularChannels.collectAsStateWithLifecycle()
     val kinds by vm.kinds.collectAsStateWithLifecycle()
     val marks by vm.playlistMarks.collectAsStateWithLifecycle()
     val categoryNames by vm.categoryNames.collectAsStateWithLifecycle()
@@ -224,7 +225,7 @@ fun SearchScreen(
         vm.focusVod(if (!showingResults) null else when (active) { is Entry.Movie -> active.movie; is Entry.Series -> active.series; else -> null })
     }
     // The "now on" part of a channel row's line (the cache the Live TV list fills).
-    val channelRows = shown.channels.map { it.channel }
+    val channelRows = if (showingResults) shown.channels.map { it.channel } else popular
     val formatTime = rememberSystemTimeFormatter()
     LaunchedEffect(channelRows.map { it.id }) { liveVm.ensureNowPlaying(channelRows) }
 
@@ -326,7 +327,18 @@ fun SearchScreen(
                 onClearRecent = vm::clearRecentSearches,
                 modifier = Modifier.padding(start = listX, top = 192.mpx).width(listW),
             )
-            LauncherCard(Modifier.padding(start = panelX, top = 200.mpx).width(panelW))
+            Column(Modifier.padding(start = panelX, top = 200.mpx).width(panelW)) {
+                LauncherCard()
+                if (popular.isNotEmpty()) {
+                    PopularChannels(
+                        channels = popular,
+                        nowPlaying = nowPlaying,
+                        // No lastFocusKey: Back returns to the field, as from the launcher.
+                        onClick = { ch -> vm.lastFocusKey = null; onGoToChannel(ch) },
+                        modifier = Modifier.padding(top = 34.mpx),
+                    )
+                }
+            }
         } else if (shown.isEmpty) {
             NothingFound(
                 title = if (searching) stringResource(R.string.search_nothing_found, query.trim())
@@ -736,6 +748,31 @@ private fun RecentRow(term: String, onClick: () -> Unit) {
         ) {
             OwnTVIcon(OwnTVIcon.HISTORY, if (focused) a.onAccent else StageColors.Muted, Modifier.size(20.mpx))
             Text(term, style = stageText(18.5f, 600), color = if (focused) a.onAccent else stageTone(Color(0xFFCDD7D3), StageColors.ItemText), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** The empty page's POPULAR CHANNELS: recently watched, then favourites; OK goes to the channel. */
+@Composable
+private fun PopularChannels(
+    channels: List<ChannelEntity>,
+    nowPlaying: Map<Long, String>,
+    onClick: (ChannelEntity) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val sep = dotSeparator()
+    Column(modifier.focusGroup(), verticalArrangement = Arrangement.spacedBy(8.mpx)) {
+        GroupHeading(stringResource(R.string.mintv_search_popular_channels).uppercase(locale), Modifier.padding(bottom = 2.mpx))
+        channels.forEach { ch ->
+            val name = ProviderTags.parse(ch.name)
+            SearchRow(
+                title = name.name,
+                line = AnnotatedString(listOfNotNull(ch.number?.toString(), nowPlaying[ch.id]).joinToString(sep)),
+                tags = name.tags, mark = null,
+                onClick = { onClick(ch) },
+                leading = { LivePlate(ch.displayLogoUrl, 76.mpx, 54.mpx) },
+            )
         }
     }
 }

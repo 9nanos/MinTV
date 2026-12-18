@@ -2,4 +2,5 @@
 <resources>
     <string name="mintv_next_not_available">Next programme unavailable</string>
     <string name="mintv_channel_keys_hint">OK: play · Hold OK: sources</string>
+    <string name="mintv_epg_evening_short">Evening</string>
 </resources>
