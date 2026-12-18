@@ -24,6 +24,20 @@ internal val MinTvTeal = tv.own.owntv.ui.theme.StageSurfaces.Cyan
 internal val MinTvMuted = Color(0xFFA6B5CA) // Min TV screens are dark-only; same as the dark Stage palette
 internal val MinTvPanel = tv.own.owntv.ui.theme.StageSurfaces.Panel
 
+/**
+ * Min TV's type scale in design pixels (1920×1080, see [mpx]). Nothing on a 10-foot screen is drawn
+ * smaller than [Label]; TV Material's smallest body text (12 sp) is about 22 design pixels here.
+ */
+internal object TvType {
+    /** Short tokens: LIVE, HD, section eyebrows, chip text. */
+    const val Label = 18
+    /** Secondary lines: times, "Next", sources, status. */
+    const val Meta = 20
+    const val Body = 22
+    const val Title = 26
+    const val Headline = 36
+}
+
 @Composable
 internal fun TvText(value: String, modifier: Modifier = Modifier, size: Int = 22, color: Color = Color.White,
     lines: Int = 2, bold: Boolean = false, minLines: Int = 1) {
@@ -59,7 +73,7 @@ internal fun ChannelCard(name: String, logo: String?, detail: String?, onClick: 
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.mpx)) {
                 TvText(name, size = 24, bold = true, lines = 2)
-                detail?.let { TvText(it, size = 19, color = MinTvMuted, lines = 1) }
+                detail?.let { TvText(it, size = TvType.Meta, color = MinTvMuted, lines = 1) }
             }
         }
         progress?.let { ProgrammeProgress(it) }

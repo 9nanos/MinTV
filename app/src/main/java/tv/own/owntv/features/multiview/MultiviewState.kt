@@ -203,7 +203,11 @@ class MultiviewState(
             tiles.removeAt(tiles.lastIndex)
         }
         if (focused > tiles.lastIndex) focused = tiles.lastIndex
-        if (audible == tile) audible = tiles.indexOfFirst { it.channel != null }.coerceAtLeast(0)
+        // The pool forgot the sound with the engine; hand it on, or the grid falls silent.
+        if (audible == tile) {
+            val next = tiles.indices.firstOrNull { tiles[it].channel != null && !failed(it) }
+            if (next != null) giveSoundTo(next) else { audible = 0; pool.giveSoundTo(null) }
+        }
     }
 
     /** Leaving the grid. Every engine and every claim goes, or the next tile is refused for a ghost. */

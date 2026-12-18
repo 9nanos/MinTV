@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import coil3.size.Scale
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -73,13 +74,23 @@ fun PrefetchGridImages(state: LazyGridState, columns: Int, width: Dp, height: Dp
 
 /** [PrefetchGridImages] for a one-column list. */
 @Composable
-fun PrefetchListImages(state: LazyListState, width: Dp, height: Dp, count: () -> Int, urlAt: (Int) -> String?, rowsAhead: Int = 4) {
+fun PrefetchListImages(
+    state: LazyListState,
+    width: Dp,
+    height: Dp,
+    count: () -> Int,
+    urlAt: (Int) -> String?,
+    rowsAhead: Int = 4,
+    scale: Scale = Scale.FILL,
+    allowHardware: Boolean = true,
+) {
     PrefetchImages(
         visible = {
             val items = state.layoutInfo.visibleItemsInfo
             if (items.isEmpty()) null else items.first().index..items.last().index
         },
         skip = 1, ahead = rowsAhead, width = width, height = height, count = count, urlAt = urlAt,
+        scale = scale, allowHardware = allowHardware,
     )
 }
 
@@ -92,6 +103,8 @@ private fun PrefetchImages(
     height: Dp,
     count: () -> Int,
     urlAt: (Int) -> String?,
+    scale: Scale = Scale.FILL,
+    allowHardware: Boolean = true,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -102,7 +115,7 @@ private fun PrefetchImages(
     val latestVisible by rememberUpdatedState(visible)
     val latestCount by rememberUpdatedState(count)
     val latestUrlAt by rememberUpdatedState(urlAt)
-    LaunchedEffect(skip, ahead, w, h) {
+    LaunchedEffect(skip, ahead, w, h, scale, allowHardware) {
         if (ahead <= 0 || w <= 0 || h <= 0) return@LaunchedEffect
         val loader = SingletonImageLoader.get(context)
         val sent = RecentUrls(256)
@@ -111,9 +124,12 @@ private fun PrefetchImages(
             for (i in prefetchWindow(range, previous, latestCount(), ahead, skip)) {
                 val url = latestUrlAt(i)?.takeIf { it.isNotBlank() } ?: continue
                 if (sent.add(url)) {
-                    // Same data, size and scale as the tile's AsyncImage (ContentScale.Crop = FILL), and
-                    // no transformations, so the memory-cache key and size check both match the tile.
-                    loader.enqueue(ImageRequest.Builder(context).data(url).size(w, h).scale(Scale.FILL).build())
+                    // Same data, size, scale (ContentScale.Crop = FILL, Fit = FIT) and bitmap config as the
+                    // tile's AsyncImage, and no transformations, so the memory-cache key and its size and
+                    // hardware checks all match the tile.
+                    loader.enqueue(
+                        ImageRequest.Builder(context).data(url).size(w, h).scale(scale).allowHardware(allowHardware).build(),
+                    )
                 }
             }
             previous = range

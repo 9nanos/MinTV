@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.customize.ItemCategory
 import tv.own.owntv.core.database.dao.ChannelDao
@@ -30,6 +29,9 @@ import tv.own.owntv.core.categorylock.PlayingFileCategory
 import tv.own.owntv.core.categorylock.anyLockSealed
 import tv.own.owntv.core.categorylock.withoutSealed
 import tv.own.owntv.player.OwnTVPlayer
+import tv.own.owntv.core.coroutines.launchCatching
+
+private const val TAG = "RecordingsVM"
 
 /**
  * What has been recorded, what is being recorded, and what never was.
@@ -79,7 +81,7 @@ class RecordingsViewModel(
 
     /** Stops recording every showing, and cancels the showings it had scheduled; what was recorded stays. */
     fun stopSeries(rule: RecordingRuleEntity) {
-        viewModelScope.launch { recordings.removeSeriesRule(rule) }
+        viewModelScope.launchCatching(TAG) { recordings.removeSeriesRule(rule) }
     }
 
     /**
@@ -115,13 +117,13 @@ class RecordingsViewModel(
         if (recording.status != RecordingStatus.COMPLETED) return
         val path = recording.filePath ?: return
         _lastPlayedId.value = recording.id
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG) {
             val category = channelCategory(recording.channelId)
-            if (customize.sealsItem(settings.activeProfileId.first(), category)) return@launch
+            if (customize.sealsItem(settings.activeProfileId.first(), category)) return@launchCatching
             val categoryId = (category as? ItemCategory.Found)?.id
             if (settings.externalPlayerFor(MediaType.LIVE).first()) {
                 externalPlayerLauncher.launch(path, recording.title)
-                return@launch
+                return@launchCatching
             }
             playingFiles.started(path, categoryId)
             player.play(path, title = recording.title, isLive = false)
@@ -147,7 +149,7 @@ class RecordingsViewModel(
      * whether there is a connection for it.
      */
     fun retry(recording: RecordingEntity) {
-        viewModelScope.launch { recordings.schedule(recording) }
+        viewModelScope.launchCatching(TAG) { recordings.schedule(recording) }
     }
 
     /** The category of a recording's channel; unresolved once a re-sync gave the channel a new id. */

@@ -17,6 +17,7 @@ import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.subtitles.LocalSubtitleFolder
 import tv.own.owntv.core.subtitles.SubtitleController
 import tv.own.owntv.core.subtitles.SubtitleFolderMatch
+import tv.own.owntv.core.coroutines.runCatchingCancellable
 
 /**
  * Backs "Find in folder": the chosen folder's subtitle files, best match for the item playing first,
@@ -57,7 +58,7 @@ class FolderSubtitleViewModel(
         files.value = null
         _query.value = ""
         _applying.value = null
-        viewModelScope.launch { files.value = runCatching { controller.folderSubtitles() }.getOrNull().orEmpty() }
+        viewModelScope.launch { files.value = runCatchingCancellable { controller.folderSubtitles() }.getOrNull().orEmpty() }
     }
 
     fun setQuery(text: String) { _query.value = text }
@@ -68,7 +69,7 @@ class FolderSubtitleViewModel(
         if (_applying.value != null) return
         _applying.value = file.location
         viewModelScope.launch {
-            val ok = runCatching { controller.applyFromFolder(file) }.isSuccess
+            val ok = runCatchingCancellable { controller.applyFromFolder(file) }.isSuccess
             _applying.value = null
             _picked.tryEmit(ok)
         }
