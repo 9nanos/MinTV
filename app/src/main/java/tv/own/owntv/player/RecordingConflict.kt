@@ -71,7 +71,7 @@ fun rememberRecordingConflict(error: PlaybackFailure?): RecordingConflict? {
  * Deliberately not `LostConnection` or the decoder failures: those have nothing to do with the
  * provider's stream count, and offering to stop a recording would be a lie about the cause.
  */
-private fun isSessionLimitFailure(error: PlaybackFailure): Boolean = when (error) {
+internal fun isSessionLimitFailure(error: PlaybackFailure): Boolean = when (error) {
     PlaybackFailure.AccountInUse -> true
     is PlaybackFailure.Raw -> error.message.contains(SESSION_LIMIT_CODE.toString())
     is PlaybackFailure.StreamUnavailable -> true
