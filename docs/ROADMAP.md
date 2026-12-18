@@ -90,17 +90,21 @@ med PR-nummer.
 
 ## Spår D – Tester och kvalitet
 
-- [ ] **D1 (P0)** Mät testtäckning (Kover eller JaCoCo) i CI och visa siffran i
-  PR-sammanfattningen, utan att göra den blockerande än.
-- [ ] **D2 (P1)** Enhetstester för Hem: tomt läge, cachat läge, nätverksfel.
-- [ ] **D3 (P1)** Enhetstester för Sport-matchning (lagalias, kanal-EPG,
-  tidszoner, midnatt).
-- [ ] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
-  samma fokus.
 - [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
-  1080p och 720p.
-- [ ] **D6 (P2)** Gör långsamma eller fladdriga CI-jobb stabilare och snabbare
-  (cache, parallellisering) utan att sänka kraven.
+  1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
+  Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
+  att vanliga enhetstester inte beror på Robolectric.
+- [ ] **D7 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
+  inställnings-codecs (trasig JSON ger standardvärden).
+- [ ] **D8 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
+  och källval/reservkällor i spelaren.
+- [ ] **D9 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
+  sommartidsbytet visas morgondagen som "Idag" (`guideDayOffset`, test med
+  `@Ignore` i `GuideDaysTest`).
+- [ ] **D10 (P2)** Bugg: `catchupDays = 0` ger 1 dags arkiv i guiden men 7 dagar
+  på dagsidan och i Live TV (test med `@Ignore` i `GuideWindowTest`).
+- [ ] **D11 (P1)** Bugg: när Hem inte kan läsa lokal data ser det ut som ett tomt
+  bibliotek, utan felindikation och utan nytt försök (`smartHomeReadFailed`).
 
 ## Spår E – UI
 
@@ -122,3 +126,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
+
+- [x] **D1** Kover-täckning i CI-sammanfattningen, ej blockerande (#66, 2026-12-18)
+- [x] **D2** Hem: tomt läge, cachat läge, fel – `HomeStatesTest` (#66, 2026-12-18)
+- [x] **D3** Sport-matchning: alias, kanal-EPG, sommartid, midnatt – `SportMatchingTest` (#66, 2026-12-18)
+- [x] **D4** D-pad Hem → kanal → Tillbaka ger samma fokus – `HomeChannelBackFocusTest` (#66, 2026-12-18)
+- [x] **D6** Release-APK:erna byggs i ett parallellt jobb, `check-and-build` som grind (#66, 2026-12-18)
