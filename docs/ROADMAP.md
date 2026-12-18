@@ -165,4 +165,4 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
 - [x] **B8 del 1 (P0)** Senaste kraschen syns nu överst i Mer › Fellogg (typ,
   meddelande, tid och första rad i appens egen kod), inte bara i exporten.
-  Core sparade redan stackspåret (`CrashRecorder`). PR #PRNR, 2026-12-18.
+  Core sparade redan stackspåret (`CrashRecorder`). PR #88, 2026-12-18.
