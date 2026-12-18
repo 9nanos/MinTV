@@ -87,6 +87,9 @@ internal fun smartHomeFavorite(channel: tv.own.owntv.core.database.entity.Channe
 internal fun homeChannelFamily(identity: String): String = identity.substringBefore(':').removeSuffix("varmland")
 
 /** A failed local read cannot invent a channel or progress: an empty, source-backed snapshot keeps TV reachable. */
+/** How long Home waits before reading its local data again after [failures] failed reads; null: no more tries. */
+internal fun homeReadRetryDelay(failures: Int): Long? = listOf(5_000L, 15_000L, 45_000L).getOrNull(failures)
+
 internal fun smartHomeReadFailed(profile: Long) = SmartHomeSnapshot(profile, true, emptyList(), null, null, null, emptyList())
 
 /** What the hero's primary button does: real progress, then the actual channel, then the source/TV fallbacks. */
