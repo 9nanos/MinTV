@@ -111,6 +111,7 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
         }
     }
     fun title(card: DiscoveryCard) {
+        if (card.external) { profile?.let { owner -> scope.launch { repository.toggleWish(card, owner) } }; return }
         if (card.variants.isNotEmpty()) { variants = card; return }
         val owner = profile ?: return
         scope.launch {

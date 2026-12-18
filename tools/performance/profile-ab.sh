@@ -14,7 +14,7 @@ adb shell am instrument -w -r -e performanceProbe true -e perfLabel seed \
 adb shell am force-stop $qa
 adb shell "cd /data/data && tar -czf /data/local/tmp/seed.tgz --exclude=$qa/code_cache --exclude=$qa/cache $qa"
 adb uninstall $qa.test >/dev/null
-results=ab/results.txt; : > $results
+results=ab/results.txt; : > $results; : > ab/timeline.txt
 prep() {
   adb uninstall $qa >/dev/null 2>&1
   adb install ab/$1-signed.apk >/dev/null
@@ -27,8 +27,10 @@ prep() {
 measure() {
   local v=$1 round=$2 times=()
   for i in 1 2 3 4 5 6 7 8; do
-    adb shell am force-stop $qa; sleep 2
+    adb shell am force-stop $qa; sleep 2; adb logcat -c
     t=$(adb shell am start -W -n $comp | grep TotalTime | awk '{print $2}' | tr -d '\r'); times+=("$t"); sleep 6
+    # OwnTVPerf startup timeline (ms since Application.onCreate) of this cold start, one line per start.
+    echo "$v $(adb logcat -d -s OwnTVPerf:D | grep -oE '[a-z-]+ @[0-9]+ms' | tr '\n' ' ')" >> ab/timeline.txt
   done
   adb shell dumpsys gfxinfo $qa reset >/dev/null
   for k in DOWN DOWN RIGHT RIGHT RIGHT LEFT LEFT UP UP RIGHT DOWN RIGHT RIGHT UP RIGHT DOWN DOWN UP UP LEFT LEFT LEFT; do
@@ -38,4 +40,4 @@ measure() {
   echo "$v round$round coldstart_ms=${times[*]} | $g" | tee -a $results
 }
 for round in $(seq 1 "$rounds"); do for v in A B; do prep $v; measure $v $round; done; done
-python3 tools/performance/summarize-ab.py $results | tee ab/summary.txt
+python3 tools/performance/summarize-ab.py $results ab/timeline.txt | tee ab/summary.txt
