@@ -440,7 +440,9 @@ private fun ScoreHeader(
                     if (m.isLive) LiveMark(stringResource(R.string.player_live) + stringResource(R.string.content_epg_bits_separator) + clockText(m))
                     else Text(
                         // Before kick-off ESPN's text is US-styled ("10/16 - 9:00 PM EDT"); the day in the user's own words instead.
-                        if (m.state == MatchState.PRE) dayOf(m.startMs, LocalConfiguration.current.locales[0]) ?: stringResource(R.string.content_epg_today) else m.statusText,
+                        // Spoiler-free: "Final/OT" or "FT (pens)" would tell how the game went; the plain full time instead.
+                        if (m.state == MatchState.PRE) dayOf(m.startMs, LocalConfiguration.current.locales[0]) ?: stringResource(R.string.content_epg_today)
+                        else if (hidden && m.state == MatchState.POST) stringResource(R.string.sports_event_full_time) else m.statusText,
                         style = stageText(17, 700), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -457,7 +459,7 @@ private fun ScoreHeader(
             Text(info, style = stageText(17, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 14.mpx))
             if (!hidden && m.competitors.size == 2) {
                 val goals = (summary?.timeline ?: m.events).filter { it.kind == MatchEvent.Kind.GOAL || it.kind == MatchEvent.Kind.PENALTY_GOAL || it.kind == MatchEvent.Kind.OWN_GOAL }
-                fun line(teamId: String?) = goals.filter { it.teamId == teamId }.joinToString(" · ") { "⚽ ${it.players.firstOrNull().orEmpty().substringAfterLast(' ')} ${it.minute}" }
+                fun line(teamId: String?) = goals.filter { it.teamId == teamId }.joinToString(" · ") { "${sportEmoji(m.sport)} ${it.players.firstOrNull().orEmpty().substringAfterLast(' ')} ${it.minute}" }
                 Row(Modifier.fillMaxWidth().padding(top = 18.mpx)) {
                     Text(line(home?.team?.id), style = stageText(18, 400), color = StageColors.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Text(line(away?.team?.id), style = stageText(18, 400), color = StageColors.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.weight(1f))
