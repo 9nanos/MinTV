@@ -143,12 +143,14 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [ ] **E1 (P1)** Gemensamt tomt läge, felläge och offlineläge (en `StatePanel`)
   som används på alla skärmar.
 - [ ] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
-  på långtryck (hänger ihop med C4).
+  på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
+  kvar: trösklarna 2 min påbörjat / 3 min kvar = färdigt.
 - [ ] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
   (hänger ihop med C1).
 - [ ] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`.
-- [ ] **E5 (P2)** TV-guiden: visa Till nu bara när man scrollat bort, plus
-  minuter kvar (hänger ihop med C3).
+- [x] **E5 (P2)** TV-guiden: visa Till nu bara när man scrollat bort, plus
+  minuter kvar (hänger ihop med C3). Nu markeras när guiden lämnat nu, och
+  "X min kvar" visas på pågående program (våg 2 av spår C, 2026-12-18).
 - [ ] **E6 (P2)** Platshållare utan shimmer.
 - [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
 - [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
