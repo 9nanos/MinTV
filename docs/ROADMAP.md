@@ -37,9 +37,6 @@ med PR-nummer.
 
 ## Spår A – Prestanda och starttid
 
-- [ ] **A2b (P0)** Korta väntan på profil-id (~150 ms efter första
-  kompositionen enligt `docs/performance/startup-map.md`), t.ex. genom att läsa
-  senaste profil cachat eller förhämta den i `onCreate`. A/B-mät.
 - [ ] **A2e (P1)** Även med förhämtade värden kommer stämpeln
   `profile-id-loaded` först efter första ritningen (~390 ms, ~220 ms efter
   `first-composition`). Ta reda på vad första kompositionen och ritningen gör
@@ -121,10 +118,12 @@ med PR-nummer.
   1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
   Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
   att vanliga enhetstester inte beror på Robolectric.
-- [ ] **D7b (P0)** Releasegrind för Lagsidan, del 2: låt releaseflödet kräva
-  att `LagsidanReleaseGateTest` och `MinTvSportRowsTest` är gröna på release-SHA:n,
-  och att checklistan i `docs/sport/lagsidan-release-checklista.md` är körd på tv.
-  Lägg till ett skärmdumpstest av raden (hänger ihop med D5).
+- [ ] **D7c (P1) ⏸ ägaren** Releasegrind för Lagsidan, del 3: låt
+  signeringens förkontroll (`tools/signing/release_guard.py`) kräva att
+  release-texten bekräftar att `docs/sport/lagsidan-release-checklista.md` är
+  körd på tv när releasen rör Sport. Ändrar signeringsflödet, så ägaren ska
+  godkänna det först.
+- [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
 - [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
@@ -211,3 +210,11 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   läser en matchkväll för Färjestad ur XMLTV (två kanaler, förmatch, J20,
   sammandrag, dokumentär, repris, "Hockeylördag") och prövar raden före, under
   och efter matchen. Checklistan för tv finns sedan #84. PR #89, 2026-12-18.
+- [x] **D7b del 1 (P0)** Signeringen kräver redan grön `check-and-build` och
+  `home-device-regressions` på exakt release-SHA (`release_guard.py`), och den
+  senare kräver att `MinTvSportRowsTest` kördes. Nu kräver `check-and-build`
+  också att alla `LagsidanReleaseGateTest` kördes och var gröna, inte hoppades
+  över eller togs bort (`tools/release/require_release_gate.py`). Resten: D7c,
+  D7d. PR #92, 2026-12-18.
+- [x] **A2b (P0)** Klar genom A2b del 1 (#81, mätning) och A2b2 (#83,
+  förhämtning: `destination-ready` −107 ms). Resten följs i A2e och A2d.

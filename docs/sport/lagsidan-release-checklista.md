@@ -8,8 +8,10 @@ Enhetstesterna (`TeamOnChannelsTest`, `SportMatchingTest`, `LeaguePageListsTest`
 täcker matchningen av titlar, dubbletter, repriser, Stockholmstid och ligalistor.
 `LagsidanReleaseGateTest` läser en hel matchkväll för Färjestad ur XMLTV
 (`app/src/test/resources/lagsidan-epg/`) och kontrollerar raden före, under och
-efter matchen, dagen efter och när guiden tagit slut. Den ska vara grön före
-releasen. Det här är det som bara går att se på riktig tv.
+efter matchen, dagen efter och när guiden tagit slut. Signeringen kräver grön
+`check-and-build` på release-SHA:n, och den checken fäller om testet hoppas över
+eller saknas (`tools/release/require_release_gate.py`). `MinTvSportRowsTest`
+krävs på samma sätt i `home-device-regressions`. Det här är det som bara går att se på riktig tv.
 
 ## Förberedelse
 - [ ] Profilen följer Färjestad BK (Inställningar › Profiler › Mina lag).
