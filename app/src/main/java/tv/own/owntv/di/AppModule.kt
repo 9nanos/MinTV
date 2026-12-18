@@ -95,8 +95,12 @@ val appModule = module {
     // Picture-in-picture when leaving the app: one instance shared by the activity and the shell.
     singleOf(::PictureInPicture)
     // Process-long scope for work that must outlive the screen that started it (a first-run restore).
+    // A failure left uncaught in one of its jobs is logged, not a process crash; siblings keep running.
     single<kotlinx.coroutines.CoroutineScope> {
-        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+        kotlinx.coroutines.CoroutineScope(
+            kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default +
+                tv.own.owntv.core.coroutines.loggingExceptionHandler("AppScope"),
+        )
     }
     viewModelOf(::HomeViewModel)
     viewModelOf(::SetupViewModel)

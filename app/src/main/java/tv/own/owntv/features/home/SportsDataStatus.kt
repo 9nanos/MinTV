@@ -16,7 +16,10 @@ internal fun sportsSnapshotFresh(snapshot: SportSnapshot?, state: SportsLoadStat
 internal fun retryReady(issue: HockeyIssue?, now: Long) = issue?.retryable == true && now >= (issue.retryAt ?: 0)
 
 @Composable
-internal fun sportsStatusText(competition: Competition, enabled: Boolean, state: SportsLoadState, hasSnapshot: Boolean = false): String = stringResource(when {
+internal fun sportsStatusText(competition: Competition, enabled: Boolean, state: SportsLoadState, hasSnapshot: Boolean = false): String =
+    stringResource(sportsStatusRes(competition, enabled, state, hasSnapshot))
+
+internal fun sportsStatusRes(competition: Competition, enabled: Boolean, state: SportsLoadState, hasSnapshot: Boolean = false): Int = when {
     !competition.scheduleAvailable -> R.string.mintv_schedule_unavailable
     !enabled || state.issue?.kind == HockeyFailureKind.DISABLED -> R.string.mintv_shl_disabled
     state.loading -> R.string.mintv_sports_loading
@@ -30,7 +33,7 @@ internal fun sportsStatusText(competition: Competition, enabled: Boolean, state:
     }
     hasSnapshot -> R.string.mintv_sports_no_scheduled
     else -> R.string.mintv_sports_not_loaded
-})
+}
 
 /** One useful TV-sized state; HTTP detail belongs only in Settings, never a match card. */
 @Composable

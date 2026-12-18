@@ -207,8 +207,8 @@ data class LeagueView(val league: League, val board: SportsBoard, val months: Li
         (months.flatMap { it.days.values.flatten() } + board.matches.filter { it.feed == league.key }).associateBy { it.key }.values.toList()
     }
 
-    /** Still to be played (live first, then the soonest). */
-    val fixtures: List<Match> get() = all.filter { it.state != MatchState.POST }.sortedBy { it.startMs }
+    /** Still to be played: live and coming, soonest first; then postponed and cancelled ones ([fixtureOrder]). */
+    val fixtures: List<Match> get() = fixtureOrder(all)
 
     /** Played, latest first. */
     val results: List<Match> get() = all.filter { it.state == MatchState.POST }.sortedByDescending { it.startMs }
@@ -216,6 +216,30 @@ data class LeagueView(val league: League, val board: SportsBoard, val months: Li
     /** Today's and tomorrow's matches on the board, live kept fresh: "This matchday". */
     val onBoard: List<Match> get() = (board.today[league.key].orEmpty() + board.tomorrow[league.key].orEmpty()).distinctBy { it.key }.sortedBy { it.startMs }
 }
+
+/**
+ * A league's Fixtures from [matches]: everything not played, live and coming soonest first, then the
+ * postponed and cancelled ones. Those keep the date they were set for, which can be weeks ago, so sorted
+ * by date alone they would head the list and pass for the next round.
+ */
+internal fun fixtureOrder(matches: List<Match>): List<Match> =
+    matches.filter { it.state != MatchState.POST }.sortedWith(compareBy({ it.off }, { it.startMs }))
+
+/**
+ * "This matchday" beside a league's table: today's and tomorrow's games on the board, else the next
+ * round from [fixtures] — the four days from the first game that is live or still to start. A postponed,
+ * cancelled or long-overdue game (one still listed as to come [STALE_FIXTURE_MS] after its kick-off)
+ * never starts the round.
+ */
+internal fun matchdayOf(onBoard: List<Match>, fixtures: List<Match>, now: Long): List<Match> {
+    if (onBoard.isNotEmpty()) return onBoard
+    val ahead = fixtures.filter { it.isLive || (it.state == MatchState.PRE && it.startMs >= now - STALE_FIXTURE_MS) }
+    val first = ahead.minByOrNull { it.startMs } ?: return emptyList()
+    return ahead.filter { it.startMs - first.startMs < MATCHDAY_SPAN_MS }.sortedBy { it.startMs }
+}
+
+private const val STALE_FIXTURE_MS = 12 * 3_600_000L
+private const val MATCHDAY_SPAN_MS = 4 * 86_400_000L
 
 /**
  * Everything the hub draws. No channels: those are found per match, on the
