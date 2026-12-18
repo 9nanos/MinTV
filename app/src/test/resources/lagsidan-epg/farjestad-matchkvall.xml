@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Releasegrind för Lagsidan (roadmap D7): en matchkväll för Färjestad i XMLTV, som svenska
+  guider skriver den. Titlar, kanalnamn och tidszon (+0100) följer det format guiderna
+  använder; innehållet är påhittat och innehåller inga adresser eller konton.
+-->
+<tv generator-info-name="mintv-test-fixture">
+  <channel id="tv4hockey.se"><display-name>TV4 Hockey HD</display-name></channel>
+  <channel id="tv4sportlive1.se"><display-name>TV4 Sport Live 1 HD</display-name></channel>
+  <channel id="tv4sportlive2.se"><display-name>TV4 Sport Live 2 HD</display-name></channel>
+  <channel id="sportkanalen.se"><display-name>Sportkanalen</display-name></channel>
+  <channel id="svt1.se"><display-name>SVT1 HD</display-name></channel>
+
+  <!-- Förmatch och studio: inte matcher. -->
+  <programme start="20261222183000 +0100" stop="20261222190000 +0100" channel="tv4hockey.se">
+    <title lang="sv">SHL: Förmatch</title>
+    <desc lang="sv">Inför kvällens matcher, bland annat Färjestad BK - Frölunda HC.</desc>
+  </programme>
+  <!-- Kvällens match, på två kanaler under olika titlar: ett kort. -->
+  <programme start="20261222190000 +0100" stop="20261222214500 +0100" channel="tv4hockey.se">
+    <title lang="sv">Hockey: Färjestad BK - Frölunda HC</title>
+    <desc lang="sv">SHL, omgång 31. Direktsändning från Löfbergs Arena.</desc>
+  </programme>
+  <programme start="20261222185500 +0100" stop="20261222214500 +0100" channel="tv4sportlive2.se">
+    <title lang="sv">SHL: Färjestad - Frölunda</title>
+  </programme>
+  <!-- Samtidigt: en annan match och en J20-match med Färjestad. -->
+  <programme start="20261222190000 +0100" stop="20261222214500 +0100" channel="tv4sportlive1.se">
+    <title lang="sv">SHL: Leksand - AIK</title>
+  </programme>
+  <programme start="20261222160000 +0100" stop="20261222183000 +0100" channel="tv4sportlive1.se">
+    <title lang="sv">J20: Färjestad - Frölunda</title>
+  </programme>
+  <!-- Efteråt: sammandrag, en dokumentär och en repris. -->
+  <programme start="20261222220000 +0100" stop="20261222223000 +0100" channel="tv4hockey.se">
+    <title lang="sv">SHL Sammandrag</title>
+    <desc lang="sv">Alla mål från kvällen, även Färjestad - Frölunda.</desc>
+  </programme>
+  <programme start="20261222210000 +0100" stop="20261222220000 +0100" channel="svt1.se">
+    <title lang="sv">Färjestad – en dokumentär</title>
+  </programme>
+  <programme start="20261222233000 +0100" stop="20261223013000 +0100" channel="sportkanalen.se">
+    <title lang="sv">Hockey: Färjestad BK - Frölunda HC</title>
+    <desc lang="sv">Repris från kvällens match.</desc>
+  </programme>
+  <!-- Nästa match: en lördag där guiden bara skriver programmets namn i titeln. -->
+  <programme start="20261226150000 +0100" stop="20261226180000 +0100" channel="tv4hockey.se">
+    <title lang="sv">Hockeylördag</title>
+    <desc lang="sv">Skellefteå AIK - Färjestad BK. SHL, omgång 32.</desc>
+  </programme>
+</tv>

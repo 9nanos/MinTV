@@ -96,6 +96,13 @@ med PR-nummer.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
   favorit, dölj, påminn, spela in, på ett ställe.
 
+- [ ] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
+  ("Hockeylördag", lagen i beskrivningen) söks bara när ingen titel namnger
+  laget. Har Färjestad en match eller repris med lagnamnet i titeln saknas
+  därför lördagens match i raden så länge den titeln finns kvar. "Senaste match" minns inte
+  heller sådana matcher. Belägg: `LagsidanReleaseGateTest`. Tänk på kostnaden
+  (beskrivningssökningen läser upp till 12 kanaler × 600 rader).
+
 ## Spår D – Tester och kvalitet
 
 - [ ] **D1 (P0)** Mät testtäckning (Kover eller JaCoCo) i CI och visa siffran i
@@ -112,10 +119,10 @@ med PR-nummer.
   1080p och 720p.
 - [ ] **D6 (P2)** Gör långsamma eller fladdriga CI-jobb stabilare och snabbare
   (cache, parallellisering) utan att sänka kraven.
-- [ ] **D7 (P0)** Releasegrind för Lagsidan: före varje release ska Lagsidan
-  (särskilt Färjestad) testas tre gånger, med fixtur av riktig EPG, ett
-  skärmdumps- eller UI-test och en manuell checklista i `docs/release-checklist.md`.
-  Ägaren upplever sidan som osäker; ingen release utan grön grind.
+- [ ] **D7b (P0)** Releasegrind för Lagsidan, del 2: låt releaseflödet kräva
+  att `LagsidanReleaseGateTest` och `MinTvSportRowsTest` är gröna på release-SHA:n,
+  och att checklistan i `docs/sport/lagsidan-release-checklista.md` är körd på tv.
+  Lägg till ett skärmdumpstest av raden (hänger ihop med D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
 
@@ -161,3 +168,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
     klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **D7 del 1 (P0)** Releasegrind för Lagsidan: `LagsidanReleaseGateTest`
+  läser en matchkväll för Färjestad ur XMLTV (två kanaler, förmatch, J20,
+  sammandrag, dokumentär, repris, "Hockeylördag") och prövar raden före, under
+  och efter matchen. Checklistan för tv finns sedan #84. PR #PRNR, 2026-12-18.
