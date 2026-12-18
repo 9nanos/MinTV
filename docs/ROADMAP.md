@@ -40,6 +40,11 @@ med PR-nummer.
 - [ ] **A2b (P0)** Korta väntan på profil-id (~150 ms efter första
   kompositionen enligt `docs/performance/startup-map.md`), t.ex. genom att läsa
   senaste profil cachat eller förhämta den i `onCreate`. A/B-mät.
+- [ ] **A2e (P1)** Även med förhämtade värden kommer stämpeln
+  `profile-id-loaded` först efter första ritningen (~390 ms, ~220 ms efter
+  `first-composition`). Ta reda på vad första kompositionen och ritningen gör
+  innan splashen släpps (Compose-klassladdning, tema, bakgrundsbild) och korta
+  det. A/B-mät.
 - [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
   visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
 - [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
@@ -145,7 +150,11 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **A2c (P1)** Tiden före `onCreate` mätt: processbegäran → `onCreate` är
   bara ~156 ms (`attachBaseContext` och ContentProviders ~2 ms vardera). De ~900 ms
   som saknas ligger alltså **efter** `shell-composed`: första ritningen av Hem när
-  splashen släpps (se A2d i #81). `startKoin` ~50 ms kvar att granska. PR #85, 2026-12-18.
+  splashen släpps (se A2e). `startKoin` ~50 ms kvar att granska. PR #85, 2026-12-18.
+- [x] **A2b2 (P0)** Profil-id och profillistan förhämtas på IO i
+  `Application.onCreate` och blir startvärde i `ShellViewModel` och
+  `ProfilesViewModel`. Startup A/B: `destination-ready` 497 → 390 ms (−107 ms),
+  kallstart 1916 → 1878 ms (−38 ms). PR #83, 2026-12-18.
 - [x] **C2–C7 (P1/P2)** Fanns redan i appen, kontrollerat 2026-12-18 utan
   kodändring (PR #86):
   - C2 förra kanalen: `LiveViewModel.previousChannel()` på fjärrens

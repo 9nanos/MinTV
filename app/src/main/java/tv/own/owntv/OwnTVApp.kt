@@ -12,6 +12,7 @@ import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.allowRgb565
 import coil3.request.crossfade
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -143,6 +144,20 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
             modules(coreModule, appModule, databaseModule, dataModule, playerModule, tv.own.owntv.di.minTvMetadataModule)
         }
         Perf.stamp("koin-started")
+        // Roadmap A2b: read the launch decision's inputs now, off the main thread, so MainActivity's
+        // first composition can start from them instead of waiting a frame round-trip for each.
+        appScope.launch {
+            runCatching {
+                val koin = GlobalContext.get()
+                tv.own.owntv.features.profiles.StartupProfilePrefetch.activeProfileId.offer(
+                    koin.get<tv.own.owntv.core.settings.SettingsRepository>().activeProfileId.first(),
+                )
+                tv.own.owntv.features.profiles.StartupProfilePrefetch.profiles.offer(
+                    koin.get<tv.own.owntv.core.database.dao.ProfileDao>().getAllOnce(),
+                )
+                Perf.stamp("profile-prefetched")
+            }
+        }
         // A chosen icon colour ("Later", the first-run pick, a restore) reaches the launcher when the app
         // is next in the background, never while it is on screen.
         tv.own.owntv.core.brand.AppIconSwitcher.start(this, GlobalContext.get().get())

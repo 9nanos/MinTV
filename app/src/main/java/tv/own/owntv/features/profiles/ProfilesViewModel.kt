@@ -80,7 +80,12 @@ class ProfilesViewModel internal constructor(
             catch (_: Exception) { /* Storage failure leaves the legacy migration retryable. */ }
             ProfileLoadState.Loaded(it)
         }
-        .stateIn(scope, SharingStarted.Eagerly, ProfileLoadState.Loading)
+        .stateIn(
+            scope,
+            SharingStarted.Eagerly,
+            // A list read moments ago in Application.onCreate (roadmap A2b2); Room's own emission follows.
+            StartupProfilePrefetch.profiles.take()?.let { ProfileLoadState.Loaded(it) } ?: ProfileLoadState.Loading,
+        )
 
     /** The persisted profile currently shown by the app. Settings screens use this to distinguish
      * deleting the active profile (which must invalidate the gate session) from deleting an

@@ -51,4 +51,19 @@ Startup A/B-körning 50307162326, n=16, ms relativt `OwnTVApp.onCreate`:
 
 Processbegäran → `shell-composed` är alltså ~440 ms, men `am start -W` TotalTime
 är ~1 200–1 400 ms. Resten (~800–900 ms) ligger efter att splashen släppts: första
-mätningen/ritningen av skalet och Hem på huvudtråden. Det är nästa mål (A2d).
+mätningen/ritningen av skalet och Hem på huvudtråden. Det är nästa mål (A2d/A2e).
+
+## A2b2: förhämtat profil-id och profillista (2026-12-18)
+
+Startup A/B körning 50307051338 (n=16, main mot PR #83). `profile-prefetched`
+(IO, efter `startKoin`) är klar vid 98 ms, före första kompositionen.
+
+| Stämpel | A (main) | B (#83) |
+|---|---:|---:|
+| first-composition | 174 | 167 |
+| profiles-loaded / destination-ready | 497 | 390 |
+| startup-settled | 498 | 396 |
+| Kallstart (TotalTime, median) | 1916 | 1878 |
+
+Splashen släpps ~100 ms tidigare. Resten fram till `destination-ready` är
+första kompositionen och ritningen (A2e).
