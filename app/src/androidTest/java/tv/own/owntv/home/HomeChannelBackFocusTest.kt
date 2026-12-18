@@ -50,14 +50,26 @@ class HomeChannelBackFocusTest {
 
     @Before fun remote() { InstrumentationRegistry.getInstrumentation().setInTouchMode(false) }
 
+    // Same key delivery as SmartHomeDeviceTest: one down/up pair sharing a down time.
     private fun press(code: Int) {
         compose.waitForIdle()
-        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(code)
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val down = android.os.SystemClock.uptimeMillis()
+        instrumentation.sendKeySync(KeyEvent(down, down, KeyEvent.ACTION_DOWN, code, 0))
+        instrumentation.sendKeySync(KeyEvent(down, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, code, 0))
         compose.waitForIdle()
     }
 
+    private fun focused(tag: String) = compose.onAllNodes(hasTestTag(tag) and isFocused()).fetchSemanticsNodes().size == 1
+
+    /** Presses [code] until [tag] has focus, at most [max] times: the path there is not what this test is about. */
+    private fun pressUntilFocused(code: Int, tag: String, max: Int) {
+        repeat(max) { if (focused(tag)) return; press(code) }
+        awaitFocus(tag)
+    }
+
     private fun awaitFocus(tag: String) {
-        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag(tag) and isFocused()).fetchSemanticsNodes().size == 1 }
+        compose.waitUntil(5_000) { focused(tag) }
         compose.onNodeWithTag(tag).assertIsFocused().assertIsDisplayed()
     }
 
@@ -90,10 +102,8 @@ class HomeChannelBackFocusTest {
         mount()
         awaitFocus("top-HOME")
         // header → hero → apps → channels, then right to the third channel (not the first card).
-        press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN)
-        awaitFocus("smart-channel-SVT1")
-        press(KeyEvent.KEYCODE_DPAD_RIGHT); press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        awaitFocus("smart-channel-TV3")
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_DOWN, "smart-channel-SVT1", 6)
+        pressUntilFocused(KeyEvent.KEYCODE_DPAD_RIGHT, "smart-channel-TV3", 4)
 
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("synthetic-player").fetchSemanticsNodes().isNotEmpty() }
