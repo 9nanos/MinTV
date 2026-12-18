@@ -50,6 +50,10 @@ splashscreen = "1.2.0"
 benchmark = "1.5.0-rc02"
 uiautomator = "2.4.0"
 
+# Unit-test coverage for :app (CI reports the line figure in the PR summary; not a gate yet).
+# 0.9.x is the line that supports AGP 9's built-in Kotlin.
+kover = "0.9.11"
+
 # --- Kotlin libs ---
 coroutines = "1.11.0"
 
@@ -81,7 +85,7 @@ espressoCore = "3.7.0"
 # --- OwnTV core library (https://github.com/ahXN00/OwnTV_Core) ---
 # Both artifacts always ship on the same version; never split them. These coordinates are
 # substituted by the source revision in gradle/owntv-core.commit (Min TV's Core branch core/v5.2:
-# upstream 1.0.72 plus Min TV's late-subtitle fix). An explicit owntv.corePath override
+# upstream 1.0.72 plus Min TV's late-subtitle fix and LAN input validation). An explicit owntv.corePath override
 # substitutes local source instead. See docs/build-baseline.md before changing dependency pins.
 owntvCore = "1.0.72"
 
@@ -188,3 +192,4 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 # generated profile and packages it as baseline.prof.
 android-test = { id = "com.android.test", version.ref = "agp" }
 baselineprofile = { id = "androidx.baselineprofile", version.ref = "benchmark" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }

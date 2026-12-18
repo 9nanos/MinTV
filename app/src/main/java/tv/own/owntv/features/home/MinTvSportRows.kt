@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
@@ -42,6 +43,11 @@ internal class MinTvSportRows(
     /** Under the empty line: how far the sports channels' guide reaches, and the latest game. */
     private val reach: Long? = null,
     private val lastGame: tv.own.owntv.core.database.entity.EpgProgrammeEntity? = null,
+    /** The profile's programme reminders: a game to come shows whether it has one. */
+    private val reminders: List<tv.own.owntv.core.database.entity.ReminderEntity> = emptyList(),
+    /** OK on a game still to come: set its reminder, or take it away again. */
+    private val onRemind: (TeamBroadcast) -> Unit = {},
+    private val clock: () -> Long = System::currentTimeMillis,
     private val onPlay: (ChannelEntity, List<ChannelEntity>) -> Unit,
 ) : SportsTopRows {
     override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty()
@@ -109,7 +115,8 @@ internal class MinTvSportRows(
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                     itemsIndexed(games, key = { i, b -> "${b.teamId}:${b.startMs}:$i" }) { i, b ->
                         val channel = b.channels.first()
-                        HomeSurface({ onPlay(channel, b.channels) },
+                        // The click reads the clock itself: [now] is refreshed only every few minutes.
+                        HomeSurface({ if (b.okReminds(clock())) onRemind(b) else onPlay(channel, b.channels) },
                             Modifier.card("team:$i", entry).then(if ("team:$i" == teamKey) Modifier.focusRequester(restore) else Modifier)
                                 .width(520.mpx).heightIn(min = 178.mpx).testTag("sport-teamtv-$i")) {
                             val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
@@ -118,6 +125,12 @@ internal class MinTvSportRows(
                             TvText(b.title, size = 26, bold = true, lines = 2)
                             TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
                                 size = TvType.Meta, color = MinTvMuted, lines = 2)
+                            if (b.okReminds(now)) {
+                                val reminded = b.reminderIn(reminders) != null
+                                TvText(stringResource(if (reminded) R.string.v027_team_tv_reminder_set else R.string.v027_team_tv_remind_me),
+                                    size = TvType.Label, bold = reminded, color = if (reminded) MinTvTeal else MinTvMuted, lines = 1,
+                                    modifier = Modifier.testTag("sport-teamtv-reminder-$i"))
+                            }
                         }
                     }
                 }
@@ -161,8 +174,11 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     val teamStore = koinInject<SportsPreferences>()
     val teamRevision by teamStore.changes.collectAsStateWithLifecycle()
     var minTvTeams by remember(profileId) { mutableStateOf<List<String>>(emptyList()) }
+    var remindGames by remember(profileId) { mutableStateOf(false) }
     LaunchedEffect(profileId, teamRevision) {
-        minTvTeams = try { profileId?.let { teamStore.read(it).teamIds }.orEmpty() } catch (c: CancellationException) { throw c } catch (_: Exception) { emptyList() }
+        val selection = try { profileId?.let { teamStore.read(it) } } catch (c: CancellationException) { throw c } catch (_: Exception) { null }
+        minTvTeams = selection?.teamIds.orEmpty()
+        remindGames = selection?.remindGames == true
     }
     val upstream by koinInject<tv.own.owntv.core.settings.SettingsRepository>().activeSportsConfig
         .collectAsStateWithLifecycle(initialValue = tv.own.owntv.core.sports.SportsConfig())
@@ -213,6 +229,42 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     LaunchedEffect(channels.map { it.id }, active, now, custom) {
         if (active && channels.isNotEmpty()) reach = guideEnd(epgDao, channels) { guideKeyOf(it, custom) }
     }
+    // "Remind me" on a game to come: the guide's own programme reminders, so the usual prompt (or switch)
+    // comes up when the game starts, over whatever is on screen.
+    val reminderManager = koinInject<tv.own.owntv.core.reminder.ReminderManager>()
+    val reminders by remember(profileId, reminderManager) {
+        profileId?.let(reminderManager::observe) ?: kotlinx.coroutines.flow.flowOf(emptyList())
+    }.collectAsStateWithLifecycle(emptyList())
+    val lead by koinInject<tv.own.owntv.core.settings.SettingsRepository>().reminderLeadMinutes
+        .collectAsStateWithLifecycle(tv.own.owntv.core.reminder.ReminderSchedule.DEFAULT_LEAD_MINUTES)
+    val scope = rememberCoroutineScope()
+    val currentReminders by rememberUpdatedState(reminders)
+    val currentLead by rememberUpdatedState(lead)
+    val onRemind: (TeamBroadcast) -> Unit = remember(profileId, reminderManager) { { b ->
+        val pid = profileId
+        if (pid != null) scope.launch {
+            val existing = b.reminderIn(currentReminders)
+            if (existing != null) reminderManager.dismiss(existing.id)
+            else b.channels.first().let { ch ->
+                reminderManager.add(pid, ch.id, ch.name, ch.epgChannelId, b.title, b.startMs, b.stopMs, currentLead)
+            }
+            // Taken away while the team is watched: do not set it again by itself. Set again: forget that.
+            runCatching { teamStore.setReminderSkipped(pid, b.reminderKey, skipped = existing != null, now = System.currentTimeMillis()) }
+        }
+    } }
+    // "Bevaka laget": each read of the guide gives the followed teams' games to come a reminder. The
+    // reminders are read from the database here, not the composed list, which starts empty.
+    LaunchedEffect(profileId, remindGames, games) {
+        val pid = profileId ?: return@LaunchedEffect
+        if (!remindGames || games.isEmpty()) return@LaunchedEffect
+        try {
+            val now = System.currentTimeMillis()
+            gamesToRemind(games, reminderManager.observe(pid).first(), teamStore.skippedReminders(pid), now).forEach { b ->
+                val ch = b.channels.first()
+                reminderManager.add(pid, ch.id, ch.name, ch.epgChannelId, b.title, b.startMs, b.stopMs, currentLead)
+            }
+        } catch (c: CancellationException) { throw c } catch (_: Exception) { }
+    }
     // The cards' clock, ahead of the 5-minute guide read: a game turns Live when it starts and leaves the
     // row when it ends, not up to five minutes later.
     var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -222,7 +274,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     }
     val shown = remember(games, clock) { gamesOnAt(games, clock) }
     val currentPlay by rememberUpdatedState(onPlay)
-    return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame) { c, list -> currentPlay(c, list) }
+    return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind) { c, list -> currentPlay(c, list) }
 }
 
 private const val CLOCK_TICK_MS = 30_000L
@@ -259,12 +311,20 @@ internal object SportLiveRowMemory {
 /** "Today 19:00", "Tomorrow 19:00", "Tue 2 Dec 19:00" in Stockholm time, as the fixture cards say it. */
 @Composable
 internal fun broadcastWhen(startMs: Long, now: Long): String {
-    val date = when (stockholmDay(startMs)) {
-        stockholmDay(now) -> stringResource(R.string.mintv_today)
-        stockholmDay(now).plusDays(1) -> stringResource(R.string.mintv_tomorrow)
-        else -> stockholmDate(startMs)
+    val date = when (broadcastDay(startMs, now)) {
+        BroadcastDay.TODAY -> stringResource(R.string.mintv_today)
+        BroadcastDay.TOMORROW -> stringResource(R.string.mintv_tomorrow)
+        BroadcastDay.OTHER -> stockholmDate(startMs)
     }
     return stringResource(R.string.mintv_fixture_time, date, stockholmTime(startMs))
+}
+
+/** Which day [broadcastWhen] names for [startMs] seen at [now]: by the Stockholm calendar, not UTC. */
+internal enum class BroadcastDay { TODAY, TOMORROW, OTHER }
+internal fun broadcastDay(startMs: Long, now: Long): BroadcastDay = when (stockholmDay(startMs)) {
+    stockholmDay(now) -> BroadcastDay.TODAY
+    stockholmDay(now).plusDays(1) -> BroadcastDay.TOMORROW
+    else -> BroadcastDay.OTHER
 }
 
 /** The guide id [channel] reads, as Home's cards and the Guide read it: its guide match first, its own id second. */

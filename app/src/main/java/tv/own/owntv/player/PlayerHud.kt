@@ -82,7 +82,6 @@ private fun PlaybackFailure.displayText(): String {
 internal const val DIRECT_TUNE_TIMEOUT_MS = 2_000L
 private const val DIRECT_TUNE_FEEDBACK_MS = 1_500L
 private const val DIRECT_TUNE_PLAYBACK_WAIT_MS = 8_000L
-private const val MAX_DIRECT_TUNE_DIGITS = 5
 private const val PLAYER_SHORTCUT_LONG_PRESS_MS = 600L
 
 /** Re-poll for late-arriving audio/subtitle tracks while the track menu is open and still empty.
@@ -496,15 +495,13 @@ fun PlayerHud(
                         if (lookupInFlight || !heldDigitKeys.add(e.key)) {
                             return@onPreviewKeyEvent true
                         }
-                        val enteredDigits = digitBuffer + digit
-                        tuneOsd = TuneOsd.Entry(enteredDigits)
+                        val step = appendDirectTuneDigit(digitBuffer, digit)
+                        tuneOsd = TuneOsd.Entry(step.shown)
                         tuneOsdTick++
-                        if (enteredDigits.length == MAX_DIRECT_TUNE_DIGITS) {
-                            digitBuffer = ""
-                            submissionRequest = enteredDigits.toIntOrNull()
+                        digitBuffer = step.buffer
+                        if (step.complete) {
+                            submissionRequest = step.submit
                             submissionTick++
-                        } else {
-                            digitBuffer = enteredDigits
                         }
                         return@onPreviewKeyEvent true
                     }

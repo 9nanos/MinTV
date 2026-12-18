@@ -5,7 +5,7 @@
     <string name="v020_sport_all_channels">All sports channels</string>
     <string name="v020_sport_all_channels_detail">Categories, search and source</string>
     <string name="v023_team_tv_title">My teams on TV</string>
-    <string name="v023_team_tv_hint">From your TV guide. OK plays the channel.</string>
+    <string name="v023_team_tv_hint">From your TV guide. OK plays a game that is on, or reminds you of one to come.</string>
     <string name="v023_team_tv_live">Live now</string>
     <string name="v024_team_tv_replay">Replay · %1$s</string>
     <string name="v023_team_tv_channels">%1$s +%2$d</string>
@@ -15,4 +15,6 @@
     <string name="v023_team_tv_no_game">No upcoming game for %1$s in your TV guide in the next 7 days.</string>
     <string name="v026_team_tv_no_game_until">No game for %1$s in the TV guide, which currently reaches %2$s.</string>
     <string name="v025_team_tv_last_game">Latest: “%1$s”, %2$s</string>
+    <string name="v027_team_tv_remind_me">OK: remind me when it starts</string>
+    <string name="v027_team_tv_reminder_set">Reminder set · OK removes it</string>
 </resources>
