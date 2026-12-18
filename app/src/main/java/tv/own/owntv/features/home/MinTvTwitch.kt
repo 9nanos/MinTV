@@ -148,7 +148,7 @@ internal fun TwitchCompanionUi(
                     TwitchState.Offline -> stringResource(R.string.mintv_twitch_offline)
                     is TwitchState.Live -> stringResource(R.string.mintv_twitch_live, fresh.title, NumberFormat.getIntegerInstance().format(fresh.viewers))
                 }, size = 21, color = if (fresh is TwitchState.Live) MinTvTeal else MinTvMuted)
-                (fresh as? TwitchState.Live)?.category?.let { TvText(it, size = 19, color = MinTvMuted) }
+                (fresh as? TwitchState.Live)?.category?.let { TvText(it, size = TvType.Meta, color = MinTvMuted) }
             }
             TvText(stringResource(if (connected) R.string.mintv_companion_settings else R.string.mintv_twitch_connect), size = 20)
         }
@@ -200,7 +200,7 @@ internal fun TwitchCompanionUi(
                 Row(horizontalArrangement = Arrangement.spacedBy(24.mpx), verticalAlignment = Alignment.CenterVertically) {
                     qr?.let { bitmap -> Image(bitmap.asImageBitmap(), stringResource(R.string.mintv_twitch_qr), Modifier.size(170.mpx).testTag("twitch-activation-qr")) }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.mpx)) {
-                        TvText(it.verificationUri, size = 18, color = MinTvTeal, lines = 3)
+                        TvText(it.verificationUri, size = TvType.Meta, color = MinTvTeal, lines = 3)
                         TvText(it.code, size = 40, bold = true, lines = 1)
                     }
                 }
@@ -213,7 +213,7 @@ internal fun TwitchCompanionUi(
                 error.stage?.let { stage ->
                     val label = stringResource(twitchStageText(stage))
                     TvText(if (error.status == null) stringResource(R.string.mintv_twitch_diagnostic_stage, label)
-                        else stringResource(R.string.mintv_twitch_diagnostic_http, label, error.status), color = MinTvMuted, size = 18, lines = 2)
+                        else stringResource(R.string.mintv_twitch_diagnostic_http, label, error.status), color = MinTvMuted, size = TvType.Meta, lines = 2)
                 }
             }
             HomeButton(stringResource(R.string.mintv_close), { setup = false; connecting = false; code = null; restore = true }, if (connecting) Modifier.focusRequester(connectFocus) else Modifier)

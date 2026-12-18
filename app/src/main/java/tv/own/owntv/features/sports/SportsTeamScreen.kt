@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -156,12 +156,12 @@ internal fun SportsTeamScreen(
                 LazyColumn(Modifier.width(910.mpx).fillMaxHeight().focusRestorer().focusGroup(), contentPadding = PaddingValues(bottom = 24.mpx)) {
                     when {
                         schedule == null -> Unit
-                        list.isEmpty() && schedule.failed -> item { Text(stringResource(R.string.sports_empty_unreachable), style = stageText(19, 400), color = StageColors.Muted, modifier = Modifier.padding(16.mpx)) }
+                        list.isEmpty() && schedule.failed -> item { Text(stringResource(R.string.sports_empty_unreachable), style = stageText(20, 400), color = StageColors.Muted, modifier = Modifier.padding(16.mpx)) }
                         else -> list.groupBy { monthOf(it.startMs) }.forEach { (month, ms) ->
                             item(key = "m:$month") {
                                 Text(
                                     month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale).uppercase(locale) + if (month.year != java.time.Year.now().value) " ${month.year}" else "",
-                                    style = stageText(14, 800, 0.12.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    style = stageText(18, 800, 0.08.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(start = 16.mpx, top = 18.mpx, bottom = 8.mpx),
                                 )
                             }
@@ -248,7 +248,7 @@ private fun InfoBox(title: String, content: @Composable () -> Unit) {
             .drawBehind { drawInnerRing(Color.White.copy(alpha = 0.06f), 1.mpx.toPx(), r.toPx()) }
             .padding(horizontal = 24.mpx, vertical = 22.mpx),
     ) {
-        Text(title.uppercase(LocalConfiguration.current.locales[0]), style = stageText(14, 800, 0.12.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 14.mpx))
+        Text(title.uppercase(LocalConfiguration.current.locales[0]), style = stageText(18, 800, 0.08.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 14.mpx))
         content()
     }
 }
@@ -261,8 +261,8 @@ private fun NextMatch(m: Match, locale: Locale) {
             if (i == 1) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 12.mpx)) {
                     if (m.isLive) LiveMark(clockText(m), 22f) else Text(timeText(m.startMs), style = stageText(46, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(dayOf(m.startMs, locale) ?: stringResource(R.string.content_epg_today), style = stageText(16, 600), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    m.venue?.let { Text(it, style = stageText(16, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
+                    Text(dayOf(m.startMs, locale) ?: stringResource(R.string.content_epg_today), style = stageText(20, 600), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    m.venue?.let { Text(it, style = stageText(20, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
                 }
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.mpx)) {
@@ -281,8 +281,8 @@ private fun OutcomeBadge(o: Outcome) {
         Outcome.D -> Triple(Color(0xFFA0AAA6).copy(alpha = 0.2f), Color(0xFFD3DAD7), R.string.sports_table_drawn)
         Outcome.L -> Triple(Color(0xFFE0574A).copy(alpha = 0.2f), Color(0xFFFF9A8F), R.string.sports_table_lost)
     }
-    Box(Modifier.size(28.mpx).background(bg, RoundedCornerShape(7.mpx)), contentAlignment = Alignment.Center) {
-        Text(stringResource(label), style = stageText(14, 800), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Box(Modifier.size(34.mpx).background(bg, RoundedCornerShape(8.mpx)), contentAlignment = Alignment.Center) {
+        Text(stringResource(label), style = stageText(18, 800), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -297,25 +297,25 @@ private fun TeamMatchRow(m: Match, teamId: String, locale: Locale, isNext: Boole
     val accent = stageAccent.accent
     StageSurface(
         onClick = onClick, onLongClick = onHold, radius = 14.mpx,
-        modifier = Modifier.fillMaxWidth().height(62.mpx),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 68.mpx),
         idle = if (isNext) Modifier.background(accent.copy(alpha = 0.08f), RoundedCornerShape(14.mpx)).drawBehind { drawInnerRing(accent.copy(alpha = 0.35f), 1.mpx.toPx(), 14.mpx.toPx()) } else Modifier,
     ) { focused ->
         val text = if (focused) stageAccent.onAccent else StageColors.Text
         val muted = if (focused) stageAccent.onAccent else StageColors.Muted
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.mpx), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
             Column(Modifier.width(110.mpx)) {
-                Text(dayOf(m.startMs, locale) ?: stringResource(R.string.content_epg_today), style = stageText(17, 700), color = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(timeText(m.startMs), style = stageText(15, 600), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(dayOf(m.startMs, locale) ?: stringResource(R.string.content_epg_today), style = stageText(20, 700), color = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(timeText(m.startMs), style = stageText(18, 600), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             StageTag(competitionTag(m), onAccent = if (focused) stageAccent.onAccent else null)
-            Text(if (home) "⌂" else "", style = stageText(15, 400), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(22.mpx), textAlign = TextAlign.Center)
+            Text(if (home) "⌂" else "", style = stageText(18, 400), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(22.mpx), textAlign = TextAlign.Center)
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.mpx)) {
                 if (opponent != null) Crest(opponent, 30)
-                Text(MatchNotifications.pair(LocalContext.current, m), style = stageText(19, 600), color = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(MatchNotifications.pair(LocalContext.current, m), style = stageText(22, 600), color = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (m.isLive) LiveMark(clockText(m), 15f)
             if (m.state == MatchState.POST) {
-                Text(if (hidden) "• – •" else "${scoreText(m.sport, m.home?.score)} – ${scoreText(m.sport, m.away?.score)}", style = stageText(19, 800), color = if (hidden) muted else text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(if (hidden) "• – •" else "${scoreText(m.sport, m.home?.score)} – ${scoreText(m.sport, m.away?.score)}", style = stageText(22, 800), color = if (hidden) muted else text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (!hidden) outcomeOf(m, teamId)?.let { OutcomeBadge(it) }
             }
             if (isNext) StageTag(stringResource(R.string.sports_next_badge).uppercase(locale), tint = stageAccent.accent)
