@@ -474,29 +474,32 @@ class ProductionStartupTest {
                 compose.onNodeWithTag("swedish-channel-svt1").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
                 compose.onNodeWithTag("swedish-channel-svt1").assertIsFocused()
                 compose.onNodeWithTag("top-TV").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
-                press(KeyEvent.KEYCODE_DPAD_DOWN)
-                compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("tv-category-GENERAL").assertIsFocused(); true }.getOrDefault(false) }
+                // ▼ from the TV tab goes straight to the bookmarked channel; the selector is one ▲ above.
                 press(KeyEvent.KEYCODE_DPAD_DOWN)
                 compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("swedish-channel-svt1").assertIsFocused(); true }.getOrDefault(false) }
                 press(KeyEvent.KEYCODE_DPAD_UP)
                 compose.onNodeWithTag("tv-category-GENERAL").assertIsFocused()
                 press(KeyEvent.KEYCODE_DPAD_UP)
                 compose.onNodeWithTag("top-TV").assertIsFocused()
-                // A focused different destination activates directly into its sole submenu.
+                // A focused different destination activates directly into its channels.
                 compose.onNodeWithTag("top-HOME").performClick()
                 compose.onNodeWithTag("top-HOME").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
                 press(KeyEvent.KEYCODE_DPAD_RIGHT)
                 compose.onNodeWithTag("top-HOME").assertIsSelected()
-                press(KeyEvent.KEYCODE_DPAD_DOWN)
-                compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("tv-category-GENERAL").assertIsFocused(); true }.getOrDefault(false) }
-                compose.onNodeWithTag("top-TV").assertIsSelected()
                 press(KeyEvent.KEYCODE_DPAD_DOWN)
                 // Fresh entry uses available collection order; the exact in-page bookmark is tested above.
                 val channelCard = SemanticsMatcher("logical channel card") {
                     it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith("swedish-channel-") == true
                 }
                 compose.waitUntil(5_000) { compose.onAllNodes(isFocused() and channelCard).fetchSemanticsNodes().size == 1 }
+                compose.onNodeWithTag("top-TV").assertIsSelected()
+                // Back from a channel is one press to the tab, like every other page.
                 press(KeyEvent.KEYCODE_BACK)
+                compose.onNodeWithTag("top-TV").assertIsFocused()
+                // The selector itself still returns to the tab with Back.
+                press(KeyEvent.KEYCODE_DPAD_DOWN)
+                compose.waitUntil(5_000) { compose.onAllNodes(isFocused() and channelCard).fetchSemanticsNodes().size == 1 }
+                press(KeyEvent.KEYCODE_DPAD_UP)
                 compose.onNodeWithTag("tv-category-GENERAL").assertIsFocused()
                 press(KeyEvent.KEYCODE_BACK)
                 compose.onNodeWithTag("top-TV").assertIsFocused()
@@ -771,6 +774,7 @@ class ProductionStartupTest {
                 fun inMenu() = focused().singleOrNull()?.let { node -> generateSequence(node) { it.parent }
                     .any { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == "settings-categories" } } == true
                 if (tab == "PROFILE" && !inMenu()) fail("▼ in i Profil landar inte i kategorimenyn")
+                if (tab == "TV" && !describe().startsWith("swedish-channel-")) fail("▼ från TV-fliken landar inte på en kanal")
                 repeat(3) { press(KeyEvent.KEYCODE_DPAD_DOWN, tab) }
                 repeat(2) { press(KeyEvent.KEYCODE_DPAD_RIGHT, tab) }
                 var ups = 0
@@ -787,6 +791,7 @@ class ProductionStartupTest {
                 while (!inHeader(tab) && backs < 3) { press(KeyEvent.KEYCODE_BACK, tab); backs++ }
                 if (!inHeader(tab)) fail("Back når inte fliken $tab på tre tryck")
                 trace.append("$tab: Back ×$backs till fliken\n")
+                if (backs > 1) fail("Tillbaka från $tab kräver $backs tryck till fliken, ska vara ett")
                 if (tab != "HOME") {
                     press(KeyEvent.KEYCODE_BACK, "HOME")
                     if (!inHeader("HOME")) fail("Back från fliken $tab går inte till Hem")

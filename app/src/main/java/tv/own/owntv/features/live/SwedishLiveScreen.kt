@@ -253,7 +253,11 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         onPlay = { channel, identity -> playChannel(channel, identity) }, onClosed = { scope.launch { restoreChannel() } })
     LaunchedEffect(sourceActions.isOpen) { if (sourceActions.isOpen) previewSuppressedFor = focusId }
     fun openSources() { focused?.let { sourceActions.open(it.identity, null) } }
-    androidx.activity.compose.BackHandler(enabled = gridHasFocus && !sourceActions.isOpen) { categoryFocus.requestSafely() }
+    // Back from a channel goes to the TV tab in one press, like every other page; the selector is ▲ away.
+    // Without a header (an embedded grid) it still steps to the selector.
+    androidx.activity.compose.BackHandler(enabled = gridHasFocus && !sourceActions.isOpen) {
+        onHeader?.invoke() ?: categoryFocus.requestSafely()
+    }
     androidx.activity.compose.BackHandler(enabled = categoryHasFocus && !editing && onHeader != null) { onHeader?.invoke() }
     SwedishChannelGridFrame(modifier.onPreviewKeyEvent { event ->
         if (event.type == KeyEventType.KeyDown && event.key != Key.DirectionDown) categoryEntryRequest = 0

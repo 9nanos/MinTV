@@ -1129,7 +1129,7 @@ fun OwnTVShell(
           var settingsCategoryEntry by remember(activeProfileId) { mutableStateOf<(() -> Boolean)?>(null) }
           var tvCategoryEntry by remember(activeProfileId) { mutableStateOf<(() -> Boolean)?>(null) }
           var nativeEntryRequest by remember(activeProfileId) { mutableStateOf(0) }
-          // Frames waited for the Settings menu's entry in the current request; not state, no recomposition.
+          // Frames waited for a page's preferred entry (TV channels, Settings menu) in the current request; not state, no recomposition.
           val settingsEntryWaits = remember { intArrayOf(0) }
           LaunchedEffect(nativeEntryRequest) { settingsEntryWaits[0] = 0 }
           val activateNative: (TopDestination) -> Unit = { destination ->
@@ -1140,7 +1140,11 @@ fun OwnTVShell(
           }
           NativeContentEntry(nativeEntryRequest, nativePageKey(activeProfileId, selectedSection, presentation), {
               when (selectedSection) {
-                  MainSection.LIVE_TV -> tvCategoryEntry?.invoke() == true || tryEnterNativeContent()
+                  // ▼ from the TV tab goes straight to the channels (the last one watched or focused);
+                  // the collection selector stays one ▲ above them. The grid reports no entry until its
+                  // channels have loaded: wait a few frames, then settle for the selector.
+                  MainSection.LIVE_TV -> guideEntry?.invoke() == true || (settingsEntryWaits[0]++ >= 8 &&
+                      (tvCategoryEntry?.invoke() == true || tryEnterNativeContent()))
                   // ▼ into Profil always lands on the category menu, like Back does. The menu registers
                   // its entry a frame or two after the page composes; entering the rows meanwhile made the
                   // first visit land in the rows and every later visit in the menu. Wait a few frames for
