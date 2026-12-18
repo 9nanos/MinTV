@@ -156,7 +156,8 @@ internal fun DiscoveryScreen(type: MetadataType, continuation: List<LauncherCont
             if (shelf.rows.isEmpty()) item(key = "empty") { TvText(stringResource(R.string.mintv_discovery_empty), color = MinTvMuted, lines = 3) }
             items(shelf.rows, key = { it.key }) { row ->
                 DiscoveryPosterRow(row, type, shelf.rankedAt, { card ->
-                    if (card.variants.isNotEmpty()) { playVariant = false; variants = row to card }
+                    if (card.external) scope.launch { selection.toggleWish(card, profileId) }
+                    else if (card.variants.isNotEmpty()) { playVariant = false; variants = row to card }
                     else scope.launch { if (selection.available(card, profileId)) onSelect(card) }
                 }, { key -> selectedKey = key }, targets, onFolder = { folder ->
                     scope.launch { if (selection.folderAvailable(folder, profileId, type)) onFolder(folder) }
@@ -244,4 +245,6 @@ internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = 
     DiscoveryKind.RATED -> R.string.mintv_high_rated_provider
     DiscoveryKind.RECOMMENDED -> R.string.mintv_recommended_genres
     DiscoveryKind.GENRE -> R.string.mintv_genre_collection
+    DiscoveryKind.WISHED -> R.string.mintv_wish_found_row
+    DiscoveryKind.MISSING -> R.string.mintv_wish_missing_row
 })

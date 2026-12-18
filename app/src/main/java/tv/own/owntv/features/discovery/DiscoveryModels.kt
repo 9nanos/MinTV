@@ -10,8 +10,8 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     val name: String, val poster: String?, val year: Int?, val addedAt: Long?, val rating: Double?,
     val genres: Set<String>, val tmdbId: Int?, val completed: Boolean = false,
     val categoryId: Long? = null, val providerOrder: Int = 0, val variants: List<DiscoveryCard> = emptyList(),
-    val folderKey: String? = null)
-internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE }
+    val folderKey: String? = null, val external: Boolean = false, val wished: Boolean = false)
+internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING }
 internal data class DiscoveryRow(val kind: DiscoveryKind, val cards: List<DiscoveryCard>, val genre: String? = null,
     val folder: ProviderFolder? = null) {
     val key: String get() = folder?.let { "provider:${it.stableKey}" } ?: "$kind:$genre"
@@ -40,8 +40,12 @@ internal object DiscoverySelection {
 }
 
 /** Fixed-size collector: never retain an entire catalog in Compose merely to sort it. */
-internal class DiscoveryAccumulator(private val candidates: List<TrendingCandidate>, private val seedGenres: Set<String>) {
+internal class DiscoveryAccumulator(private val candidates: List<TrendingCandidate>, private val seedGenres: Set<String>,
+    private val wishes: List<WishItem> = emptyList(), private val showMissing: Boolean = false) {
     private val ranked = mutableMapOf<Int, Pair<TrendingCandidate, DiscoveryCard>>()
+    private val owned = HashSet<Int>()
+    private val wishCandidates = wishes.mapIndexed { index, wish -> wish.asCandidate(index + 1) }
+    private val wishedFound = linkedMapOf<Int, DiscoveryCard>()
     private val versionOrder = compareBy<DiscoveryCard> { it.sourceId }.thenBy { it.id }
     private val recentOrder = compareByDescending<DiscoveryCard> { it.addedAt }
     private val ratingOrder = compareByDescending<DiscoveryCard> { it.rating }
@@ -57,7 +61,13 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
         rows += card; rows.sortWith(compare); if (rows.size > 12) rows.removeAt(rows.lastIndex)
     }
     fun add(card: DiscoveryCard) {
+        if (wishCandidates.isNotEmpty()) DiscoverySelection.candidate(card, wishCandidates)?.let { wish ->
+            owned += wish.tmdbId
+            val previous = wishedFound[wish.tmdbId]
+            if (previous == null || versionOrder.compare(card, previous) < 0) wishedFound[wish.tmdbId] = card.copy(wished = true)
+        }
         DiscoverySelection.candidate(card, candidates)?.let { candidate ->
+            owned += candidate.tmdbId
             val previous = ranked[candidate.tmdbId]
             if (previous != null) {
                 if (versionOrder.compare(card, previous.second) < 0) ranked[candidate.tmdbId] = candidate to card
@@ -78,7 +88,22 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
             keep(genres.getOrPut(genre) { mutableListOf() }, card, genreOrder)
         }
     }
+    /** Wished titles that are missing first, then what trends but the provider lacks. Kids profiles never see it. */
+    fun missing(): List<DiscoveryCard> {
+        if (!showMissing) return emptyList()
+        val wishedIds = wishes.map { it.tmdbId }.toSet()
+        val wanted = wishCandidates.filter { it.tmdbId !in owned }
+        val trending = candidates.sortedBy { it.trendingRank }.filter { it.tmdbId !in owned && it.tmdbId !in wishedIds }
+        return (wanted + trending).take(12).map { external(it, it.tmdbId in wishedIds) }
+    }
+    private fun external(candidate: TrendingCandidate, wished: Boolean) = DiscoveryCard(-candidate.tmdbId.toLong(), -1,
+        "tmdb:${candidate.type}:${candidate.tmdbId}", candidate.type, candidate.localizedTitle,
+        candidate.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" }, candidate.year, null, candidate.rating, emptySet(),
+        candidate.tmdbId, external = true, wished = wished)
     fun rows(): List<DiscoveryRow> = buildList {
+        if (wishedFound.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.WISHED,
+            wishes.mapNotNull { wishedFound[it.tmdbId] }.take(12)))
+        missing().takeIf { it.isNotEmpty() }?.let { add(DiscoveryRow(DiscoveryKind.MISSING, it)) }
         val ranking = ranked.values.sortedWith(compareBy<Pair<TrendingCandidate, DiscoveryCard>> { it.first.trendingRank }
             .thenBy { it.second.sourceId }.thenBy { it.second.id }).map { it.second }
         if (ranking.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.TOP, ranking.take(10)))
@@ -97,4 +122,9 @@ internal object TrendingDepth {
     fun extraPages(totalPages: Int): List<Int> = (2..minOf(PAGES, totalPages)).toList()
     fun deepEnough(loaded: Int, total: Int): Boolean = loaded >= minOf(PAGES, maxOf(total, 1))
     fun merge(pages: List<TrendingFeedPage>): List<TrendingCandidate> = TrendingFeedPage.merge(pages, CANDIDATES)
+}
+
+/** A card from outside the catalog becomes a wish with exactly what TMDB said about it. */
+internal fun DiscoveryCard.toWish(now: Long): WishItem? = tmdbId?.takeIf { external && it > 0 }?.let {
+    WishItem(type, it, name, null, year, poster?.substringAfter("/t/p/w342", "")?.takeIf { path -> path.startsWith("/") }, now)
 }
