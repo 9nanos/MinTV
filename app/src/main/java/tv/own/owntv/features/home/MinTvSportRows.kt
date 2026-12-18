@@ -62,7 +62,7 @@ internal class MinTvSportRows(
                 Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
                     verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                     TvText(stringResource(R.string.v020_sport_live_title), size = 27, bold = true, lines = 1)
-                    TvText(stringResource(R.string.v020_sport_live_hint), size = 18, color = MinTvMuted, lines = 1)
+                    TvText(stringResource(R.string.v020_sport_live_hint), size = TvType.Meta, color = MinTvMuted, lines = 1)
                 }
                 // Coming back from below (▲ from the tabs) lands on the card last focused in this row, also
                 // after the row was scrolled out and disposed, and after a game card below was focused.
@@ -86,7 +86,7 @@ internal class MinTvSportRows(
                 Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
                     verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                     TvText(stringResource(R.string.v023_team_tv_title), size = 27, bold = true, lines = 1)
-                    TvText(stringResource(R.string.v023_team_tv_hint), size = 18, color = MinTvMuted, lines = 1)
+                    TvText(stringResource(R.string.v023_team_tv_hint), size = TvType.Meta, color = MinTvMuted, lines = 1)
                 }
                 if (games.isEmpty()) {
                     // Say it, instead of showing nothing, when the guide has no game for the followed teams, and how
@@ -97,7 +97,7 @@ internal class MinTvSportRows(
                         size = 20, color = MinTvMuted, lines = 2, modifier = Modifier.padding(start = contentStart))
                     lastGame?.let { last ->
                         TvText(stringResource(R.string.v025_team_tv_last_game, last.title.trim(), broadcastWhen(last.startMs, now)),
-                            size = 16, color = MinTvMuted, lines = 1,
+                            size = TvType.Meta, color = MinTvMuted, lines = 1,
                             modifier = Modifier.padding(start = contentStart).testTag("sport-teamtv-last"))
                     }
                 } else {
@@ -114,10 +114,10 @@ internal class MinTvSportRows(
                                 .width(520.mpx).heightIn(min = 178.mpx).testTag("sport-teamtv-$i")) {
                             val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
                             TvText(if (b.replay) stringResource(R.string.v024_team_tv_replay, time) else time,
-                                size = 18, color = if (b.live(now) && !b.replay) MinTvTeal else MinTvMuted, lines = 1)
+                                size = TvType.Meta, color = if (b.live(now) && !b.replay) MinTvTeal else MinTvMuted, lines = 1)
                             TvText(b.title, size = 26, bold = true, lines = 2)
                             TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
-                                size = 19, color = MinTvMuted, lines = 2)
+                                size = TvType.Meta, color = MinTvMuted, lines = 2)
                         }
                     }
                 }

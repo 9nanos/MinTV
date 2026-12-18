@@ -81,13 +81,13 @@ internal fun HomeDashboardHeader(profile: String?, update: MinTvUpdater.State, o
         horizontalArrangement = Arrangement.spacedBy(14.mpx)) {
         Column(Modifier.weight(1f)) {
             TvText(stringResource(R.string.app_name), size = 28, bold = true, lines = 1)
-            profile?.let { TvText(it, size = 16, color = MinTvMuted, lines = 1) }
+            profile?.let { TvText(it, size = TvType.Meta, color = MinTvMuted, lines = 1) }
         }
         DashboardAction(stringResource(R.string.mintv_v08_customize_short), onCustomize, compact = true)
         Column(horizontalAlignment = Alignment.End) {
             DashboardAction(stringResource(R.string.mintv_v08_version_chip, BuildConfig.VERSION_NAME), onUpdate, modifier, compact = true, quiet = true)
             if (update is MinTvUpdater.State.Available) TvText(stringResource(R.string.mintv_v08_update_available),
-                size = 17, color = MinTvTeal, lines = 1)
+                size = TvType.Meta, color = MinTvTeal, lines = 1)
         }
     }
 }
@@ -105,7 +105,7 @@ internal fun DashboardAction(label: String, onClick: () -> Unit, modifier: Modif
         border = androidx.tv.material3.ButtonDefaults.border(focusedBorder = androidx.tv.material3.Border(
             androidx.compose.foundation.BorderStroke(2.mpx, MinTvTeal))),
         scale = androidx.tv.material3.ButtonDefaults.scale(focusedScale = 1.025f)) {
-        TvText(label, size = if (compact) 17 else 20, lines = 1, bold = primary, color = if (primary) MinTvNavy else androidx.compose.ui.graphics.Color.White)
+        TvText(label, size = TvType.Meta, lines = 1, bold = primary, color = if (primary) MinTvNavy else androidx.compose.ui.graphics.Color.White)
     }
 }
 
@@ -118,13 +118,13 @@ internal fun HomeNowChannelCard(name: String, logo: String?, quality: ChannelQua
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.mpx)) {
             HomeChannelLogo(name, logo, Modifier.size(34.mpx))
             TvText(name, Modifier.weight(1f), size = 22, bold = true, lines = 1)
-            quality?.takeIf { it != ChannelQuality.UNKNOWN }?.let { TvText(it.name, size = 15, color = MinTvMuted, lines = 1) }
+            quality?.takeIf { it != ChannelQuality.UNKNOWN }?.let { TvText(it.name, size = TvType.Label, color = MinTvMuted, lines = 1) }
         }
         TvText(guide?.now?.title ?: stringResource(R.string.mintv_v08_empty_now), size = 20, lines = 2)
         guide?.now?.let { programme ->
-            TvText(homeProgrammeTime(programme.startMs, programme.stopMs), size = 17, color = MinTvMuted, lines = 1)
+            TvText(homeProgrammeTime(programme.startMs, programme.stopMs), size = TvType.Meta, color = MinTvMuted, lines = 1)
             ProgrammeProgress(programme.progress(at))
         }
-        guide?.next?.let { TvText(stringResource(R.string.mintv_next, it.title), size = 17, color = MinTvMuted, lines = 1) }
+        guide?.next?.let { TvText(stringResource(R.string.mintv_next, it.title), size = TvType.Meta, color = MinTvMuted, lines = 1) }
     }
 }
