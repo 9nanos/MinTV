@@ -44,6 +44,11 @@ med PR-nummer.
   (processstart till `onCreate`, ContentProviders, första ritningen): stämpel i
   `attachBaseContext` och `Process.getStartElapsedRealtime()`. Därefter
   `startKoin` (~65 ms).
+- [ ] **A2e (P1)** Även med förhämtade värden kommer stämpeln
+  `profile-id-loaded` först efter första ritningen (~390 ms, ~220 ms efter
+  `first-composition`). Ta reda på vad första kompositionen och ritningen gör
+  innan splashen släpps (Compose-klassladdning, tema, bakgrundsbild) och korta
+  det. A/B-mät.
 - [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
   visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
 - [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
@@ -146,6 +151,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **A2 del 1 (P0)** Kartlägg uppstarten: OwnTVPerf-stämplar i
   `Application.onCreate` och `MainActivity`, och Startup A/B skriver medianen per
   stämpel. Karta i `docs/performance/startup-map.md`. PR #70, 2026-12-18.
+- [x] **A2b2 (P0)** Profil-id och profillistan förhämtas på IO i
+  `Application.onCreate` och blir startvärde i `ShellViewModel` och
+  `ProfilesViewModel`. Startup A/B: `destination-ready` 497 → 390 ms (−107 ms),
+  kallstart 1916 → 1878 ms (−38 ms). PR #83, 2026-12-18.
 - [x] **C2–C7 (P1/P2)** Fanns redan i appen, kontrollerat 2026-12-18 utan
   kodändring (PR #86):
   - C2 förra kanalen: `LiveViewModel.previousChannel()` på fjärrens
