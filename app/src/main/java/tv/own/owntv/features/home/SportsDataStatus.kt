@@ -1,14 +1,9 @@
 package tv.own.owntv.features.home
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import tv.own.owntv.R
-import tv.own.owntv.ui.theme.mpx
 
 internal data class SportsLoadState(val loading: Boolean = false, val issue: HockeyIssue? = null, val cached: Boolean = false)
 internal fun sportsIssue(error: Exception, now: Long) = (error as? HockeyDataException)?.issue
@@ -41,13 +36,11 @@ internal fun sportsStatusText(competition: Competition, enabled: Boolean, state:
 @Composable
 internal fun SportsStatusPanel(competition: Competition, enabled: Boolean, state: SportsLoadState,
     now: Long, timestamp: Long?, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().background(MinTvPanel, RoundedCornerShape(16.mpx)).padding(22.mpx),
-        horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.mpx)) {
-        TvText(sportsStatusText(competition, enabled, state, timestamp != null || state.cached), size = 25, lines = 3)
-        if (timestamp != null) TvText(stringResource(R.string.mintv_cached_updated, updateLabel(timestamp, now)), color = MinTvMuted, size = 19)
-        if (enabled && competition.scheduleAvailable && state.issue?.retryable == true) {
-            if (retryReady(state.issue, now)) HomeButton(stringResource(R.string.mintv_sports_retry), onRetry)
-            else TvText(stringResource(R.string.mintv_sports_retry_at, stockholmTime(state.issue.retryAt!!)), size = 21, color = MinTvMuted)
-        }
+    val retryable = enabled && competition.scheduleAvailable && state.issue?.retryable == true
+    val ready = retryable && retryReady(state.issue, now)
+    TvStatePanel(sportsStatusText(competition, enabled, state, timestamp != null || state.cached), modifier,
+        details = listOfNotNull(timestamp?.let { stringResource(R.string.mintv_cached_updated, updateLabel(it, now)) }),
+        actionLabel = if (ready) stringResource(R.string.mintv_sports_retry) else null, onAction = onRetry) {
+        if (retryable && !ready) TvText(stringResource(R.string.mintv_sports_retry_at, stockholmTime(state.issue.retryAt!!)), size = 21, color = MinTvMuted)
     }
 }

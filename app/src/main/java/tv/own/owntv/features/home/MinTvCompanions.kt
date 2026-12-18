@@ -591,7 +591,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                     val showingCache = selectedLoad.cached || selectedLoad.issue != null
                     TvText(if (timestamp != null) stringResource(if (showingCache) R.string.mintv_cached_updated else R.string.mintv_updated, updateLabel(timestamp, now))
                         else sportsStatusText(selectedCompetition, enabled, selectedLoad),
-                        modifier = Modifier.widthIn(max = 440.mpx), size = 18, color = MinTvMuted, lines = 2)
+                        modifier = Modifier.widthIn(max = 440.mpx), size = TvType.Meta, color = MinTvMuted, lines = 2)
                     HomeButton(stringResource(R.string.mintv_back), ::back, Modifier.focusRequester(backFocus))
                 }
                 if (selectedId == null && !picker) {
@@ -640,12 +640,12 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                             val games = if (section == MatchcenterSection.FARJESTAD) personalHockeyFeed(
                                 allGames.filter { it.competition == selectedCompetition }, selectedTeams, unexpiredMatches, now)
                                 else if (useFuture) future.drop(currentPage * 14).take(14) else todayList
-                            if (games.isEmpty()) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.mpx)) {
-                                TvText(stringResource(if (localLoading) R.string.mintv_hockey_epg_loading else R.string.mintv_hockey_channel_unknown), size = 26, lines = 3)
-                                if (localFailed) TvText(stringResource(R.string.mintv_hockey_epg_failed), color = MinTvMuted, lines = 2)
-                                HomeButton(stringResource(R.string.mintv_hockey_channels), ::browseChannels)
-                                if (enabled && selectedLoad.issue != null) TvText(stringResource(R.string.mintv_sports_fetch_failed), color = MinTvMuted, lines = 2)
-                            } else LazyColumn(state = matchList, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.mpx)) {
+                            if (games.isEmpty()) TvStatePanel(
+                                stringResource(if (localLoading) R.string.mintv_hockey_epg_loading else R.string.mintv_hockey_channel_unknown),
+                                details = listOfNotNull(
+                                    if (localFailed) stringResource(R.string.mintv_hockey_epg_failed) else null,
+                                    if (enabled && selectedLoad.issue != null) stringResource(R.string.mintv_sports_fetch_failed) else null),
+                                actionLabel = stringResource(R.string.mintv_hockey_channels), onAction = ::browseChannels) else LazyColumn(state = matchList, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.mpx)) {
                                 if (selectedLoad.loading || selectedLoad.issue != null) item {
                                     SportsStatusPanel(selectedCompetition, enabled, selectedLoad, now, fetchedAt, { retryRevision++ }, Modifier.fillMaxWidth())
                                 }
@@ -673,8 +673,8 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                     TvText(if (selected != null) pairLabel(selected) else stringResource(R.string.mintv_hockey_channels), size = 30, bold = true)
                     LazyColumn(state = pickerList, verticalArrangement = Arrangement.spacedBy(14.mpx)) {
                         if (hasChannels == false) {
-                            item { TvText(stringResource(R.string.mintv_no_channels), size = 27, lines = 3) }
-                            item { HomeButton(stringResource(R.string.mintv_add_source), onSources, Modifier.focusRequester(pickerFocus)) }
+                            item { TvStatePanel(stringResource(R.string.mintv_no_channels), actionLabel = stringResource(R.string.mintv_add_source),
+                                onAction = onSources, actionModifier = Modifier.focusRequester(pickerFocus)) }
                         } else if (hasChannels == true) {
                         if (searchOpen) item { CompanionInput(query, Modifier.focusRequester(searchFocus)) { query = it.take(80); pickerSelectedId = null } }
                         if (matching || browsing && !categoryReady) item { TvText(stringResource(R.string.mintv_companion_loading)) }
@@ -716,13 +716,13 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                         item { TvText(pairLabel(selected), size = 38, bold = true); TvText(fixtureWhen(selected, now), size = 26, color = MinTvMuted) }
                         selected.result?.takeUnless { selectedTeams.hideScores }?.let { result -> item { TvText(stringResource(R.string.mintv_result_snapshot, result), size = 27, color = MinTvMuted) } }
                         validBroadcast?.takeIf { localEvidence == null }?.let { assignment -> item { TvText(stringResource(if (assignment.evidence == BroadcastEvidence.PROBABLE_EXTERNAL) R.string.mintv_probable_channel else R.string.mintv_confirmed_channel, assignment.channels.filter { it.linear }.joinToString { it.name }), size = 30, color = MinTvTeal, bold = true)
-                            TvText(stringResource(R.string.mintv_broadcast_evidence_source, assignment.source), size = 18, color = MinTvMuted)
-                            TvText(stringResource(R.string.mintv_updated, updateLabel(assignment.checkedAt.toEpochMilli(), now)), size = 18, color = MinTvMuted) } }
+                            TvText(stringResource(R.string.mintv_broadcast_evidence_source, assignment.source), size = TvType.Meta, color = MinTvMuted)
+                            TvText(stringResource(R.string.mintv_updated, updateLabel(assignment.checkedAt.toEpochMilli(), now)), size = TvType.Meta, color = MinTvMuted) } }
                         if (manualChannel != null) item { TvText(stringResource(R.string.mintv_v0111_manual_channel, manualChannel.name), size = 25) }
                         if (localEvidence != null) item {
                             TvText(stringResource(R.string.mintv_hockey_epg_evidence), color = MinTvTeal, size = 21)
-                            if (localCheckedAt > 0) TvText(stringResource(R.string.mintv_broadcast_epg_checked, updateLabel(localCheckedAt, now)), size = 18, color = MinTvMuted)
-                            if (localEvidence.timeFromEpg) TvText(stringResource(R.string.mintv_hockey_epg_time), color = MinTvMuted, size = 18)
+                            if (localCheckedAt > 0) TvText(stringResource(R.string.mintv_broadcast_epg_checked, updateLabel(localCheckedAt, now)), size = TvType.Meta, color = MinTvMuted)
+                            if (localEvidence.timeFromEpg) TvText(stringResource(R.string.mintv_hockey_epg_time), color = MinTvMuted, size = TvType.Meta)
                         }
                         item {
                             HomeButton(stringResource(if (hasChannels == false) R.string.mintv_add_source else if (directChannel != null) R.string.mintv_watch_match else R.string.mintv_shl_choose), {
@@ -753,18 +753,18 @@ internal fun MatchScorecard(game: SportFixture, now: Long, hideScores: Boolean, 
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.mpx), verticalAlignment = Alignment.CenterVertically) {
     TvCard(onClick, Modifier.weight(1f), selected = favorite) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            TvText(game.competition.name, size = 18, color = MinTvMuted, lines = 1)
+            TvText(game.competition.name, size = TvType.Meta, color = MinTvMuted, lines = 1)
             TvText(fixtureWhen(game, now), size = 20, color = MinTvMuted, lines = 1)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.mpx), verticalAlignment = Alignment.CenterVertically) {
             SportsTeamLabel(game.home, Modifier.weight(1f))
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 TvText(game.result?.takeUnless { hideScores } ?: stockholmTime(game.faceoff), size = 32, bold = true, lines = 1)
-                if (game.result != null && !hideScores) TvText(stringResource(R.string.mintv_saved_result), size = 16, color = MinTvMuted, lines = 1)
+                if (game.result != null && !hideScores) TvText(stringResource(R.string.mintv_saved_result), size = TvType.Meta, color = MinTvMuted, lines = 1)
             }
             SportsTeamLabel(game.away, Modifier.weight(1f))
         }
-        TvText(broadcaster?.takeIf(String::isNotBlank) ?: stringResource(R.string.mintv_shl_choose), size = 19, color = MinTvTeal, lines = 1)
+        TvText(broadcaster?.takeIf(String::isNotBlank) ?: stringResource(R.string.mintv_shl_choose), size = TvType.Meta, color = MinTvTeal, lines = 1)
     }
     onWatch?.let { HomeButton(stringResource(R.string.mintv_watch_match), it, primary = true) }
     }
@@ -775,7 +775,7 @@ internal fun MatchScorecard(game: SportFixture, now: Long, hideScores: Boolean, 
 private fun SportsTeamLabel(name: String, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.mpx), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(48.mpx).background(Color(0xFF0D1722), CircleShape), contentAlignment = Alignment.Center) {
-            TvText(shortTeam(name).take(2).uppercase(java.util.Locale.ROOT), size = 19, color = MinTvTeal, bold = true, lines = 1)
+            TvText(shortTeam(name).take(2).uppercase(java.util.Locale.ROOT), size = TvType.Meta, color = MinTvTeal, bold = true, lines = 1)
         }
         TvText(shortTeam(name), Modifier.weight(1f), size = 27, bold = true, lines = 2)
     }

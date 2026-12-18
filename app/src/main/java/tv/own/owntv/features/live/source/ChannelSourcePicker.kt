@@ -80,8 +80,8 @@ internal fun ChannelSourcePicker(data: SourcePickerData?, openingDownTime: Long?
                 if (data != null || error == null) TvText(data?.group?.label ?: stringResource(R.string.mintv_source_loading), size = 38, bold = true, lines = 2)
                 TvText(stringResource(R.string.mintv_source_hint), size = 21, color = MinTvMuted, lines = 2)
                 if (result?.status == ChannelSourceStatus.SAVED_MISSING)
-                    TvText(stringResource(R.string.mintv_source_saved_missing), size = 19, color = MinTvTeal, lines = 3)
-                if (data?.bounded == true) TvText(stringResource(R.string.mintv_source_partial), size = 18, color = MinTvMuted, lines = 2)
+                    TvText(stringResource(R.string.mintv_source_saved_missing), size = TvType.Meta, color = MinTvTeal, lines = 3)
+                if (data?.bounded == true) TvText(stringResource(R.string.mintv_source_partial), size = TvType.Meta, color = MinTvMuted, lines = 2)
                 error?.let { TvText(stringResource(if (it == SourcePickerError.SAVE_FAILED) R.string.mintv_source_save_failed
                     else R.string.mintv_source_unavailable), size = 21, color = Color(0xFFFFC5A3), lines = 3) }
                 if (data != null && rows.isEmpty()) TvText(stringResource(R.string.mintv_source_ambiguous), size = 21, color = MinTvMuted, lines = 3)
@@ -108,13 +108,13 @@ internal fun ChannelSourcePicker(data: SourcePickerData?, openingDownTime: Long?
                             contentPadding = PaddingValues(horizontal = 22.mpx, vertical = 12.mpx),
                             shape = ButtonDefaults.shape(RoundedCornerShape(16.mpx)),
                             colors = ButtonDefaults.colors(containerColor = Color(0xFF203944), focusedContainerColor = Color(0xFF29454D)),
-                            border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(3.mpx, MinTvTeal))),
+                            border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
                             scale = ButtonDefaults.scale(focusedScale = 1f)) {
                             Column(Modifier.weight(1f)) {
                                 TvText(label, size = 23, bold = true, lines = 2)
-                                if (saved) TvText(stringResource(R.string.mintv_source_saved), size = 18, color = MinTvTeal, lines = 1)
+                                if (saved) TvText(stringResource(R.string.mintv_source_saved), size = TvType.Meta, color = MinTvTeal, lines = 1)
                             }
-                            TvText(stringResource(R.string.mintv_source_play), size = 18, color = MinTvMuted, lines = 1)
+                            TvText(stringResource(R.string.mintv_source_play), size = TvType.Meta, color = MinTvMuted, lines = 1)
                         }
                     }
                 }
@@ -127,13 +127,13 @@ internal fun ChannelSourcePicker(data: SourcePickerData?, openingDownTime: Long?
                             } else false
                         }, shape = ButtonDefaults.shape(RoundedCornerShape(14.mpx)),
                     colors = ButtonDefaults.colors(containerColor = Color(0xFF29404A), focusedContainerColor = Color(0xFF365661)),
-                    border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(3.mpx, MinTvTeal))),
+                    border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
                     scale = ButtonDefaults.scale(focusedScale = 1f)) {
                     TvText(stringResource(R.string.mintv_source_save_only), size = 21, lines = 2)
                 }
                 SmartAction(stringResource(R.string.mintv_close), { if (!busy) onDismiss() },
                     Modifier.focusRequester(close).testTag("source-close"), compact = true)
-                TvText(stringResource(R.string.mintv_source_back_hint), size = 18, color = MinTvMuted, lines = 2)
+                TvText(stringResource(R.string.mintv_source_back_hint), size = TvType.Meta, color = MinTvMuted, lines = 2)
             }
         }
     }

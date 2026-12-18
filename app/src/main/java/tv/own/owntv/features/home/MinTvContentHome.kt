@@ -223,8 +223,8 @@ internal fun HomeButton(label: String, onClick: () -> Unit, modifier: Modifier =
         contentPadding = PaddingValues(horizontal = 22.mpx, vertical = 15.mpx),
         colors = ButtonDefaults.colors(containerColor = if (primary) Color(0xFF234C45) else MinTvPanel,
             contentColor = Color.White, focusedContainerColor = Color(0xFF2B3B47), focusedContentColor = Color.White),
-        border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(3.mpx, MinTvTeal))),
-        scale = ButtonDefaults.scale(focusedScale = 1.02f),
+        border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
+        scale = ButtonDefaults.scale(focusedScale = TvFocusScale),
     ) {
         logo?.let { AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.size(48.mpx).padding(end = 10.mpx)) }
         Text(label, style = stageText(22, 600), maxLines = 2, overflow = TextOverflow.Ellipsis)

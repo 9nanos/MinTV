@@ -15,6 +15,9 @@ import tv.own.owntv.core.setup.SourceImporter
 import tv.own.owntv.core.settings.PlaylistRefresh
 import tv.own.owntv.core.sync.SyncScopeChoice
 import java.io.File
+import tv.own.owntv.core.coroutines.launchCatching
+
+private const val TAG = "SetupVM"
 
 /**
  * Drives onboarding for a profile (first-run and "add profile"): create the profile, then add content
@@ -76,7 +79,12 @@ class SetupViewModel(
 
     fun syncPendingEpg() {
         val src = pendingEpgSource ?: return
-        viewModelScope.launch {
+        val failed: (Exception) -> Unit = {
+            _epgSync.value = tv.own.owntv.features.settings.EpgSyncUi.Failed(
+                tv.own.owntv.core.util.classifySyncFailure(it.message, online = true),
+            )
+        }
+        viewModelScope.launchCatching(TAG, onError = failed) {
             tv.own.owntv.features.settings.runSemiAutoEpgSync(src, epgRepository, epgSourceStore) { _epgSync.value = it }
         }
     }
@@ -99,7 +107,7 @@ class SetupViewModel(
      * when one was chosen, is stored once the profile has an id to store it under.
      */
     fun createProfile(name: String, avatarId: Int, isKids: Boolean, pin: String?, picture: File?, onCreated: (Long) -> Unit = {}) {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG) {
             val id = importer.createProfile(name, avatarId, isKids, pin)
             if (picture != null) profileDao.getById(id)?.let { profiles.setCustomAvatar(it, picture) }
             onCreated(id)
@@ -192,7 +200,7 @@ class SetupViewModel(
         /** Take another device's hardware settings too — see [BackupManager.import]. */
         deviceSettings: Boolean = false,
     ) {
-        appScope.launch {
+        appScope.launchCatching(TAG) {
             if (importer.importBackup(file, sections, deviceSettings)) {
                 withContext(Dispatchers.Main) { onRestored(onDone) }
             }
@@ -207,7 +215,7 @@ class SetupViewModel(
         sections: Set<BackupManager.Section> = BackupManager.Section.entries.toSet(),
         deviceSettings: Boolean = false,
     ) {
-        appScope.launch {
+        appScope.launchCatching(TAG) {
             if (importer.restoreWithPassword(file, password, sections, deviceSettings)) {
                 withContext(Dispatchers.Main) { onRestored(onDone) }
             }

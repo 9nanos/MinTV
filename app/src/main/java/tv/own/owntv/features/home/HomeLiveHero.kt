@@ -65,20 +65,20 @@ internal fun HomeLiveHero(channelName: String?, logo: String?, programme: XtEpgE
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.mpx)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.mpx)) {
                     if (logo != null) AsyncImage(logo, null, contentScale = ContentScale.Fit, modifier = Modifier.size(32.mpx))
-                    TvText(stringResource(if (channelName == null) R.string.mintv_home_live else R.string.mintv_v08_last_watched), size = 14, color = MinTvMuted, lines = 1)
+                    TvText(stringResource(if (channelName == null) R.string.mintv_home_live else R.string.mintv_v08_last_watched), size = TvType.Label, color = MinTvMuted, lines = 1)
                     TvText(detailsLabel, Modifier.weight(1f, fill = false), size = 22, bold = true, lines = 1)
-                    if (channelName != null) TvText(stringResource(R.string.mintv_v08_live), size = 13, color = MinTvTeal, lines = 1)
+                    if (channelName != null) TvText(stringResource(R.string.mintv_v08_live), size = TvType.Label, color = MinTvTeal, lines = 1)
                 }
                 TvText(current?.title ?: stringResource(if (channelName == null) R.string.mintv_v08_start_live else R.string.mintv_v08_empty_now),
                     size = if (compact) 29 else 36, bold = true, lines = 2)
                 current?.let {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
-                        TvText(homeProgrammeTime(it.startMs, it.stopMs), size = 17, color = MinTvMuted, lines = 1)
+                        TvText(homeProgrammeTime(it.startMs, it.stopMs), size = TvType.Meta, color = MinTvMuted, lines = 1)
                         val progress = ((now.toDouble() - it.startMs) / (it.stopMs.toDouble() - it.startMs)).toFloat().coerceIn(0f, 1f)
                         ProgrammeProgress(progress, Modifier.weight(1f, fill = false).widthIn(max = 360.mpx).progressSemantics(progress))
                     }
                 }
-                nextTitle?.let { TvText(stringResource(R.string.mintv_next, it), size = 17, color = MinTvMuted, lines = 1) }
+                nextTitle?.let { TvText(stringResource(R.string.mintv_next, it), size = TvType.Meta, color = MinTvMuted, lines = 1) }
                 Row(Modifier.padding(top = 5.mpx), horizontalArrangement = Arrangement.spacedBy(12.mpx), verticalAlignment = Alignment.CenterVertically) {
                     DashboardAction(stringResource(if (channelName == null) R.string.mintv_home_live else R.string.mintv_v08_continue_live),
                         onWatch, firstAction, primary = true, compact = compact)
@@ -94,7 +94,7 @@ internal fun HomeLiveHero(channelName: String?, logo: String?, programme: XtEpgE
                 status?.let {
                     Box(Modifier.align(Alignment.BottomStart).fillMaxWidth()
                         .background(Brush.verticalGradient(listOf(Color.Transparent, MinTvNavy))).padding(12.mpx)) {
-                        TvText(it, size = 15, color = MinTvMuted, lines = 1)
+                        TvText(it, size = TvType.Label, color = MinTvMuted, lines = 1)
                     }
                 }
             }
@@ -104,7 +104,7 @@ internal fun HomeLiveHero(channelName: String?, logo: String?, programme: XtEpgE
         fun choose(action: () -> Unit) { menu = false; action() }
         StagePopup(onDismiss = { menu = false; restoreMenu = true }, title = detailsLabel, width = 680.mpx,
             buttons = { DashboardAction(closeLabel, { menu = false; restoreMenu = true }, compact = true) }) {
-            sourceName?.let { TvText(it, size = 17, color = MinTvMuted, lines = 1) }
+            sourceName?.let { TvText(it, size = TvType.Meta, color = MinTvMuted, lines = 1) }
             current?.description?.takeIf(String::isNotBlank)?.let { HomeProgrammeDescription(it, Modifier.padding(bottom = 14.mpx)) }
             Column(verticalArrangement = Arrangement.spacedBy(10.mpx)) {
                 DashboardAction(guideLabel, { choose(onGuide) }, Modifier.fillMaxWidth().focusRequester(menuFirst))
