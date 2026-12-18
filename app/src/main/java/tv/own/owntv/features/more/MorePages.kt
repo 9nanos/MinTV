@@ -304,16 +304,16 @@ internal fun FavouritesPage(
     }
 
     val showLive = filter == FavFilter.ALL || filter == FavFilter.LIVE
-    val vodShown = when (filter) {
-        FavFilter.ALL -> lists.movies.map { MediaType.MOVIE to it } + lists.series.map { MediaType.SERIES to it }
-        FavFilter.MOVIES -> lists.movies.map { MediaType.MOVIE to it }
-        FavFilter.SERIES -> lists.series.map { MediaType.SERIES to it }
-        FavFilter.LIVE -> emptyList()
-    }
+    val vodShown = favouriteVodRows(
+        movies = lists.movies,
+        series = lists.series,
+        showMovies = filter == FavFilter.ALL || filter == FavFilter.MOVIES,
+        showSeries = filter == FavFilter.ALL || filter == FavFilter.SERIES,
+    )
     // OK / ▶ from the sheet lands on the first card, as drawn; on the filter when there is none.
     val firstTarget = when {
         showLive && lists.live.isNotEmpty() -> focusOf(MediaType.LIVE, lists.live.first().id)
-        vodShown.isNotEmpty() -> vodShown.first().let { (t, item) -> focusOf(t, (item as? tv.own.owntv.core.database.entity.MovieEntity)?.id ?: (item as tv.own.owntv.core.database.entity.SeriesEntity).id) }
+        vodShown.isNotEmpty() -> vodShown.first().let { focusOf(it.type, it.id) }
         else -> segFocus
     }
 
@@ -357,24 +357,23 @@ internal fun FavouritesPage(
             }
             RowHead(heading, null, top = if (showLive && lists.live.isNotEmpty()) 36.mpx else 34.mpx)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(24.mpx), contentPadding = PaddingValues(end = 24.mpx, bottom = 24.mpx)) {
-                items(vodShown, key = { (t, item) -> t.name + ((item as? tv.own.owntv.core.database.entity.MovieEntity)?.id ?: (item as tv.own.owntv.core.database.entity.SeriesEntity).id) }) { (type, item) ->
-                    val movie = item as? tv.own.owntv.core.database.entity.MovieEntity
-                    val series = item as? tv.own.owntv.core.database.entity.SeriesEntity
-                    val id = movie?.id ?: series!!.id
-                    val name = movie?.name ?: series!!.name
+                items(vodShown, key = { it.key }) { vod ->
+                    val type = vod.type
+                    val id = vod.id
+                    val name = vod.name
                     val f = focusOf(type, id)
                     StagePoster(
                         title = name,
                         line = stringResource(if (type == MediaType.MOVIE) R.string.search_movie else R.string.search_series),
-                        onClick = { if (movie != null) onPlayMovie(id) else onOpenSeries(id) },
+                        onClick = { if (vod.isMovie) onPlayMovie(id) else onOpenSeries(id) },
                         onLongClick = { returnTo = f; menu = Triple(type, id, name) },
                         width = 200.mpx, height = 300.mpx,
                         modifier = Modifier.focusRequester(f),
                     ) {
-                        val art = movie?.posterUrl ?: series?.posterUrl
+                        val art = vod.posterUrl
                         if (!art.isNullOrBlank()) AsyncImage(model = art, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         else Box(Modifier.fillMaxSize().background(StageColors.ControlFill), contentAlignment = Alignment.Center) {
-                            OwnTVIcon(if (movie != null) OwnTVIcon.MOVIES else OwnTVIcon.SERIES, StageColors.Dim, Modifier.size(40.mpx))
+                            OwnTVIcon(if (vod.isMovie) OwnTVIcon.MOVIES else OwnTVIcon.SERIES, StageColors.Dim, Modifier.size(40.mpx))
                         }
                     }
                 }

@@ -17,31 +17,65 @@ suspend fun runSemiAutoEpgSync(
     epgRepository: EpgRepository,
     store: EpgSourceStore,
     setState: (EpgSyncUi) -> Unit,
+) = syncGuideFeeds(
+    guideUrls = { epgRepository.guideUrls(source) },
+    // Show up in Settings → EPG Sources like any other feed (so the user can re-sync / delete it there).
+    // Two feeds of one playlist share its name and are told apart by the URL shown beneath it.
+    register = { url -> store.getAll().firstOrNull { it.url == url } ?: store.add(source.name, url, source.userAgent) },
+    download = { feed, onCount ->
+        epgRepository.refreshUrl(feed.id, feed.url, feed.userAgent) { _, count -> onCount(count) }
+    },
+    markSuccess = { feed, at -> store.setSynced(feed.id, at, null) },
+    markFailure = { feed, error -> store.markError(feed.id, error) },
+    now = System::currentTimeMillis,
+    setState = setState,
+)
+
+/**
+ * The semi-auto sync without its Android/Room dependencies, so it can be tested with broken guides.
+ *
+ * Never throws except for cancellation: it is launched straight from a ViewModel scope, where an
+ * escaped exception kills the app. A feed that is cut off, empty, an HTML error page or otherwise
+ * unreadable ends as that feed's error line and, when nothing came through at all, as
+ * [EpgSyncUi.Failed]; whatever the parser had already stored is kept.
+ */
+internal suspend fun <F> syncGuideFeeds(
+    guideUrls: suspend () -> List<String>,
+    register: suspend (url: String) -> F,
+    download: suspend (feed: F, onCount: (Int) -> Unit) -> Int,
+    markSuccess: suspend (F, Long) -> Unit,
+    markFailure: suspend (F, String?) -> Unit,
+    now: () -> Long,
+    setState: (EpgSyncUi) -> Unit,
 ) {
     // A playlist header may advertise several feeds in one comma-separated url-tvg; each is its own
     // EPG source, since only one address can be downloaded at a time.
-    val urls = epgRepository.guideUrls(source)
+    val urls = try {
+        guideUrls()
+    } catch (c: CancellationException) {
+        throw c
+    } catch (e: Exception) {
+        setState(EpgSyncUi.Failed(classifySyncFailure(e.message, online = true)))
+        return
+    }
     if (urls.isEmpty()) { setState(EpgSyncUi.Done); return }
     setState(EpgSyncUi.Syncing(0))
     var total = 0
     var anySucceeded = false
     var failure: Exception? = null
     for (url in urls) {
-        // Show up in Settings → EPG Sources like any other feed (so the user can re-sync / delete it there).
-        // Two feeds of one playlist share its name and are told apart by the URL shown beneath it.
-        val epgSource = store.getAll().firstOrNull { it.url == url } ?: store.add(source.name, url, source.userAgent)
         try {
+            val feed = register(url)
             val written = refreshEpgFeed(
-                refresh = {
-                    epgRepository.refreshUrl(epgSource.id, epgSource.url, epgSource.userAgent) { _, count ->
-                        setState(EpgSyncUi.Syncing(total + count))
-                    }
+                refresh = { download(feed) { count -> setState(EpgSyncUi.Syncing(total + count.coerceAtLeast(0))) } },
+                markSuccess = { at -> markSuccess(feed, at) },
+                markFailure = { error ->
+                    // Recording the error must not replace the feed's own failure with a second one.
+                    try { markFailure(feed, error) } catch (c: CancellationException) { throw c } catch (_: Exception) { }
                 },
-                markSuccess = { at -> store.setSynced(epgSource.id, at, null) },
-                markFailure = { error -> store.markError(epgSource.id, error) },
-                now = System::currentTimeMillis,
+                now = now,
             )
-            total += written
+            total += written.coerceAtLeast(0)
             anySucceeded = true
         } catch (c: CancellationException) {
             throw c

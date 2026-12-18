@@ -150,8 +150,8 @@ private fun BulkRuleBuilderDialog(session: BulkRenameSession) {
             pickerRow = -1
             kotlinx.coroutines.delay(60)
             runCatching { rowFocusers.getOrNull(row)?.requestFocus() }
-        } else if (editing != null) {
-            pickerRow = editing!!.first
+        } else {
+            editing?.let { pickerRow = it.first }
         }
     }
     BackHandler { session.backToChoice() }
@@ -271,20 +271,19 @@ private fun BulkRuleBuilderDialog(session: BulkRenameSession) {
                     Text(stringResource(it), style = stageText(17, 600), color = StageColors.Danger, modifier = Modifier.padding(top = 10.mpx))
                 }
 
-        when (editing?.second) {
+        // The row being edited, read once; a stale index (the row is gone) shows no picker at all.
+        val editingRule = editing?.let { draft.getOrNull(it.first) }
+        when (if (editingRule != null) editing?.second else null) {
             RuleField.TYPE -> PickerDialog(
                 title = stringResource(R.string.settings_bulk_rename_rule_type),
                 options = listOf(
                     "ADD" to stringResource(R.string.settings_bulk_rename_action_add),
                     "REMOVE" to stringResource(R.string.settings_bulk_rename_action_remove),
                 ),
-                selected = draft[editing!!.first].action.name,
+                selected = editingRule?.action?.name.orEmpty(),
                 onSelect = { value ->
                     runCatching { RenameRules.Action.valueOf(value) }.getOrNull()?.let { action ->
-                        val i = editing!!.first
-                        draft = draft.toMutableList().apply {
-                            set(i, get(i).copy(action = action, pattern = null, autoLabel = null))
-                        }
+                        draft = draft.updateRuleAt(editing?.first) { it.copy(action = action, pattern = null, autoLabel = null) }
                     }
                     editing = null
                 },
@@ -296,13 +295,10 @@ private fun BulkRuleBuilderDialog(session: BulkRenameSession) {
                     "PREFIX" to stringResource(R.string.settings_bulk_rename_before),
                     "SUFFIX" to stringResource(R.string.settings_bulk_rename_after),
                 ),
-                selected = draft[editing!!.first].placement.name,
+                selected = editingRule?.placement?.name.orEmpty(),
                 onSelect = { value ->
                     runCatching { RenameRules.Placement.valueOf(value) }.getOrNull()?.let { placement ->
-                        val i = editing!!.first
-                        draft = draft.toMutableList().apply {
-                            set(i, get(i).copy(placement = placement, pattern = null, autoLabel = null))
-                        }
+                        draft = draft.updateRuleAt(editing?.first) { it.copy(placement = placement, pattern = null, autoLabel = null) }
                     }
                     editing = null
                 },
@@ -310,13 +306,10 @@ private fun BulkRuleBuilderDialog(session: BulkRenameSession) {
             )
             RuleField.VALUE -> TextInputDialog(
                 title = stringResource(R.string.settings_bulk_rename_rule_value),
-                initial = draft[editing!!.first].value,
+                initial = editingRule?.value.orEmpty(),
                 hint = stringResource(R.string.settings_bulk_rename_value_hint),
                 onConfirm = { value ->
-                    val i = editing!!.first
-                    draft = draft.toMutableList().apply {
-                        set(i, get(i).copy(value = value, pattern = null, autoLabel = null))
-                    }
+                    draft = draft.updateRuleAt(editing?.first) { it.copy(value = value, pattern = null, autoLabel = null) }
                     editing = null
                 },
                 onDismiss = { editing = null },

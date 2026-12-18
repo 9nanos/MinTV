@@ -475,15 +475,21 @@ private suspend fun holdThroughSwitch(activity: Activity, film: PlaybackEngine, 
 /** Suspends until the display this activity is on reports a change, or [timeoutMs] passes. */
 private suspend fun awaitDisplayChange(activity: Activity, timeoutMs: Long) {
     val manager = activity.getSystemService(DisplayManager::class.java) ?: return
-    withTimeoutOrNull(timeoutMs) {
-        suspendCancellableCoroutine { cont ->
-            val listener = object : DisplayManager.DisplayListener {
-                override fun onDisplayChanged(displayId: Int) { if (cont.isActive) cont.resume(Unit) }
-                override fun onDisplayAdded(displayId: Int) = Unit
-                override fun onDisplayRemoved(displayId: Int) = Unit
+    var listener: DisplayManager.DisplayListener? = null
+    try {
+        withTimeoutOrNull(timeoutMs) {
+            suspendCancellableCoroutine { cont ->
+                val l = object : DisplayManager.DisplayListener {
+                    override fun onDisplayChanged(displayId: Int) { if (cont.isActive) cont.resume(Unit) }
+                    override fun onDisplayAdded(displayId: Int) = Unit
+                    override fun onDisplayRemoved(displayId: Int) = Unit
+                }
+                listener = l
+                manager.registerDisplayListener(l, android.os.Handler(android.os.Looper.getMainLooper()))
             }
-            manager.registerDisplayListener(listener, android.os.Handler(android.os.Looper.getMainLooper()))
-            cont.invokeOnCancellation { manager.unregisterDisplayListener(listener) }
         }
+    } finally {
+        // Also after a real change: a listener left registered pins this activity for good.
+        listener?.let(manager::unregisterDisplayListener)
     }
 }

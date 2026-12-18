@@ -62,23 +62,23 @@ internal fun SwedishChannelRow(label: String, quality: ChannelQuality, info: Swe
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.mpx)) {
             ChannelLogoTile(current?.logo, Modifier.size(46.mpx), fill = Color.Transparent) {
-                TvText(label.take(2), size = 18, bold = true, color = MinTvTeal, lines = 1)
+                TvText(label.take(2), size = TvType.Meta, bold = true, color = MinTvTeal, lines = 1)
             }
             BoxWithConstraints(Modifier.weight(1f)) {
                 val showNext = maxWidth >= 240.mpx
                 Column(verticalArrangement = Arrangement.spacedBy(3.mpx)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.mpx)) {
                         TvText(label, Modifier.weight(1f), size = 20, bold = true, lines = 1)
-                        if (quality != ChannelQuality.UNKNOWN) TvText(quality.name, size = 14, color = MinTvMuted, lines = 1)
+                        if (quality != ChannelQuality.UNKNOWN) TvText(quality.name, size = TvType.Label, color = MinTvMuted, lines = 1)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.mpx)) {
                         TvText(current?.now?.title ?: stringResource(R.string.mintv_live_no_programme), Modifier.weight(1f),
-                            size = 19, color = if (current?.now != null) Color.White else MinTvMuted, lines = 1)
+                            size = TvType.Meta, color = if (current?.now != null) Color.White else MinTvMuted, lines = 1)
                         current?.now?.let { p -> TvText(stringResource(R.string.content_live_time_range_plain, time(p.startMs), time(p.stopMs)),
-                            size = 14, color = MinTvMuted, lines = 1) }
+                            size = TvType.Label, color = MinTvMuted, lines = 1) }
                     }
                     if (showNext) {
-                        current?.next?.let { TvText(stringResource(R.string.mintv_live_next, it.title), size = 14, color = MinTvMuted, lines = 1) }
+                        current?.next?.let { TvText(stringResource(R.string.mintv_live_next, it.title), size = TvType.Label, color = MinTvMuted, lines = 1) }
                             ?: Spacer(Modifier.height(16.mpx))
                     }
                     Box(Modifier.fillMaxWidth().height(3.mpx).background(Color.White.copy(alpha = .09f), RoundedCornerShape(2.mpx))) {
@@ -98,5 +98,5 @@ internal fun SwedishLiveAction(label: String, onClick: () -> Unit, modifier: Mod
         colors = ButtonDefaults.colors(containerColor = if (selected) Color(0xFF234C45) else MinTvPanel,
             contentColor = Color.White, focusedContainerColor = Color(0xFF2B3B47)),
         border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(3.mpx, MinTvTeal))),
-        scale = ButtonDefaults.scale(focusedScale = 1f)) { TvText(label, size = 18, lines = 1, bold = selected) }
+        scale = ButtonDefaults.scale(focusedScale = 1f)) { TvText(label, size = TvType.Meta, lines = 1, bold = selected) }
 }

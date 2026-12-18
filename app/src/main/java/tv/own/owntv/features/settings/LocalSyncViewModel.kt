@@ -10,7 +10,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
+import tv.own.owntv.core.coroutines.launchCatching
 import tv.own.owntv.core.backup.BackupManager
 import tv.own.owntv.core.companion.CompanionController
 import tv.own.owntv.core.companion.CompanionServerState
@@ -98,13 +98,13 @@ class LocalSyncViewModel(
     /** Opens the listener the moment the screen appears: on a television, waiting is the usual role. */
     fun startHosting() {
         busy = true
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG, onError = { failed() }) {
             sync.startHosting().onFailure { error = SyncFailure.Unknown }
             busy = false
         }
         // Guarded: hosting can be switched off and on again, and a second collector would preview the
         // same arriving container twice.
-        if (incomingWatcher?.isActive != true) incomingWatcher = viewModelScope.launch {
+        if (incomingWatcher?.isActive != true) incomingWatcher = viewModelScope.launchCatching(TAG, onError = { failed() }) {
             sync.incoming.collect { file ->
                 val payload = sync.previewIncoming(file).getOrNull() ?: return@collect
                 step = Step.Confirm(
@@ -125,7 +125,7 @@ class LocalSyncViewModel(
         step = Step.FindDevice
         found = emptyList()
         discovery?.cancel()
-        discovery = viewModelScope.launch {
+        discovery = viewModelScope.launchCatching(TAG, onError = { failed() }) {
             sync.discover().collect { device ->
                 if (found.none { it.address == device.address }) found = found + device
             }
@@ -167,7 +167,7 @@ class LocalSyncViewModel(
     fun submitPin(pin: String) {
         val current = step as? Step.EnterPin ?: return
         busy = true
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG, onError = { failed() }) {
             sync.pair(current.address, current.port, pin)
                 .onSuccess { step = Step.ChooseDirection(it) }
                 .onFailure { error = SyncFailure.NotAuthorized }
@@ -176,7 +176,7 @@ class LocalSyncViewModel(
     }
 
     fun unpair(device: PairedDevice) {
-        viewModelScope.launch { sync.unpair(device.id) }
+        viewModelScope.launchCatching(TAG, onError = { failed() }) { sync.unpair(device.id) }
     }
 
     fun chooseDevice(device: PairedDevice) {
@@ -191,7 +191,7 @@ class LocalSyncViewModel(
     fun start(sections: Set<BackupManager.Section>) {
         val current = step as? Step.ChooseSections ?: return
         busy = true
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG, onError = { failed() }) {
             when (current.direction) {
                 SyncDirection.SEND -> sync.send(current.device, sections)
                     .onSuccess { step = Step.Result(received = null, sent = true) }
@@ -212,7 +212,7 @@ class LocalSyncViewModel(
     fun confirm(deviceSettings: Boolean = false) {
         val current = step as? Step.Confirm ?: return
         busy = true
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG, onError = { failed() }) {
             sync.apply(current.file, current.sections, current.password, deviceSettings)
                 .onSuccess { summary ->
                     val sent = current.device != null && current.direction == SyncDirection.MERGE &&
@@ -232,6 +232,12 @@ class LocalSyncViewModel(
         sync.clearProgress()
     }
 
+    /** Anything core did not turn into a [Result] (disk, NSD, the pairing store): shown, never a crash. */
+    private fun failed() {
+        error = SyncFailure.Unknown
+        busy = false
+    }
+
     fun dismissError() {
         error = null
     }
@@ -246,5 +252,6 @@ class LocalSyncViewModel(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+        const val TAG = "LocalSyncVM"
     }
 }
