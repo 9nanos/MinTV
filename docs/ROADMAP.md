@@ -72,9 +72,11 @@ med PR-nummer.
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
 - [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
-- [ ] **B21 (P0)** Kraschlogg på enheten: en `UncaughtExceptionHandler` som
-  sparar senaste kraschens stackspår lokalt och visar det under diagnostik vid
-  nästa start. Gör "appen känns buggig" till konkreta, åtgärdbara fel.
+- [ ] **B21b (P1)** Kraschlogg, del 2: efter en krasch, visa en diskret rad vid
+  nästa start ("Appen stängdes oväntat – se Fellogg") som går att avfärda, utan
+  att röra startvägen (läs filen på IO efter första ritningen, A/B-mät). Kräver
+  också `CrashRecorder.clear()` i Core (`core/v5.2`) så att Rensa tar bort
+  kraschen och raden inte visas om och om igen.
 - [ ] **B22 (P1)** Nätverksmedvetenhet: lyssna på `ConnectivityManager`, visa en
   diskret "Ingen anslutning"-rad och starta om ström och EPG automatiskt när
   nätet kommer tillbaka, i stället för att fastna i fel- eller laddläge.
@@ -177,6 +179,9 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
     klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **B21 del 1 (P0)** Senaste kraschen syns nu överst i Mer › Fellogg (typ,
+  meddelande, tid och första rad i appens egen kod), inte bara i exporten.
+  Core sparade redan stackspåret (`CrashRecorder`). PR #88, 2026-12-18.
 - [x] **D1** Kover-täckning i CI-sammanfattningen, ej blockerande (#66, 2026-12-18)
 - [x] **D2** Hem: tomt läge, cachat läge, fel – `HomeStatesTest` (#66, 2026-12-18)
 - [x] **D3** Sport-matchning: alias, kanal-EPG, sommartid, midnatt – `SportMatchingTest` (#66, 2026-12-18)

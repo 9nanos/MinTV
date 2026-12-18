@@ -1219,11 +1219,20 @@
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	[\\[(](19[0-9]{2}|20[0-9]{2})[\\])]\\s*$
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	\\s+
 2	protocol	app/src/main/java/tv/own/owntv/features/metadata/MetadataResponseLimit.kt	Metadata response budget
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	---
+2	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	Caused by:
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	^Crashed (\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}) on thread
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	at
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	at $OWN_PACKAGE
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	tv.own.owntv.
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	yyyy-MM-dd HH:mm:ss
 1	log	app/src/main/java/tv/own/owntv/features/more/MoreCountsViewModel.kt	MoreCountsViewModel
 2	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	$it
 1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	%d:%02d
-1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	dMMM
+2	protocol	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	dMMM
+1	protocol	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	last-crash
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	DEV
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	Developer
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	profile-content-${selected.name}
