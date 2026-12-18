@@ -127,7 +127,7 @@ private fun SearchKind.label(): String = stringResource(
 )
 
 /** One line of the results column: a group heading, a result, or the "All n channels" row. */
-private sealed interface Entry {
+internal sealed interface Entry {
     val key: String
     data class Heading(val text: String, override val key: String) : Entry
     data class Channel(val row: ChannelSearchResult) : Entry { override val key = "c${row.channel.id}" }
@@ -140,7 +140,7 @@ private sealed interface Entry {
 }
 
 /** With several kinds shown: the first four channels, then the "All n channels" row, so the rest stay on screen. */
-private const val ALL_TAB_CHANNELS = 4
+internal const val ALL_TAB_CHANNELS = 4
 
 /**
  * Global search in the Stage design: the title band, the field, tabs over grouped
@@ -530,31 +530,40 @@ private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels:
     val onTv = stringResource(R.string.search_on_tv)
     val sep = dotSeparator()
     return remember(results, grouped, capChannels, live, movies, series, onTv, sep) {
-        val locale = java.util.Locale.getDefault()
-        fun heading(label: String, n: Int, key: String) = Entry.Heading(label.uppercase(locale) + sep + n.toString(), key)
-        if (!grouped) {
-            results.channels.map { Entry.Channel(it) } + results.programmes.map { Entry.Programme(it) } +
-                results.movies.map { Entry.Movie(it) } + results.series.map { Entry.Series(it) }
-        } else {
-            buildList {
-                if (results.channels.isNotEmpty()) {
-                    add(heading(live, results.channels.size, "h-live"))
-                    val cap = capChannels && results.channels.size > ALL_TAB_CHANNELS
-                    (if (cap) results.channels.take(ALL_TAB_CHANNELS) else results.channels).forEach { add(Entry.Channel(it)) }
-                    if (cap) add(Entry.AllChannels(results.channels.size))
-                }
-                if (results.programmes.isNotEmpty()) {
-                    add(heading(onTv, results.programmes.size, "h-ontv"))
-                    results.programmes.forEach { add(Entry.Programme(it)) }
-                }
-                if (results.movies.isNotEmpty()) {
-                    add(heading(movies, results.movies.size, "h-movies"))
-                    results.movies.forEach { add(Entry.Movie(it)) }
-                }
-                if (results.series.isNotEmpty()) {
-                    add(heading(series, results.series.size, "h-series"))
-                    results.series.forEach { add(Entry.Series(it)) }
-                }
+        searchEntryRows(results, grouped, capChannels, SearchHeadings(live, onTv, movies, series, sep), java.util.Locale.getDefault())
+    }
+}
+
+/** The group headings' labels and separator, already resolved from resources. */
+internal data class SearchHeadings(val live: String, val onTv: String, val movies: String, val series: String, val separator: String)
+
+/** [searchEntries] without Compose: channels, programmes, movies, series in that order; grouped adds a
+ *  "LABEL · n" heading per kind and, with [capChannels], keeps the first [ALL_TAB_CHANNELS] channels plus
+ *  an "All n channels" row. Pure, so it is unit-tested. */
+internal fun searchEntryRows(results: SearchResults, grouped: Boolean, capChannels: Boolean, labels: SearchHeadings, locale: java.util.Locale): List<Entry> {
+    fun heading(label: String, n: Int, key: String) = Entry.Heading(label.uppercase(locale) + labels.separator + n.toString(), key)
+    return if (!grouped) {
+        results.channels.map { Entry.Channel(it) } + results.programmes.map { Entry.Programme(it) } +
+            results.movies.map { Entry.Movie(it) } + results.series.map { Entry.Series(it) }
+    } else {
+        buildList {
+            if (results.channels.isNotEmpty()) {
+                add(heading(labels.live, results.channels.size, "h-live"))
+                val cap = capChannels && results.channels.size > ALL_TAB_CHANNELS
+                (if (cap) results.channels.take(ALL_TAB_CHANNELS) else results.channels).forEach { add(Entry.Channel(it)) }
+                if (cap) add(Entry.AllChannels(results.channels.size))
+            }
+            if (results.programmes.isNotEmpty()) {
+                add(heading(labels.onTv, results.programmes.size, "h-ontv"))
+                results.programmes.forEach { add(Entry.Programme(it)) }
+            }
+            if (results.movies.isNotEmpty()) {
+                add(heading(labels.movies, results.movies.size, "h-movies"))
+                results.movies.forEach { add(Entry.Movie(it)) }
+            }
+            if (results.series.isNotEmpty()) {
+                add(heading(labels.series, results.series.size, "h-series"))
+                results.series.forEach { add(Entry.Series(it)) }
             }
         }
     }
