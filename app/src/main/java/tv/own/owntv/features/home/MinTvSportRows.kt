@@ -213,9 +213,23 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     LaunchedEffect(channels.map { it.id }, active, now, custom) {
         if (active && channels.isNotEmpty()) reach = guideEnd(epgDao, channels) { guideKeyOf(it, custom) }
     }
+    // The cards' clock, ahead of the 5-minute guide read: a game turns Live when it starts and leaves the
+    // row when it ends, not up to five minutes later.
+    var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(active, now) {
+        clock = maxOf(now, System.currentTimeMillis())
+        while (active) { delay(CLOCK_TICK_MS); clock = System.currentTimeMillis() }
+    }
+    val shown = remember(games, clock) { gamesOnAt(games, clock) }
     val currentPlay by rememberUpdatedState(onPlay)
-    return MinTvSportRows(channels, guide, games, teamNames, now, reach, lastGame) { c, list -> currentPlay(c, list) }
+    return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame) { c, list -> currentPlay(c, list) }
 }
+
+private const val CLOCK_TICK_MS = 30_000L
+
+/** The read [games] still to come or on at [at]: one that has ended leaves the row before the next read. */
+internal fun gamesOnAt(games: List<TeamBroadcast>, at: Long): List<TeamBroadcast> =
+    games.filter { it.stopMs > at }.let { if (it.size == games.size) games else it }
 
 /** The live sports channels' programmes from [from] to [to], descriptions included (each read up to 600 rows). */
 private suspend fun sportsProgrammes(epgDao: tv.own.owntv.core.database.dao.EpgDao, channels: List<ChannelEntity>, from: Long, to: Long,
