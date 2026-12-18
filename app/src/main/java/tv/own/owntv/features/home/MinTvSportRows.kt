@@ -62,7 +62,7 @@ internal class MinTvSportRows(
                 Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
                     verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                     TvText(stringResource(R.string.v020_sport_live_title), size = 27, bold = true, lines = 1)
-                    TvText(stringResource(R.string.v020_sport_live_hint), size = 18, color = MinTvMuted, lines = 1)
+                    TvText(stringResource(R.string.v020_sport_live_hint), size = TvType.Meta, color = MinTvMuted, lines = 1)
                 }
                 // Coming back from below (▲ from the tabs) lands on the card last focused in this row, also
                 // after the row was scrolled out and disposed, and after a game card below was focused.
@@ -86,7 +86,7 @@ internal class MinTvSportRows(
                 Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
                     verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                     TvText(stringResource(R.string.v023_team_tv_title), size = 27, bold = true, lines = 1)
-                    TvText(stringResource(R.string.v023_team_tv_hint), size = 18, color = MinTvMuted, lines = 1)
+                    TvText(stringResource(R.string.v023_team_tv_hint), size = TvType.Meta, color = MinTvMuted, lines = 1)
                 }
                 if (games.isEmpty()) {
                     // Say it, instead of showing nothing, when the guide has no game for the followed teams, and how
@@ -97,7 +97,7 @@ internal class MinTvSportRows(
                         size = 20, color = MinTvMuted, lines = 2, modifier = Modifier.padding(start = contentStart))
                     lastGame?.let { last ->
                         TvText(stringResource(R.string.v025_team_tv_last_game, last.title.trim(), broadcastWhen(last.startMs, now)),
-                            size = 16, color = MinTvMuted, lines = 1,
+                            size = TvType.Meta, color = MinTvMuted, lines = 1,
                             modifier = Modifier.padding(start = contentStart).testTag("sport-teamtv-last"))
                     }
                 } else {
@@ -114,10 +114,10 @@ internal class MinTvSportRows(
                                 .width(520.mpx).heightIn(min = 178.mpx).testTag("sport-teamtv-$i")) {
                             val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
                             TvText(if (b.replay) stringResource(R.string.v024_team_tv_replay, time) else time,
-                                size = 18, color = if (b.live(now) && !b.replay) MinTvTeal else MinTvMuted, lines = 1)
+                                size = TvType.Meta, color = if (b.live(now) && !b.replay) MinTvTeal else MinTvMuted, lines = 1)
                             TvText(b.title, size = 26, bold = true, lines = 2)
                             TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
-                                size = 19, color = MinTvMuted, lines = 2)
+                                size = TvType.Meta, color = MinTvMuted, lines = 2)
                         }
                     }
                 }
@@ -213,9 +213,23 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     LaunchedEffect(channels.map { it.id }, active, now, custom) {
         if (active && channels.isNotEmpty()) reach = guideEnd(epgDao, channels) { guideKeyOf(it, custom) }
     }
+    // The cards' clock, ahead of the 5-minute guide read: a game turns Live when it starts and leaves the
+    // row when it ends, not up to five minutes later.
+    var clock by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(active, now) {
+        clock = maxOf(now, System.currentTimeMillis())
+        while (active) { delay(CLOCK_TICK_MS); clock = System.currentTimeMillis() }
+    }
+    val shown = remember(games, clock) { gamesOnAt(games, clock) }
     val currentPlay by rememberUpdatedState(onPlay)
-    return MinTvSportRows(channels, guide, games, teamNames, now, reach, lastGame) { c, list -> currentPlay(c, list) }
+    return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame) { c, list -> currentPlay(c, list) }
 }
+
+private const val CLOCK_TICK_MS = 30_000L
+
+/** The read [games] still to come or on at [at]: one that has ended leaves the row before the next read. */
+internal fun gamesOnAt(games: List<TeamBroadcast>, at: Long): List<TeamBroadcast> =
+    games.filter { it.stopMs > at }.let { if (it.size == games.size) games else it }
 
 /** The live sports channels' programmes from [from] to [to], descriptions included (each read up to 600 rows). */
 private suspend fun sportsProgrammes(epgDao: tv.own.owntv.core.database.dao.EpgDao, channels: List<ChannelEntity>, from: Long, to: Long,

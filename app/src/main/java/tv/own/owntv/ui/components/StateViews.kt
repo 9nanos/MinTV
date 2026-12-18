@@ -1,6 +1,14 @@
 package tv.own.owntv.ui.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,3 +65,22 @@ private const val SPINNER_TURN_MS = 900L
 
 /** Positions per turn: 16 is about 18 redraws a second instead of the display's 60. */
 private const val SPINNER_STEPS = 16
+
+/**
+ * Static placeholders in the final size of the rows that are loading, instead of a spinner.
+ * Nothing animates (no shimmer), so it costs one draw on a Chromecast and the layout does not
+ * jump when the real rows arrive. See docs/design/riktlinjer.md, "Tillstånd".
+ */
+@Composable
+fun OwnTVPlaceholderRows(
+    count: Int,
+    rowHeight: Dp,
+    gap: Dp,
+    modifier: Modifier = Modifier,
+    radius: Dp = rowHeight / 4,
+) {
+    val fill = tv.own.owntv.ui.theme.StageColors.Ink.copy(alpha = 0.05f)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+        repeat(count) { Box(Modifier.fillMaxWidth().height(rowHeight).background(fill, RoundedCornerShape(radius))) }
+    }
+}

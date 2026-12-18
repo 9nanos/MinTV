@@ -33,12 +33,12 @@ internal fun ExternalTvShortcuts() {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.mpx), verticalAlignment = Alignment.CenterVertically) {
                     if (icon != null) AsyncImage(icon, null, Modifier.size(30.mpx))
                     Column(Modifier.weight(1f)) {
-                        TvText(stringResource(label), size = 19, bold = true, lines = 1)
-                        if (launch == null) TvText(stringResource(R.string.mintv_v0111_open_store), size = 16, color = MinTvMuted, lines = 1)
+                        TvText(stringResource(label), size = TvType.Meta, bold = true, lines = 1)
+                        if (launch == null) TvText(stringResource(R.string.mintv_v0111_open_store), size = TvType.Meta, color = MinTvMuted, lines = 1)
                     }
                 }
             }
         }
     }
-    if (unavailable) TvText(stringResource(R.string.mintv_v0111_app_unavailable), size = 17, color = MinTvMuted, lines = 2)
+    if (unavailable) TvText(stringResource(R.string.mintv_v0111_app_unavailable), size = TvType.Meta, color = MinTvMuted, lines = 2)
 }

@@ -24,6 +24,25 @@ internal val MinTvTeal = tv.own.owntv.ui.theme.StageSurfaces.Cyan
 internal val MinTvMuted = Color(0xFFA6B5CA) // Min TV screens are dark-only; same as the dark Stage palette
 internal val MinTvPanel = tv.own.owntv.ui.theme.StageSurfaces.Panel
 
+/**
+ * Min TV's type scale in design pixels (1920×1080, see [mpx]). Nothing on a 10-foot screen is drawn
+ * smaller than [Label]; TV Material's smallest body text (12 sp) is about 22 design pixels here.
+ */
+internal object TvType {
+    /** Short tokens: LIVE, HD, section eyebrows, chip text. */
+    const val Label = 18
+    /** Secondary lines: times, "Next", sources, status. */
+    const val Meta = 20
+    const val Body = 22
+    const val Title = 26
+    const val Headline = 36
+}
+
+/** The one focus treatment on Min TV screens: the user's focus colour and ring width, a small lift, no shadow. */
+internal val tvFocusColor: Color @Composable get() = tv.own.owntv.ui.theme.stageAccent.focus
+internal val tvFocusWidth: androidx.compose.ui.unit.Dp @Composable get() = tv.own.owntv.ui.theme.LocalFocusBorderWidth.current
+internal const val TvFocusScale = 1.02f
+
 @Composable
 internal fun TvText(value: String, modifier: Modifier = Modifier, size: Int = 22, color: Color = Color.White,
     lines: Int = 2, bold: Boolean = false, minLines: Int = 1) {
@@ -41,8 +60,8 @@ internal fun TvCard(onClick: () -> Unit, modifier: Modifier = Modifier, selected
         colors = ButtonDefaults.colors(containerColor = if (selected) Color(0xFF1B3034) else MinTvPanel,
             contentColor = Color.White, focusedContainerColor = Color(0xFF253542), focusedContentColor = Color.White),
         border = ButtonDefaults.border(border = Border(BorderStroke(1.mpx, if (selected) MinTvTeal else Color.Transparent)),
-            focusedBorder = Border(BorderStroke(3.mpx, MinTvTeal))),
-        scale = ButtonDefaults.scale(focusedScale = 1.015f)) {
+            focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
+        scale = ButtonDefaults.scale(focusedScale = TvFocusScale)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.mpx), content = content)
     }
 }
@@ -59,7 +78,7 @@ internal fun ChannelCard(name: String, logo: String?, detail: String?, onClick: 
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.mpx)) {
                 TvText(name, size = 24, bold = true, lines = 2)
-                detail?.let { TvText(it, size = 19, color = MinTvMuted, lines = 1) }
+                detail?.let { TvText(it, size = TvType.Meta, color = MinTvMuted, lines = 1) }
             }
         }
         progress?.let { ProgrammeProgress(it) }
@@ -78,6 +97,24 @@ internal fun ProgrammeProgress(progress: Float, modifier: Modifier = Modifier) {
 internal fun FocusPanel(highlighted: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().background(if (highlighted) Color(0xFF1B3034) else MinTvPanel, RoundedCornerShape(12.mpx))
-        .onFocusChanged { focused = it.isFocused }.border(if (focused) 3.mpx else 1.mpx, if (focused) MinTvTeal else Color.Transparent,
+        .onFocusChanged { focused = it.isFocused }.border(if (focused) tvFocusWidth else 1.mpx, if (focused) tvFocusColor else Color.Transparent,
             RoundedCornerShape(12.mpx)).focusable().padding(14.mpx), content = content)
+}
+
+/**
+ * The one empty / error / offline state on Min TV screens: one sentence on why, optional quieter
+ * lines (when the data is from, what failed) and at most one focusable action. Cached content stays
+ * on screen elsewhere; this panel never replaces it. See docs/design/riktlinjer.md, "Tillstånd".
+ */
+@Composable
+internal fun TvStatePanel(message: String, modifier: Modifier = Modifier, details: List<String> = emptyList(),
+    actionLabel: String? = null, onAction: (() -> Unit)? = null, actionModifier: Modifier = Modifier,
+    footer: @Composable ColumnScope.() -> Unit = {}) {
+    Column(modifier.fillMaxWidth().background(MinTvPanel, RoundedCornerShape(16.mpx)).padding(22.mpx),
+        horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.mpx)) {
+        TvText(message, size = 25, lines = 3)
+        details.forEach { TvText(it, color = MinTvMuted, size = TvType.Meta, lines = 2) }
+        if (actionLabel != null && onAction != null) HomeButton(actionLabel, onAction, actionModifier)
+        footer()
+    }
 }

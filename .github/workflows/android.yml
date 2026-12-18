@@ -150,6 +150,55 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+  process-death-regression:
+    # B17, non-blocking: the selected tab after a REAL process death (am kill of the backgrounded
+    # app, then the launcher restores the task in a new process). The step is continue-on-error,
+    # so a failure shows as a warning and in the evidence artifact without failing this job.
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash tools/prepare-core.sh
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: android-actions/setup-android@v4
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Enable emulator KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Selected tab survives real process death (non-blocking)
+        id: process-death
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          profile: tv_1080p
+          arch: x86_64
+          target: default
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/run-process-death-regression.sh
+      - name: Report non-blocking result
+        if: always()
+        run: |
+          if [ "${{ steps.process-death.outcome }}" = success ]; then
+            echo 'Process-death tab restore: PASS' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo '::warning title=Process-death tab restore (non-blocking)::The TV tab was not confirmed after real process death; see the mintv-process-death-evidence artifact.'
+            echo 'Process-death tab restore: NOT CONFIRMED (non-blocking)' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: mintv-process-death-evidence
+          path: process-death-evidence/
+          if-no-files-found: warn
+          retention-days: 3
+
   home-device-regressions:
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -182,7 +231,9 @@ jobs:
           emulator-options: -no-window -gpu software -noaudio -no-boot-anim -camera-back none
           # AGP normally uninstalls the disposable test app and removes its scoped files after
           # instrumentation. Keep it only until this runner shuts down, so screenshots survive.
-          script: bash tools/run-tv-regressions.sh
+          # StrictMode (penaltyLog) is on in x86_64Debug. The wrapper only records its logcat lines
+          # while the unchanged runner executes, and always returns the runner's own exit status.
+          script: bash tools/strictmode/capture.sh strictmode-logs -- bash tools/run-tv-regressions.sh
       - name: Require all Home regression tests to execute
         if: always()
         run: |
@@ -384,6 +435,20 @@ jobs:
             app/build/outputs/androidTest-results/**
           if-no-files-found: warn
           retention-days: 3
+
+      - name: Summarize StrictMode violations
+        if: always()
+        continue-on-error: true
+        run: python3 tools/strictmode/summarize.py --out strictmode-logs/summary.md strictmode-logs/strictmode-stream.txt strictmode-logs/strictmode-dump.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload StrictMode violations
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: mintv-strictmode-violations
+          path: strictmode-logs/
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload synthetic presentation screenshots
         if: always()

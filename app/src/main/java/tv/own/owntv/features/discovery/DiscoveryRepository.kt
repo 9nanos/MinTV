@@ -25,7 +25,8 @@ import tv.own.owntv.core.trending.TrendingScheduleStore
 
 /** Shared existing candidate cache and Room metadata/catalog index. No history leaves the device. */
 internal class DiscoveryRepository(private val db: OwnTVDatabase, private val settings: SettingsRepository,
-    private val customize: CustomizationStore, private val provider: MetadataProvider, private val schedule: TrendingScheduleStore) {
+    private val customize: CustomizationStore, private val provider: MetadataProvider, private val schedule: TrendingScheduleStore,
+    private val wishlist: WishlistStore) {
     private val mutex = Mutex()
     private var retryAt = 0L
     private val revision = MutableStateFlow(0L)
@@ -34,15 +35,22 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         if (!settings.metadataConfig().enabled) return@withLock true
         val now = System.currentTimeMillis()
         val stored = schedule.candidates()
-        if (stored != null && now - stored.fetchedAt in 0 until 24 * 60 * 60_000L) return@withLock true
+        if (stored != null && now - stored.fetchedAt in 0 until 24 * 60 * 60_000L &&
+            TrendingDepth.deepEnough(stored.moviePagesLoaded, stored.movieTotalPages) &&
+            TrendingDepth.deepEnough(stored.seriesPagesLoaded, stored.seriesTotalPages)) return@withLock true
         if (now < retryAt) return@withLock false
         try {
             withTimeout(25_000) {
                 val movies = provider.trendingPage(MetadataType.MOVIE, 1)
                 val series = provider.trendingPage(MetadataType.TV, 1)
                 if (movies == null || series == null) { retryAt = now + 15 * 60_000; return@withTimeout false }
+                // Levande hyllor: three TMDB pages per type (60 titles) so a normal IPTV catalog actually owns
+                // enough of what trends. Later pages are best effort; page 1 alone is still a valid result.
+                val moviePages = listOf(movies) + TrendingDepth.extraPages(movies.totalPages).mapNotNull { provider.trendingPage(MetadataType.MOVIE, it) }
+                val seriesPages = listOf(series) + TrendingDepth.extraPages(series.totalPages).mapNotNull { provider.trendingPage(MetadataType.TV, it) }
                 schedule.storeCandidates(TrendingScheduleStore.Candidates(settings.metadataConfig().resolvedLanguage, now,
-                    movies.candidates.take(20), series.candidates.take(20), movies.totalPages, series.totalPages, 1, 1))
+                    TrendingDepth.merge(moviePages), TrendingDepth.merge(seriesPages), movies.totalPages, series.totalPages,
+                    moviePages.maxOf { it.page }, seriesPages.maxOf { it.page }))
                 revision.value += 1
                 true
             }
@@ -69,7 +77,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         val config = settings.metadataConfig()
         val metadataEnabled = config.enabled
         val stored = schedule.candidates().takeIf { metadataEnabled }
-        val candidates = (if (type == MetadataType.MOVIE) stored?.movies else stored?.series).orEmpty().take(20)
+        val candidates = (if (type == MetadataType.MOVIE) stored?.movies else stored?.series).orEmpty().take(TrendingDepth.CANDIDATES)
         val lang = config.resolvedLanguage
         val matchTail = if (owner.isKids) ":kids" else ""
         val cachePrefix = if (lang.isBlank()) "$metadataType:" else "$metadataType:$lang:"
@@ -89,7 +97,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             compareBy<tv.own.owntv.core.database.entity.CategoryEntity> { explicitOrder[CustomizeKeys.category(it)] ?: Int.MAX_VALUE }
                 .thenBy { ProviderFolderOrder.priority(it.name, type) }.thenBy { scopedSources.indexOf(it.sourceId) }.thenBy { it.sortOrder }.thenBy { it.id })
             .mapIndexed { index, cat -> cat.id to ProviderFolder(cat.id, cat.sourceId, CustomizeKeys.category(cat),
-                cust.categoryNames[CustomizeKeys.category(cat)] ?: cat.name, sourceNames[cat.sourceId].orEmpty(), index) }.toMap()
+                cust.categoryNames[CustomizeKeys.category(cat)] ?: cat.name, sourceNames[cat.sourceId].orEmpty(), index,
+                pinned = CustomizeKeys.category(cat) in explicitOrder) }.toMap()
         val folderCollector = ProviderFolderCollector(folders)
         // Min TV 0.21: the profile's own Favourites and Recently watched as the first rows of the Film/Serier
         // tabs. Ids only here (both tables are small and indexed); the cards come from the same scan below, so
@@ -101,7 +110,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         db.readCatalog("SELECT itemId FROM watch_history WHERE profileId=? AND mediaType=? ORDER BY watchedAt DESC LIMIT 20",
             arrayOf<Any>(profile, media.name)) { cursor -> while (cursor.moveToNext()) historyRank[cursor.getLong(0)] = historyRank.size }
         val favoriteCards = ArrayList<DiscoveryCard>(); val historyCards = ArrayList<DiscoveryCard>()
-        val collector = DiscoveryAccumulator(candidates, seedGenres.take(8).toSet())
+        val wishes = if (metadataEnabled && !owner.isKids) wishlist.read(profile).filter { it.type == type } else emptyList()
+        val collector = DiscoveryAccumulator(candidates, seedGenres.take(8).toSet(), wishes, showMissing = metadataEnabled && !owner.isKids)
         var last = 0L; var scanned = 0; var ended = false
         while (scanned < 100_000) {
             currentCoroutineContext().ensureActive()
@@ -137,8 +147,9 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             if (favoriteCards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.FAVORITES, favoriteCards.sortedBy { favoriteRank.getValue(it.id) }))
             if (historyCards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.HISTORY, historyCards.sortedBy { historyRank.getValue(it.id) }))
         }
-        val rows = personal + folderCollector.rows() + collector.rows()
-        val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY }).flatMap { it.cards }
+        val rows = LivingShelf.arrange(personal + folderCollector.rows() + collector.rows(), System.currentTimeMillis())
+        val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING }).flatMap { it.cards }
+            .filterNot { it.external }
             .distinctBy { it.stableKey }.take(6)
         var hero: DiscoveryHero? = null
         for (card in featured) {
@@ -166,7 +177,15 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         }
         DiscoveryShelf(rows, stored?.fetchedAt, bounded = !ended, hero = hero)
     }
+    /** Bevaka / sluta bevaka a title the provider lacks. Returns the new state, or null when it does not apply. */
+    suspend fun toggleWish(card: DiscoveryCard, profile: Long): Boolean? = withContext(Dispatchers.IO) {
+        if (settings.activeProfileIdNow() != profile) return@withContext null
+        if (db.profileDao().getById(profile)?.isKids != false) return@withContext null
+        val wish = card.toWish(System.currentTimeMillis()) ?: return@withContext null
+        wishlist.toggle(profile, wish).also { revision.value += 1 }
+    }
     suspend fun available(card: DiscoveryCard, profile: Long): Boolean = withContext(Dispatchers.IO) {
+        if (card.external) return@withContext false
         val access = activeProfileSources(settings, db.sourceDao()).first()
         if (access.profileId != profile) return@withContext false
         val movie = card.type == MetadataType.MOVIE

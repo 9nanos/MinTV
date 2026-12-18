@@ -16,6 +16,7 @@ import org.koin.compose.koinInject
 import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
 import tv.own.owntv.features.home.TvText
+import tv.own.owntv.features.home.TvType
 import tv.own.owntv.ui.stage.StageSurface
 import tv.own.owntv.ui.theme.*
 
@@ -48,7 +49,7 @@ internal fun UpdateEntryPresentation(state: MinTvUpdater.State, channel: String,
     val description = stringResource(R.string.v016_update_entry_description, channel, label)
     StageSurface(action, 12.mpx, modifier.height(44.mpx).widthIn(max = 220.mpx)
         .testTag("header-update").semantics { contentDescription = description }) { focused ->
-        TvText(label, size = 16, color = if (focused) stageAccent.onAccent else if (available) stageAccent.accent else StageColors.Text,
+        TvText(label, size = TvType.Meta, color = if (focused) stageAccent.onAccent else if (available) stageAccent.accent else StageColors.Text,
             lines = 1, modifier = Modifier.padding(horizontal = 10.mpx))
     }
 }

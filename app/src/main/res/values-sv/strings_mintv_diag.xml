@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mintv_diag_versions">Min TV %1$s · OwnTV Core %2$s</string>
+    <string name="mintv_diag_guide_updated">Guiden uppdaterad: %1$s</string>
+    <string name="mintv_diag_age_now">nyss</string>
+    <plurals name="mintv_diag_age_minutes">
+        <item quantity="one">för %1$d min sedan</item>
+        <item quantity="other">för %1$d min sedan</item>
+    </plurals>
+    <plurals name="mintv_diag_age_hours">
+        <item quantity="one">för %1$d h sedan</item>
+        <item quantity="other">för %1$d h sedan</item>
+    </plurals>
+    <plurals name="mintv_diag_age_days">
+        <item quantity="one">för %1$d dag sedan</item>
+        <item quantity="other">för %1$d dagar sedan</item>
+    </plurals>
+    <string name="mintv_diag_kind_playlist">Spellista</string>
+    <string name="mintv_diag_kind_guide">Guide</string>
+    <string name="mintv_diag_ok">OK</string>
+    <string name="mintv_diag_error">Fel</string>
+    <string name="mintv_diag_not_synced">Inte synkad</string>
+    <plurals name="mintv_diag_channels">
+        <item quantity="one">%1$d kanal</item>
+        <item quantity="other">%1$d kanaler</item>
+    </plurals>
+    <plurals name="mintv_diag_more_sources">
+        <item quantity="one">och %1$d källa till</item>
+        <item quantity="other">och %1$d källor till</item>
+    </plurals>
+</resources>

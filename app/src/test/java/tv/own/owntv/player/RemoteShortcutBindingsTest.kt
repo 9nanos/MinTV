@@ -20,6 +20,16 @@ class RemoteShortcutBindingsTest {
     }
 
     @Test
+    fun lastChannelKeyJumpsBackToPreviousChannelByDefaultAndStaysAssignable() {
+        val binding = RemoteShortcutBinding(KeyEvent.KEYCODE_LAST_CHANNEL, RemoteShortcutPress.SHORT, RemoteShortcutAction.PREVIOUS_CHANNEL)
+
+        assertTrue(binding in RemoteShortcutBindings.defaults)
+        assertEquals(1, RemoteShortcutBindings.defaults.count { it.keyCode == KeyEvent.KEYCODE_LAST_CHANNEL })
+        assertFalse(RemoteShortcutBindings.isProtectedKey(KeyEvent.KEYCODE_LAST_CHANNEL))
+        assertEquals(listOf(binding), RemoteShortcutBindings.decode(RemoteShortcutBindings.encode(listOf(binding))))
+    }
+
+    @Test
     fun bindingsRoundTripAndIgnoreMalformedValues() {
         val expected = listOf(
             RemoteShortcutBinding(KeyEvent.KEYCODE_PROG_RED, RemoteShortcutPress.SHORT, RemoteShortcutAction.OPEN_GUIDE),

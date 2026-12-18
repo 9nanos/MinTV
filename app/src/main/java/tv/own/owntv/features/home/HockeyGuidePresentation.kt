@@ -19,9 +19,9 @@ internal fun HockeyHomeSummary(game: SportFixture?, now: Long, channelName: Stri
             HockeyChannelEvidence.SPECIFIC_EPG -> R.string.mintv_hockey_epg_evidence
             HockeyChannelEvidence.BROADCAST_SCHEDULE -> R.string.mintv_hockey_broadcast_evidence
             else -> R.string.mintv_hockey_channel_unknown
-        }), color = MinTvMuted, size = 17)
-    } else if (!loading || game != null) TvText(stringResource(R.string.mintv_hockey_channel_unknown), color = MinTvMuted, size = 18)
-    if (epgTime) TvText(stringResource(R.string.mintv_hockey_epg_time), color = MinTvMuted, size = 17)
-    if (failed) TvText(stringResource(R.string.mintv_hockey_epg_failed), color = MinTvMuted, size = 18)
-    if (cachedAt != null) TvText(stringResource(R.string.mintv_cached_updated, updateLabel(cachedAt, now)), color = MinTvMuted, size = 18, lines = 1)
+        }), color = MinTvMuted, size = TvType.Meta)
+    } else if (!loading || game != null) TvText(stringResource(R.string.mintv_hockey_channel_unknown), color = MinTvMuted, size = TvType.Meta)
+    if (epgTime) TvText(stringResource(R.string.mintv_hockey_epg_time), color = MinTvMuted, size = TvType.Meta)
+    if (failed) TvText(stringResource(R.string.mintv_hockey_epg_failed), color = MinTvMuted, size = TvType.Meta)
+    if (cachedAt != null) TvText(stringResource(R.string.mintv_cached_updated, updateLabel(cachedAt, now)), color = MinTvMuted, size = TvType.Meta, lines = 1)
 }

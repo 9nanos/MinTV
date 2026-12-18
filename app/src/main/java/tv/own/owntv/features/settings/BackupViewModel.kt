@@ -6,9 +6,11 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 import tv.own.owntv.core.backup.BackupManager
 import java.io.File
+import tv.own.owntv.core.coroutines.launchCatching
+
+private const val TAG = "BackupVM"
 
 /** Drives Backup & Restore (selective export/import to a JSON file). */
 enum class DoneKind { EXPORTED, RESTORED }
@@ -37,7 +39,7 @@ class BackupViewModel(
     /** Exports to an app-internal cache file, then serves it over the companion server for another device
      *  to download. On failure the base screen shows the error; on success the remote panel shows PIN+QR. */
     fun exportRemote(sections: Set<BackupManager.Section>, backupPassword: String?, profileIds: Set<Long>) {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.EXPORT) }) {
             _state.value = State.Working
             backup.export(companion.backupExportDir, sections, backupPassword, profileIds).fold(
                 onSuccess = { path ->
@@ -63,7 +65,7 @@ class BackupViewModel(
     val profileChoices: StateFlow<ProfileChoices?> = _profileChoices.asStateFlow()
 
     fun loadProfiles() {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG) {
             _profileChoices.value = ProfileChoices(
                 profiles = profileDao.getAllOnce(),
                 activeId = settings.activeProfileId.first(),
@@ -149,7 +151,7 @@ class BackupViewModel(
     /** Export with an optional backup passphrase (blank/null = omit secret password fields).
      *  [profileIds] are the PIN-authorized profiles from the picker step. */
     fun export(folder: File, sections: Set<BackupManager.Section>, backupPassword: String?, profileIds: Set<Long>) {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.EXPORT) }) {
             _state.value = State.Working
             backup.export(folder, sections, backupPassword, profileIds).fold(
                 onSuccess = {
@@ -167,11 +169,11 @@ class BackupViewModel(
      * through [unlock]. Everything else (plain `.own`, legacy `.json`) inspects immediately.
      */
     fun inspect(file: File) {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.READ) }) {
             _state.value = State.Working
             if (backup.isSealed(file)) {
                 _state.value = State.NeedPassword(file, sections = null)
-                return@launch
+                return@launchCatching
             }
             backup.sectionsIn(file).fold(
                 onSuccess = { _state.value = State.ChooseRestore(file, it.sections, it.encrypted, fromOtherDevice = it.fromOtherDevice) },
@@ -182,7 +184,7 @@ class BackupViewModel(
 
     /** Sealed-container step 1b: decrypt with [password], then show the section picker. */
     fun unlock(file: File, password: String) {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.READ) }) {
             _state.value = State.Working
             backup.sectionsIn(file, password).fold(
                 onSuccess = { _state.value = State.ChooseRestore(file, it.sections, it.encrypted, password, it.fromOtherDevice) },
@@ -208,7 +210,7 @@ class BackupViewModel(
         deviceSettings: Boolean = false,
         choices: Map<Long, BackupManager.ProfileRestoreChoice>? = null,
     ) {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.IMPORT) }) {
             _state.value = State.Working
             if (choices == null) {
                 val clashes = backup.sectionsIn(file, backupPassword).getOrNull()?.clashes.orEmpty()
@@ -217,7 +219,7 @@ class BackupViewModel(
                         file, sections, backupPassword, deviceSettings, clashes,
                         protection.protectedIds(), settings.activeProfileId.first(), profileDao.getAllOnce(),
                     )
-                    return@launch
+                    return@launchCatching
                 }
             }
             backup.import(file, sections, backupPassword, deviceSettings = deviceSettings, profileChoices = choices.orEmpty()).fold(
