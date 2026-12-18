@@ -50,7 +50,11 @@ class MinTvUpdater(private val context: Context, private val settings: SettingsR
     internal val state = mutableState.asStateFlow()
     private val lock = Mutex()
     // Presentation may close while a foreground download continues. The transport cancels on pause.
-    private val actions = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
+    // An exception that escapes a check or transfer is logged rather than taking the app down.
+    private val actions = kotlinx.coroutines.CoroutineScope(
+        kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate +
+            tv.own.owntv.core.coroutines.loggingExceptionHandler("MinTvUpdater"),
+    )
     internal fun requestCheck() { actions.launch { check(force = true) } }
     private val transfers = UpdateTransferActions(actions, { mutableState.value }) { if (hasDownload()) continueInstall() else download() }
     internal fun requestDownloadOrInstall() { transfers.request() }
