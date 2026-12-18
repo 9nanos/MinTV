@@ -336,6 +336,8 @@ jobs:
               ('tv.own.owntv.home.ChannelSourceDeviceTest', 'storageFailureKeepsDialogAndNeverReportsSavedOrStartsPlayback'),
               ('tv.own.owntv.home.ChannelSourceDeviceTest', 'navigationFocusAndLifecycleCancelPendingLongPressAndProfileClosesPicker'),
               ('tv.own.owntv.home.ChannelSourceStorageTest', 'preferencesSurviveRefreshRestartAndRemainProfileOwnedWithoutRewritingOtherSettings'),
+              ('tv.own.owntv.home.ChannelQuickMenuDeviceTest', 'backClosesWithoutActing'),
+              ('tv.own.owntv.home.ChannelQuickMenuDeviceTest', 'holdOpensMenuReleaseDoesNothingAndRowsAct'),
               ('tv.own.owntv.home.SmartHomeStorageTest', 'storedProgressKeepsExactEpisodeProfileScopeAndExcludesUnknownCompletedOrMissingItems'),
               ('tv.own.owntv.home.NativeV011PresentationTest', 'capturesFourProductionScreensAt1080WithHonestFallbacks'),
               ('tv.own.owntv.home.NativeV011PresentationTest', 'capturesFourProductionScreensAt720WithHonestFallbacks'),
