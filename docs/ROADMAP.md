@@ -96,6 +96,13 @@ med PR-nummer.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
   favorit, dölj, påminn, spela in, på ett ställe.
 
+- [ ] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
+  ("Hockeylördag", lagen i beskrivningen) söks bara när ingen titel namnger
+  laget. Har Färjestad en match eller repris med lagnamnet i titeln saknas
+  därför lördagens match i raden så länge den titeln finns kvar. "Senaste match" minns inte
+  heller sådana matcher. Belägg: `LagsidanReleaseGateTest`. Tänk på kostnaden
+  (beskrivningssökningen läser upp till 12 kanaler × 600 rader).
+
 ## Spår D – Tester och kvalitet
 
 - [ ] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
@@ -110,10 +117,10 @@ med PR-nummer.
   1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
   Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
   att vanliga enhetstester inte beror på Robolectric.
-- [ ] **D7 (P0)** Releasegrind för Lagsidan: före varje release ska Lagsidan
-  (särskilt Färjestad) testas tre gånger, med fixtur av riktig EPG, ett
-  skärmdumps- eller UI-test och en manuell checklista i `docs/release-checklist.md`.
-  Ägaren upplever sidan som osäker; ingen release utan grön grind.
+- [ ] **D7b (P0)** Releasegrind för Lagsidan, del 2: låt releaseflödet kräva
+  att `LagsidanReleaseGateTest` och `MinTvSportRowsTest` är gröna på release-SHA:n,
+  och att checklistan i `docs/sport/lagsidan-release-checklista.md` är körd på tv.
+  Lägg till ett skärmdumpstest av raden (hänger ihop med D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
 - [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
@@ -193,3 +200,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **B5** Processdöd: appen ska komma tillbaka till rätt flik och fokus efter att systemet dödat den. Testa sparat tillstånd. — #52, 2026-12-18.
 - [x] **B6** StrictMode i debug-bygget för att hitta disk- och nätverksanrop på huvudtråden, och åtgärda fynden. — #58, 2026-12-18.
 - [x] **B7** Krasch i OwnTV_Core: ett trasigt anrop från hemnätverket kraschar appen före PIN-kontrollen. Fixad i Core. — OwnTV_Core #3, #49, 2026-12-18.
+- [x] **D7 del 1 (P0)** Releasegrind för Lagsidan: `LagsidanReleaseGateTest`
+  läser en matchkväll för Färjestad ur XMLTV (två kanaler, förmatch, J20,
+  sammandrag, dokumentär, repris, "Hockeylördag") och prövar raden före, under
+  och efter matchen. Checklistan för tv finns sedan #84. PR #89, 2026-12-18.
