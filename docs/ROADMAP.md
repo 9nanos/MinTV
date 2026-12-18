@@ -90,6 +90,11 @@ med PR-nummer.
 
 ## Spår D – Tester och kvalitet
 
+- [ ] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
+  samma fokus. Ett första test (`HomeChannelBackFocusTest`) togs ur #66: i CI
+  nådde ned-trycken aldrig kanalraden i testets skal (SaveableStateProvider runt
+  `SmartHomeContent`), trots att `SmartHomeDeviceTest` gör samma väg. Felsök med
+  emulator eller testa via riktiga `OwnTVShell`.
 - [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
   1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
   Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
@@ -130,5 +135,4 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **D1** Kover-täckning i CI-sammanfattningen, ej blockerande (#66, 2026-12-18)
 - [x] **D2** Hem: tomt läge, cachat läge, fel – `HomeStatesTest` (#66, 2026-12-18)
 - [x] **D3** Sport-matchning: alias, kanal-EPG, sommartid, midnatt – `SportMatchingTest` (#66, 2026-12-18)
-- [x] **D4** D-pad Hem → kanal → Tillbaka ger samma fokus – `HomeChannelBackFocusTest` (#66, 2026-12-18)
 - [x] **D6** Release-APK:erna byggs i ett parallellt jobb, `check-and-build` som grind (#66, 2026-12-18)
