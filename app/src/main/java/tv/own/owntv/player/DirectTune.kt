@@ -70,3 +70,15 @@ internal fun wrappedZapIndex(currentIndex: Int, delta: Int, listSize: Int): Int?
     val raw = ((currentIndex + delta) % listSize + listSize) % listSize
     return if (raw == currentIndex) null else raw
 }
+
+internal const val MAX_DIRECT_TUNE_DIGITS = 5
+
+/** One digit typed during direct tune: what the OSD shows, what stays buffered, and whether the entry
+ *  is complete (the buffer reached [MAX_DIRECT_TUNE_DIGITS]) with the number to submit. Pure, so it is unit-tested. */
+internal data class DirectTuneDigitStep(val shown: String, val buffer: String, val complete: Boolean, val submit: Int?)
+
+internal fun appendDirectTuneDigit(buffer: String, digit: Char, maxDigits: Int = MAX_DIRECT_TUNE_DIGITS): DirectTuneDigitStep {
+    val entered = buffer + digit
+    return if (entered.length == maxDigits) DirectTuneDigitStep(entered, "", true, entered.toIntOrNull())
+    else DirectTuneDigitStep(entered, entered, false, null)
+}

@@ -154,7 +154,7 @@ internal fun guideRowFocusArgs(
 }
 
 /** Where ◀ ([dir] -1) or ▶ (+1) takes the cursor: programme by programme, half an hour at a time across gaps. */
-private fun cursorStep(progs: List<EpgProgrammeEntity>, cursor: Long, dir: Int, windowStart: Long, windowEnd: Long): Long {
+internal fun cursorStep(progs: List<EpgProgrammeEntity>, cursor: Long, dir: Int, windowStart: Long, windowEnd: Long): Long {
     val cur = programmeAt(progs, cursor)
     val target = if (dir > 0) {
         val from = cur?.stopMs ?: cursor
