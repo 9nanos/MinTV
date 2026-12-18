@@ -2355,6 +2355,12 @@
 1	uri	app/src/main/java/tv/own/owntv/home/MinTvIntents.kt	live
 1	uri	app/src/main/java/tv/own/owntv/home/MinTvIntents.kt	open
 2	uri	app/src/main/java/tv/own/owntv/home/MinTvIntents.kt	owntv
+1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	$label @${at - onCreateAt}ms
+1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	OwnTVPerf
+1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	attach-base-context
+1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	process-requested
+1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	process-start
+1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	providers-start
 2	empty	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	eq
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	eqBar$i
