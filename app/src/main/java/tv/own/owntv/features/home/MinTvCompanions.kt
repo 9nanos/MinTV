@@ -640,12 +640,12 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                             val games = if (section == MatchcenterSection.FARJESTAD) personalHockeyFeed(
                                 allGames.filter { it.competition == selectedCompetition }, selectedTeams, unexpiredMatches, now)
                                 else if (useFuture) future.drop(currentPage * 14).take(14) else todayList
-                            if (games.isEmpty()) Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.mpx)) {
-                                TvText(stringResource(if (localLoading) R.string.mintv_hockey_epg_loading else R.string.mintv_hockey_channel_unknown), size = 26, lines = 3)
-                                if (localFailed) TvText(stringResource(R.string.mintv_hockey_epg_failed), color = MinTvMuted, lines = 2)
-                                HomeButton(stringResource(R.string.mintv_hockey_channels), ::browseChannels)
-                                if (enabled && selectedLoad.issue != null) TvText(stringResource(R.string.mintv_sports_fetch_failed), color = MinTvMuted, lines = 2)
-                            } else LazyColumn(state = matchList, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.mpx)) {
+                            if (games.isEmpty()) TvStatePanel(
+                                stringResource(if (localLoading) R.string.mintv_hockey_epg_loading else R.string.mintv_hockey_channel_unknown),
+                                details = listOfNotNull(
+                                    if (localFailed) stringResource(R.string.mintv_hockey_epg_failed) else null,
+                                    if (enabled && selectedLoad.issue != null) stringResource(R.string.mintv_sports_fetch_failed) else null),
+                                actionLabel = stringResource(R.string.mintv_hockey_channels), onAction = ::browseChannels) else LazyColumn(state = matchList, modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.mpx)) {
                                 if (selectedLoad.loading || selectedLoad.issue != null) item {
                                     SportsStatusPanel(selectedCompetition, enabled, selectedLoad, now, fetchedAt, { retryRevision++ }, Modifier.fillMaxWidth())
                                 }
@@ -673,8 +673,8 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                     TvText(if (selected != null) pairLabel(selected) else stringResource(R.string.mintv_hockey_channels), size = 30, bold = true)
                     LazyColumn(state = pickerList, verticalArrangement = Arrangement.spacedBy(14.mpx)) {
                         if (hasChannels == false) {
-                            item { TvText(stringResource(R.string.mintv_no_channels), size = 27, lines = 3) }
-                            item { HomeButton(stringResource(R.string.mintv_add_source), onSources, Modifier.focusRequester(pickerFocus)) }
+                            item { TvStatePanel(stringResource(R.string.mintv_no_channels), actionLabel = stringResource(R.string.mintv_add_source),
+                                onAction = onSources, actionModifier = Modifier.focusRequester(pickerFocus)) }
                         } else if (hasChannels == true) {
                         if (searchOpen) item { CompanionInput(query, Modifier.focusRequester(searchFocus)) { query = it.take(80); pickerSelectedId = null } }
                         if (matching || browsing && !categoryReady) item { TvText(stringResource(R.string.mintv_companion_loading)) }

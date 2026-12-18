@@ -95,3 +95,21 @@ internal fun FocusPanel(highlighted: Boolean = false, content: @Composable Colum
         .onFocusChanged { focused = it.isFocused }.border(if (focused) 3.mpx else 1.mpx, if (focused) MinTvTeal else Color.Transparent,
             RoundedCornerShape(12.mpx)).focusable().padding(14.mpx), content = content)
 }
+
+/**
+ * The one empty / error / offline state on Min TV screens: one sentence on why, optional quieter
+ * lines (when the data is from, what failed) and at most one focusable action. Cached content stays
+ * on screen elsewhere; this panel never replaces it. See docs/design/riktlinjer.md, "Tillstånd".
+ */
+@Composable
+internal fun TvStatePanel(message: String, modifier: Modifier = Modifier, details: List<String> = emptyList(),
+    actionLabel: String? = null, onAction: (() -> Unit)? = null, actionModifier: Modifier = Modifier,
+    footer: @Composable ColumnScope.() -> Unit = {}) {
+    Column(modifier.fillMaxWidth().background(MinTvPanel, RoundedCornerShape(16.mpx)).padding(22.mpx),
+        horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.mpx)) {
+        TvText(message, size = 25, lines = 3)
+        details.forEach { TvText(it, color = MinTvMuted, size = TvType.Meta, lines = 2) }
+        if (actionLabel != null && onAction != null) HomeButton(actionLabel, onAction, actionModifier)
+        footer()
+    }
+}
