@@ -74,11 +74,27 @@ med PR-nummer.
 - [ ] **B7 (P0, pågår i annan tråd)** Krasch i OwnTV_Core: ett trasigt anrop
   från hemnätverket kraschar appen före PIN-kontrollen. Fixas i
   `9nanos/owntv_core`; följ upp med en Core-bump i MinTV när fixen är mergad.
+- [ ] **B8 (P0)** Kraschlogg på enheten: en `UncaughtExceptionHandler` som
+  sparar senaste kraschens stackspår lokalt och visar det under diagnostik vid
+  nästa start. Gör "appen känns buggig" till konkreta, åtgärdbara fel.
+- [ ] **B9 (P1)** Nätverksmedvetenhet: lyssna på `ConnectivityManager`, visa en
+  diskret "Ingen anslutning"-rad och starta om ström och EPG automatiskt när
+  nätet kommer tillbaka, i stället för att fastna i fel- eller laddläge.
+- [ ] **B10 (P1)** Frysdetektering i huvudspelaren: står bilden still eller
+  buffrar mer än några sekunder, återanslut tyst till samma kanal (som redan
+  görs i multiview). Test med simulerad stall.
+- [ ] **B11 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
+  Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
+  "Försök igen" som har fokus, aldrig en tom svart yta.
 
 ## Spår C – Funktioner
 
 - [ ] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
   (efter #43).
+- [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
+  originalljud eller svensk text), så att valet inte måste göras om varje gång.
+- [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
+  favorit, dölj, påminn, spela in, på ett ställe.
 
 ## Spår D – Tester och kvalitet
 
@@ -89,13 +105,19 @@ med PR-nummer.
   tidszoner, midnatt).
 - [ ] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
   samma fokus.
-- [ ] **D7 (P2)** Enhetstester för påminnelser från TV-guiden
+- [ ] **D9 (P2)** Enhetstester för påminnelser från TV-guiden
   (`EpgViewModel.toggleReminder`/`reminderFor`); i dag testas bara Sports
   påminnelser.
 - [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
   1080p och 720p.
 - [ ] **D6 (P2)** Gör långsamma eller fladdriga CI-jobb stabilare och snabbare
   (cache, parallellisering) utan att sänka kraven.
+- [ ] **D7 (P0)** Releasegrind för Lagsidan: före varje release ska Lagsidan
+  (särskilt Färjestad) testas tre gånger, med fixtur av riktig EPG, ett
+  skärmdumps- eller UI-test och en manuell checklista i `docs/release-checklist.md`.
+  Ägaren upplever sidan som osäker; ingen release utan grön grind.
+- [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
+  och dialoger som larmar när fokus försvinner eller fastnar.
 
 ## Spår E – UI
 
@@ -137,5 +159,5 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C5 Sök: senaste sökningar och populära kanaler när fältet är tomt
     (`RecentSearchHistory`, `popularChannels`). Test: `RecentSearchHistoryTest`.
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
-    klockan i guiden. Saknar tester, se D7.
+    klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.

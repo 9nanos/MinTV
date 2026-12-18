@@ -164,4 +164,6 @@
     <string name="mintv_update_invalid">Uppdateringen kunde inte verifieras. Ingenting installerades.</string>
     <string name="mintv_update_channel_test">Test</string>
     <string name="mintv_update_channel_stable">Stabil</string>
+    <string name="v027_sports_remind_games">Påminn om alla matcher</string>
+    <string name="v027_sports_stop_reminding">Sluta påminna om matcher</string>
 </resources>

@@ -2,6 +2,7 @@ package tv.own.owntv.features.sports
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.loggingFailures
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -36,22 +37,27 @@ class SportsSettingsViewModel(
     activity: SportsActivityTracker,
     sourceDao: SourceDao,
 ) : ViewModel() {
+    // viewModelScope with a logging exception handler: a failing database, Core or network call in
+    // one of the launches below is logged instead of crashing the app. Same job, so leaving the
+    // screen still cancels the work.
+    private val scope = viewModelScope.loggingFailures("SportsSettingsViewModel")
+
 
     val config: StateFlow<SportsConfig> = settings.activeSportsConfig
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SportsConfig())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SportsConfig())
 
     val shownInMenu: StateFlow<Boolean> = settings.navMenuHidden.map { MainSection.SPORTS.name !in it }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
 
     /** The profile's live playlists (id → name), for the Playlist filter. */
     val playlists: StateFlow<List<Pair<Long, String>>> = activeProfileSources(settings, sourceDao)
         .map { a -> a.sources.filter { it.syncLive }.map { it.id to it.name } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** When the sports data was last rebuilt, and whether a rebuild runs now (Refresh sports data now). */
     val rebuiltAt: StateFlow<Long?> = activity.rebuiltAt
     val rebuilding: StateFlow<Boolean> = activity.rebuild.map { it is RebuildState.Running }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Refresh sports data now: the board built again, and the saved current and future calendar months marked out of date. */
     fun rebuild() {
@@ -62,11 +68,11 @@ class SportsSettingsViewModel(
     /** The app's language, which ranks first until the user picks commentary languages. */
     val appLanguage: String get() = Locale.getDefault().language
 
-    fun update(transform: (SportsConfig) -> SportsConfig) = viewModelScope.launch {
+    fun update(transform: (SportsConfig) -> SportsConfig) = scope.launch {
         settings.updateSportsConfig(settings.activeProfileIdNow(), transform)
     }
 
-    fun setShownInMenu(on: Boolean) = viewModelScope.launch {
+    fun setShownInMenu(on: Boolean) = scope.launch {
         val hidden = settings.navMenuHidden.first()
         settings.setNavMenuHidden(if (on) hidden - MainSection.SPORTS.name else hidden + MainSection.SPORTS.name)
     }

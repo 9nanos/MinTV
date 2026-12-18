@@ -18,6 +18,23 @@ internal fun updateProblem(error: Throwable): MinTvUpdater.Problem = when {
     else -> MinTvUpdater.Problem.INVALID
 }
 
+/** Installer failures stay INSTALL, except a full disk while writing the session or a known updater problem. */
+internal fun installFailureProblem(error: Throwable): MinTvUpdater.Problem = updateProblem(error).let {
+    if (error is MinTvUpdater.UpdateError || it == MinTvUpdater.Problem.STORAGE) it else MinTvUpdater.Problem.INSTALL
+}
+
+/** How long a committed session may wait for the installer's first answer (confirmation or result). */
+internal const val INSTALL_RESPONSE_TIMEOUT = 3 * 60_000L
+
+/**
+ * Remaining wait in ms for the installer to answer a committed session, or null when it should be given up:
+ * timed out, no commit time recorded, or the clock moved backwards.
+ */
+internal fun installResponseWait(committedAt: Long, now: Long, timeout: Long = INSTALL_RESPONSE_TIMEOUT): Long? {
+    val elapsed = now - committedAt
+    return if (committedAt > 0 && elapsed in 0 until timeout) timeout - elapsed else null
+}
+
 /** A full disk surfaces as a plain IOException (ENOSPC); report it as storage, not as a network failure. */
 private fun outOfSpace(error: Throwable): Boolean = generateSequence(error) { it.cause }.take(8).any {
     val message = it.message.orEmpty()
