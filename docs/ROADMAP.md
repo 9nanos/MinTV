@@ -54,23 +54,20 @@ med PR-nummer.
 - [ ] **A8 (P2)** Starttidsbudget i CI: varna i PR:en om kallstarten ökar mer
   än 5 %.
 
+- [ ] **A9 (P1)** Flytta de vanligaste huvudtrådsanropen som StrictMode-artefakten
+  (#72) visar till bakgrundstråd. A/B-mät före och efter.
+
 ## Spår B – Stabilitet
 
-- [ ] **B1 (P0)** Sammanställ alla kända kraschvägar (från #45 och
-  kraschjakten) i `docs/stability.md` med status per punkt.
-- [ ] **B2 (P0)** Gå igenom `!!`, osäkra `as`-casts och `lateinit` i `player/`
-  och `home/`, och ersätt dem där en krasch är möjlig.
-- [ ] **B3 (P1)** Coroutines: inga jobb i `GlobalScope`, och nätverksfel
-  fångas i alla `viewModelScope`-anrop.
-- [ ] **B4 (P1)** Robust EPG-tolkning: trasig eller avbruten XMLTV ska ge en tom
-  guide, inte en krasch. Tester med trasiga indata.
-- [ ] **B5 (P1)** Processdöd: appen ska komma tillbaka till rätt flik och fokus
-  efter att systemet dödat den. Testa sparat tillstånd.
-- [ ] **B6 (P2)** StrictMode i debug-bygget för att hitta disk- och
-  nätverksanrop på huvudtråden, och åtgärda fynden.
-- [ ] **B7 (P0, pågår i annan tråd)** Krasch i OwnTV_Core: ett trasigt anrop
-  från hemnätverket kraschar appen före PIN-kontrollen. Fixas i
-  `9nanos/owntv_core`; följ upp med en Core-bump i MinTV när fixen är mergad.
+- [ ] **B16 (P1)** Slå ihop `logUncaught` (#60) och `loggingFailures` (#77) till
+  en gemensam hjälpare för felhantering i coroutines.
+- [ ] **B17 (P1)** Samma felhantering i SearchViewModel, ShellViewModel,
+  EpgSourcesViewModel, LocalAutoSyncViewModel, FolderSubtitleViewModel,
+  SubtitleSearchViewModel, SetupViewModel samt Live, Serier och Hem.
+- [ ] **B18 (P1)** Tidsgräns för uppdaterarens Confirmation-läge.
+- [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
+  varit stabilt en tid.
+- [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
 
 ## Spår C – Funktioner
 
@@ -122,3 +119,11 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
+
+- [x] **B1** Sammanställ alla kända kraschvägar (från #45 och kraschjakten) i `docs/stability.md` med status per punkt. — #48, 2026-12-18.
+- [x] **B2** Gå igenom `!!`, osäkra `as`-casts och `lateinit` i `player/` och `home/`, och ersätt dem där en krasch är möjlig. — ingen ändring behövdes, 2026-12-18.
+- [x] **B3** Coroutines: inga jobb i `GlobalScope`, och nätverksfel fångas i alla `viewModelScope`-anrop. — #54, 2026-12-18.
+- [x] **B4** Robust EPG-tolkning: trasig eller avbruten XMLTV ska ge en tom guide, inte en krasch. Tester med trasiga indata. — #53, 2026-12-18.
+- [x] **B5** Processdöd: appen ska komma tillbaka till rätt flik och fokus efter att systemet dödat den. Testa sparat tillstånd. — #52, 2026-12-18.
+- [x] **B6** StrictMode i debug-bygget för att hitta disk- och nätverksanrop på huvudtråden, och åtgärda fynden. — #58, 2026-12-18.
+- [x] **B7** Krasch i OwnTV_Core: ett trasigt anrop från hemnätverket kraschar appen före PIN-kontrollen. Fixad i Core. — OwnTV_Core #3, #49, 2026-12-18.
