@@ -3,8 +3,6 @@ name: Startup A/B
 # Run from Actions: "Startup A/B" → Run workflow, choose the branch to test (B)
 # and the baseline ref (A, default main). Results land in the job summary.
 on:
-  push:
-    branches: [claude/project-thread-3989rk] # TEMP: validate before merge
   workflow_dispatch:
     inputs:
       baseline:
