@@ -2,6 +2,7 @@ package tv.own.owntv.features.more
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.loggingFailures
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -109,26 +110,31 @@ class MoreCountsViewModel(
     sourceDao: SourceDao,
     localSync: LocalSyncManager,
 ) : ViewModel() {
+    // viewModelScope with a logging exception handler: a failing database, Core or network call in
+    // one of the launches below is logged instead of crashing the app. Same job, so leaving the
+    // screen still cancels the work.
+    private val scope = viewModelScope.loggingFailures("MoreCountsViewModel")
+
 
     /** Local sync, read-only: the page's own view model owns hosting (see LocalSyncScreen). */
     val sync: StateFlow<SyncSnapshot> = combine(localSync.hostState, localSync.pairedDevices) { host, devices ->
         SyncSnapshot(listening = host is CompanionServerState.Listening, devices = devices)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SyncSnapshot())
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), SyncSnapshot())
 
     /** The last successful backup, or `null` if none has been taken on this device. */
     val lastBackup: StateFlow<SettingsRepository.LastBackup?> = settings.lastBackup
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** When the app last checked GitHub for a new version, or null. */
     val lastUpdateCheckAt: StateFlow<Long?> = settings.lastUpdateCheckAt
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val ctx: StateFlow<ActiveProfileSources> = activeProfileSources(settings, sourceDao)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ActiveProfileSources(-1L, emptyList()))
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), ActiveProfileSources(-1L, emptyList()))
 
     /** How many playlists the active profile shows. */
     val playlistCount: StateFlow<Int> = ctx.map { it.sources.size }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val favorites: StateFlow<TypeCounts> = counts(favorites = true)
     val history: StateFlow<TypeCounts> = counts(favorites = false)
@@ -145,11 +151,11 @@ class MoreCountsViewModel(
     /** Rebuilt whenever the favourite counts change, so starring or removing shows at once. */
     val favouriteLists: StateFlow<FavouriteLists> = combine(ctx, favorites, reload, visible) { c, _, _, v -> c to v }
         .flatMapLatest { (c, v) -> flow { emit(loadFavourites(c, Sealed(v))) } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), FavouriteLists())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), FavouriteLists())
 
     val historyLists: StateFlow<HistoryLists> = combine(ctx, history, visible) { c, _, v -> c to v }
         .flatMapLatest { (c, v) -> flow { emit(loadHistory(c, Sealed(v))) } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HistoryLists())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), HistoryLists())
 
     private class Sealed(private val visible: Map<MediaType, SectionCustomizations>) {
         fun holds(type: MediaType, categoryId: Long?) = visible[type]?.sealsItemIn(categoryId) == true
@@ -218,13 +224,13 @@ class MoreCountsViewModel(
 
     fun removeFavourite(type: MediaType, id: Long) {
         val pid = ctx.value.profileId.takeIf { it >= 0 } ?: return
-        viewModelScope.launch { userDataWriter.removeFavorite(pid, type, id) }
+        scope.launch { userDataWriter.removeFavorite(pid, type, id) }
     }
 
     /** The same removal each browse screen's "Remove from History" does, per type. */
     fun removeHistory(entry: HistoryEntry) {
         val pid = ctx.value.profileId.takeIf { it >= 0 } ?: return
-        viewModelScope.launch {
+        scope.launch {
             when (entry.type) {
                 MediaType.SERIES -> userDataWriter.removeSeriesHistory(pid, entry.id)
                 MediaType.MOVIE -> {
@@ -260,7 +266,7 @@ class MoreCountsViewModel(
         _move.value = null
         val pid = ctx.value.profileId.takeIf { it >= 0 } ?: return
         val key = ContentOrderEntity.FAV_CONTEXT
-        viewModelScope.launch {
+        scope.launch {
             contentOrderDao.replaceContext(
                 profileId = pid, type = m.type, contextKey = key,
                 rows = m.ids.mapIndexed { i, id -> ContentOrderEntity(profileId = pid, mediaType = m.type, contextKey = key, itemId = id, position = i) },
@@ -290,7 +296,7 @@ class MoreCountsViewModel(
                 )
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TypeCounts())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), TypeCounts())
 
     private companion object {
         /** Enough for any real list, bounded so a runaway history cannot load the whole catalogue. */

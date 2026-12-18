@@ -50,4 +50,29 @@ class UpdateRecoveryTest {
         assertTrue(runCatching { rethrowAfterUpdateError(CancellationException()) }.exceptionOrNull() is CancellationException)
         assertTrue(runCatching { rethrowAfterUpdateError(OutOfMemoryError()) }.exceptionOrNull() is OutOfMemoryError)
     }
+
+    @Test fun installFailuresKeepInstallUnlessTheDiskIsFull() {
+        assertEquals(MinTvUpdater.Problem.STORAGE, installFailureProblem(IOException("write failed: ENOSPC (No space left on device)")))
+        assertEquals(MinTvUpdater.Problem.STORAGE, installFailureProblem(IOException("fsync", IOException("No space left on device"))))
+        assertEquals(MinTvUpdater.Problem.INSTALL, installFailureProblem(IOException("reset")))
+        assertEquals(MinTvUpdater.Problem.INSTALL, installFailureProblem(IllegalStateException("Unreadable APK")))
+        assertEquals(MinTvUpdater.Problem.INSTALL, installFailureProblem(SecurityException()))
+        assertEquals(MinTvUpdater.Problem.UNSUPPORTED, installFailureProblem(MinTvUpdater.UpdateError(MinTvUpdater.Problem.UNSUPPORTED)))
+        val state = updateStateAfterError(IOException("ENOSPC"), true, MinTvUpdater.State.Idle, installFailureProblem(IOException("ENOSPC")))
+        assertEquals(MinTvUpdater.State.Failed(MinTvUpdater.Problem.STORAGE), state)
+    }
+
+    @Test fun anUnansweredInstallIsGivenUpAfterTheTimeout() {
+        val committed = 1_000_000L
+        assertTrue(INSTALL_RESPONSE_TIMEOUT in 2 * 60_000L..5 * 60_000L)
+        assertEquals(INSTALL_RESPONSE_TIMEOUT, installResponseWait(committed, committed))
+        assertEquals(INSTALL_RESPONSE_TIMEOUT - 60_000L, installResponseWait(committed, committed + 60_000L))
+        assertEquals(1L, installResponseWait(committed, committed + INSTALL_RESPONSE_TIMEOUT - 1))
+        assertEquals(null, installResponseWait(committed, committed + INSTALL_RESPONSE_TIMEOUT))
+        assertEquals(null, installResponseWait(committed, committed + 24 * 3_600_000L))
+        // No recorded commit (older build) or a clock that moved backwards: give up rather than spin forever.
+        assertEquals(null, installResponseWait(0, committed))
+        assertEquals(null, installResponseWait(committed, committed - 1))
+        assertFalse(updateExperience(MinTvUpdater.State.Failed(MinTvUpdater.Problem.INSTALL)).busy)
+    }
 }

@@ -15,6 +15,8 @@ import java.security.MessageDigest
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -207,12 +209,35 @@ class MinTvUpdater(private val context: Context, private val settings: SettingsR
                         while (true) { coroutineContext.ensureActive(); if (!foreground) throw CancellationException(); val size = input.read(buffer); if (size < 0) break; output.write(buffer, 0, size) }
                     }; session.fsync(output)
                 }
-                require(prefs.edit().putInt("session", id).putLong("target", info.code).remove("confirmation").remove("result").commit())
+                require(prefs.edit().putInt("session", id).putLong("target", info.code).putLong("committed_at", System.currentTimeMillis())
+                    .remove("confirmation").remove("result").commit())
                 val callback = Intent(context, UpdateInstallReceiver::class.java).setAction(context.packageName + ".UPDATE_STATUS")
                 val pending = PendingIntent.getBroadcast(context, id, callback, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE)
                 mutableState.value = State.Installing; session.commit(pending.intentSender)
-            }; apk.delete()
+            }; apk.delete(); watchInstallResponse(id, INSTALL_RESPONSE_TIMEOUT)
         } catch (error: Exception) { installer.abandonSession(id); prefs.edit().remove("session").remove("confirmation").apply(); throw error }
+    }
+    /** One timer (no polling): if the installer never answers the committed session, give up so the user can retry. */
+    private var installWatch: Job? = null
+    private fun watchInstallResponse(session: Int, remaining: Long) {
+        installWatch?.cancel()
+        installWatch = actions.launch {
+            delay(remaining)
+            lock.withLock {
+                if (mutableState.value == State.Installing && prefs.getInt("session", -1) == session)
+                    mutableState.value = withContext(Dispatchers.IO) { abandonUnansweredInstall(session) }
+            }
+        }
+    }
+    private fun abandonUnansweredInstall(session: Int): State {
+        runCatching { context.packageManager.packageInstaller.abandonSession(session) }
+        prefs.edit().remove("session").remove("committed_at").remove("confirmation").apply()
+        return State.Failed(Problem.INSTALL)
+    }
+    private fun pendingInstallState(session: Int): State {
+        val wait = installResponseWait(prefs.getLong("committed_at", 0), System.currentTimeMillis())
+            ?: return abandonUnansweredInstall(session)
+        watchInstallResponse(session, wait); return State.Installing
     }
     internal suspend fun resume() = lock.withLock { try { resumeLocked() } catch (error: Throwable) {
         // A broken installer query must not crash the caller or leave a spinner from a stale session.
@@ -225,7 +250,7 @@ class MinTvUpdater(private val context: Context, private val settings: SettingsR
         val target = prefs.getLong("target", 0)
         if (target == 0L && mutableState.value == State.Installed) return@withContext
         if (target > 0 && installedCode >= target) {
-            prefs.edit().remove("session").remove("target").remove("confirmation").remove("result").apply()
+            prefs.edit().remove("session").remove("target").remove("committed_at").remove("confirmation").remove("result").apply()
             directory.deleteRecursively(); mutableState.value = State.Installed; return@withContext
         }
         candidate = runCatching { UpdatePolicy.authenticate(manifest.readBytes(), channel, pin, prefs.getString("tag", "")!!) }.getOrNull()
@@ -234,7 +259,8 @@ class MinTvUpdater(private val context: Context, private val settings: SettingsR
             prefs.contains("confirmation") -> State.Confirmation
             result == PackageInstaller.STATUS_FAILURE_ABORTED -> State.Cancelled
             result != Int.MIN_VALUE && result != PackageInstaller.STATUS_SUCCESS -> State.Failed(installProblem(result))
-            prefs.contains("session") && context.packageManager.packageInstaller.getSessionInfo(prefs.getInt("session", -1)) != null -> State.Installing
+            prefs.contains("session") && context.packageManager.packageInstaller.getSessionInfo(prefs.getInt("session", -1)) != null ->
+                pendingInstallState(prefs.getInt("session", -1))
             else -> restoredUpdateState(candidate, installedCode, apk.exists(), context.packageManager.canRequestPackageInstalls(),
                 interrupted = prefs.getLong("interrupted_code", 0) == candidate?.code)
         }
@@ -250,7 +276,7 @@ class MinTvUpdater(private val context: Context, private val settings: SettingsR
         try { withContext(Dispatchers.IO) { install(info) } }
         catch (error: Throwable) {
             val current = mutableState.value
-            mutableState.value = updateStateAfterError(error, foreground = true, current, Problem.INSTALL); rethrowAfterUpdateError(error)
+            mutableState.value = updateStateAfterError(error, foreground = true, current, installFailureProblem(error)); rethrowAfterUpdateError(error)
         }
     }
     internal fun availableStorage(): Long? = runCatching { android.os.StatFs(context.cacheDir.path).availableBytes }.getOrNull()
