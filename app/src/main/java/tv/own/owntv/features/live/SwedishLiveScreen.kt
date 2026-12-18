@@ -149,7 +149,12 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     LaunchedEffect(loaded, groups) {
         if (loaded && gridHasFocus && groups.none { it.identity == focusId }) restoreChannel()
     }
-    tv.own.owntv.features.shell.NativeContentEntryHook(onCategoryEntryHook, profile) { categoryFocus.requestSafely() }
+    // The shell uses this only when ▼ arrives before the channels have loaded: hold the selector and go
+    // on to the channels once they arrive, the same deferred ▼ the selector itself uses. Any other key
+    // cancels it, so a late arrival never steals focus.
+    tv.own.owntv.features.shell.NativeContentEntryHook(onCategoryEntryHook, profile) {
+        categoryFocus.requestSafely().also { if (it) categoryEntryRequest++ }
+    }
     var categoryHasFocus by remember { mutableStateOf(false) }
     val reportEntry by rememberUpdatedState(onEntryHook)
     DisposableEffect(profile, loaded, groups) {
