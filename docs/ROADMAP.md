@@ -74,9 +74,11 @@ med PR-nummer.
 - [ ] **B7 (P0, pågår i annan tråd)** Krasch i OwnTV_Core: ett trasigt anrop
   från hemnätverket kraschar appen före PIN-kontrollen. Fixas i
   `9nanos/owntv_core`; följ upp med en Core-bump i MinTV när fixen är mergad.
-- [ ] **B8 (P0)** Kraschlogg på enheten: en `UncaughtExceptionHandler` som
-  sparar senaste kraschens stackspår lokalt och visar det under diagnostik vid
-  nästa start. Gör "appen känns buggig" till konkreta, åtgärdbara fel.
+- [ ] **B8b (P1)** Kraschlogg, del 2: efter en krasch, visa en diskret rad vid
+  nästa start ("Appen stängdes oväntat – se Fellogg") som går att avfärda, utan
+  att röra startvägen (läs filen på IO efter första ritningen, A/B-mät). Kräver
+  också `CrashRecorder.clear()` i Core (`core/v5.2`) så att Rensa tar bort
+  kraschen och raden inte visas om och om igen.
 - [ ] **B9 (P1)** Nätverksmedvetenhet: lyssna på `ConnectivityManager`, visa en
   diskret "Ingen anslutning"-rad och starta om ström och EPG automatiskt när
   nätet kommer tillbaka, i stället för att fastna i fel- eller laddläge.
@@ -161,3 +163,6 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
     klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **B8 del 1 (P0)** Senaste kraschen syns nu överst i Mer › Fellogg (typ,
+  meddelande, tid och första rad i appens egen kod), inte bara i exporten.
+  Core sparade redan stackspåret (`CrashRecorder`). PR #PRNR, 2026-12-18.
