@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Build release APKs for B (the checked-out commit) and A (the baseline ref), plus the
+# Build release APKs for B (the checked-out commit, or $2) and A (the baseline ref), plus the
 # debug seeder from B. Signs both with a throwaway key so they install on an emulator.
 set -euo pipefail
-baseline="${1:-main}"
+baseline="${1:-main}" candidate="${2:-}"
 root="$(git rev-parse --show-toplevel)"; cd "$root"
-head_sha="$(git rev-parse HEAD)"
-base_sha="$(git rev-parse --verify "origin/$baseline^{commit}" 2>/dev/null || git rev-parse --verify "$baseline^{commit}")"
+resolve() { git rev-parse --verify -q "origin/$1^{commit}" || git rev-parse --verify "$1^{commit}"; }
+start_sha="$(git rev-parse HEAD)"
+head_sha="$start_sha"; [[ -n "$candidate" ]] && head_sha="$(resolve "$candidate")"
+base_sha="$(resolve "$baseline")"
 gradle_args=(-Pmintv.upgradeTestAbi=x86_64 --max-workers=4 --console=plain -q)
 mkdir -p ab; out="$(cd ab && pwd)"
 build() { # $1 = A|B, $2 = sha
@@ -21,7 +23,7 @@ build B "$head_sha"
 cp app/build/outputs/apk/qa/debug/app-qa-debug.apk "$out/seeder-app.apk"
 cp app/build/outputs/apk/androidTest/qa/debug/app-qa-debug-androidTest.apk "$out/seeder-test.apk"
 build A "$base_sha"
-git checkout -q --detach "$head_sha"
+git checkout -q --detach "$start_sha" # the measuring scripts come from the dispatched ref
 key="$(mktemp -d)/ab.jks"
 keytool -genkeypair -keystore "$key" -storepass abtest -keypass abtest -alias ab -keyalg RSA \
   -keysize 2048 -validity 1 -dname 'CN=AB' >/dev/null 2>&1

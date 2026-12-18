@@ -1,7 +1,8 @@
 name: Startup A/B
 # Cold-start A/B of two refs on the same emulator and seeded data.
 # Run from Actions: "Startup A/B" → Run workflow, choose the branch to test (B)
-# and the baseline ref (A, default main). Results land in the job summary.
+# and the baseline ref (A, default main). `candidate` tests another ref or SHA
+# instead, e.g. one commit of a stack against its parent. Results land in the job summary.
 on:
   workflow_dispatch:
     inputs:
@@ -9,6 +10,10 @@ on:
         description: 'A: baseline ref (branch, tag or SHA)'
         required: true
         default: main
+      candidate:
+        description: 'B: ref to test (empty = the branch this runs on)'
+        required: false
+        default: ''
       rounds:
         description: 'Rounds per variant (8 cold starts each)'
         required: true
@@ -16,7 +21,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: startup-ab-${{ github.ref }}
+  group: startup-ab-${{ github.ref }}-${{ inputs.candidate }}-${{ inputs.baseline }}
   cancel-in-progress: false
 jobs:
   ab:
@@ -24,6 +29,7 @@ jobs:
     timeout-minutes: 75
     env:
       AB_BASELINE: ${{ inputs.baseline || 'main' }}
+      AB_CANDIDATE: ${{ inputs.candidate }}
       AB_ROUNDS: ${{ inputs.rounds || '2' }}
     steps:
       - uses: actions/checkout@v7
@@ -36,7 +42,7 @@ jobs:
       - uses: android-actions/setup-android@v4
       - uses: gradle/actions/setup-gradle@v6
       - name: Build A and B release APKs and the data seeder
-        run: bash tools/performance/build-ab.sh "$AB_BASELINE"
+        run: bash tools/performance/build-ab.sh "$AB_BASELINE" "$AB_CANDIDATE"
       - name: Enable emulator KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
@@ -54,7 +60,7 @@ jobs:
       - name: Summary
         if: always()
         run: |
-          { echo "### Startup A/B: A=\`$AB_BASELINE\` ($(cat ab/A.sha 2>/dev/null)), B=\`${GITHUB_REF_NAME}\` ($(cat ab/B.sha 2>/dev/null))"
+          { echo "### Startup A/B: A=\`$AB_BASELINE\` ($(cat ab/A.sha 2>/dev/null)), B=\`${AB_CANDIDATE:-$GITHUB_REF_NAME}\` ($(cat ab/B.sha 2>/dev/null))"
             echo '```'; cat ab/summary.txt 2>/dev/null || echo 'no result'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()
