@@ -209,7 +209,7 @@ class EpgViewModel(
      * within a catch-up channel's archive.
      */
     fun canRecord(channel: ChannelEntity, programme: EpgProgrammeEntity, now: Long): Boolean =
-        programme.stopMs > now || canCatchup(channel, programme, now)
+        programmeRecordable(channel, programme, now)
 
     fun stopRecording(recording: tv.own.owntv.core.database.entity.RecordingEntity) =
         recordings.stop(recording)
@@ -652,11 +652,8 @@ class EpgViewModel(
 
     /** True when a programme can be played from the archive: a catch-up channel, already started, and
      *  still inside the channel's archive window. The Guide gates its "Watch from start" button on this. */
-    fun canCatchup(channel: ChannelEntity, programme: EpgProgrammeEntity, now: Long): Boolean {
-        if (!channel.catchup || programme.startMs > now) return false
-        val windowMs = channel.catchupDays.coerceAtLeast(1) * 24L * 60 * 60 * 1000
-        return now - programme.startMs <= windowMs
-    }
+    fun canCatchup(channel: ChannelEntity, programme: EpgProgrammeEntity, now: Long): Boolean =
+        programmeInArchive(channel, programme, now)
 
     /** Live channels this profile has favourited — so the Guide can show/toggle a channel's star. */
     val favoriteChannelIds: StateFlow<Set<Long>> = settings.activeProfileId
@@ -1044,18 +1041,8 @@ class EpgViewModel(
         }
 
         val now = System.currentTimeMillis()
-        val nowAligned = now - (now % HALF_HOUR_MS) // align to the half hour
-        // Always retain two recent hours so the centered "now" marker has programmes on its left.
-        // Catch-up channels can extend the same window farther back to their archive limit.
-        val maxCatchupDays = channelDao.maxCatchupDays(playlistIds)
-        val catchupLookbackMs = if (maxCatchupDays > 0)
-            minOf(maxCatchupDays * DAY_MS, CATCHUP_LOOKBACK_CAP_MS) else 0L
-        val lookbackMs = maxOf(GUIDE_VISIBLE_PAST_MS, catchupLookbackMs)
-        val windowStart = nowAligned - lookbackMs
-        // How far the grid can scroll forward is the SAME value that decides how much is stored.
-        // Storing a week and only letting the user reach tomorrow would be half a feature — and the
-        // 48-hour horizon this replaced is the reason the guide appeared to "run dry" at all.
-        val windowEnd = nowAligned + settings.guideDaysToKeep.first() * DAY_MS
+        val (windowStart, windowEnd) = guideWindow(now, channelDao.maxCatchupDays(playlistIds), settings.guideDaysToKeep.first())
+        val lookbackMs = (now - (now % HALF_HOUR_MS)) - windowStart
 
         // Respect customizations: hidden channels stay out of the guide, renames show.
         val cust = customize.observeVisible(pid, MediaType.LIVE).first()
@@ -1245,6 +1232,21 @@ class EpgViewModel(
     }
 
     companion object {
+        /** The grid's time window: from the half hour before [now] back at least two hours (further for
+         *  catch-up channels, capped at a week), forward [daysToKeep] days. */
+        internal fun guideWindow(now: Long, maxCatchupDays: Int, daysToKeep: Int): Pair<Long, Long> {
+            val nowAligned = now - (now % HALF_HOUR_MS) // align to the half hour
+            // Always retain two recent hours so the centered "now" marker has programmes on its left.
+            // Catch-up channels can extend the same window farther back to their archive limit.
+            val catchupLookbackMs = if (maxCatchupDays > 0)
+                minOf(maxCatchupDays * DAY_MS, CATCHUP_LOOKBACK_CAP_MS) else 0L
+            val lookbackMs = maxOf(GUIDE_VISIBLE_PAST_MS, catchupLookbackMs)
+            // How far the grid can scroll forward is the SAME value that decides how much is stored.
+            // Storing a week and only letting the user reach tomorrow would be half a feature — and the
+            // 48-hour horizon this replaced is the reason the guide appeared to "run dry" at all.
+            return (nowAligned - lookbackMs) to (nowAligned + daysToKeep * DAY_MS)
+        }
+
         // A sync writes the guide in batches, so every batch is reported. This must be longer than
         // the gap between two batch writes, or it coalesces nothing and the grid reloads per batch —
         // which is exactly what it used to do. Measured on a real television:
@@ -1276,3 +1278,15 @@ class EpgViewModel(
         private const val QUERY_CHUNK = 500
     }
 }
+
+/** True when a programme can be played from the archive: a catch-up channel, already started, and
+ *  still inside the channel's archive window. */
+internal fun programmeInArchive(channel: ChannelEntity, programme: EpgProgrammeEntity, now: Long): Boolean {
+    if (!channel.catchup || programme.startMs > now) return false
+    val windowMs = channel.catchupDays.coerceAtLeast(1) * 24L * 60 * 60 * 1000
+    return now - programme.startMs <= windowMs
+}
+
+/** Record can be offered: still to come, or already been on and within the archive. */
+internal fun programmeRecordable(channel: ChannelEntity, programme: EpgProgrammeEntity, now: Long): Boolean =
+    programme.stopMs > now || programmeInArchive(channel, programme, now)
