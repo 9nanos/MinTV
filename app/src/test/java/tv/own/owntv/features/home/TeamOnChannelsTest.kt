@@ -214,6 +214,42 @@ class TeamOnChannelsTest {
         assertEquals(listOf(2L), merged.getValue("j").map { it.id })
     }
 
+    private fun game(start: Long, vararg ids: Long) = TeamBroadcast(SportsCatalog.farjestadId, "Färjestad – Brynäs", start, start + 3 * 60 * 60_000L,
+        ids.map { ChannelEntity(id = it, sourceId = 1, name = "Kanal $it", streamUrl = "u$it") })
+    private fun reminder(channel: Long, start: Long) = tv.own.owntv.core.database.entity.ReminderEntity(id = channel * 10, profileId = 1,
+        channelId = channel, channelName = "Kanal $channel", title = "x", startMs = start, stopMs = start + 1, leadMinutes = 5, createdAt = 0)
+
+    @Test fun `OK reminds of a game to come and plays one that has started`() {
+        val g = game(at(29, 19), 4)
+        assertTrue(g.okReminds(at(29, 18)))
+        assertEquals(false, g.okReminds(at(29, 19)))
+        assertEquals(false, g.okReminds(at(29, 20)))
+    }
+
+    @Test fun `a game's reminder is the one at its start on any of its channels`() {
+        val g = game(at(30, 19), 2, 22)
+        assertEquals(220L, g.reminderIn(listOf(reminder(4, at(30, 19)), reminder(22, at(30, 19))))?.id)
+        assertEquals(null, g.reminderIn(listOf(reminder(2, at(29, 19)), reminder(4, at(30, 19)))))
+    }
+
+    private fun replay(start: Long, id: Long) = game(start, id).copy(replay = true)
+
+    @Test fun `watching the team reminds of real games to come once, not replays, started or skipped games`() {
+        val now = at(29, 12)
+        val coming = game(at(29, 19), 4)
+        val twice = game(at(30, 19), 2).copy(teamId = "other")
+        val games = listOf(game(at(29, 11), 3), coming, game(at(30, 19), 2), twice, replay(at(29, 22), 5), game(at(30, 21), 6))
+        assertEquals(listOf(at(29, 19), at(30, 19), at(30, 21)), gamesToRemind(games, emptyList(), emptySet(), now).map { it.startMs })
+        assertEquals(listOf(at(30, 19), at(30, 21)), gamesToRemind(games, listOf(reminder(4, at(29, 19))), emptySet(), now).map { it.startMs })
+        // Taken away for one followed team: not set again for the other team in the same game.
+        assertEquals(listOf(at(29, 19)), gamesToRemind(games, emptyList(), setOf(games[2].reminderKey, games[5].reminderKey), now).map { it.startMs })
+    }
+
+    @Test fun `skipped reminders keep only games to come`() {
+        val keys = setOf("a|${at(29, 11)}", "a|${at(29, 19)}", "broken")
+        assertEquals(setOf("a|${at(29, 19)}"), pruneSkippedReminders(keys, at(29, 12)))
+    }
+
     // --- Trippelkoll av Mina lag på TV (Färjestad) ---------------------------------------------------
 
     private fun later(title: String, epg: String, hours: Double, length: Double = 3.0) = programme(title, epg, now + (hours * 3_600_000).toLong())

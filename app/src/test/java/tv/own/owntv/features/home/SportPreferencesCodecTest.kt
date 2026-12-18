@@ -11,6 +11,11 @@ class SportPreferencesCodecTest {
         assertFalse(json.contains("password"))
         assertFalse(json.contains("url"))
     }
+    @Test fun watchingTheTeamRoundTripsAndOlderSelectionsStayOff() {
+        val on = value.copy(remindGames = true)
+        assertEquals(on, SportPreferencesCodec.decode(SportPreferencesCodec.encode(on)))
+        assertFalse(SportPreferencesCodec.decode("{\"teams\":[\"${SportsCatalog.farjestadId}\"]}").remindGames)
+    }
     @Test fun profileLifetimePreventsReusedDatabaseIdInheritingOldSelection() {
         val saved = SportPreferencesCodec.bound(value, 100L)
         assertEquals(value, SportPreferencesCodec.forOwner(saved, 100L))
