@@ -35,9 +35,16 @@ med PR-nummer.
 
 ## Spår A – Prestanda och starttid
 
-- [ ] **A2b (P0)** Korta väntan på profil-id (~150 ms efter första
-  kompositionen enligt `docs/performance/startup-map.md`), t.ex. genom att läsa
-  senaste profil cachat eller förhämta den i `onCreate`. A/B-mät.
+- [ ] **A2b2 (P0)** Ge första kompositionen profil-id och profillistan direkt.
+  Båda är lästa från disk efter ~148 ms (före första kompositionen), men
+  huvudtråden tar emot dem först vid ~300/358 ms. Förhämta i
+  `MainActivity.onCreate` och använd som startvärde i `ShellViewModel` och
+  `ProfilesViewModel` utan att ändra profilspärrens Loading-semantik (känsligt:
+  PIN-grind). A/B-mät, och mät även att splashen släpps tidigare.
+- [ ] **A2d (P1)** Huvudtråden blir ledig först efter ~2 450 ms (stämpeln
+  `main-idle`). Ta reda på vad som håller den efter att skalet är komponerat
+  (Hem-data, bilder, EPG-förladdning vid ~1 650 ms) och skjut upp det som inte
+  syns på första skärmen.
 - [ ] **A2c (P1)** Hitta de ~1 000 ms som ligger utanför appens tidslinje
   (processstart till `onCreate`, ContentProviders, första ritningen): stämpel i
   `attachBaseContext` och `Process.getStartElapsedRealtime()`. Därefter
@@ -130,3 +137,6 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **A2 del 1 (P0)** Kartlägg uppstarten: OwnTVPerf-stämplar i
   `Application.onCreate` och `MainActivity`, och Startup A/B skriver medianen per
   stämpel. Karta i `docs/performance/startup-map.md`. PR #70, 2026-12-18.
+- [x] **A2b del 1 (P0)** Mät varför profil-id dröjer: stämplar för läsning från
+  IO och första lediga huvudtråd. Svar: inte I/O utan en upptagen huvudtråd.
+  PR #PRNUM, 2026-12-18.
