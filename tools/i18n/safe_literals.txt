@@ -47,9 +47,11 @@
 1	file-path	app/src/main/java/tv/own/owntv/OwnTVApp.kt	image_cache
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	koin-started
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	playback-startup-done
+1	log	app/src/main/java/tv/own/owntv/core/coroutines/LoggingExceptionHandler.kt	Uncaught failure in background work
 1	log	app/src/main/java/tv/own/owntv/core/coroutines/SafeCoroutines.kt	Background work failed
 1	log	app/src/main/java/tv/own/owntv/core/coroutines/SafeCoroutines.kt	Uncaught failure in screen work
 3	empty	app/src/main/java/tv/own/owntv/core/i18n/LocalizedContent.kt	\0
+1	log	app/src/main/java/tv/own/owntv/di/AppModule.kt	AppScope
 1	empty	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	\0
 1	file-path	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	/proc/self/cmdline
 1	technical	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	:autostart
@@ -1608,7 +1610,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	Network is unreachable
 1	log	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	OwnTVHome
 2	technical	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	Proxy-Authorization
-1	log	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	SettingsViewModel
+2	log	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	SettingsViewModel
 1	log	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	delete sourceId=${source.id}
 1	url	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	https://www.gstatic.com/generate_204
 1	technical	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	manual_clean_resync
@@ -2230,6 +2232,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	.so
 1	technical	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	DEPRECATION
 1	protocol	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	MinTV-update.apk
+1	log	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	MinTvUpdater
 1	assertion	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	No signer
 2	protocol	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	SHA-256
 2	assertion	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	Unreadable APK
