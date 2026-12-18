@@ -22,6 +22,9 @@ import tv.own.owntv.core.sync.local.LocalAutoSyncTiming
 import tv.own.owntv.core.sync.local.LocalSyncManager
 import tv.own.owntv.core.sync.local.PairedDevice
 import tv.own.owntv.core.sync.local.SyncFailure
+import tv.own.owntv.core.coroutines.launchCatching
+
+private const val TAG = "LocalAutoSyncVM"
 
 /** Local sync's automatic side: each paired device's agreement, its status, and the listener switch. */
 class LocalAutoSyncViewModel(
@@ -72,7 +75,7 @@ class LocalAutoSyncViewModel(
     fun enable(device: PairedDevice, sections: Set<BackupManager.Section>, timing: LocalAutoSyncTiming) {
         if (_enableState.value is EnableState.Asking) return
         enableJob?.cancel()
-        enableJob = viewModelScope.launch {
+        enableJob = viewModelScope.launchCatching(TAG, onError = { _enableState.value = EnableState.Failed(SyncFailure.Unknown) }) {
             _enableState.value = EnableState.Asking(device.name)
             _enableState.value = when (val result = sync.enableAutoSync(device, sections, timing)) {
                 AutoSyncEnableResult.Enabled -> EnableState.Idle
@@ -89,11 +92,11 @@ class LocalAutoSyncViewModel(
     }
 
     fun save(deviceId: String, sections: Set<BackupManager.Section>, timing: LocalAutoSyncTiming) {
-        viewModelScope.launch { sync.updateAutoSync(deviceId, sections, timing) }
+        viewModelScope.launchCatching(TAG) { sync.updateAutoSync(deviceId, sections, timing) }
     }
 
     fun disable(deviceId: String) {
-        viewModelScope.launch { sync.disableAutoSync(deviceId) }
+        viewModelScope.launchCatching(TAG) { sync.disableAutoSync(deviceId) }
     }
 
     fun setListenAlways(on: Boolean) {

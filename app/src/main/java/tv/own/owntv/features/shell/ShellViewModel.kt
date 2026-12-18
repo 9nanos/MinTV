@@ -38,6 +38,8 @@ import tv.own.owntv.core.theme.UiFontScale
 import tv.own.owntv.core.theme.UiZoom
 import tv.own.owntv.core.categorylock.CategoryRelock
 import tv.own.owntv.core.categorylock.SealedPlaybackGuard
+import tv.own.owntv.core.coroutines.launchCatching
+import tv.own.owntv.core.coroutines.runCatchingCancellable
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ShellViewModel(
@@ -77,7 +79,7 @@ class ShellViewModel(
 
     init {
         // One-time: move any existing playlist EPG into the new standalone EPG sources (v2.2.0).
-        viewModelScope.launch { runCatching { epgMigration.run() } }
+        viewModelScope.launchCatching(TAG) { epgMigration.run() }
         // The one-shot settings migrations run from core at process start (PlaybackStartup).
         viewModelScope.launch {
             settings.activeProfileId
@@ -87,7 +89,7 @@ class ShellViewModel(
                     relock.profileChanged(pid)
                     Log.d(TAG, "activeProfileChanged profile=$pid androidTvHomeEnabled=${settings.androidTvHomeEnabled.first()}")
                     if (pid >= 0 && settings.androidTvHomeEnabled.first()) {
-                        runCatching { launcherIntegrationRepository.refreshProfile(pid, allowBrowsableRequest = true) }
+                        runCatchingCancellable { launcherIntegrationRepository.refreshProfile(pid, allowBrowsableRequest = true) }
                     }
                 }
         }
@@ -120,7 +122,7 @@ class ShellViewModel(
 
     /** The Auto refresh settings — core's [tv.own.owntv.core.sync.AutoRefresh], shared with the phone. */
     fun checkAutoRefresh(includeStartup: Boolean) {
-        viewModelScope.launch { autoRefresh.check(includeStartup) }
+        viewModelScope.launchCatching(TAG) { autoRefresh.check(includeStartup) }
     }
 
     /**
@@ -128,7 +130,7 @@ class ShellViewModel(
      * [sources]. KEEP, so a playlist already syncing carries on instead of starting over.
      */
     fun resync(sources: List<tv.own.owntv.core.database.entity.SourceEntity>) {
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG) {
             sources.forEach { source ->
                 Log.d(TAG, "resync enqueue sourceId=${source.id} from=playlist_menu")
                 val counts = importFinalizer.contentCounts(source.id)

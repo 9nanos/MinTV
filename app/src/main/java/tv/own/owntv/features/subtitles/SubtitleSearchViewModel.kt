@@ -12,6 +12,10 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import tv.own.owntv.core.subtitles.OpenSubtitlesClient
 import tv.own.owntv.core.subtitles.SubtitleController
+import tv.own.owntv.core.coroutines.launchCatching
+import tv.own.owntv.core.coroutines.runCatchingCancellable
+
+private const val TAG = "SubtitleSearchVM"
 
 /**
  * Backs the OpenSubtitles search overlay opened from the player's ADD SUBTITLES menu.
@@ -79,7 +83,7 @@ class SubtitleSearchViewModel(
             _state.value = UiState.SignedOut()
             return
         }
-        viewModelScope.launch {
+        viewModelScope.launchCatching(TAG, onError = { _state.value = errorState(it) }) {
             preferred = controller.preferredLanguages()
             runSearch(languages = preferred, editedQuery = null, showingAll = preferred.isEmpty())
         }
@@ -105,7 +109,7 @@ class SubtitleSearchViewModel(
         if (_applying.value != null) return
         viewModelScope.launch {
             _applying.value = result.fileId
-            runCatching {
+            runCatchingCancellable {
                 controller.apply(
                     fileId = result.fileId,
                     language = result.language,
@@ -130,7 +134,7 @@ class SubtitleSearchViewModel(
 
     private suspend fun runSearch(languages: List<String>, editedQuery: String?, showingAll: Boolean) {
         _state.value = UiState.Loading
-        runCatching { controller.search(languages, editedQuery) }
+        runCatchingCancellable { controller.search(languages, editedQuery) }
             .onSuccess { json ->
                 val results = parse(json)
                 _state.value =
