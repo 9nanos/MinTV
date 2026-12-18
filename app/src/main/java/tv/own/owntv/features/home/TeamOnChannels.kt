@@ -2,6 +2,8 @@ package tv.own.owntv.features.home
 
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
+import tv.own.owntv.core.database.entity.ReminderEntity
+import tv.own.owntv.core.reminder.ReminderSchedule
 import tv.own.owntv.core.sports.SportOnChannels
 import tv.own.owntv.core.sports.TeamNames
 
@@ -37,6 +39,30 @@ internal data class GuideTeam(val id: String, val name: String, val aliases: Lis
 internal data class TeamBroadcast(val teamId: String, val title: String, val startMs: Long, val stopMs: Long,
     val channels: List<ChannelEntity>, val replay: Boolean = false) {
     fun live(now: Long) = now in startMs until stopMs
+
+    /**
+     * What OK on the game's card does: play a game that has started (live, or a replay on air), and
+     * remind of one still to come. Playing a future game's channel only showed whatever was on it now.
+     */
+    fun okReminds(now: Long) = ReminderSchedule.canRemind(startMs, now)
+
+    /** The profile's reminder for this game, set on any of its channels for its start; null when none. */
+    fun reminderIn(reminders: List<ReminderEntity>): ReminderEntity? =
+        reminders.firstOrNull { r -> r.startMs == startMs && channels.any { it.id == r.channelId } }
+
+    /** The game's key among the automatic reminders the profile took away. */
+    val reminderKey: String get() = "$teamId|$startMs"
+}
+
+/**
+ * "Bevaka laget": the games that get a reminder by themselves. Real games still to come that have none,
+ * not replays, and not a game whose reminder the profile took away ([skipped]). A game found for two
+ * followed teams (Färjestad – Frölunda) is reminded once.
+ */
+internal fun gamesToRemind(games: List<TeamBroadcast>, reminders: List<ReminderEntity>, skipped: Set<String>, now: Long): List<TeamBroadcast> {
+    val due = games.filter { !it.replay && it.okReminds(now) && it.reminderIn(reminders) == null && it.reminderKey !in skipped }
+    return due.filter { g -> games.none { o -> o.startMs == g.startMs && o.reminderKey in skipped && o.channels.any { c -> g.channels.any { it.id == c.id } } } }
+        .distinctBy { g -> g.startMs to g.channels.first().id }
 }
 
 /**

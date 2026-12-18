@@ -62,6 +62,7 @@ class MinTvSportRowsTest {
     private var games by mutableStateOf<List<TeamBroadcast>>(emptyList())
     private var teamNames by mutableStateOf<List<String>?>(listOf("Färjestad BK"))
     private val played = mutableListOf<Long>()
+    private var reminders by mutableStateOf<List<tv.own.owntv.core.database.entity.ReminderEntity>>(emptyList())
     private var entry: (() -> Boolean)? = null
 
     private fun shell(command: String): String = android.os.ParcelFileDescriptor.AutoCloseInputStream(
@@ -95,7 +96,12 @@ class MinTvSportRowsTest {
                 MaterialTheme {
                     val top = remember { FocusRequester() }
                     val below = remember { FocusRequester() }
-                    val rows = MinTvSportRows(channels, HomeGuideState(now, emptyMap()), games, teamNames, now) { c, _ -> played += c.id }
+                    val rows = MinTvSportRows(channels, HomeGuideState(now, emptyMap()), games, teamNames, now,
+                        reminders = reminders, clock = { now }, onRemind = { b ->
+                            reminders = reminders + tv.own.owntv.core.database.entity.ReminderEntity(id = reminders.size + 1L, profileId = 1,
+                                channelId = b.channels.first().id, channelName = b.channels.first().name, title = b.title,
+                                startMs = b.startMs, stopMs = b.stopMs, leadMinutes = 5, createdAt = now)
+                        }) { c, _ -> played += c.id }
                     Column(Modifier.fillMaxSize().background(MinTvNavy)) {
                         HomeSurface({}, Modifier.testTag("top-SPORT").padding(16.mpx)) { TvText("Sport", size = 22) }
                         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(24.mpx)) {
@@ -186,17 +192,26 @@ class MinTvSportRowsTest {
     @Test fun returnFromBelowLandsOnTheLastLiveCardAt1080() = returnFromBelow()
     @Test fun returnFromBelowLandsOnTheLastLiveCardAt720() = returnFromBelow()
 
-    /** Replays are shown after real games and say so; a game on several channels says how many more. */
+    /**
+     * Replays are shown after real games and say so; a game on several channels says how many more. OK
+     * plays a game on air and sets a reminder for one to come, which the card then shows.
+     */
     @Test fun teamGamesShowReplayAndChannelLabelsAndPlayTheirChannel() {
         channels = emptyList()
-        games = listOf(game(0, now + 1_800_000, channel(401, "TV4 Hockey"), channel(402, "C More Hockey")),
+        games = listOf(game(0, now - 1_800_000, channel(401, "TV4 Hockey"), channel(402, "C More Hockey")),
             game(1, now + 10_800_000, channel(401, "TV4 Hockey"), replay = true))
         mount(); assertTrue(enter())
         compose.onNodeWithTag("sport-teamtv-0").assertIsFocused().assert(copy(R.string.v023_team_tv_channels, "TV4 Hockey", 1))
         compose.onNodeWithTag("sport-teamtv-1").assert(hasText("Repris", substring = true) or hasText("Replay", substring = true))
         compose.onNodeWithTag("sport-teamtv-0").assert((hasText("Repris", substring = true) or hasText("Replay", substring = true)).not())
-        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-teamtv-1").assertIsFocused()
+        compose.onNodeWithTag("sport-teamtv-reminder-0", useUnmergedTree = true).assertDoesNotExist()
         press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(listOf(401L), played)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-teamtv-1").assertIsFocused()
+        compose.onNodeWithTag("sport-teamtv-reminder-1", useUnmergedTree = true).assert(copy(R.string.v027_team_tv_remind_me))
+        press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(listOf(401L), played)
+        assertEquals(listOf(now + 10_800_000), reminders.map { it.startMs })
+        compose.onNodeWithTag("sport-teamtv-reminder-1", useUnmergedTree = true).assert(copy(R.string.v027_team_tv_reminder_set))
+        compose.onNodeWithTag("sport-teamtv-1").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-page-0").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("sport-teamtv-1").assertIsFocused()
         compose.runOnIdle { games = emptyList() }
