@@ -103,8 +103,8 @@ internal fun DashboardAction(label: String, onClick: () -> Unit, modifier: Modif
             contentColor = if (primary) MinTvNavy else androidx.compose.ui.graphics.Color.White,
             focusedContainerColor = if (primary) androidx.compose.ui.graphics.Color(0xFFE7FFFF) else androidx.compose.ui.graphics.Color(0xFF274555)),
         border = androidx.tv.material3.ButtonDefaults.border(focusedBorder = androidx.tv.material3.Border(
-            androidx.compose.foundation.BorderStroke(2.mpx, MinTvTeal))),
-        scale = androidx.tv.material3.ButtonDefaults.scale(focusedScale = 1.025f)) {
+            androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
+        scale = androidx.tv.material3.ButtonDefaults.scale(focusedScale = TvFocusScale)) {
         TvText(label, size = TvType.Meta, lines = 1, bold = primary, color = if (primary) MinTvNavy else androidx.compose.ui.graphics.Color.White)
     }
 }

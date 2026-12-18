@@ -108,7 +108,7 @@ internal fun ChannelSourcePicker(data: SourcePickerData?, openingDownTime: Long?
                             contentPadding = PaddingValues(horizontal = 22.mpx, vertical = 12.mpx),
                             shape = ButtonDefaults.shape(RoundedCornerShape(16.mpx)),
                             colors = ButtonDefaults.colors(containerColor = Color(0xFF203944), focusedContainerColor = Color(0xFF29454D)),
-                            border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(3.mpx, MinTvTeal))),
+                            border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
                             scale = ButtonDefaults.scale(focusedScale = 1f)) {
                             Column(Modifier.weight(1f)) {
                                 TvText(label, size = 23, bold = true, lines = 2)
@@ -127,7 +127,7 @@ internal fun ChannelSourcePicker(data: SourcePickerData?, openingDownTime: Long?
                             } else false
                         }, shape = ButtonDefaults.shape(RoundedCornerShape(14.mpx)),
                     colors = ButtonDefaults.colors(containerColor = Color(0xFF29404A), focusedContainerColor = Color(0xFF365661)),
-                    border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(3.mpx, MinTvTeal))),
+                    border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
                     scale = ButtonDefaults.scale(focusedScale = 1f)) {
                     TvText(stringResource(R.string.mintv_source_save_only), size = 21, lines = 2)
                 }

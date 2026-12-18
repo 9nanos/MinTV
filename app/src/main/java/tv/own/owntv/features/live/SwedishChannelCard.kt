@@ -30,7 +30,7 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
         shape = ButtonDefaults.shape(RoundedCornerShape(12.mpx)),
         colors = ButtonDefaults.colors(containerColor = MinTvPanel, contentColor = Color.White,
             focusedContainerColor = Color(0xFF203B38), focusedContentColor = Color.White),
-        border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(3.mpx, MinTvTeal))),
+        border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.mpx)) {
             Box(Modifier.fillMaxWidth().aspectRatio(if (compact) 16f / 7f else 16f / 9f)
