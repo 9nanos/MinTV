@@ -42,18 +42,11 @@ med PR-nummer.
   (processstart till `onCreate`, ContentProviders, första ritningen): stämpel i
   `attachBaseContext` och `Process.getStartElapsedRealtime()`. Därefter
   `startKoin` (~65 ms).
-- [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
-  visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
-- [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
-  mät TTFD utöver TTID.
-- [ ] **A5 (P1)** Granska Compose-rekompositioner på Hem och i TV-rutnätet
-  (stabila klasser, `remember`, `key`) och åtgärda de dyraste.
+- [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
+  `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
+  läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
 - [ ] **A6 (P1)** Förhandsladda bilder i Hem och TV-guiden (fortsättning på
   #44 och #46).
-- [ ] **A7 (P2)** Mät och minska APK-storlek och antal klasser som laddas vid
-  start (oanvända resurser, R8-regler).
-- [ ] **A8 (P2)** Starttidsbudget i CI: varna i PR:en om kallstarten ökar mer
-  än 5 %.
 
 ## Spår B – Stabilitet
 
@@ -130,3 +123,15 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **A2 del 1 (P0)** Kartlägg uppstarten: OwnTVPerf-stämplar i
   `Application.onCreate` och `MainActivity`, och Startup A/B skriver medianen per
   stämpel. Karta i `docs/performance/startup-map.md`. PR #70, 2026-12-18.
+- [x] **A2 del 2 (P0)** Lokal auto-sync (sync-graf, WorkManager, nätverkscallback)
+  startar efter första ritade frame. PR #82, 2026-12-18.
+- [x] **A3 (P0)** Ingen ändring behövdes: Hem ritar första skärmen enbart från
+  lokal data (Room, DataStore, lagrad EPG, cachad sport). PR #82, 2026-12-18.
+- [x] **A4 (P1)** `ReportDrawnWhen` i `MainActivity` och Hem; TTFD i logcat och
+  stämpeln `fully-drawn`. PR #82, 2026-12-18.
+- [x] **A5 (P1)** Hem rekomponeras inte längre var 5:e sekund, och TV-guiden inte
+  vid varje knapptryck. PR #82, 2026-12-18.
+- [x] **A7 (P2)** −32 kB (verktygsfiler bort ur release). Native-bibliotek lämnas
+  okomprimerade med flit (lagring och laddtid på TV:n). PR #82, 2026-12-18.
+- [x] **A8 (P2)** Startup A/B körs på app-PR:er och varnar vid mer än +5 %.
+  PR #82, 2026-12-18.
