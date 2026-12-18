@@ -619,6 +619,11 @@ fun EpgScreen(
                 showTime(now)
                 vm.load()
             })
+            StageTool(text = stringResource(R.string.mintv_epg_evening_short), icon = OwnTVIcon.BEDTIME, onClick = {
+                val target = guideEveningTarget(System.currentTimeMillis())
+                guideTime = guideTime.browse(target, android.os.SystemClock.elapsedRealtime())
+                showTime(target)
+            })
             StageTool(
                 text = null, icon = OwnTVIcon.LIST, value = categoryLabel, valueAccent = true, trailingIcon = OwnTVIcon.CHEVRON_DOWN,
                 onClick = { sheetOpen = true },
