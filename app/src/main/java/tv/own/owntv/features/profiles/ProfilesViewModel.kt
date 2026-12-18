@@ -2,6 +2,7 @@ package tv.own.owntv.features.profiles
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.loggingFailures
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -28,11 +29,16 @@ class ProfilesViewModel internal constructor(
     private val sports: tv.own.owntv.features.home.SportsPreferences,
     private val protection: tv.own.owntv.core.profile.ProfileProtection,
 ) : ViewModel() {
+    // viewModelScope with a logging exception handler: a failing database, Core or network call in
+    // one of the launches below is logged instead of crashing the app. Same job, so leaving the
+    // screen still cancels the work.
+    private val scope = viewModelScope.loggingFailures("ProfilesViewModel")
+
     private val firstRunMutex = Mutex()
 
     /** Fresh installs only. Existing or restored profiles are never silently selected/unlocked. */
     fun createMinTvDefault(defaultName: String, onDone: () -> Unit) {
-        viewModelScope.launch { firstRunMutex.withLock {
+        scope.launch { firstRunMutex.withLock {
             if (profileDao.getAllOnce().isEmpty() && settings.activeProfileId.first() < 0) {
                 val id = manager.create(defaultName, 0, false, null, defaultName)
                 sports.save(id, tv.own.owntv.features.home.SportPreferences())
@@ -56,7 +62,7 @@ class ProfilesViewModel internal constructor(
     fun downloadsAllowed(profileId: Long): kotlinx.coroutines.flow.Flow<Boolean> = settings.downloadsAllowed(profileId)
 
     fun setDownloadsAllowed(profileId: Long, allowed: Boolean) {
-        viewModelScope.launch { settings.setDownloadsAllowed(profileId, allowed) }
+        scope.launch { settings.setDownloadsAllowed(profileId, allowed) }
     }
 
     // Eagerly on purpose: MainActivity's splash gate blocks the first frame on this list, so the
@@ -74,22 +80,22 @@ class ProfilesViewModel internal constructor(
             catch (_: Exception) { /* Storage failure leaves the legacy migration retryable. */ }
             ProfileLoadState.Loaded(it)
         }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, ProfileLoadState.Loading)
+        .stateIn(scope, SharingStarted.Eagerly, ProfileLoadState.Loading)
 
     /** The persisted profile currently shown by the app. Settings screens use this to distinguish
      * deleting the active profile (which must invalidate the gate session) from deleting an
      * unrelated profile (which must leave the current session alone). */
     val activeProfileId: StateFlow<Long> = settings.activeProfileId
-        .stateIn(viewModelScope, SharingStarted.Eagerly, -1L)
+        .stateIn(scope, SharingStarted.Eagerly, -1L)
 
     /** Compatibility projection for feature screens that only render an already-loaded list. */
     val profiles: StateFlow<List<ProfileEntity>> = profileState
         .map { (it as? ProfileLoadState.Loaded)?.profiles.orEmpty() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /** Make [profile] active (routes the app into the shell) once the preference write commits. */
     fun switchTo(profile: ProfileEntity, onSwitched: () -> Unit = {}) {
-        viewModelScope.launch {
+        scope.launch {
             manager.switchTo(profile.id)
             onSwitched()
         }
@@ -103,7 +109,7 @@ class ProfilesViewModel internal constructor(
      * chose one, is stored once the profile exists — before that there is no id to store it under.
      */
     fun create(name: String, avatarId: Int, isKids: Boolean, pin: String?, defaultName: String, picture: java.io.File? = null, onCreated: (Long) -> Unit = {}) {
-        viewModelScope.launch {
+        scope.launch {
             val id = manager.create(name, avatarId, isKids, pin, defaultName)
             sports.save(id, tv.own.owntv.features.home.SportPreferences())
             if (picture != null) setPictureNow(id, picture)
@@ -113,7 +119,7 @@ class ProfilesViewModel internal constructor(
 
     fun createAndActivate(name: String, avatarId: Int, isKids: Boolean, pin: String?, defaultName: String,
         picture: java.io.File? = null, onCreated: (Long) -> Unit) {
-        viewModelScope.launch {
+        scope.launch {
             val id = manager.create(name, avatarId, isKids, pin, defaultName)
             sports.save(id, tv.own.owntv.features.home.SportPreferences())
             if (picture != null) setPictureNow(id, picture)
@@ -124,12 +130,12 @@ class ProfilesViewModel internal constructor(
 
     /** Give the profile [profileId] the picture in [source]; core copies and scales it. */
     fun setPicture(profileId: Long, source: java.io.File) {
-        viewModelScope.launch { setPictureNow(profileId, source) }
+        scope.launch { setPictureNow(profileId, source) }
     }
 
     /** Drop [profileId]'s own picture; the drawn tile it already had comes back. */
     fun clearPicture(profileId: Long) {
-        viewModelScope.launch { profileDao.getById(profileId)?.let { manager.clearCustomAvatar(it) } }
+        scope.launch { profileDao.getById(profileId)?.let { manager.clearCustomAvatar(it) } }
     }
 
     // Read fresh by id rather than taking a caller's entity: the picture is written as a copy of the
@@ -144,19 +150,19 @@ class ProfilesViewModel internal constructor(
      * already been written, and the dialog's copy would put the old one back.
      */
     fun edit(profile: ProfileEntity, name: String, avatarId: Int, isKids: Boolean, pin: String?) {
-        viewModelScope.launch { manager.edit(profileDao.getById(profile.id) ?: profile, name, avatarId, isKids, pin) }
+        scope.launch { manager.edit(profileDao.getById(profile.id) ?: profile, name, avatarId, isKids, pin) }
     }
 
     fun rename(profile: ProfileEntity, name: String) {
-        viewModelScope.launch { profileDao.update(profile.copy(name = name.ifBlank { profile.name })) }
+        scope.launch { profileDao.update(profile.copy(name = name.ifBlank { profile.name })) }
     }
 
     fun setPin(profile: ProfileEntity, pin: String?) {
-        viewModelScope.launch { profileDao.setPin(profile.id, pin?.takeIf { it.isNotBlank() }?.let { Pin.hash(it) }) }
+        scope.launch { profileDao.setPin(profile.id, pin?.takeIf { it.isNotBlank() }?.let { Pin.hash(it) }) }
     }
 
     fun delete(profile: ProfileEntity) {
-        viewModelScope.launch { manager.delete(profile); if (profileDao.getById(profile.id) == null) sports.remove(profile.id) }
+        scope.launch { manager.delete(profile); if (profileDao.getById(profile.id) == null) sports.remove(profile.id) }
     }
 }
 

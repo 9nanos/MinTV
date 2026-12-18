@@ -4,6 +4,7 @@ package tv.own.owntv.features.customize
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -71,6 +72,11 @@ class CustomizeItemsViewModel(
     private val customize: CustomizationStore,
     private val userDataWriter: tv.own.owntv.core.backup.UserDataWriter,
 ) : ViewModel() {
+    // viewModelScope with a logging exception handler: a failing database, Core or network call in
+    // one of the launches below is logged instead of crashing the app. Same job, so leaving the
+    // screen still cancels the work.
+    private val scope = viewModelScope.loggingFailures("CustomizeItemsViewModel")
+
 
     private data class Ctx(val profileId: Long, val sources: List<tv.own.owntv.core.database.entity.SourceEntity>) {
         fun sourceIdsFor(type: MediaType): List<Long> = ActiveProfileSources(profileId, sources).sourceIdsFor(type)
@@ -79,7 +85,7 @@ class CustomizeItemsViewModel(
     private val ctx: StateFlow<Ctx> = activeProfileSources(settings, sourceDao)
         .map { aps -> Ctx(aps.profileId, aps.sources) }
         .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, Ctx(-1L, emptyList()))
+        .stateIn(scope, SharingStarted.Eagerly, Ctx(-1L, emptyList()))
 
     /** The category whose items are shown. Set via [open], cleared via [close]. [categoryId] is null
      *  for a user's custom combined category — its items live in the membership table. */
@@ -117,7 +123,7 @@ class CustomizeItemsViewModel(
             else contentOrderDao.observeContextKeys(c.profileId, ci.mediaType)
                 .map { keys -> ci.contextKey in keys }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Customizations for the current section (drives hidden state + display names of items). */
     private val customizeForItems: StateFlow<tv.own.owntv.core.customize.SectionCustomizations> =
@@ -126,13 +132,13 @@ class CustomizeItemsViewModel(
                 if (c.profileId < 0 || ci == null) flowOf(tv.own.owntv.core.customize.SectionCustomizations())
                 else customize.observe(c.profileId, ci.mediaType)
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.customize.SectionCustomizations())
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.customize.SectionCustomizations())
 
     /** Category display name (from customizations, or the provider name stored on the category). */
     val categoryName: StateFlow<String> = combine(ctx, _catInfo, customizeForItems) { c, ci, cust ->
         if (ci == null) ""
         else cust.categoryNames[ci.contextKey] ?: "" // will be set from outside (the row's displayName)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
 
     /** Paged items in this category, with customizations applied (display names, hidden state). */
     private val allItems: Flow<PagingData<CustomizeItemRow>> = combine(_catInfo, hasOrder, customizeForItems) { ci, ordered, cust ->
@@ -148,11 +154,11 @@ class CustomizeItemsViewModel(
                     }
                 }
         }
-    }.cachedIn(viewModelScope)
+    }.cachedIn(scope)
 
     val items: Flow<PagingData<CustomizeItemRow>> = combine(allItems, _visibilityFilter) { pagingData, filter ->
         pagingData.filter { filter.accepts(it.hidden) }
-    }.cachedIn(viewModelScope)
+    }.cachedIn(scope)
 
     fun setVisibilityFilter(filter: CustomizeVisibilityFilter) {
         _visibilityFilter.value = filter
@@ -164,14 +170,14 @@ class CustomizeItemsViewModel(
     private val loadedRows: StateFlow<List<CustomizeItemRow>> = items
         .asItemSnapshotListFlow()
         .map { it.items }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     // --- Span selection (shared machinery, see SpanSelector.kt) ---
 
     private val span = SpanSelector(
         getRows = { loadedRows.value },
         getKey = { it.key },
-        scope = viewModelScope,
+        scope = scope,
     )
     val rangeAnchorKey: StateFlow<String?> = span.anchorKey
     val rangeMode: StateFlow<SpanSelector.Mode> = span.mode
@@ -187,7 +193,7 @@ class CustomizeItemsViewModel(
     fun applyRange(endRow: CustomizeItemRow, hidden: Boolean) {
         val keys = span.keysInRange(endRow) ?: return
         val ci = _catInfo.value ?: return
-        viewModelScope.launch {
+        scope.launch {
             val labels = loadedRows.value.filter { it.key in keys }.associate { it.key to it.originalName }
             customize.setItemsHidden(ctx.value.profileId, ci.mediaType, labels, hidden)
         }
@@ -240,7 +246,7 @@ class CustomizeItemsViewModel(
     /** Moves a single item one step up/down and persists the resulting order. */
     fun move(row: CustomizeItemRow, up: Boolean) {
         val ci = _catInfo.value ?: return
-        viewModelScope.launch {
+        scope.launch {
             runMove(ci) { snapshot ->
                 val index = snapshot.indexOfFirst { it.second == row.key }
                 if (index < 0) return@runMove null
@@ -253,7 +259,7 @@ class CustomizeItemsViewModel(
     /** Jumps a single item straight to the top or bottom and persists the resulting order. */
     fun moveToEdge(row: CustomizeItemRow, top: Boolean) {
         val ci = _catInfo.value ?: return
-        viewModelScope.launch {
+        scope.launch {
             runMove(ci) { snapshot ->
                 val index = snapshot.indexOfFirst { it.second == row.key }
                 if (index < 0) return@runMove null
@@ -269,7 +275,7 @@ class CustomizeItemsViewModel(
         val ci = _catInfo.value ?: return
         val anchorKey = span.anchorKey.value ?: return
         val endKey = span.endKey.value ?: endRow.key
-        viewModelScope.launch {
+        scope.launch {
             runMove(ci) { snapshot ->
                 val anchorIndex = snapshot.indexOfFirst { it.second == anchorKey }
                 val endIndex = snapshot.indexOfFirst { it.second == endKey }
@@ -364,7 +370,7 @@ class CustomizeItemsViewModel(
 
     fun setItemHidden(row: CustomizeItemRow, hidden: Boolean) {
         val ci = _catInfo.value ?: return
-        viewModelScope.launch {
+        scope.launch {
             customize.setItemHidden(ctx.value.profileId, ci.mediaType, row.key, row.originalName, hidden)
         }
     }
@@ -372,7 +378,7 @@ class CustomizeItemsViewModel(
     /** Rename an item (Live TV channels only — Movies/Series use bulk rename). */
     fun renameItem(row: CustomizeItemRow, name: String?) {
         val ci = _catInfo.value ?: return
-        viewModelScope.launch {
+        scope.launch {
             customize.renameItem(ctx.value.profileId, ci.mediaType, row.key, name)
         }
     }
@@ -384,7 +390,7 @@ class CustomizeItemsViewModel(
      * [CustomizationStore] write; restore clears only the selected keys' entries.
      */
     val bulk = BulkRenameSession(
-        scope = viewModelScope,
+        scope = scope,
         persist = { renames ->
             val ci = _catInfo.value
             if (ci != null) customize.applyBulkRenames(ctx.value.profileId, ci.mediaType, renames)
@@ -425,7 +431,7 @@ class CustomizeItemsViewModel(
         val ci = _catInfo.value ?: return
         val pid = ctx.value.profileId
         if (pid < 0) return
-        viewModelScope.launch {
+        scope.launch {
             val entries: List<Pair<String, String>> = when {
                 ci.isCustom -> when (ci.mediaType) {
                     MediaType.LIVE -> customCategoryDao.snapshotChannels(pid, ci.contextKey, ci.sourceIds, false, SNAPSHOT_LIMIT)
@@ -479,12 +485,12 @@ class CustomizeItemsViewModel(
                     }
                 }
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Creates a custom category — the Move dialog's "＋ New category…" flow. */
     fun createCustomCategory(name: String) {
         val ci = _catInfo.value ?: return
-        viewModelScope.launch {
+        scope.launch {
             customize.createCustomCategory(ctx.value.profileId, ci.mediaType, name)
         }
     }
@@ -499,7 +505,7 @@ class CustomizeItemsViewModel(
      *  provider folder into here, it goes back there — the same as deleting the whole category does. */
     fun removeFromCategory(row: CustomizeItemRow) {
         val ci = _catInfo.value?.takeIf { it.isCustom } ?: return
-        viewModelScope.launch {
+        scope.launch {
             val pid = ctx.value.profileId
             userDataWriter.removeCustomCategoryMember(pid, ci.mediaType, ci.contextKey, row.itemId)
             customize.observe(pid, ci.mediaType).first().movedFromOrigin[row.key]?.let { origin ->
@@ -511,7 +517,7 @@ class CustomizeItemsViewModel(
     fun moveTo(row: CustomizeItemRow, targetId: String, keepInOrigin: Boolean) {
         val ci = _catInfo.value ?: return
         if (targetId == ci.contextKey) return
-        viewModelScope.launch {
+        scope.launch {
             val pid = ctx.value.profileId
             customCategoryDao.appendItem(pid, ci.mediaType, targetId, row.itemId)
             if (!keepInOrigin) {

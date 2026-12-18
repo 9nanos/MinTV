@@ -7,6 +7,8 @@ import tv.own.owntv.features.metadata.cachedSafeMoviePosters
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.runCatchingCancellable
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -112,10 +114,15 @@ class MovieViewModel(
     private val streamUrlResolver: tv.own.owntv.core.stalker.StreamUrlResolver,
     private val subtitleController: tv.own.owntv.core.subtitles.SubtitleController,
 ) : ViewModel() {
+    // viewModelScope with a logging exception handler: a failing database, Core or network call in
+    // one of the launches below is logged instead of crashing the app. Same job, so leaving the
+    // screen still cancels the work.
+    private val scope = viewModelScope.loggingFailures("MovieViewModel")
+
 
     private val _detailsRequest = MutableStateFlow<Pair<tv.own.owntv.features.discovery.DiscoveryCard, Long>?>(null)
     internal val detailsRequest = _detailsRequest.asStateFlow()
-    internal fun requestDetails(card: tv.own.owntv.features.discovery.DiscoveryCard) { viewModelScope.launch { _detailsRequest.value = card to settings.activeProfileIdNow() } }
+    internal fun requestDetails(card: tv.own.owntv.features.discovery.DiscoveryCard) { scope.launch { _detailsRequest.value = card to settings.activeProfileIdNow() } }
     fun consumeDetailsRequest() { _detailsRequest.value = null }
 
     /** The categories' search text, held here so it survives the player (see LiveViewModel). */
@@ -146,7 +153,7 @@ class MovieViewModel(
             Ctx(aps.profileId, ids, aps.sources.filter { it.id in ids }.associate { it.id to it.name })
         }
         .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, Ctx(-1L, emptyList(), emptyMap()))
+        .stateIn(scope, SharingStarted.Eagerly, Ctx(-1L, emptyList(), emptyMap()))
 
     private val folderContextKeys: StateFlow<Map<Long, String>> = ctx
         .flatMapLatest { c ->
@@ -155,7 +162,7 @@ class MovieViewModel(
                 cats.associateBy({ it.id }, { CustomizeKeys.category(it) })
             }
         }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+        .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     /** Contexts that actually have manual-order rows: only those folders pay the
      *  unindexable content_order join-sort; everything else stays on the plain indexed query. */
@@ -164,16 +171,16 @@ class MovieViewModel(
             if (c.profileId < 0) flowOf(emptySet())
             else contentOrderDao.observeContextKeys(c.profileId, MediaType.MOVIE).map { it.toSet() }
         }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+        .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     /** This profile's customizations for Movies, null until read: the item lists wait for them. */
     private val customOnceRead: StateFlow<SectionCustomizations?> = ctx
         .flatMapLatest { c -> customize.visibleOnceRead(c.profileId, MediaType.MOVIE) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        .stateIn(scope, SharingStarted.Eagerly, null)
 
     /** This profile's hide/rename/reorder customizations for Movies. */
     private val custom: StateFlow<SectionCustomizations> = customOnceRead.filterNotNull()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SectionCustomizations())
+        .stateIn(scope, SharingStarted.Eagerly, SectionCustomizations())
     private val sealedCategoryIds: Flow<Set<Long>> = custom.map { it.sealedCategoryIds }.distinctUntilChanged()
 
     /** The user's custom combined categories with live member counts — the "Move to…" dialog's list. */
@@ -193,14 +200,14 @@ class MovieViewModel(
                 }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** The stable key of a provider folder ([null] when the folder vanished) — the Move dialog's origin. */
     fun folderKey(id: Long): String? = folderContextKeys.value[id]
 
     /** Creates a custom category — the Move dialog's "＋ New category…" flow. */
     fun createCustomCategory(name: String) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customize.createCustomCategory(pid, MediaType.MOVIE, name)
         }
@@ -215,7 +222,7 @@ class MovieViewModel(
      */
     fun moveToCategory(itemKey: String, itemId: Long, originKey: String, targetId: String, keepInOrigin: Boolean) {
         if (targetId == originKey) return
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customCategoryDao.appendItem(pid, MediaType.MOVIE, targetId, itemId)
             if (!keepInOrigin) {
@@ -246,26 +253,26 @@ class MovieViewModel(
                 }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /** Customizations + resolved hidden-category ids, bundled so the list pipeline takes one flow. */
     private data class CustState(val cust: SectionCustomizations, val hiddenCats: Set<Long>)
     private val custResolved: StateFlow<CustState?> = combine(customOnceRead, hiddenCategoryIds) { c, h -> c?.let { CustState(it, h) } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** List ordering for this section (Provider order vs A–Z), persisted in DataStore. */
     val sortMode: StateFlow<SettingsRepository.SortMode> = settings.sortMovies
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.SortMode.ALPHA)
+        .stateIn(scope, SharingStarted.Eagerly, SettingsRepository.SortMode.ALPHA)
 
     fun setSort(mode: SettingsRepository.SortMode) {
-        viewModelScope.launch { settings.setSortMovies(mode) }
+        scope.launch { settings.setSortMovies(mode) }
     }
 
     val viewMode: StateFlow<SettingsRepository.VodViewMode> = settings.vodViewMode
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.VodViewMode.GRID)
+        .stateIn(scope, SharingStarted.Eagerly, SettingsRepository.VodViewMode.GRID)
 
     fun toggleViewMode() {
-        viewModelScope.launch {
+        scope.launch {
             settings.setVodViewMode(
                 if (viewMode.value == SettingsRepository.VodViewMode.GRID) SettingsRepository.VodViewMode.LIST
                 else SettingsRepository.VodViewMode.GRID,
@@ -280,7 +287,7 @@ class MovieViewModel(
     // it, so the heading fell back to the rail's first row while the titles kept coming from that old
     // category. Back to All whenever the selected folder is not on one of the playlists now shown.
     init {
-        viewModelScope.launch {
+        scope.launch {
             ctx.filter { it.profileId >= 0L }.map { it.sourceIds }.distinctUntilChanged().drop(1).collect { ids ->
                 // The hero shows the focused title until another takes focus: not one the rail no longer has.
                 if (_selectedMovie.value?.sourceId?.let { it !in ids } == true) _selectedMovie.value = null
@@ -327,14 +334,14 @@ class MovieViewModel(
             if (m == null) { emit(null); return@transformLatest }
             resolvedMeta[m.id]?.let { emit(MovieMeta(m.id, it)); return@transformLatest }
             delay(tv.own.owntv.core.metadata.MetadataRepository.FOCUS_DEBOUNCE_MS)
-            val cache = runCatching { metadata.resolveSafeMovie(m) }.getOrNull()
+            val cache = runCatchingCancellable { metadata.resolveSafeMovie(m) }.getOrNull()
             if (cache != null) {
                 if (resolvedMeta.size > 500) resolvedMeta.clear()
                 resolvedMeta[m.id] = cache
             }
             emit(MovieMeta(m.id, cache))
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** TMDB metadata tagged with the movie id it was resolved for, so the UI never shows stale meta on a
      *  different card during the debounce window. [cache] is null while resolving or on no match. */
@@ -356,7 +363,7 @@ class MovieViewModel(
 
     /** Source mode — the detail pane uses it to flip provider/TMDB field precedence. */
     val metadataMode: StateFlow<tv.own.owntv.core.metadata.MetadataMode> = settings.metadataMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
 
     // Observable so the player HUD's favorite toggle can reflect/act on the movie being played.
     private val _playingMovie = MutableStateFlow<MovieEntity?>(null)
@@ -376,10 +383,10 @@ class MovieViewModel(
     private var playingRef: PlayingRef? = null
 
     init {
-        viewModelScope.clearWhenSealed(_selectedMovie, sealedCategoryIds) { it.categoryId }
+        scope.clearWhenSealed(_selectedMovie, sealedCategoryIds) { it.categoryId }
         // Periodically persist resume position for the movie currently playing. This is the crash
         // backstop; the real saves happen on pause (below) and on leaving the player.
-        viewModelScope.launch {
+        scope.launch {
             while (isActive) {
                 delay(10_000)
                 saveProgressNow()
@@ -387,7 +394,7 @@ class MovieViewModel(
         }
         // Save on pause too — otherwise pausing and walking away loses up to 10s, and everything
         // since the last tick if the app is killed while paused.
-        viewModelScope.launch {
+        scope.launch {
             var wasPlaying = false
             player.isPlaying.collect { playing ->
                 if (wasPlaying && !playing) saveProgressNow()
@@ -397,13 +404,13 @@ class MovieViewModel(
         // Resolve the poster fallback for what is on screen. Debounced so a fast scroll issues one
         // query when it settles; keyed on the refresh tick too, so a "Refetch TMDB details" that
         // dropped an entry re-reads it instead of leaving the tile blank.
-        viewModelScope.launch {
+        scope.launch {
             combine(_posterProbe, _metaRefreshTick) { probe, _ -> probe }
                 .debounce(250)
                 .collectLatest { probe ->
                     val wanted = probe.filterNot { it.id in _cachedPosters.value }
                     if (wanted.isEmpty()) return@collectLatest
-                    val found = runCatching { metadata.cachedSafeMoviePosters(wanted) }.getOrDefault(emptyMap())
+                    val found = runCatchingCancellable { metadata.cachedSafeMoviePosters(wanted) }.getOrDefault(emptyMap())
                     if (found.isEmpty()) return@collectLatest
                     // Bounded: a session spent browsing a 170k catalog would otherwise grow this forever.
                     val base = if (_cachedPosters.value.size > 500) emptyMap() else _cachedPosters.value
@@ -444,7 +451,7 @@ class MovieViewModel(
                 }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), defaultRail)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), defaultRail)
 
     val movies: Flow<PagingData<MovieEntity>> = combine(
         _selected, ctx, _search.map { it.trim() }.debounce(300).distinctUntilChanged(), sortMode, _listRefresh,
@@ -475,13 +482,13 @@ class MovieViewModel(
                 }
             }
         }
-        .cachedIn(viewModelScope)
+        .cachedIn(scope)
 
     private data class Args(val key: LiveKey, val ctx: Ctx, val query: String, val sort: SettingsRepository.SortMode)
 
     val count: StateFlow<Int> = combine(_selected, ctx, hiddenCategoryIds, sealedCategoryIds) { key, c, hidden, sealed -> countFlow(key, c, hidden, sealed) }
         .flatMapLatest { it.throttleLatest() } // Cap live COUNT re-runs during bulk sync
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** The count beside every category (Stage sheet / column): one grouped query for the folders. */
     val railCounts: StateFlow<Map<LiveKey, Int>> = combine(ctx, hiddenCategoryIds, railItems, sealedCategoryIds) { c, hidden, items, sealed ->
@@ -491,7 +498,7 @@ class MovieViewModel(
             combine(single + folders) { parts -> parts.fold(emptyMap<LiveKey, Int>()) { acc, m -> acc + m } }.throttleLatest()
         }
         .flatMapLatest { it }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Which playlist a title or category comes from (GOLD / JR), only while more than one is shown. */
     val playlistMarks: StateFlow<Map<Long, tv.own.owntv.ui.stage.PlaylistMark>> = activeProfileSources(settings, sourceDao)
@@ -499,7 +506,7 @@ class MovieViewModel(
             if (aps.movieSourceIds.size < 2) emptyMap()
             else aps.sources.withIndex().associate { (i, s) -> s.id to tv.own.owntv.ui.stage.PlaylistMark.of(s.name, i) }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Whether "Remove from history" has anything to remove for [movie]. */
     suspend fun isInHistory(movie: MovieEntity): Boolean {
@@ -510,20 +517,20 @@ class MovieViewModel(
     val favoriteIds: StateFlow<Set<Long>> = ctx
         .flatMapLatest { favoriteDao.observeFavoriteIds(it.profileId, MediaType.MOVIE) }
         .map { it.toSet() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+        .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     /** Resume/watched progress for the visible movies, keyed by movie id — drives the ✓ tick and the
      *  in-progress bar on posters/list rows. Only started/finished movies have a row, so this is small. */
     val movieProgress: StateFlow<Map<Long, PlaybackProgressEntity>> = ctx
         .flatMapLatest { c -> if (c.profileId < 0) flowOf(emptyList()) else progressDao.observeMovieProgress(c.profileId) }
         .map { list -> list.associateBy { it.itemId } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val selectedProgress: StateFlow<PlaybackProgressEntity?> = combine(_selectedMovie, ctx) { m, c -> m to c }
         .flatMapLatest { (m, c) ->
             if (m == null) flowOf(null) else progressDao.observe(c.profileId, MediaType.MOVIE, m.id)
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * Set while this view model is serving More -> Favourites or More -> History rather than the
@@ -565,7 +572,7 @@ class MovieViewModel(
         // here so this one is served next. A no-op for every playlist that was not
         // lazily added, and for a category that is already complete.
         if (key is LiveKey.Folder) {
-            viewModelScope.launch { runCatching { catalogPriority.requestFirst(key.id) } }
+            scope.launch { runCatchingCancellable { catalogPriority.requestFirst(key.id) } }
         } else {
             catalogPriority.clear()
         }
@@ -582,7 +589,7 @@ class MovieViewModel(
     fun revealMovie(movie: MovieEntity) {
         _search.value = ""
         _selectedMovie.value = movie
-        viewModelScope.launch {
+        scope.launch {
             val c = ctx.first { it.profileId >= 0 }
             val sort = settings.sortMovies.first()
             val folder = movie.categoryId?.let { LiveKey.Folder(it) }
@@ -604,8 +611,8 @@ class MovieViewModel(
      * negative cache) and re-trigger [resolveMovie] for the focused movie via the meta-refresh tick.
      */
     fun refetchMovieMeta(movie: MovieEntity) {
-        viewModelScope.launch {
-            runCatching { metadata.clearMovie(movie) }
+        scope.launch {
+            runCatchingCancellable { metadata.clearMovie(movie) }
             resolvedMeta.remove(movie.id)
             _cachedPosters.value = _cachedPosters.value - movie.id
             _metaRefreshTick.value++
@@ -626,8 +633,8 @@ class MovieViewModel(
 
     /** Save the hand-typed override and force a re-resolve under the new query. */
     fun setMovieTmdbName(movie: MovieEntity, title: String, year: Int?) {
-        viewModelScope.launch {
-            runCatching { metadata.setMovieOverride(movie, title, year) }
+        scope.launch {
+            runCatchingCancellable { metadata.setMovieOverride(movie, title, year) }
             resolvedMeta.remove(movie.id)
             _metaRefreshTick.value++
         }
@@ -635,8 +642,8 @@ class MovieViewModel(
 
     /** Remove the override and re-resolve with the cleaned provider title. */
     fun clearMovieTmdbName(movie: MovieEntity) {
-        viewModelScope.launch {
-            runCatching { metadata.clearMovieOverride(movie) }
+        scope.launch {
+            runCatchingCancellable { metadata.clearMovieOverride(movie) }
             resolvedMeta.remove(movie.id)
             _metaRefreshTick.value++
         }
@@ -644,7 +651,7 @@ class MovieViewModel(
 
     /** The user's resume preference (Always / Ask / Never) — the screen drives the prompt. */
     val resumeMode: StateFlow<SettingsRepository.ResumeMode> = settings.resumeMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.ResumeMode.ASK)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.ResumeMode.ASK)
 
     /** Saved resume position for [movie] (0 when none) — used by the screen to decide the prompt. */
     suspend fun savedPositionMs(movie: MovieEntity): Long =
@@ -653,7 +660,7 @@ class MovieViewModel(
     /** Global "External player" toggle — screens must NOT open the fullscreen in-app player when on
      *  (mounting it spins up an mpv instance even though play() branched to the external app). */
     val externalPlayerOn: StateFlow<Boolean> = settings.externalPlayerMovies
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** Stalker movies resolve to a real URL at play time; anything else returns streamUrl as-is.
      *  Null = resolve failed (portal/auth error) — the caller should not start playback. */
@@ -670,7 +677,7 @@ class MovieViewModel(
 
     /** Long-press "Play with external player" — always external, regardless of the global toggle. */
     fun playExternal(movie: MovieEntity) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId()
             if (pid != null && (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, movie.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, movie.categoryId))) return@launch
             Log.d(TAG, "playExternal movieId=${movie.id}")
@@ -684,7 +691,7 @@ class MovieViewModel(
                 startPositionMs = savedPositionMs(movie),
             )
             if (pid != null) {
-                runCatching {
+                runCatchingCancellable {
                     historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = movie.id))
                 }.onFailure { t -> Log.w(TAG, "external play history record failed movieId=${movie.id} profile=$pid", t) }
             }
@@ -692,7 +699,7 @@ class MovieViewModel(
     }
 
     fun play(movie: MovieEntity, startPositionMs: Long = 0) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId()
             if (pid != null && (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, movie.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, movie.categoryId))) return@launch
             // External player (global toggle): hand the stream URL to an external app and skip the
@@ -714,7 +721,7 @@ class MovieViewModel(
                     startPositionMs = startPositionMs, // the screen's Resume / Start over answer
                 )
                 if (pid != null) {
-                    runCatching {
+                    runCatchingCancellable {
                         historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = movie.id))
                     }.onFailure { t -> Log.w(TAG, "external play history record failed movieId=${movie.id} profile=$pid", t) }
                 }
@@ -754,7 +761,7 @@ class MovieViewModel(
                 // clears any provider the previous item left on the player.
                 reconnectProvider = if (streamUrlResolver.needsResolve(source)) {
                     tv.own.owntv.core.stalker.ReconnectUrlProvider {
-                        runCatching { streamUrlResolver.resolve(source!!, movie.streamUrl, vod = true) }
+                        runCatchingCancellable { streamUrlResolver.resolve(source!!, movie.streamUrl, vod = true) }
                             .onFailure { Log.w(TAG, "stalker VOD reconnect resolve failed movieId=${movie.id}", it) }
                             .getOrNull()
                     }
@@ -764,13 +771,13 @@ class MovieViewModel(
             playingRef = pid?.let { PlayingRef(movie, it, pinKey) }
             // The film's TMDB details, looked up after playback has started: its title art for the
             // player bar, and its tmdbId as a stronger match for the OpenSubtitles search.
-            val details = runCatching { metadata.resolveSafeMovie(movie) }.getOrNull() // Min TV: conservative title match
+            val details = runCatchingCancellable { metadata.resolveSafeMovie(movie) }.getOrNull() // Min TV: conservative title match
             player.setTitleLogo(pinKey, tv.own.owntv.core.metadata.MetadataImages.logo(details?.logoPath))
             if (pid != null) {
                 subtitleController.setMovie(pid, movie, details?.tmdbId?.toLong())
             }
             if (pid != null) {
-                runCatching {
+                runCatchingCancellable {
                     historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = movie.id))
                 }.onFailure { t ->
                     Log.w(TAG, "play history record failed movieId=${movie.id} profile=$pid", t)
@@ -789,10 +796,10 @@ class MovieViewModel(
     val downloadStates: StateFlow<Map<Long, DownloadEntity>> = ctx
         .flatMapLatest { c -> if (c.profileId < 0) flowOf(emptyList()) else downloadManager.observe(c.profileId) }
         .map { list -> list.filter { it.mediaType == MediaType.MOVIE }.associateBy { it.itemId } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun download(movie: MovieEntity) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, movie.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, movie.categoryId)) return@launch
             downloadManager.enqueue(
@@ -813,11 +820,11 @@ class MovieViewModel(
         subtitleController.downloadsForMovie(movie)
 
     fun deleteSubtitle(cacheId: Long) {
-        viewModelScope.launch { subtitleController.deleteCached(cacheId) }
+        scope.launch { subtitleController.deleteCached(cacheId) }
     }
 
     fun toggleFavorite(movie: MovieEntity) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             if (favoriteIds.value.contains(movie.id)) userDataWriter.removeFavorite(pid, MediaType.MOVIE, movie.id)
             else favoriteDao.add(FavoriteEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = movie.id))
@@ -827,7 +834,7 @@ class MovieViewModel(
 
     /** Hide a category by its rail key (undo via Settings → Customize). */
     fun hideCategory(key: LiveKey) {
-        viewModelScope.launch {
+        scope.launch {
             categoryEditor.hide(currentProfileId() ?: return@launch, MediaType.MOVIE, key)
         }
     }
@@ -855,7 +862,7 @@ class MovieViewModel(
     /** Back to the playlist's order and contents (see [restoreCategoryToDefault]). */
     fun restoreCategory(key: LiveKey) {
         val contextKey = categoryContextKey(key) ?: return
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             restoreCategoryToDefault(customize, contentOrderDao, pid, MediaType.MOVIE, contextKey, categoryRestorePlan(key))
         }
@@ -863,7 +870,7 @@ class MovieViewModel(
 
     fun enterCategoryMoveMode(key: LiveKey) {
         if (key !is LiveKey.Folder && key !is LiveKey.Custom) return
-        viewModelScope.launch {
+        scope.launch {
             val c = ctx.first { it.profileId >= 0 }
             _categoryMoveState.value = categoryEditor.beginMove(
                 profileId = c.profileId,
@@ -885,7 +892,7 @@ class MovieViewModel(
     fun commitCategoryMove() {
         val s = _categoryMoveState.value ?: return
         _categoryMoveState.value = null
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customize.saveCategoryMove(pid, MediaType.MOVIE, s.keys, s.carried)
         }
@@ -902,7 +909,7 @@ class MovieViewModel(
     /** Mark a movie as watched (shows ✓) without playing it — same synthetic 1ms/1ms sentinel trick used
      *  for episodes (satisfies the ≥95% completed rule while keeping Play restarting from ~0). */
     fun markMovieWatched(movie: MovieEntity) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             progressDao.save(
                 PlaybackProgressEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = movie.id, positionMs = 1L, durationMs = 1L),
@@ -912,7 +919,7 @@ class MovieViewModel(
 
     /** Mark a movie as unwatched — clears its resume position (removes the ✓ and any progress bar). */
     fun markMovieUnwatched(movie: MovieEntity) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             userDataWriter.clearProgress(pid, MediaType.MOVIE, movie.id)
         }
@@ -938,13 +945,13 @@ class MovieViewModel(
         val pos = player.position.value
         val dur = player.duration.value
         if (pos > 0 && dur > 0) {
-            viewModelScope.launch {
+            scope.launch {
                 // The position belongs to the profile that started playback. If the user switched
                 // profiles mid-film, drop it rather than writing it into the new profile's list.
                 val pid = currentProfileId() ?: return@launch
                 if (pid != ref.profileId) return@launch
                 Log.d(TAG, "saveProgressNow movieId=${m.id} profile=$pid positionMs=$pos durationMs=$dur")
-                runCatching {
+                runCatchingCancellable {
                     progressDao.save(
                         PlaybackProgressEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = m.id, positionMs = pos, durationMs = dur),
                     )
@@ -962,7 +969,7 @@ class MovieViewModel(
     }
 
     fun enterMoveMode(movie: MovieEntity, key: LiveKey) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             val contextKey = when (key) {
                 is LiveKey.Folder -> folderContextKeys.value[key.id] ?: return@launch
@@ -995,7 +1002,7 @@ class MovieViewModel(
     fun commitMove() {
         val s = _moveState.value ?: return
         _moveState.value = null
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             contentOrderDao.saveMove(pid, MediaType.MOVIE, s.contextKey, s.items.map { it.id }, s.carried)
         }
@@ -1008,14 +1015,14 @@ class MovieViewModel(
     /** Hide the movie from all lists (undo via Settings → Customize → Hidden items). */
     fun hideMovie(movie: MovieEntity) {
         if (_selectedMovie.value?.id == movie.id) _selectedMovie.value = null
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customize.setItemHidden(pid, MediaType.MOVIE, CustomizeKeys.movie(movie), movie.name, true)
         }
     }
 
     fun removeFromHistory(movieId: Long) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             userDataWriter.removeHistory(pid, MediaType.MOVIE, movieId)
             userDataWriter.clearProgress(pid, MediaType.MOVIE, movieId)
@@ -1070,12 +1077,12 @@ class MovieViewModel(
     // "Remember last category — Movies" (Settings → Browsing & lists, on by default), each profile its own.
     // Only a category the user picks is saved; the restore runs at start and again after each profile or
     // playlist switch, as this view model outlives both. Declared LAST so railItems is already assigned.
-    private val categoryMemory = tv.own.owntv.features.live.LiveCategoryMemory(viewModelScope) {
+    private val categoryMemory = tv.own.owntv.features.live.LiveCategoryMemory(scope) {
         settings.setLastMoviesCategory(it.serialize())
     }
 
     init {
-        viewModelScope.launch {
+        scope.launch {
             ctx.filter { it.profileId >= 0 }
                 .distinctUntilChanged { a, b -> a.profileId == b.profileId && a.sourceIds == b.sourceIds }
                 .collect {
