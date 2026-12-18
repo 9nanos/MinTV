@@ -211,4 +211,4 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   senare kräver att `MinTvSportRowsTest` kördes. Nu kräver `check-and-build`
   också att alla `LagsidanReleaseGateTest` kördes och var gröna, inte hoppades
   över eller togs bort (`tools/release/require_release_gate.py`). Resten: D7c,
-  D7d. PR #PR, 2026-12-18.
+  D7d. PR #92, 2026-12-18.
