@@ -42,7 +42,6 @@ fun Modifier.videoZoom(
     }
     val cw = maxWidth
     val ch = maxHeight
-    val containerAspect = cw.value / ch.value
     return when (zoom) {
         ZoomMode.STRETCH -> fillMaxSize()
         ZoomMode.ORIGINAL -> {
@@ -66,21 +65,24 @@ fun Modifier.videoZoom(
             // a plain aspect-correct "cover", which is a no-op in that case). requiredWidth/Height (not
             // width/height): the whole point is to exceed the container, and plain width()/height() get
             // silently clamped back to the incoming max constraint.
-            val fitWidthDriven = aspect >= containerAspect
-            val fitW = if (fitWidthDriven) cw.value else ch.value * aspect
-            val fitH = if (fitWidthDriven) cw.value / aspect else ch.value
-            requiredWidth((fitW * ZOOM_CROP_FACTOR).dp).requiredHeight((fitH * ZOOM_CROP_FACTOR).dp)
+            val (fillW, fillH) = zoomFillBox(cw.value, ch.value, aspect)
+            requiredWidth(fillW.dp).requiredHeight(fillH.dp)
         }
         else -> {
             // Target box aspect for the view; the surface stretches to fill it.
             val targetAspect = zoom.forcedAspect ?: aspect // FIT keeps the video aspect
             // contain: largest box of targetAspect fitting inside the container.
-            val widthDriven = targetAspect >= containerAspect
-            if (widthDriven) {
-                width(cw).height((cw.value / targetAspect).dp)
-            } else {
-                height(ch).width((ch.value * targetAspect).dp)
-            }
+            val (boxW, boxH) = zoomFitBox(cw.value, ch.value, targetAspect)
+            width(boxW.dp).height(boxH.dp)
         }
     }
 }
+
+/** Contain: the largest box of [aspect] (w/h) that fits inside the container, as (width, height). Pure, so it is unit-tested. */
+internal fun zoomFitBox(containerWidth: Float, containerHeight: Float, aspect: Float): Pair<Float, Float> =
+    if (aspect >= containerWidth / containerHeight) containerWidth to containerWidth / aspect
+    else containerHeight * aspect to containerHeight
+
+/** FILL ("zoom/crop"): the letterboxed fit box scaled up by [ZOOM_CROP_FACTOR], so it overflows every side. */
+internal fun zoomFillBox(containerWidth: Float, containerHeight: Float, aspect: Float): Pair<Float, Float> =
+    zoomFitBox(containerWidth, containerHeight, aspect).let { (w, h) -> w * ZOOM_CROP_FACTOR to h * ZOOM_CROP_FACTOR }

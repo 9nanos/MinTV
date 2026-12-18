@@ -12,4 +12,6 @@ plugins {
     // Baseline profiles — applied by :app and :baselineprofile.
     alias(libs.plugins.android.test) apply false
     alias(libs.plugins.baselineprofile) apply false
+    // Unit-test coverage — applied by :app.
+    alias(libs.plugins.kover) apply false
 }

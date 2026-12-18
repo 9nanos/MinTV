@@ -27,6 +27,8 @@ plugins {
     alias(libs.plugins.ksp)
     // Consumes :baselineprofile's output and packages it as baseline.prof.
     alias(libs.plugins.baselineprofile)
+    // Unit-test coverage. CI runs :app:koverXmlReportStandardDebug and prints the line figure.
+    alias(libs.plugins.kover)
 }
 
 android {
@@ -502,4 +504,14 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
+}
+
+// Coverage is measured for the standardDebug unit tests only and reported, not enforced: no
+// verify rules here. QA unit tests run uninstrumented so their timing and behaviour stay as before.
+kover {
+    currentProject {
+        instrumentation {
+            disabledForTestTasks.add("testQaDebugUnitTest")
+        }
+    }
 }
