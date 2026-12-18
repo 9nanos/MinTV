@@ -311,12 +311,20 @@ internal object SportLiveRowMemory {
 /** "Today 19:00", "Tomorrow 19:00", "Tue 2 Dec 19:00" in Stockholm time, as the fixture cards say it. */
 @Composable
 internal fun broadcastWhen(startMs: Long, now: Long): String {
-    val date = when (stockholmDay(startMs)) {
-        stockholmDay(now) -> stringResource(R.string.mintv_today)
-        stockholmDay(now).plusDays(1) -> stringResource(R.string.mintv_tomorrow)
-        else -> stockholmDate(startMs)
+    val date = when (broadcastDay(startMs, now)) {
+        BroadcastDay.TODAY -> stringResource(R.string.mintv_today)
+        BroadcastDay.TOMORROW -> stringResource(R.string.mintv_tomorrow)
+        BroadcastDay.OTHER -> stockholmDate(startMs)
     }
     return stringResource(R.string.mintv_fixture_time, date, stockholmTime(startMs))
+}
+
+/** Which day [broadcastWhen] names for [startMs] seen at [now]: by the Stockholm calendar, not UTC. */
+internal enum class BroadcastDay { TODAY, TOMORROW, OTHER }
+internal fun broadcastDay(startMs: Long, now: Long): BroadcastDay = when (stockholmDay(startMs)) {
+    stockholmDay(now) -> BroadcastDay.TODAY
+    stockholmDay(now).plusDays(1) -> BroadcastDay.TOMORROW
+    else -> BroadcastDay.OTHER
 }
 
 /** The guide id [channel] reads, as Home's cards and the Guide read it: its guide match first, its own id second. */

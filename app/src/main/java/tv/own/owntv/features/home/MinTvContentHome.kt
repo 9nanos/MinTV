@@ -140,7 +140,7 @@ internal fun MinTvContentHome(
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) {
             // A failed local read cannot invent a channel or progress. Existing TV remains reachable.
-            if (liveVm.swedishContextCurrent(expected)) snapshot = SmartHomeSnapshot(profile, true, emptyList(), null, null, null, emptyList())
+            if (liveVm.swedishContextCurrent(expected)) snapshot = smartHomeReadFailed(profile)
         }
     }
     val current = snapshot?.takeIf { it.profile == activeProfileId && context.first == activeProfileId }
