@@ -25,7 +25,7 @@ internal object SportPreferencesCodec {
         require(value.hubTeams.size <= 64 && value.hubTeams.all { it.valid() })
         require(value.hubProviders.all { it in setOf(HubProvider.OPENLIGA, HubProvider.EVENTS24) })
         return JSONObject().put("teams", JSONArray(value.teamIds.distinct()))
-            .put("prominent", value.prominent).put("hideScores", value.hideScores)
+            .put("prominent", value.prominent).put("hideScores", value.hideScores).put("remindGames", value.remindGames)
             .put("hubTeams", JSONArray(value.hubTeams.distinctBy { it.id }.map {
                 JSONObject().put("id", it.id).put("name", it.name).put("league", it.league).put("sport", it.sport.name)
             })).put("hubProviders", JSONArray(value.hubProviders.map { it.name }.sorted())).toString()
@@ -51,7 +51,7 @@ internal object SportPreferencesCodec {
                 require(p in setOf(HubProvider.OPENLIGA, HubProvider.EVENTS24))
             } }.toSet()
         }.getOrDefault(emptySet())
-        legacy.copy(hubTeams = teams, hubProviders = providers)
+        legacy.copy(hubTeams = teams, hubProviders = providers, remindGames = root.optBoolean("remindGames", false))
     }.getOrDefault(SportPreferences())
 }
 
@@ -95,7 +95,20 @@ internal class SportsPreferences(context: Context, private val profiles: tv.own.
         revision.value++
     } }
     suspend fun remove(profileId: Long): Unit = mutex.withLock { withContext(Dispatchers.IO) {
-        check(preferences.edit().remove("profile:$profileId").commit()); revision.value++
+        check(preferences.edit().remove("profile:$profileId").remove("skipped-reminders:$profileId").commit()); revision.value++
+    } }
+
+    /**
+     * Games whose automatic reminder the profile took away ([TeamBroadcast.reminderKey]), so watching the
+     * team does not set it again. Kept only for games still to come.
+     */
+    suspend fun skippedReminders(profileId: Long): Set<String> = withContext(Dispatchers.IO) {
+        preferences.getStringSet("skipped-reminders:$profileId", null).orEmpty().toSet()
+    }
+    suspend fun setReminderSkipped(profileId: Long, key: String, skipped: Boolean, now: Long): Unit = mutex.withLock { withContext(Dispatchers.IO) {
+        val current = preferences.getStringSet("skipped-reminders:$profileId", null).orEmpty()
+        val next = pruneSkippedReminders(if (skipped) current + key else current - key, now)
+        preferences.edit().putStringSet("skipped-reminders:$profileId", next).apply()
     } }
 }
 
@@ -120,3 +133,8 @@ internal class SportsRepository(private val hockey: ShlRepository) : SwedishHock
     private fun ShlSnapshot.sportSnapshot(competition: Competition) = SportSnapshot(competition, seasonId,
         games.map { SportsCatalog.fixture(competition, it) }, fetchedAt, sourceUpdatedAt)
 }
+
+/** Skipped automatic reminders still worth keeping: games not started yet, at most 200. */
+internal fun pruneSkippedReminders(keys: Set<String>, now: Long): Set<String> =
+    keys.filter { key -> key.substringAfterLast('|').toLongOrNull()?.let { it > now } == true }
+        .sortedBy { it.substringAfterLast('|').toLong() }.take(200).toSet()

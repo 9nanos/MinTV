@@ -2,6 +2,8 @@ package tv.own.owntv.features.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.runCatchingCancellable
+import tv.own.owntv.core.coroutines.loggingFailures
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,6 +19,11 @@ class OpenSubtitlesViewModel(
     private val settings: SettingsRepository,
     private val accounts: OpenSubtitlesAccountManager,
 ) : ViewModel() {
+    // viewModelScope with a logging exception handler: a failing database, Core or network call in
+    // one of the launches below is logged instead of crashing the app. Same job, so leaving the
+    // screen still cancels the work.
+    private val scope = viewModelScope.loggingFailures("OpenSubtitlesViewModel")
+
 
     sealed interface UiState {
         data object SignedOut : UiState
@@ -43,12 +50,12 @@ class OpenSubtitlesViewModel(
 
     init {
         // Show the stored session immediately, then refresh the allowance from the provider.
-        viewModelScope.launch {
+        scope.launch {
             val pid = activeProfile() ?: return@launch
             val stored = accounts.session(pid)
             _state.value = stored?.let { UiState.SignedIn(it) } ?: UiState.SignedOut
             if (stored != null) {
-                runCatching { accounts.refreshUserInfo(pid) }
+                runCatchingCancellable { accounts.refreshUserInfo(pid) }
                     .onSuccess { updated ->
                         _state.value = updated?.let { UiState.SignedIn(it) } ?: UiState.SignedOut
                     }
@@ -64,10 +71,10 @@ class OpenSubtitlesViewModel(
             _error.value = Error(ErrorKind.EMPTY_CREDENTIALS)
             return
         }
-        viewModelScope.launch {
+        scope.launch {
             val pid = activeProfile() ?: return@launch
             _state.value = UiState.Busy
-            runCatching { accounts.signIn(pid, username, password, staySignedIn) }
+            runCatchingCancellable { accounts.signIn(pid, username, password, staySignedIn) }
                 .onSuccess { _state.value = UiState.SignedIn(it) }
                 .onFailure { e ->
                     _state.value = UiState.SignedOut
@@ -86,10 +93,10 @@ class OpenSubtitlesViewModel(
 
     /** Manual "Refresh" on the account screen — re-pulls the allowance from /infos/user. */
     fun refresh() {
-        viewModelScope.launch {
+        scope.launch {
             val pid = activeProfile() ?: return@launch
             if (state.value !is UiState.SignedIn) return@launch
-            runCatching { accounts.refreshUserInfo(pid) }
+            runCatchingCancellable { accounts.refreshUserInfo(pid) }
                 .onSuccess { updated ->
                     _state.value = updated?.let { UiState.SignedIn(it) } ?: UiState.SignedOut
                 }
@@ -101,10 +108,10 @@ class OpenSubtitlesViewModel(
     }
 
     fun signOut() {
-        viewModelScope.launch {
+        scope.launch {
             val pid = activeProfile() ?: return@launch
             _state.value = UiState.Busy
-            runCatching { accounts.signOut(pid) } // local erase happens even if the server call fails
+            runCatchingCancellable { accounts.signOut(pid) } // local erase happens even if the server call fails
             _state.value = UiState.SignedOut
         }
     }

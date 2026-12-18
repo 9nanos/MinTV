@@ -4,6 +4,7 @@ package tv.own.owntv.features.customize
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.loggingFailures
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -74,6 +75,11 @@ class CustomizeViewModel(
     private val contentOrderDao: ContentOrderDao,
     private val customize: CustomizationStore,
 ) : ViewModel() {
+    // viewModelScope with a logging exception handler: a failing database, Core or network call in
+    // one of the launches below is logged instead of crashing the app. Same job, so leaving the
+    // screen still cancels the work.
+    private val scope = viewModelScope.loggingFailures("CustomizeViewModel")
+
 
     /** Moves serialize so a fast second press snapshots the result of the first, never the stale
      *  pre-move order. */
@@ -91,7 +97,7 @@ class CustomizeViewModel(
     private val ctx: StateFlow<Ctx> = activeProfileSources(settings, sourceDao)
         .map { aps -> Ctx(aps.profileId, aps.sources) }
         .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, Ctx(-1L, emptyList()))
+        .stateIn(scope, SharingStarted.Eagerly, Ctx(-1L, emptyList()))
 
     /** This profile's category lock PIN ([pin] null when none is set); [loaded]=false while DataStore is still read. */
     data class PinLock(val loaded: Boolean = false, val pin: String? = null)
@@ -101,14 +107,14 @@ class CustomizeViewModel(
             if (c.profileId < 0) flowOf(PinLock(loaded = true))
             else settings.customizePin(c.profileId).map { PinLock(loaded = true, pin = it) }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PinLock())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), PinLock())
 
     /** Set (or with null: remove) this profile's category lock PIN. Removing it also drops every
      *  category lock: without the PIN nothing could open them again. */
     fun setPin(pin: String?) {
         val pid = ctx.value.profileId
         if (pid < 0) return
-        viewModelScope.launch {
+        scope.launch {
             if (pin == null) customize.clearCategoryLocks(pid)
             settings.setCustomizePin(pid, pin)
         }
@@ -183,14 +189,14 @@ class CustomizeViewModel(
                 }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // --- Span selection (shared machinery, see SpanSelector.kt) ---
 
     private val span = SpanSelector(
         getRows = { rows.value },
         getKey = { it.key },
-        scope = viewModelScope,
+        scope = scope,
     )
     val rangeAnchorKey: StateFlow<String?> = span.anchorKey
     val rangeMode: StateFlow<SpanSelector.Mode> = span.mode
@@ -202,18 +208,18 @@ class CustomizeViewModel(
             if (c.profileId < 0) flowOf(emptyMap())
             else customize.observe(c.profileId, s).map { it.hiddenItems }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Whether a category this provider adds on a future resync should be hidden automatically, for
      *  this profile — same across Live/Movies/Series, so it doesn't follow [_section]. */
     val hideNewCategories: StateFlow<Boolean> = ctx
         .flatMapLatest { c -> if (c.profileId < 0) flowOf(false) else settings.hideNewCategoriesDefault(c.profileId) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun setHideNewCategories(hidden: Boolean) {
         val pid = ctx.value.profileId
         if (pid < 0) return
-        viewModelScope.launch { settings.setHideNewCategoriesDefault(pid, hidden) }
+        scope.launch { settings.setHideNewCategoriesDefault(pid, hidden) }
     }
 
     // --- Sort (reuses SettingsRepository.SortMode — the same per-section value Browse uses) ---
@@ -229,10 +235,10 @@ class CustomizeViewModel(
                 MediaType.EPISODE -> flowOf(SettingsRepository.SortMode.PLAYLIST)
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.SortMode.PLAYLIST)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.SortMode.PLAYLIST)
 
     fun setSort(mode: SettingsRepository.SortMode) {
-        viewModelScope.launch {
+        scope.launch {
             when (_section.value) {
                 MediaType.LIVE -> settings.setSortLive(mode)
                 MediaType.MOVIE -> settings.setSortMovies(mode)
@@ -270,7 +276,7 @@ class CustomizeViewModel(
     fun createCustomCategory(name: String) {
         val pid = ctx.value.profileId
         if (pid < 0) return
-        viewModelScope.launch {
+        scope.launch {
             customize.createCustomCategory(pid, _section.value, name)
         }
     }
@@ -283,7 +289,7 @@ class CustomizeViewModel(
     fun deleteCustomCategory(row: CustomizeCatRow) {
         val pid = ctx.value.profileId
         if (pid < 0 || !CustomizeKeys.isCustom(row.key)) return
-        viewModelScope.launch {
+        scope.launch {
             val type = _section.value
             // Capture stable member keys first so deleting a destination restores any provider
             // origins those items left when they were moved here.
@@ -301,7 +307,7 @@ class CustomizeViewModel(
      *  [restoreSectionDefaults] covers, so the confirmation can name it. */
     val restorePlaylistName: StateFlow<String?> = combine(ctx, settings.defaultSourceId) { c, id ->
         c.sources.firstOrNull { it.id == id && id > 0 }?.name
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    }.stateIn(scope, SharingStarted.Eagerly, null)
 
     /**
      * Puts the playlists this section is showing (the top-right choice) back to what they provide: their hidden categories
@@ -315,7 +321,7 @@ class CustomizeViewModel(
     fun restoreSectionDefaults() {
         val pid = ctx.value.profileId
         if (pid < 0) return
-        viewModelScope.launch {
+        scope.launch {
             val type = _section.value
             val ids = ctx.value.sourceIdsFor(type).toSet()
             fun mine(key: String) = key.substringBefore(':').toLongOrNull() in ids
@@ -336,14 +342,14 @@ class CustomizeViewModel(
     }
 
     fun setCategoryHidden(row: CustomizeCatRow, hidden: Boolean) {
-        viewModelScope.launch {
+        scope.launch {
             customize.setCategoryHidden(ctx.value.profileId, _section.value, row.key, hidden)
         }
     }
 
     /** Blank name restores the provider's original. */
     fun renameCategory(row: CustomizeCatRow, name: String?) {
-        viewModelScope.launch {
+        scope.launch {
             customize.renameCategory(ctx.value.profileId, _section.value, row.key, name)
         }
     }
@@ -357,7 +363,7 @@ class CustomizeViewModel(
         moveSingle(row, if (top) MoveKind.TOP else MoveKind.BOTTOM)
 
     private fun moveSingle(row: CustomizeCatRow, kind: MoveKind) {
-        viewModelScope.launch {
+        scope.launch {
             moveMutex.withLock {
                 val current = rows.value
                 val index = current.indexOfFirst { it.key == row.key }
@@ -371,7 +377,7 @@ class CustomizeViewModel(
 
 
     fun unhideChannel(key: String) {
-        viewModelScope.launch {
+        scope.launch {
             customize.setItemHidden(ctx.value.profileId, _section.value, key, "", false)
         }
     }
@@ -385,7 +391,7 @@ class CustomizeViewModel(
 
     fun applyRange(endRow: CustomizeCatRow, hidden: Boolean) {
         val keys = span.keysInRange(endRow) ?: return
-        viewModelScope.launch {
+        scope.launch {
             customize.setCategoriesHidden(ctx.value.profileId, _section.value, keys, hidden)
         }
         span.cancel()
@@ -394,7 +400,7 @@ class CustomizeViewModel(
     fun moveRange(endRow: CustomizeCatRow, kind: MoveKind) {
         val anchorKey = span.anchorKey.value ?: return
         val endKey = span.endKey.value ?: endRow.key
-        viewModelScope.launch {
+        scope.launch {
             moveMutex.withLock {
                 val current = rows.value
                 val anchorIndex = current.indexOfFirst { it.key == anchorKey }
@@ -418,7 +424,7 @@ class CustomizeViewModel(
      * in ONE [CustomizationStore] write; restore clears only the selected keys' entries.
      */
     val bulk = BulkRenameSession(
-        scope = viewModelScope,
+        scope = scope,
         persist = { renames ->
             val pid = ctx.value.profileId
             if (pid >= 0) customize.applyBulkRenames(pid, _section.value, renames)

@@ -2,6 +2,7 @@ package tv.own.owntv.features.sports
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.loggingFailures
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -247,6 +248,11 @@ class SportsViewModel(
     private val teams: SportsTeams,
     sourceDao: SourceDao,
 ) : ViewModel() {
+    // viewModelScope with a logging exception handler: a failing database, Core or network call in
+    // one of the launches below is logged instead of crashing the app. Same job, so leaving the
+    // screen still cancels the work.
+    private val scope = viewModelScope.loggingFailures("SportsViewModel")
+
 
     private val config = settings.activeSportsConfig.distinctUntilChanged()
 
@@ -260,7 +266,7 @@ class SportsViewModel(
 
     /** This device's live playlist ids: a Settings playlist filter only counts these (core `WatchFilter.from`). */
     private val liveSources = playlists.map { l -> l.map { it.first } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /**
      * The chips' ⟳, as Settings → Sports → Refresh sports data now: the whole board built again, and
@@ -286,13 +292,13 @@ class SportsViewModel(
     val hub: StateFlow<SportsHubState> = combine(board, config, onNow, hasPlaylist, repository.rebuild) { b, c, n, has, r ->
         SportsHubState(b, c, n, has, rebuilding = r is RebuildState.Running)
     }.combine(reminderKeys) { s, r -> s.copy(reminders = r) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SportsHubState())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SportsHubState())
 
     /** The profile's programme reminders, keyed `start|title` ([reminderKey]), so a row can show its bell. */
-    val reminderSet: StateFlow<Set<String>> = reminderKeys.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+    val reminderSet: StateFlow<Set<String>> = reminderKeys.stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /** The profile's sports settings alone — no scores are asked for by reading it. */
-    val sportsConfig: StateFlow<SportsConfig> = config.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SportsConfig())
+    val sportsConfig: StateFlow<SportsConfig> = config.stateIn(scope, SharingStarted.WhileSubscribed(5_000), SportsConfig())
 
     // --- The chips, shared by the three tabs ---------------------------------------------------------
 
@@ -346,7 +352,7 @@ class SportsViewModel(
     val calendarMonth: StateFlow<CalendarMonth?> = monthAsk.flatMapLatest { a ->
         if (a == null) flowOf(null)
         else combine(calendar.month(a.leagues, a.month, a.focus), repository.observe(Demand.Calendar)) { m, _ -> m }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     // --- The Home row --------------------------------------------------------------------------------
 
@@ -365,7 +371,7 @@ class SportsViewModel(
                     .sortedWith(compareBy<Match>({ c.rankOf(it.sport, it.feed).first }, { c.rankOf(it.sport, it.feed).second }, { !it.isLive }, { it.startMs }))
             },
         )
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     // --- The match page ------------------------------------------------------------------------------
 
@@ -436,7 +442,7 @@ class SportsViewModel(
                 preferredLanguages = preferred,
             )
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     // --- The Leagues tab ----------------------------------------------------------------------------
 
@@ -464,7 +470,7 @@ class SportsViewModel(
             val at = System.currentTimeMillis()
             LeagueCardsState(keys.mapNotNull(SportsCatalog::league).map { LeagueCards.card(it, b, listOf(m1, m2), at) }, b)
         }
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * One league: its table or rankings and live matches from the board (`Demand.LeaguePage`), and its
@@ -480,7 +486,7 @@ class SportsViewModel(
             calendar.month(keys, now),
             calendar.month(keys, now.plusMonths(1)),
         ) { b, m0, m1, m2 -> LeagueView(league, b, listOf(m0, m1, m2)) }
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     // --- The team page -------------------------------------------------------------------------------
 
@@ -518,13 +524,13 @@ class SportsViewModel(
     }
 
     /** A change in the filter panel. With "Remember these filters" on, it is saved to Settings → Sports as well. */
-    fun setFilter(filter: WatchFilter) = viewModelScope.launch {
+    fun setFilter(filter: WatchFilter) = scope.launch {
         pageFilter.value = filter
         if (config.first().rememberFilters) saveFilter(filter, remember = true)
     }
 
     /** "Remember these filters for every match": on saves the current filter as the profile's default. */
-    fun setRememberFilters(on: Boolean) = viewModelScope.launch {
+    fun setRememberFilters(on: Boolean) = scope.launch {
         val filter = matchPage.value?.filter ?: return@launch
         saveFilter(filter, remember = on)
     }
@@ -547,12 +553,12 @@ class SportsViewModel(
     }
 
     /** Hold OK on a channel: "Always use for <competition>". */
-    fun rememberChannel(match: Match, channel: ChannelEntity) = viewModelScope.launch {
+    fun rememberChannel(match: Match, channel: ChannelEntity) = scope.launch {
         settings.updateSportsConfig(settings.activeProfileIdNow()) { SportsMemory.remember(it, match, channel) }
     }
 
     /** The match page's Following: the competition it is fetched under, in or out of the followed set. */
-    fun toggleLeague(feed: String) = viewModelScope.launch {
+    fun toggleLeague(feed: String) = scope.launch {
         settings.updateSportsConfig(settings.activeProfileIdNow()) { c ->
             val now = c.leagues
             c.copy(leagues = if (feed in now) now - feed else now + feed)
@@ -562,7 +568,7 @@ class SportsViewModel(
     fun follows(config: SportsConfig, feed: String): Boolean = feed in config.followedLeagues()
 
     /** Follow or unfollow a team (Hold OK on a card). */
-    fun toggleTeam(team: FollowedTeam) = viewModelScope.launch {
+    fun toggleTeam(team: FollowedTeam) = scope.launch {
         val pid = settings.activeProfileIdNow()
         settings.updateSportsConfig(pid) { c ->
             if (c.teams.any { it.key == team.key }) c.copy(teams = c.teams.filterNot { it.key == team.key })
@@ -571,7 +577,7 @@ class SportsViewModel(
     }
 
     /** "Remind me" on a match not started yet; the best channel's programme reminder. */
-    fun remind(match: Match, channels: List<WatchOption>) = viewModelScope.launch {
+    fun remind(match: Match, channels: List<WatchOption>) = scope.launch {
         val pid = settings.activeProfileIdNow()
         alerts.remind(pid, match, channels, config.first().reminderLeadMinutes)
     }
@@ -588,7 +594,7 @@ class SportsViewModel(
         recordPlay(match)
     }
 
-    private fun recordPlay(match: Match) = viewModelScope.launch {
+    private fun recordPlay(match: Match) = scope.launch {
         val pid = settings.activeProfileIdNow()
         settings.updateSportsConfig(pid) { SportsMemory.recordPlay(it, match) }
     }

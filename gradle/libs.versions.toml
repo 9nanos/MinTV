@@ -81,7 +81,7 @@ espressoCore = "3.7.0"
 # --- OwnTV core library (https://github.com/ahXN00/OwnTV_Core) ---
 # Both artifacts always ship on the same version; never split them. These coordinates are
 # substituted by the source revision in gradle/owntv-core.commit (Min TV's Core branch core/v5.2:
-# upstream 1.0.72 plus Min TV's late-subtitle fix). An explicit owntv.corePath override
+# upstream 1.0.72 plus Min TV's late-subtitle fix and LAN input validation). An explicit owntv.corePath override
 # substitutes local source instead. See docs/build-baseline.md before changing dependency pins.
 owntvCore = "1.0.72"
 
