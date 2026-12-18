@@ -4,9 +4,11 @@ import android.util.Log
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 
 /**
  * [runCatching] for coroutine code: failures become a [Result], but a [CancellationException] is
@@ -47,3 +49,22 @@ fun CoroutineScope.launchCatching(
         onError(e)
     }
 }
+
+/**
+ * This scope (a ViewModel's `viewModelScope`) with a [CoroutineExceptionHandler] that logs under
+ * [tag]: for a ViewModel with many small launches (a settings write, a Room update, a provider call)
+ * where wrapping each one in [launchCatching] adds nothing, because there is no error state to show.
+ * An exception left uncaught in such a launch otherwise reaches the thread's uncaught-exception
+ * handler and takes the whole app down.
+ *
+ * Same job and dispatcher as this scope, so leaving the screen still cancels the work. With the
+ * `SupervisorJob` of `viewModelScope` only the failing coroutine ends; its siblings and the next
+ * launch work as before. The handler never sees a [CancellationException]. Where a failure has to
+ * reach the screen (a spinner to stop), catch it in the launch itself, as [launchCatching] does.
+ */
+fun CoroutineScope.loggingFailures(
+    tag: String,
+    log: (String, Throwable) -> Unit = { message, error -> Log.e(tag, message, error) },
+): CoroutineScope = this + CoroutineExceptionHandler { _, error -> log(UNCAUGHT_FAILURE, error) }
+
+private const val UNCAUGHT_FAILURE = "Uncaught failure in screen work"
