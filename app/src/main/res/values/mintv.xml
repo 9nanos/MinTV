@@ -168,4 +168,6 @@
     <string name="mintv_update_invalid">The update could not be verified. Nothing was installed.</string>
     <string name="mintv_update_channel_test">Test</string>
     <string name="mintv_update_channel_stable">Stable</string>
+    <string name="v027_sports_remind_games">Remind me of every game</string>
+    <string name="v027_sports_stop_reminding">Stop game reminders</string>
 </resources>

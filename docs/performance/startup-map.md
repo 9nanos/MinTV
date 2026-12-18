@@ -1,0 +1,39 @@
+# Uppstartskarta (roadmap A2)
+
+Uppmätt 2026-12-18 med Startup A/B (körning 50190238846): emulator API 34
+tv_1080p x86_64, seedade data, speed-profile, 16 kallstarter. Tider är median i
+ms från `OwnTVApp.onCreate` (OwnTVPerf, `adb logcat -s OwnTVPerf`).
+
+| Stämpel | ms | Block före stämpeln |
+|---|---:|---|
+| process-begin | 0 | – |
+| crash-recorder-installed | 3 | CoreBuildInfo, FfmpegAudioSetting, CrashRecorder, SportsDiagnostics |
+| koin-started | 70 | `startKoin` (**~65 ms**, största blocket i `onCreate`) |
+| autostart-registered | 72 | AppIconSwitcher, AutoStart, AutoStartProfileGate |
+| playback-startup-done | 72 | PlaybackStartup |
+| app-oncreate-end | 80 | Stage-standard, Sport, LocalAutoSyncStarter |
+| activity-created | 88 | `installSplashScreen` + `super.onCreate` |
+| db-probed | 100 | PiP-fönster, deep link, DB-sonden (huvudtråden väntar) |
+| engines-reset | 104 | spelarmotorer nollställs |
+| first-composition | 116 | `setContent` |
+| profile-id-loaded | 264 | **~150 ms** väntan på profil-id |
+| profiles-loaded / destination-ready | 336 | ~70 ms profillistan |
+| startup-settled / shell-composed | 338 | splash släpps |
+| epg-preload | 1752 | EPG-förladdning efter start (påverkar inte TTID) |
+
+`am start -W` TotalTime är ~1345 ms, men appens egen tidslinje är klar efter
+~340 ms. Ungefär **1 000 ms ligger alltså utanför `onCreate`-tidslinjen**:
+processstart, klassladdning, `attachBaseContext` (låser upp språket),
+ContentProviders/androidx.startup före `onCreate`, och första ritningen efter
+att splashen släpps.
+
+## Slutsatser för A2b
+
+1. Största kända blocket: profil-id (~150 ms från första komposition). Se om
+   senaste profil kan läsas synkront/cachat eller förhämtas i `onCreate`.
+2. `startKoin` ~65 ms: se om tunga moduler kan laddas lat.
+3. Mät det okända: stämpel i `attachBaseContext` och process-starttid
+   (`Process.getStartElapsedRealtime()`), och lista ContentProviders i
+   manifestet.
+4. Små block (AutoStart, ikonbyte, DB-sond) är under 15 ms; att flytta dem ger
+   inget mätbart (bekräftat tidigare: ingen vinst).

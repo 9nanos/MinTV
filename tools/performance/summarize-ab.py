@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Summarise tools/performance/profile-ab.sh output: cold-start median per variant and B vs A."""
+"""Summarise tools/performance/profile-ab.sh output: cold-start median per variant and B vs A,
+plus (optional second file) the median OwnTVPerf startup timeline per stamp."""
 import re
 import statistics as st
 import sys
@@ -20,3 +21,23 @@ for v in "AB":
 if "A" in med and "B" in med:
     d = med["B"] - med["A"]
     print(f"B - A: {d:+.0f} ms ({100 * d / med['A']:+.1f} %)")
+
+if len(sys.argv) > 2:
+    stamps = {}  # label -> variant -> [ms]
+    order = []
+    for line in open(sys.argv[2]):
+        if not line.strip():
+            continue
+        v = line[0]
+        for label, ms in re.findall(r"([a-z-]+) @(\d+)ms", line):
+            if label not in stamps:
+                order.append(label)
+            stamps.setdefault(label, {}).setdefault(v, []).append(int(ms))
+    if order:
+        print("OwnTVPerf timeline, median ms since Application.onCreate (n per variant):")
+        for label in sorted(order, key=lambda k: st.median(sum(stamps[k].values(), []))):
+            cells = []
+            for v in "AB":
+                xs = stamps[label].get(v)
+                cells.append(f"{v} {st.median(xs):6.0f} (n {len(xs):2d})" if xs else f"{v}      - (n  0)")
+            print(f"  {label:26s} " + "  ".join(cells))

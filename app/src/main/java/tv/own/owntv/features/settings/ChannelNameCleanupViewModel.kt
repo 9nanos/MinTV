@@ -2,6 +2,7 @@ package tv.own.owntv.features.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.loggingFailures
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.entity.SourceEntity
@@ -10,6 +11,11 @@ import tv.own.owntv.core.database.entity.SourceEntity
 class ChannelNameCleanupViewModel(
     private val sourceDao: SourceDao,
 ) : ViewModel() {
+    // viewModelScope with a logging exception handler: a failing database, Core or network call in
+    // one of the launches below is logged instead of crashing the app. Same job, so leaving the
+    // screen still cancels the work.
+    private val scope = viewModelScope.loggingFailures("ChannelNameCleanupViewModel")
+
 
     /**
      * Stores the option and the user's own words ([customText], `;`-separated; blank = none). Names
@@ -20,7 +26,7 @@ class ChannelNameCleanupViewModel(
         val strip = customText.trim().ifEmpty { null }
         if (enabled == source.cleanChannelNames && strip == source.channelNameStrip) return
         val namesChange = enabled || source.cleanChannelNames
-        viewModelScope.launch {
+        scope.launch {
             sourceDao.updateChannelNameCleanup(source.id, enabled, strip)
             if (namesChange) onNeedsResync(source.copy(cleanChannelNames = enabled, channelNameStrip = strip))
         }
