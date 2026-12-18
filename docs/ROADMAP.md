@@ -37,9 +37,6 @@ med PR-nummer.
 
 ## Spår A – Prestanda och starttid
 
-- [ ] **A2b (P0)** Korta väntan på profil-id (~150 ms efter första
-  kompositionen enligt `docs/performance/startup-map.md`), t.ex. genom att läsa
-  senaste profil cachat eller förhämta den i `onCreate`. A/B-mät.
 - [ ] **A2e (P1)** Även med förhämtade värden kommer stämpeln
   `profile-id-loaded` först efter första ritningen (~390 ms, ~220 ms efter
   `first-composition`). Ta reda på vad första kompositionen och ritningen gör
@@ -219,3 +216,5 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   också att alla `LagsidanReleaseGateTest` kördes och var gröna, inte hoppades
   över eller togs bort (`tools/release/require_release_gate.py`). Resten: D7c,
   D7d. PR #92, 2026-12-18.
+- [x] **A2b (P0)** Klar genom A2b del 1 (#81, mätning) och A2b2 (#83,
+  förhämtning: `destination-ready` −107 ms). Resten följs i A2e och A2d.
