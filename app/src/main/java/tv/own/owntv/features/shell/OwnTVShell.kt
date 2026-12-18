@@ -182,6 +182,7 @@ fun OwnTVShell(
     var showPlaylistPicker by remember { mutableStateOf(false) }
     // Hold OK on the Continue chip: "Remove from Continue watching".
     var continueChipMenu by remember { mutableStateOf<tv.own.owntv.features.home.ContinueTarget?>(null) }
+    val openContinueChipMenu: (tv.own.owntv.features.home.ContinueTarget) -> Unit = remember { { continueChipMenu = it } }
     // Held by the Activity-scoped ShellViewModel, so a recreation (a script-family language switch)
     // does not close a film that is playing.
     val shellVm = org.koin.androidx.compose.koinViewModel<ShellViewModel>()
@@ -1462,7 +1463,7 @@ fun OwnTVShell(
                         ),
                         title = target.name,
                         onClick = continueLastWatched,
-                        onLongClick = if (tv.own.owntv.features.home.ContinueRemoval.target(target) != null) ({ continueChipMenu = target }) else null,
+                        onLongClick = tv.own.owntv.features.home.holdAction(tv.own.owntv.features.home.ContinueRemoval.target(target) != null, target, openContinueChipMenu),
                     )
                 },
                 audioBar = audioBarContent,
@@ -2174,3 +2175,4 @@ private const val RAIL_KEY_WINDOW_MS = 400L
 
 /** Screens drawn for Stage own the whole canvas (Min TV keeps this upstream 5.1 list; Sports too). */
 private val StageSections = setOf(MainSection.SEARCH, MainSection.HOME, MainSection.LIVE_TV, MainSection.EPG, MainSection.MOVIES, MainSection.SERIES, MainSection.DOWNLOADS, MainSection.MORE, MainSection.SETTINGS, MainSection.SPORTS)
+

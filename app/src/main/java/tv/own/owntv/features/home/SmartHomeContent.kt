@@ -235,7 +235,7 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
                     TvText(stringResource(R.string.search_continue), size = 27, bold = true, lines = 1)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                         resumes.take(3).forEach { item ->
-                            SmartResumeCard(item, { onResume(item) }, onLongClick = if (onRemoveResume != null && ContinueRemoval.target(item) != null) ({ resumeMenu = item }) else null,
+                            SmartResumeCard(item, { onResume(item) }, onLongClick = holdAction(onRemoveResume != null && ContinueRemoval.target(item) != null, item) { resumeMenu = it },
                                 modifier = Modifier.weight(1f)
                                 .then(if (item.key == entryResume) nav.section(3) else Modifier)
                                 .testTag("smart-resume-${item.key}").onFocusChanged { if (it.isFocused) resumeKey = item.key })

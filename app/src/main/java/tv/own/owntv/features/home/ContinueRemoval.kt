@@ -66,3 +66,11 @@ internal object ContinueRemoval {
         return smartFocusKey(removed, before, after)
     }
 }
+
+/**
+ * A hold-OK action for [item], or null when [enabled] is false. Built here rather than with an inline
+ * `if (…) ({ … }) else null` in the screens: inside the shell's very large content lambda that shape made
+ * R8's output fail ART verification (VerifyError, "type Conflict unexpected as arg to if-eqz").
+ */
+internal fun <T> holdAction(enabled: Boolean, item: T, open: (T) -> Unit): (() -> Unit)? =
+    if (enabled) ({ open(item) }) else null

@@ -70,7 +70,7 @@ internal fun HomeContinuationRow(items: List<LauncherContinuationItem>, first: M
                 StageStill(title = item.title, line = item.subtitle, onClick = { onPlay(item) },
                     width = 310.mpx, height = 174.mpx, titleSize = 22, lineSize = 18,
                     progress = item.durationMs.takeIf { it > 0 }?.let { item.positionMs.toFloat() / it },
-                    onLongClick = if (onRemove != null && ContinueRemoval.target(item) != null) ({ menuFor = item }) else null,
+                    onLongClick = holdAction(onRemove != null && ContinueRemoval.target(item) != null, item) { menuFor = it },
                     modifier = (if (item.stableKey == entryKey) first else Modifier)
                         .then(if (item.stableKey == pendingFocus) Modifier.focusRequester(neighbour) else Modifier)
                         .onFocusChanged { if (it.hasFocus) focusedKey = item.stableKey }) {
