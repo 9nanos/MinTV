@@ -69,6 +69,18 @@ med PR-nummer.
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
 - [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
+- [ ] **B21 (P0)** Kraschlogg på enheten: en `UncaughtExceptionHandler` som
+  sparar senaste kraschens stackspår lokalt och visar det under diagnostik vid
+  nästa start. Gör "appen känns buggig" till konkreta, åtgärdbara fel.
+- [ ] **B22 (P1)** Nätverksmedvetenhet: lyssna på `ConnectivityManager`, visa en
+  diskret "Ingen anslutning"-rad och starta om ström och EPG automatiskt när
+  nätet kommer tillbaka, i stället för att fastna i fel- eller laddläge.
+- [ ] **B23 (P1)** Frysdetektering i huvudspelaren: står bilden still eller
+  buffrar mer än några sekunder, återanslut tyst till samma kanal (som redan
+  görs i multiview). Test med simulerad stall.
+- [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
+  Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
+  "Försök igen" som har fokus, aldrig en tom svart yta.
 
 ## Spår C – Funktioner
 
@@ -85,6 +97,10 @@ med PR-nummer.
   på #43).
 - [ ] **C7 (P2)** Inställningar: samla diagnostik (version, Core-version,
   EPG-ålder, källstatus) på ett ställe.
+- [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
+  originalljud eller svensk text), så att valet inte måste göras om varje gång.
+- [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
+  favorit, dölj, påminn, spela in, på ett ställe.
 
 ## Spår D – Tester och kvalitet
 
@@ -99,6 +115,12 @@ med PR-nummer.
   1080p och 720p.
 - [ ] **D6 (P2)** Gör långsamma eller fladdriga CI-jobb stabilare och snabbare
   (cache, parallellisering) utan att sänka kraven.
+- [ ] **D7 (P0)** Releasegrind för Lagsidan: före varje release ska Lagsidan
+  (särskilt Färjestad) testas tre gånger, med fixtur av riktig EPG, ett
+  skärmdumps- eller UI-test och en manuell checklista i `docs/release-checklist.md`.
+  Ägaren upplever sidan som osäker; ingen release utan grön grind.
+- [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
+  och dialoger som larmar när fokus försvinner eller fastnar.
 
 ## Spår E – UI
 
