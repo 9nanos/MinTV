@@ -388,6 +388,7 @@ jobs:
               ('tv.own.owntv.home.DiscoveryPresentationTest', 'providerRowsKeepStableIdentityAndOkDoesNotAutoplayOnFocus'),
               ('tv.own.owntv.home.DiscoveryPresentationTest', 'discoveryArrivalKeepsFocusedAppsAndRemoteCanReachInsertedRows'),
               ('tv.own.owntv.home.HomeDpadTraversalTest', 'noTeamsChooseTeamsAndBack'),
+              ('tv.own.owntv.home.HomeChannelBackFocusTest', 'okOnNonFirstChannelThenBackRestoresSameChannelFocus'),
               ('tv.own.owntv.home.HomeDpadTraversalTest', 'multipleTeamsMatchcenterAndBack'),
               ('tv.own.owntv.home.HomeChannelDefaultsStorageTest', 'preservesFavoritesRemovalRestartSyncAndProfileIsolation'),
               ('tv.own.owntv.home.SportsReaderIntegrationTest', 'officialPagesSurviveRecreationFailuresAndAccessBlocks'),
