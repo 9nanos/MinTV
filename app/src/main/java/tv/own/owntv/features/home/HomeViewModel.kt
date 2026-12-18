@@ -158,8 +158,9 @@ class HomeViewModel(
      * shell runs its own refresh as soon as Home is the selected section. Measured on a TCL, that put
      * two full loads — ~15 dependent queries each — on the database concurrently at the single most
      * contended moment of launch, and the two completion stamps landed 6ms apart, so the second one was
-     * pure duplicated work. Conflating buffer + debounce collapses that burst into one load, and
-     * collectLatest keeps a genuine post-sync invalidation from queueing behind a stale in-flight pass.
+     * pure duplicated work. A one-slot DROP_OLDEST buffer plus collectLatest collapses that burst: a
+     * newer request cancels the in-flight load and replaces any queued one, so the last request wins and
+     * a genuine post-sync invalidation never queues behind a stale pass. (There is no debounce.)
      */
     private val reloadRequests = MutableSharedFlow<Long?>(
         replay = 1, // the first request is emitted before the collector below is running — don't lose it
@@ -217,14 +218,28 @@ class HomeViewModel(
     ): ContinueTarget? = when (h.mediaType) {
         MediaType.MOVIE -> movieDao.getById(h.itemId)?.let { m ->
             if (!AdultCategoryClassifier.allows(pid, m.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, m.categoryId)) return@let null
-            val pos = progressDao.get(pid, MediaType.MOVIE, m.id)?.positionMs ?: 0L
+            val progress = progressDao.get(pid, MediaType.MOVIE, m.id)
+            // A movie watched to the end (or marked watched) no longer offers itself.
+            val pick = ContinueSelection.movie(progress?.positionMs ?: 0L, progress?.durationMs ?: 0L) as? ContinuePick.Resume ?: return@let null
+            val pos = pick.positionMs
             ContinueTarget(ContinueKind.MOVIE, cust.displayName(m), if (pos > 0) ContinueAction.RESUME else ContinueAction.PLAY, movieId = m.id, positionMs = pos)
         }
         MediaType.EPISODE -> seriesDao.getEpisodeById(h.itemId)?.let { ep ->
             seriesDao.getSeriesById(ep.seriesId)?.let { s ->
                 if (!AdultCategoryClassifier.allows(pid, s.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, s.categoryId)) return@let null
-                val pos = progressDao.get(pid, MediaType.EPISODE, ep.id)?.positionMs ?: 0L
-                ContinueTarget(ContinueKind.EPISODE, cust.displayName(s), if (pos > 0) ContinueAction.RESUME else ContinueAction.NEXT_UP, seriesId = ep.seriesId, episodeId = ep.id, positionMs = pos)
+                val progress = progressDao.get(pid, MediaType.EPISODE, ep.id)
+                // Only a finished episode reads the episode list (off the main thread): it hands over to the
+                // next one, or hides the chip after the finale.
+                val episodes = if (progress != null && ContinueSelection.isCompleted(progress.positionMs, progress.durationMs)) {
+                    withContext(Dispatchers.IO) { seriesDao.episodesBySeriesOnce(ep.seriesId) }
+                } else emptyList()
+                when (val pick = ContinueSelection.episode(ep.id, progress?.positionMs ?: 0L, progress?.durationMs ?: 0L) { episodes }) {
+                    ContinuePick.Hidden -> null
+                    is ContinuePick.NextEpisode -> ContinueTarget(ContinueKind.EPISODE, cust.displayName(s), ContinueAction.NEXT_UP,
+                        seriesId = ep.seriesId, episodeId = pick.episodeId, positionMs = 0L)
+                    is ContinuePick.Resume -> ContinueTarget(ContinueKind.EPISODE, cust.displayName(s),
+                        if (pick.positionMs > 0) ContinueAction.RESUME else ContinueAction.NEXT_UP, seriesId = ep.seriesId, episodeId = ep.id, positionMs = pick.positionMs)
+                }
             }
         }
         MediaType.LIVE -> channelDao.getById(h.itemId)?.let { c ->

@@ -30,7 +30,7 @@ internal fun HomeSurface(onClick: () -> Unit, modifier: Modifier = Modifier, hig
         colors = ButtonDefaults.colors(
             containerColor = if (highlighted) Color(0xFF152A32) else surfaceColor,
             contentColor = Color.White, focusedContainerColor = Color(0xFF203B38), focusedContentColor = Color.White),
-        border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(3.mpx, MinTvTeal))),
+        border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = focusedScale)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.mpx), content = content)
     }

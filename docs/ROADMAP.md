@@ -1,6 +1,6 @@
 # Min TV – långsiktig roadmap
 
-Senast uppdaterad: 2026-12-17. Ägare: Jonas (9nanos). Underhålls av Claude.
+Senast uppdaterad: 2026-12-18. Underhålls av Claude.
 
 Den här filen är arbetskön för det schemalagda arbetet. Var tredje timme tas
 **den första ogjorda punkten** (P0 före P1 före P2, uppifrån och ned) och görs
@@ -28,8 +28,6 @@ med PR-nummer.
 - #41 Tester för frostad bakgrund och CH+/CH−, plus buggfixar
 - #43 Sport: påminn mig om matchen, bevaka laget
 - #44 Film/Serier: förhandsladda affischer
-- #45 Stabilitet: sex krasch-, läck- och racefixar
-- #46 Live TV: förhandsladda kanallogotyper
 - #42 Release notes 0.25.1 (release kräver ägarens godkännande)
 - B7 Nätverkskrasch i OwnTV_Core (egen tråd)
 
@@ -125,6 +123,23 @@ med PR-nummer.
   Ägaren upplever sidan som osäker; ingen release utan grön grind.
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
+
+## Spår E – UI
+
+Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
+
+- [ ] **E1 (P1)** Gemensamt tomt läge, felläge och offlineläge (en `StatePanel`)
+  som används på alla skärmar.
+- [ ] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
+  på långtryck (hänger ihop med C4).
+- [ ] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
+  (hänger ihop med C1).
+- [ ] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`.
+- [ ] **E5 (P2)** TV-guiden: visa Till nu bara när man scrollat bort, plus
+  minuter kvar (hänger ihop med C3).
+- [ ] **E6 (P2)** Platshållare utan shimmer.
+- [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
+- [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
 
 ## Klart
 

@@ -1,0 +1,55 @@
+package tv.own.owntv.features.discovery
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import tv.own.owntv.core.metadata.MetadataType
+import tv.own.owntv.core.metadata.TrendingCandidate
+
+/**
+ * Bevaka (vision 2027): titles the profile wants but the provider does not have yet. MinTV checks every catalog
+ * read and moves a title to "Bevakat – finns nu" the moment the provider adds it. Device-local; never leaves the TV.
+ */
+internal data class WishItem(val type: MetadataType, val tmdbId: Int, val title: String, val originalTitle: String?,
+    val year: Int?, val posterPath: String?, val addedAt: Long) {
+    /** The same conservative identity rule as trending: TMDB id, or exact title plus year. */
+    fun asCandidate(rank: Int) = TrendingCandidate(tmdbId, type, title, originalTitle, year, null, posterPath, null, null, 0.0, rank)
+}
+
+internal object WishlistCodec {
+    const val MAX = 100
+    private val posterPath = Regex("/[A-Za-z0-9_./-]{1,200}")
+    fun encode(items: List<WishItem>): String = JSONArray().apply {
+        items.take(MAX).forEach { put(JSONObject().put("type", it.type.name).put("id", it.tmdbId).put("title", it.title.take(200))
+            .put("original", it.originalTitle?.take(200)).put("year", it.year ?: 0).put("poster", it.posterPath).put("at", it.addedAt)) }
+    }.toString()
+    fun decode(raw: String?): List<WishItem> = runCatching {
+        if (raw.isNullOrBlank() || raw.length > 200_000) return emptyList()
+        val rows = JSONArray(raw)
+        (0 until minOf(rows.length(), MAX)).mapNotNull { index ->
+            val row = rows.optJSONObject(index) ?: return@mapNotNull null
+            val type = runCatching { MetadataType.valueOf(row.optString("type")) }.getOrNull()?.takeIf { it == MetadataType.MOVIE || it == MetadataType.TV }
+                ?: return@mapNotNull null
+            val id = row.optInt("id", 0).takeIf { it > 0 } ?: return@mapNotNull null
+            val title = row.optString("title").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            WishItem(type, id, title, row.optString("original").takeIf { it.isNotBlank() && !row.isNull("original") },
+                row.optInt("year", 0).takeIf { it in 1888..2100 }, row.optString("poster").takeIf { !row.isNull("poster") && it.matches(posterPath) && !it.contains("..") },
+                row.optLong("at", 0L))
+        }.distinctBy { it.type to it.tmdbId }
+    }.getOrDefault(emptyList())
+    /** Newest first; a second press on the same title removes it. */
+    fun toggle(items: List<WishItem>, item: WishItem): List<WishItem> =
+        if (items.any { it.type == item.type && it.tmdbId == item.tmdbId }) items.filterNot { it.type == item.type && it.tmdbId == item.tmdbId }
+        else (listOf(item) + items).take(MAX)
+}
+
+internal class WishlistStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("mintv_wishlist", Context.MODE_PRIVATE)
+    private fun key(profile: Long) = "profile_$profile"
+    fun read(profile: Long): List<WishItem> = WishlistCodec.decode(prefs.getString(key(profile), null))
+    fun toggle(profile: Long, item: WishItem): Boolean {
+        val next = WishlistCodec.toggle(read(profile), item)
+        prefs.edit().putString(key(profile), WishlistCodec.encode(next)).apply()
+        return next.any { it.type == item.type && it.tmdbId == item.tmdbId }
+    }
+}

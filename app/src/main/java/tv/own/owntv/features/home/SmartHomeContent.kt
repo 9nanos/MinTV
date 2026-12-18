@@ -248,7 +248,7 @@ internal fun SmartAction(label: String, onClick: () -> Unit, modifier: Modifier 
         colors = ButtonDefaults.colors(containerColor = if (primary) MinTvTeal else Color.Transparent,
             contentColor = if (primary) MinTvNavy else MinTvTeal, focusedContainerColor = if (primary) Color(0xFFE4FFFF) else Color(0xFF29454D),
             focusedContentColor = if (primary) MinTvNavy else Color.White),
-        border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(3.mpx, MinTvTeal))),
+        border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) { TvText(label, size = if (compact) 18 else 22, bold = true, lines = 1, color = LocalContentColor.current) }
 }
 
@@ -270,9 +270,9 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
                 Modifier.testTag("smart-last-live").focusRequester(companionFocus)
                     .then(if (onSource != null) Modifier.logicalChannelKeys({ onLive(live) }, { onSource(live, it, true) }, pendingSourcePress) else Modifier), compact = true)
             if (live != null) {
-                TvText(info?.now?.title ?: stringResource(R.string.mintv_live_no_programme), size = 19, color = MinTvMuted, lines = 1)
+                TvText(info?.now?.title ?: stringResource(R.string.mintv_live_no_programme), size = TvType.Meta, color = MinTvMuted, lines = 1)
                 info?.next?.let { TvText(stringResource(R.string.mintv_live_next,
-                    time(it.startMs) + stringResource(R.string.mintv_v08_separator) + it.title), size = 17, color = MinTvMuted, lines = 1) }
+                    time(it.startMs) + stringResource(R.string.mintv_v08_separator) + it.title), size = TvType.Meta, color = MinTvMuted, lines = 1) }
             }
         }
         else Column(Modifier.onFocusChanged { if (it.hasFocus) onHeroFocus() }.weight(3.8f).heightIn(min = 274.mpx * scale).background(Color(0xFF162E27), RoundedCornerShape(24.mpx)).clip(RoundedCornerShape(24.mpx)).neutralArtwork().padding(26.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
@@ -281,7 +281,7 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
                 resume != null -> R.string.search_continue
                 snapshot?.liveWatchedAt != null -> R.string.mintv_smart_back_channel
                 else -> R.string.mintv_smart_evening
-            }), size = 18, color = MinTvTeal, bold = true, lines = 1)
+            }), size = TvType.Meta, color = MinTvTeal, bold = true, lines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.mpx)) {
                 if (resume == null && live != null) HomeChannelLogo(live.name, info?.logo ?: live.displayLogoUrl, Modifier.size(64.mpx))
                 if (resume != null) SmartResumeIdentity(resume, 64.mpx)
@@ -307,7 +307,7 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
             if (resume == null && live != null) TvText(
                 info?.next?.let { stringResource(R.string.mintv_live_next, time(it.startMs) + stringResource(R.string.mintv_v08_separator) + it.title) }
                     ?: stringResource(if (info?.now == null) R.string.mintv_live_no_programme else R.string.mintv_next_not_available),
-                size = 19, color = MinTvMuted, lines = 1)
+                size = TvType.Meta, color = MinTvMuted, lines = 1)
             Row(horizontalArrangement = Arrangement.spacedBy(14.mpx)) {
                 SmartAction(stringResource(when { resume != null -> R.string.content_action_resume; live != null -> R.string.mintv_watch_channel
                     snapshot?.hasSources == false -> R.string.mintv_smart_add_source; else -> R.string.mintv_home_live }),
@@ -350,7 +350,7 @@ private fun SmartResumeLine(item: SmartResume) {
     val remaining = (milliseconds / 60_000 + if (milliseconds % 60_000 > 0) 1 else 0).coerceAtLeast(1)
     val label = if (item.kind == SmartResumeKind.EPISODE) stringResource(R.string.mintv_smart_episode_remaining,
         item.season ?: 0, item.episode ?: 0, remaining) else stringResource(R.string.mintv_smart_remaining, remaining)
-    TvText(label, size = 19, color = MinTvMuted, lines = 1)
+    TvText(label, size = TvType.Meta, color = MinTvMuted, lines = 1)
 }
 
 @Composable
@@ -358,7 +358,7 @@ private fun SmartCard(play: () -> Unit, modifier: Modifier, content: @Composable
     Button(play, modifier, contentPadding = PaddingValues(16.mpx),
         shape = ButtonDefaults.shape(RoundedCornerShape(16.mpx)),
         colors = ButtonDefaults.colors(containerColor = Color(0xFF14242E), focusedContainerColor = Color(0xFF29454D)),
-        border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(3.mpx, MinTvTeal))),
+        border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.mpx), content = content)
     }

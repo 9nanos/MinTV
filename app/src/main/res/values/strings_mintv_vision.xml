@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="mintv_wish_found_row">Watched for you – now in your library</string>
+  <string name="mintv_wish_missing_row">Not in your library yet – watch for it</string>
+  <string name="mintv_wish_action">Press OK to watch</string>
+  <string name="mintv_wish_watching">Watching ✓</string>
+</resources>

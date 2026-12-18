@@ -30,7 +30,7 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
         shape = ButtonDefaults.shape(RoundedCornerShape(12.mpx)),
         colors = ButtonDefaults.colors(containerColor = MinTvPanel, contentColor = Color.White,
             focusedContainerColor = Color(0xFF203B38), focusedContentColor = Color.White),
-        border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(3.mpx, MinTvTeal))),
+        border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.mpx)) {
             Box(Modifier.fillMaxWidth().aspectRatio(if (compact) 16f / 7f else 16f / 9f)
@@ -45,7 +45,7 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
                 }
                 if (quality != ChannelQuality.UNKNOWN && !compact) TvText(quality.name,
                     Modifier.align(Alignment.TopEnd).padding(8.mpx).background(MinTvPanel.copy(alpha = .9f), RoundedCornerShape(6.mpx)).padding(horizontal = 7.mpx, vertical = 3.mpx),
-                    size = 17, color = MinTvMuted, lines = 1)
+                    size = TvType.Meta, color = MinTvMuted, lines = 1)
                 current?.now?.let { programme ->
                     ProgrammeProgress(programme.progress(at), Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(8.mpx))
                 }
@@ -54,14 +54,14 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
                 size = 23, bold = true, lines = if (compact) 1 else 2, minLines = if (compact) 1 else 2)
             if (!compact) TvText(label + current?.now?.let {
                 stringResource(R.string.mintv_v08_separator) + stringResource(R.string.content_live_time_range_plain, time(it.startMs), time(it.stopMs))
-            }.orEmpty(), size = 18, color = MinTvMuted, lines = 1)
+            }.orEmpty(), size = TvType.Meta, color = MinTvMuted, lines = 1)
             // Even an empty next slot uses the real font's metrics, including user font scaling.
             val next = current?.next
             TvText(if (next != null) stringResource(R.string.mintv_live_next,
                 time(next.startMs) + stringResource(R.string.mintv_v08_separator) + next.title)
                 else if (current?.now != null || compact) stringResource(if (current?.now == null)
                     R.string.v016_guide_missing_short else R.string.mintv_next_not_available) else "",
-                size = 18, color = MinTvMuted, lines = 1)
+                size = TvType.Meta, color = MinTvMuted, lines = 1)
 
         }
     }

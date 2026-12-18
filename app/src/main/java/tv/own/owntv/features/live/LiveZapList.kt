@@ -183,7 +183,7 @@ class LiveZapList(
 
     /** Publish a list without touching the context around it — the guarded rebuild's landing point. */
     private fun replace(loaded: List<ChannelEntity>) {
-        val open = if (sealedNow.isEmpty()) loaded else loaded.filterNot { it.categoryId in sealedNow }
+        val open = zapListOf(loaded, sealedNow)
         list = open
         _channels.value = open
         _canZap.value = open.size > 1
@@ -306,4 +306,15 @@ class LiveZapList(
     private companion object {
         const val TAG = "LiveZapList"
     }
+}
+
+/**
+ * What the zap list publishes from [loaded]: without channels in [sealed] categories, and each channel
+ * once. A list merged from several loaders can carry one channel twice, and the channel list overlay
+ * keys its rows by id — a repeated id crashes Compose's lazy list, and CH± would step onto the same
+ * channel twice. The first occurrence keeps its place.
+ */
+internal fun zapListOf(loaded: List<ChannelEntity>, sealed: Set<Long>): List<ChannelEntity> {
+    val open = if (sealed.isEmpty()) loaded else loaded.filterNot { it.categoryId in sealed }
+    return open.distinctBy { it.id }
 }
