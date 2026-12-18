@@ -23,7 +23,7 @@ Det här är de mönster som återkommer i källorna. Reddit och Flashback gick 
 
 Och vad de stora gör fel som vi inte ska kopiera: autoplay av förhandsvisningar ([Netflix 2020](https://www.macrumors.com/2020/02/06/netflix-disable-annoying-autoplay-previews)), för stora brickor med få titlar per rad ([Netflix 2025](https://techradar.com/streaming/the-new-ui-is-borderline-unusable-netflix-subscribers-are-still-complaining-about-the-app-re-design-and-im-100-percent-with-them)), och rader man inte kan dölja ([Plex 2025](https://forums.plex.tv/t/plex-stop-burying-the-features-that-made-you-great-give-us-a-rollback-option-so-we-can-choose-the/933546)).
 
-Att statiska listor som "IMDb Top 250" och "Netflix Movies" känns döda är Jonas egen iakttagelse; vi hittade ingen forumkälla för just det. Koden bekräftar varför: `ProviderFolderOrder` lägger dem först i Film/Serier, före allt som faktiskt ändras.
+Att statiska listor som "IMDb Top 250" och "Netflix Movies" känns döda är ägarens egen iakttagelse; vi hittade ingen forumkälla för just det. Koden bekräftar varför: `ProviderFolderOrder` lägger dem först i Film/Serier, före allt som faktiskt ändras.
 
 ## Sju idéer
 
