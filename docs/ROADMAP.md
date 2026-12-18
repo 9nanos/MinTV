@@ -171,4 +171,4 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **D7 del 1 (P0)** Releasegrind för Lagsidan: `LagsidanReleaseGateTest`
   läser en matchkväll för Färjestad ur XMLTV (två kanaler, förmatch, J20,
   sammandrag, dokumentär, repris, "Hockeylördag") och prövar raden före, under
-  och efter matchen. Checklistan för tv finns sedan #84. PR #PRNR, 2026-12-18.
+  och efter matchen. Checklistan för tv finns sedan #84. PR #89, 2026-12-18.
