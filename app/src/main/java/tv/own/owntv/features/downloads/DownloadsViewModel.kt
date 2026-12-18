@@ -5,6 +5,8 @@ package tv.own.owntv.features.downloads
 import tv.own.owntv.core.storage.missingFiles
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.runCatchingCancellable
+import tv.own.owntv.core.coroutines.loggingFailures
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,13 +57,18 @@ class DownloadsViewModel(
     tracker: tv.own.owntv.core.download.DownloadActivityTracker,
     private val playingFiles: PlayingFileCategory,
 ) : ViewModel() {
+    // viewModelScope with a logging exception handler: a failing database, Core or network call in
+    // one of the launches below is logged instead of crashing the app. Same job, so leaving the
+    // screen still cancels the work.
+    private val scope = viewModelScope.loggingFailures("DownloadsViewModel")
+
 
     /** What playing does to a running download on a one-stream playlist (the Downloads screen's tool). */
     val downloadWatchChoice: StateFlow<SettingsRepository.DownloadWatchChoice> = settings.downloadWatchChoice
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.DownloadWatchChoice.ASK)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.DownloadWatchChoice.ASK)
 
     fun setDownloadWatchChoice(choice: SettingsRepository.DownloadWatchChoice) {
-        viewModelScope.launch { settings.setDownloadWatchChoice(choice) }
+        scope.launch { settings.setDownloadWatchChoice(choice) }
     }
 
     /** The one transfer running now, with its speed, for the focused row's "12.4 MB/s · 3 min left". */
@@ -93,7 +100,7 @@ class DownloadsViewModel(
                 }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private suspend fun isHidden(
         d: DownloadEntity,
@@ -125,7 +132,7 @@ class DownloadsViewModel(
         .map { rows -> rows// A paused or failed one has a partial file that can go missing too (a formatted stick).
         .filter { it.status == tv.own.owntv.core.model.DownloadStatus.COMPLETED || (it.status in RESUMABLE && it.downloadedBytes > 0) }.map { it.filePath } }
         .missingFiles(appContext)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     val details: StateFlow<Map<Long, DownloadDetails>> = run {
         val cache = HashMap<Long, DownloadDetails?>()
@@ -134,7 +141,7 @@ class DownloadsViewModel(
                 val found = if (cache.containsKey(d.id)) cache[d.id] else lookUp(d).also { cache[d.id] = it }
                 found?.let { d.id to it }
             }.toMap()
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
     }
 
     private suspend fun lookUp(d: DownloadEntity): DownloadDetails? = when (d.mediaType) {
@@ -166,17 +173,17 @@ class DownloadsViewModel(
     val storage: StateFlow<tv.own.owntv.core.download.DownloadStorageInfo?> =
         combine(downloads, settings.downloadRoot) { _, _ -> Unit }
             .mapLatest { downloadManager.storageInfo() }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * Where downloads are written. This preference sits on the gear
      * beside this screen's title — it is the one thing on the screen it is about.
      */
     val downloadRoot: StateFlow<String> = settings.downloadRoot
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
 
     fun setDownloadRoot(path: String) {
-        viewModelScope.launch { settings.setDownloadRoot(path) }
+        scope.launch { settings.setDownloadRoot(path) }
     }
 
     private val _lastPlayedId = MutableStateFlow<Long?>(null)
@@ -188,12 +195,12 @@ class DownloadsViewModel(
      *  [play] then re-checks the individual download's own section before branching. */
     val externalPlayerOn: StateFlow<Boolean> =
         kotlinx.coroutines.flow.combine(settings.externalPlayerMovies, settings.externalPlayerSeries) { m, s -> m || s }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+            .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** Always play this download in an external player, regardless of the global toggle. */
     fun playExternal(download: DownloadEntity) {
         val path = download.filePath ?: return
-        viewModelScope.launch {
+        scope.launch {
             val pid = settings.activeProfileId.first()
             if (!isDownloadAllowed(download, pid)) return@launch
             _lastPlayedId.value = download.id
@@ -205,7 +212,7 @@ class DownloadsViewModel(
     fun play(download: DownloadEntity) {
         val path = download.filePath ?: return
         _lastPlayedId.value = download.id
-        viewModelScope.launch {
+        scope.launch {
             // External player (global toggle): share the downloaded file with an external app via its
             // FileProvider URI. Otherwise play it in the built-in player.
             val pid = settings.activeProfileId.first()
@@ -250,17 +257,17 @@ class DownloadsViewModel(
 
     private suspend fun setSubtitleContext(download: DownloadEntity, localPath: String) {
         val pid = settings.activeProfileId.first()
-        runCatching {
+        runCatchingCancellable {
             when (download.mediaType) {
                 MediaType.MOVIE -> movieDao.getById(download.itemId)?.let { movie ->
-                    val tmdbId = runCatching { metadata.resolveMovie(movie)?.tmdbId?.toLong() }.getOrNull()
+                    val tmdbId = runCatchingCancellable { metadata.resolveMovie(movie)?.tmdbId?.toLong() }.getOrNull()
                     subtitleController.setMovie(pid, movie, tmdbId, localFilePath = localPath)
                 } ?: subtitleController.clear()
                 MediaType.EPISODE -> {
                     val ep = seriesDao.getEpisodeById(download.itemId)
                     val show = ep?.let { seriesDao.getSeriesById(it.seriesId) }
                     if (ep != null && show != null) {
-                        val parentTmdbId = runCatching { metadata.resolveSeries(show)?.tmdbId?.toLong() }.getOrNull()
+                        val parentTmdbId = runCatchingCancellable { metadata.resolveSeries(show)?.tmdbId?.toLong() }.getOrNull()
                         subtitleController.setEpisode(pid, show, ep, parentTmdbId, localFilePath = localPath)
                     } else subtitleController.clear()
                 }

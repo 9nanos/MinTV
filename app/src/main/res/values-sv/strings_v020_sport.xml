@@ -5,7 +5,7 @@
     <string name="v020_sport_all_channels">Alla sportkanaler</string>
     <string name="v020_sport_all_channels_detail">Kategorier, sök och källa</string>
     <string name="v023_team_tv_title">Mina lag på TV</string>
-    <string name="v023_team_tv_hint">Från din tv-guide. OK startar kanalen.</string>
+    <string name="v023_team_tv_hint">Från din tv-guide. OK startar en match som pågår, eller påminner dig om en som kommer.</string>
     <string name="v023_team_tv_live">Pågår nu</string>
     <string name="v024_team_tv_replay">Repris · %1$s</string>
     <string name="v023_team_tv_channels">%1$s +%2$d</string>
@@ -15,4 +15,6 @@
     <string name="v023_team_tv_no_game">Ingen kommande match för %1$s i tv-guiden de närmaste 7 dagarna.</string>
     <string name="v026_team_tv_no_game_until">Ingen match för %1$s i tv-guiden, som just nu räcker till %2$s.</string>
     <string name="v025_team_tv_last_game">Senaste match: ”%1$s”, %2$s</string>
+    <string name="v027_team_tv_remind_me">OK: påminn mig när den börjar</string>
+    <string name="v027_team_tv_reminder_set">Påminnelse satt · OK tar bort den</string>
 </resources>
