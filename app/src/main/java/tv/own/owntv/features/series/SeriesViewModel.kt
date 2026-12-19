@@ -616,7 +616,7 @@ class SeriesViewModel(
     val seriesProgress: StateFlow<Map<Long, Float>> = ctx
         .flatMapLatest { c -> if (c.profileId < 0) flowOf(emptyList()) else progressDao.observeLatestEpisodeProgressPerSeries(c.profileId) }
         .map { rows ->
-            rows.filter { it.durationMs > 0 && it.positionMs < (it.durationMs * 0.95f).toLong() }
+            rows.filter { it.durationMs > 0 && !tv.own.owntv.features.home.WatchNextRules.isFinished(it.positionMs, it.durationMs) }
                 .associate { it.seriesId to it.positionMs.toFloat() / it.durationMs }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -637,7 +637,7 @@ class SeriesViewModel(
             .map { list -> list.associateBy { it.itemId } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    /** Episode ids in the open series that have been watched to ≥95% — drives ✓ marks, season "x/y" counts,
+    /** Episode ids in the open series that are finished (WatchNextRules: under ~3 min left, or ≥95%) — drives ✓ marks, season "x/y" counts,
      *  and the "Hide watched" filter. */
     val completedEpisodeIds: StateFlow<Set<Long>> = episodeProgress
         .map { prog -> prog.values.filter { isEpisodeCompleted(it) }.map { it.itemId }.toSet() }
@@ -645,8 +645,8 @@ class SeriesViewModel(
 
     /** The episode to surface as the "Next up" Play card: the last-watched one if still in progress (resume),
      *  the first episode after a completed one, the first episode when nothing's been watched yet, or null
-     *  once the whole series is finished (card hides). Mirrors LauncherRecommendationPlanner's CONTINUE/NEXT
-     *  logic (threshold 0.95). */
+     *  once the whole series is finished (card hides). Same CONTINUE/NEXT logic as the Continue chip and
+     *  Home's rows (WatchNextRules). */
     val nextUpEpisodeId: StateFlow<Long?> = combine(episodes, episodeProgress) { eps, prog ->
         if (eps.isEmpty()) null
         else {
@@ -668,9 +668,10 @@ class SeriesViewModel(
     val hideWatched: StateFlow<Boolean> = _hideWatched.asStateFlow()
     fun setHideWatched(value: Boolean) { _hideWatched.value = value }
 
-    /** ≥95% of duration watched = completed (mirrors LauncherRecommendationPlanner.isCompleted). */
+    /** Finished by the Watch Next rules (under ~3 min left, or ≥95%) — the same rule as the Continue chip
+     *  and Home's continue rows. */
     private fun isEpisodeCompleted(p: PlaybackProgressEntity): Boolean =
-        p.durationMs > 0 && p.positionMs >= (p.durationMs * 0.95f).toLong()
+        tv.own.owntv.features.home.WatchNextRules.isFinished(p.positionMs, p.durationMs)
 
     /** Mark an episode as watched (shows ✓) without playing it. A 1ms/1ms sentinel satisfies the ≥95%
      *  completed rule while keeping Play restarting from ~0 (NOT the end) — a real positionMs=durationMs
