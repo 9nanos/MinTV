@@ -52,10 +52,6 @@ med PR-nummer.
   mät TTFD utöver TTID.
 - [ ] **A5 (P1)** Granska Compose-rekompositioner på Hem och i TV-rutnätet
   (stabila klasser, `remember`, `key`) och åtgärda de dyraste.
-- [ ] **A6b (P1)** Förhandsladda bilder på Hem (rälsernas affischer och
-  logotyper) med `PrefetchListImages`/`PrefetchGridImages` som i guiden (#104).
-  Hem är första skärmen: starta förhandsladdningen först efter `main-idle` och
-  A/B-mät kallstarten.
 - [ ] **A7 (P2)** Mät och minska APK-storlek och antal klasser som laddas vid
   start (oanvända resurser, R8-regler).
 - [ ] **A8 (P2)** Starttidsbudget i CI: varna i PR:en om kallstarten ökar mer
@@ -224,6 +220,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   `selected` utan `Role.Tab`, och då rapporterar Compose valet som `checked`
   till tillgänglighetsträdet. Flikarna har nu `Role.Tab`, så både skriptet och
   TalkBack ser vald flik. Blockerande kvar som B19b. PR #118, 2026-12-19.
+- [x] **A6b (P1)** Hem förhandsladdar kanallogorna för de fem nästa korten i
+  rälsen Nu och i Favoriter (samma storlek, Fit och mjukvarubitmapp som kortets
+  `ChannelLogoTile`). Startar först när huvudtråden är ledig första gången
+  (`PrefetchListImages(afterIdle = true)`). Startup A/B-siffror i PR:en. PR #115, 2026-12-19.
 - [x] **A6 del 1 (P1)** TV-guiden förhandsladdar kanallogor sex rader fram
   (samma storlek, Fit och bitmapp som radens `LivePlate`). Hem kvar som A6b.
   PR #104, 2026-12-19.
