@@ -171,8 +171,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   Fokusmarkering (standard 3 px), lyft 1,02 (knappar) och 1,05 (affischer, avsnitt).
   Hem: `DashboardAction` fylls med användarens accent och textfältet i `MinTvCompanions` får
   fokusram i fokusfärgen och vald bredd (förut fast `MinTvTeal`).
-- [ ] **E4b (P2)** Resten av `MinTvTeal` som fokus/knappfärg: knapparna i `SmartHomeContent`
-  (efter #100) och railens kantglöd (`StageRail.RailEdgeGlow`). Rör Hem: A/B-mät.
+- [x] **E4b (P2)** Resten av `MinTvTeal` som fokus/knappfärg: `SmartAction` på Hem fylls med
+  användarens accent (fokus = ringen). Railens kantglöd (`StageRail.RailEdgeGlow`) hör till den äldre
+  sidorailen som Min TV inte visar, så den lämnas.
 - [x] **E5 (P2)** TV-guiden: visa Till nu bara när man scrollat bort, plus
   minuter kvar (hänger ihop med C3). Nu markeras när guiden lämnat nu, och
   "X min kvar" visas på pågående program (våg 2 av spår C, 2026-12-18).
