@@ -216,7 +216,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   krascha appen eller se ut som "Inget hittades". Filterknapparna döljs då, så
   ▼ från sökfältet når knappen; hoppknapparnas listor lägger fokus på den.
   Kategorinamnen på raderna tål också läsfel. `SearchOutcome`, test
-  `SearchOutcomeTest`. PR #PRNR, 2026-12-19.
+  `SearchOutcomeTest`. PR #124, 2026-12-19.
 - [x] **A6b (P1)** Hem förhandsladdar kanallogorna för de fem nästa korten i
   rälsen Nu och i Favoriter (samma storlek, Fit och mjukvarubitmapp som kortets
   `ChannelLogoTile`). Startar först när huvudtråden är ledig första gången
