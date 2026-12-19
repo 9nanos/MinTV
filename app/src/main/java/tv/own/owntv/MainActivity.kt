@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -424,10 +425,12 @@ open class MainActivity : ComponentActivity() {
             }
             val destinationReady = loadedProfileId != null && profilesLoaded
             // A profile or PIN gate is the destination itself; the shell's start-up choice comes after it.
-            LaunchedEffect(destinationReady, shellReady) {
+            // The splash checks these fields before every frame. Setting them while this composition is
+            // applied (SideEffect), not in a LaunchedEffect that only runs after the next frame, lets the
+            // first frame that already holds the destination be drawn instead of vetoed (roadmap A2e).
+            SideEffect {
+                // A profile or PIN gate is the destination itself; the shell's start-up choice comes after it.
                 if (destinationReady && !shellReady) startupSettled = true
-            }
-            LaunchedEffect(destinationReady) {
                 if (destinationReady && !contentReady) {
                     contentReady = true
                     Perf.stamp("destination-ready") // splash hand-off — the number startup work moves
@@ -543,6 +546,10 @@ open class MainActivity : ComponentActivity() {
                             shellReady -> androidx.compose.runtime.key(profile) {
                                 @Suppress("RememberReturnType")
                                 remember { Perf.stamp("shell-composing"); Unit }
+                                // Min TV opens on Home without autoplay, so the shell's first composition is the
+                                // start-up screen: release the splash with this frame (the shell's own
+                                // onStartupSettled still reports the same, one frame later).
+                                SideEffect { startupSettled = true }
                                 OwnTVShell(
                                 selectedSection = selectedSection,
                                 visibleSections = visibleSections,
