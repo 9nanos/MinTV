@@ -3,6 +3,7 @@
 package tv.own.owntv.features.search
 
 import android.util.Log
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,6 +59,9 @@ class SearchViewModel(
     private val searchReader: SearchReader,
     private val metadata: MetadataRepository,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("SearchViewModel")
+
 
     // Observe the active profile's sources reactively so adding/removing a playlist refreshes Search
     // immediately (was read once at startup, so a new playlist showed nothing until app restart).
@@ -118,13 +122,13 @@ class SearchViewModel(
     /** Empties the active profile's recents (core removes that profile's key). */
     fun clearRecentSearches() {
         hiddenRecent.value = RecentSearchHistory.hideAll(recentSearches.value)
-        viewModelScope.launch { settings.clearRecentSearches() }
+        scope.launch { settings.clearRecentSearches() }
     }
 
     /** Save the current query into recents — called when the user actually opens a result. */
     fun rememberCurrentQuery() {
         val term = RecentSearchHistory.normalize(_query.value) ?: return
-        viewModelScope.launch { settings.addRecentSearch(term) }
+        scope.launch { settings.addRecentSearch(term) }
     }
 
     private val _intent = MutableStateFlow<SearchIntent?>(null)

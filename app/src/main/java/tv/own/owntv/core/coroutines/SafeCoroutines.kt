@@ -4,7 +4,6 @@ import android.util.Log
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -65,6 +64,6 @@ fun CoroutineScope.launchCatching(
 fun CoroutineScope.loggingFailures(
     tag: String,
     log: (String, Throwable) -> Unit = { message, error -> Log.e(tag, message, error) },
-): CoroutineScope = this + CoroutineExceptionHandler { _, error -> log(UNCAUGHT_FAILURE, error) }
+): CoroutineScope = this + loggingExceptionHandler(tag, UNCAUGHT_FAILURE, log)
 
 private const val UNCAUGHT_FAILURE = "Uncaught failure in screen work"
