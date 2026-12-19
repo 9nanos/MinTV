@@ -138,12 +138,15 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     // Down may arrive before the database reader/grid is ready. Keep the intent profile/category
     // scoped; a subsequent navigation key cancels it instead of stealing focus on data arrival.
     LaunchedEffect(categoryEntryRequest, loaded, groups) {
-        if (categoryEntryRequest == 0 || !loaded) return@LaunchedEffect
-        if (groups.isNotEmpty()) repeat(30) {
+        // The first load can be empty for a moment (saved choices arrive after the library): keep the
+        // request until channels exist. A genuinely empty collection simply stays on its selector, and
+        // any other key cancels the request there.
+        if (categoryEntryRequest == 0 || !loaded || groups.isEmpty()) return@LaunchedEffect
+        repeat(30) {
             if (restoreChannel()) { categoryEntryRequest = 0; return@LaunchedEffect }
             withFrameNanos { }
         }
-        categoryEntryRequest = 0 // A genuinely empty collection stays safely on its selector.
+        categoryEntryRequest = 0
     }
     DisposableEffect(profile, collection) { onDispose { movement?.cancel() } }
     LaunchedEffect(loaded, groups) {
