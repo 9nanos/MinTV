@@ -153,6 +153,32 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
 - [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
 
+## Spår F – Vision 2027
+
+Idéerna i `docs/vision/mintv-2027.md`, uppdelade i första leverans. Varje punkt
+ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
+
+- [ ] **F1 (P1)** Levande hyllor, steg 2: kontextmärken på brickan ("Ny",
+  "Nytt avsnitt") och raden "Nytt sedan ditt senaste besök". Bygger på #64.
+- [ ] **F2 (P1)** En film, en bricka: visa samma verk (TMDB-id + år) som en
+  bricka överallt, välj bästa versionen efter profilens språkval, övriga
+  versioner på långtryck. Tvätta prefix som "SE|" och "4K|" vid visning.
+  Osäkra matchningar slås aldrig ihop.
+- [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
+  (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
+  med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
+  Bygger på B23 (frysdetektering).
+- [ ] **F4 (P2)** Matchen hittar dig: koppla eventkanaler som "PPV 3:
+  Färjestad – Frölunda 19:00" till matchkalendern vid import, så att matchkortet
+  visar "Se på PPV 3". Bygger på Mina lag på TV.
+- [ ] **F5 (P2)** Kvällens kanal: egna linjära kanaler ur VOD-biblioteket
+  ("Skräck", "Svenskt", "Ikväll för dig") med uträknad tablå och "Se från början".
+- [ ] **F6 (P1)** Serier som följer dig: raden "Nya avsnitt" för serier i
+  historiken, och avsnittstext och stillbild från TMDB när leverantören saknar
+  dem (hänger ihop med E2).
+- [ ] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
+  "svensk thriller" med lokala regler över metadata, utan moln-AI.
+
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
