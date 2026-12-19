@@ -41,7 +41,8 @@ internal object DiscoverySelection {
 
 /** Fixed-size collector: never retain an entire catalog in Compose merely to sort it. */
 internal class DiscoveryAccumulator(private val candidates: List<TrendingCandidate>, private val seedGenres: Set<String>,
-    private val wishes: List<WishItem> = emptyList(), private val showMissing: Boolean = false) {
+    private val wishes: List<WishItem> = emptyList(), private val showMissing: Boolean = false,
+    private val now: Long = System.currentTimeMillis(), private val seen: Set<Long> = emptySet()) {
     private val ranked = mutableMapOf<Int, Pair<TrendingCandidate, DiscoveryCard>>()
     private val owned = HashSet<Int>()
     private val wishCandidates = wishes.mapIndexed { index, wish -> wish.asCandidate(index + 1) }
@@ -98,11 +99,15 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
     }
     private fun external(candidate: TrendingCandidate, wished: Boolean) = DiscoveryCard(-candidate.tmdbId.toLong(), -1,
         "tmdb:${candidate.type}:${candidate.tmdbId}", candidate.type, candidate.localizedTitle,
-        candidate.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" }, candidate.year, null, candidate.rating, emptySet(),
+        candidate.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" }, candidate.year, null, null, emptySet(),
         candidate.tmdbId, external = true, wished = wished)
+    /** Wishes the provider has now, so the repository can stamp when each was first found. */
+    fun foundWishes(): Set<Int> = wishedFound.keys.toSet()
     fun rows(): List<DiscoveryRow> = buildList {
-        if (wishedFound.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.WISHED,
-            wishes.mapNotNull { wishedFound[it.tmdbId] }.take(12)))
+        // "Nu i ditt bibliotek" never goes stale: a title leaves once seen, or 14 days after it first appeared.
+        val fresh = wishes.filter { it.foundAt == null || now - it.foundAt in 0 until WishlistCodec.FOUND_FOR_MS }
+            .mapNotNull { wishedFound[it.tmdbId] }.filter { !it.completed && it.id !in seen }.take(12)
+        if (fresh.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.WISHED, fresh))
         missing().takeIf { it.isNotEmpty() }?.let { add(DiscoveryRow(DiscoveryKind.MISSING, it)) }
         val ranking = ranked.values.sortedWith(compareBy<Pair<TrendingCandidate, DiscoveryCard>> { it.first.trendingRank }
             .thenBy { it.second.sourceId }.thenBy { it.second.id }).map { it.second }
