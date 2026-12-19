@@ -75,8 +75,10 @@ med PR-nummer.
   EpgSourcesViewModel, LocalAutoSyncViewModel, FolderSubtitleViewModel,
   SubtitleSearchViewModel, SetupViewModel samt Live, Serier och Hem.
 - [ ] **B18 (P1)** Tidsgräns för uppdaterarens Confirmation-läge.
-- [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
-  varit stabilt en tid.
+- [ ] **B19b (P1)** Gör process-death-jobbet blockerande (ta bort
+  `continue-on-error` och lägg checken bland de obligatoriska) när det har gått
+  igenom på main och PR:er i minst ett dygn efter B19 del 1. Räkna med
+  annoteringen "Process-death tab restore (non-blocking)" per jobb.
 - [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
 - [ ] **B21b (P1)** Kraschlogg, del 2: efter en krasch, visa en diskret rad vid
   nästa start ("Appen stängdes oväntat – se Fellogg") som går att avfärda, utan
@@ -157,6 +159,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [ ] **E6 (P2)** Platshållare utan shimmer.
 - [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
 - [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
+- [ ] **E10 (P2)** Inställningarnas kategorimeny (`SettingsCategoryMenu`) har
+  `selected` utan roll, så TalkBack läser vald kategori som "markerad"
+  (kryssruta). Sätt en passande roll (t.ex. `Role.Tab`) som i toppmenyn (B19).
 
 ## Spår F – Vision 2027
 
@@ -188,6 +193,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B19 del 1 (P1)** Process-death-jobbet var inte stabilt utan föll varje
+  gång redan i steg 1 ("Tab 'Home' selected=false"): toppmenyns flikar hade
+  `selected` utan `Role.Tab`, och då rapporterar Compose valet som `checked`
+  till tillgänglighetsträdet. Flikarna har nu `Role.Tab`, så både skriptet och
+  TalkBack ser vald flik. Blockerande kvar som B19b. PR #PRNR, 2026-12-19.
 - [x] **A6 del 1 (P1)** TV-guiden förhandsladdar kanallogor sex rader fram
   (samma storlek, Fit och bitmapp som radens `LivePlate`). Hem kvar som A6b.
   PR #104, 2026-12-19.
