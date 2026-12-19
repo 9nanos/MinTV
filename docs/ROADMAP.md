@@ -69,11 +69,6 @@ med PR-nummer.
 
 ## Spår B – Stabilitet
 
-- [ ] **B16 (P1)** Slå ihop `logUncaught` (#60) och `loggingFailures` (#77) till
-  en gemensam hjälpare för felhantering i coroutines.
-- [ ] **B17 (P1)** Samma felhantering i SearchViewModel, ShellViewModel,
-  EpgSourcesViewModel, LocalAutoSyncViewModel, FolderSubtitleViewModel,
-  SubtitleSearchViewModel, SetupViewModel samt Live, Serier och Hem.
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
 - [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
@@ -232,6 +227,13 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
     klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **B16** `logUncaught` borttagen; `loggingFailures` är den enda hjälparen för
+  ViewModels och bygger på `loggingExceptionHandler`. 2026-12-19.
+- [x] **B17** Alla ViewModels startar jobb via `viewModelScope.loggingFailures(tag)`
+  (Sök, Skal, EPG-källor, synk, undertexter, Setup, Live, Serier, Hem, Inspelningar,
+  Backup m.fl.), så ett okänt fel loggas i stället för att krascha appen.
+  `ViewModelLaunchGuardTest` fäller bygget om en ny `viewModelScope.launch` dyker upp.
+  2026-12-19.
 - [x] **B18** Uppdateraren: en installationsbekräftelse som ingen svarat på slutar
   gälla efter en timme, eller direkt om systemet har släppt sessionen. Då ges
   sessionen upp och dialogen erbjuder en ny installation i stället för en död
