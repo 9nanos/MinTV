@@ -363,7 +363,7 @@ internal fun FavouritesPage(
                     val name = vod.name
                     val f = focusOf(type, id)
                     StagePoster(
-                        title = name,
+                        title = tv.own.owntv.features.metadata.VodTitles.display(name),
                         line = stringResource(if (type == MediaType.MOVIE) R.string.search_movie else R.string.search_series),
                         onClick = { if (vod.isMovie) onPlayMovie(id) else onOpenSeries(id) },
                         onLongClick = { returnTo = f; menu = Triple(type, id, name) },

@@ -179,8 +179,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   "Nytt avsnitt") och raden "Nytt sedan ditt senaste besök". Bygger på #64.
 - [ ] **F2 (P1)** En film, en bricka: visa samma verk (TMDB-id + år) som en
   bricka överallt, välj bästa versionen efter profilens språkval, övriga
-  versioner på långtryck. Tvätta prefix som "SE|" och "4K|" vid visning.
-  Osäkra matchningar slås aldrig ihop.
+  versioner på långtryck. Osäkra matchningar slås aldrig ihop. (Tvättade
+  titlar på affischerna är klart, F2 del 1.)
+- [ ] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
+  sökträffarna och i spelarens titelrad (`VodTitles.display`).
 - [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
   (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
   med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
@@ -200,6 +202,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **F2 del 1 (P1)** Affischerna i Film, Serier, Upptäck, VOD-hyllorna och
+  Mer › Favoriter visar titeln utan leverantörens prefix ("SE|", "4K|", "EN:")
+  och kvalitetstaggar ("[4K]", "(FHD)", "4K" sist). Året och lagrade namn
+  ändras inte. `VodTitles.display`, test `VodTitlesTest`. PR #PRNR, 2026-12-19.
 - [x] **A6 del 1 (P1)** TV-guiden förhandsladdar kanallogor sex rader fram
   (samma storlek, Fit och bitmapp som radens `LivePlate`). Hem kvar som A6b.
   PR #104, 2026-12-19.
