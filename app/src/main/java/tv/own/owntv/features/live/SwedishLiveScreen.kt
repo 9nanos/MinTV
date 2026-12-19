@@ -158,7 +158,9 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     var categoryHasFocus by remember { mutableStateOf(false) }
     val reportEntry by rememberUpdatedState(onEntryHook)
     DisposableEffect(profile, loaded, groups) {
-        reportEntry?.invoke { if (!loaded) false else { scope.launch { restoreChannel() }; true } }
+        // The grid may not have composed its cards yet when the rows have loaded: then hold the selector
+        // and retry through the deferred ▼, which any other key cancels.
+        reportEntry?.invoke { if (!loaded) false else { scope.launch { if (!restoreChannel()) categoryEntryRequest++ }; true } }
         onDispose { reportEntry?.invoke(null) }
     }
     // This destination has no preview surface. Returning from fullscreen must also silence Exo
