@@ -92,7 +92,9 @@ internal fun MinTvContentHome(
         vm.setPreviewEnabled(false); vm.stopPreview(); liveVm.homePreview.setActive(false)
         onDispose { onPauseOrDispose(); liveVm.homePreview.setActive(false) }
     }
-    LaunchedEffect(activeProfileId, context, metadata, movieVisibility, seriesVisibility, profileSettings, sourceAccess, active, favoriteIds) {
+    // A failed local read is tried again a few times, later each time, instead of staying empty until a key changes.
+    var readRetry by remember(activeProfileId) { mutableIntStateOf(0) }
+    LaunchedEffect(activeProfileId, context, metadata, movieVisibility, seriesVisibility, profileSettings, sourceAccess, active, favoriteIds, readRetry) {
         if (!active) return@LaunchedEffect
         val profile = activeProfileId ?: return@LaunchedEffect
         if (profileSettings == null || movieVisibility == null || seriesVisibility == null || sourceAccess?.profile != profile) return@LaunchedEffect
@@ -141,6 +143,7 @@ internal fun MinTvContentHome(
         catch (_: Exception) {
             // A failed local read cannot invent a channel or progress. Existing TV remains reachable.
             if (liveVm.swedishContextCurrent(expected)) snapshot = smartHomeReadFailed(profile)
+            homeReadRetryDelay(readRetry)?.let { wait -> kotlinx.coroutines.delay(wait); readRetry++ }
         }
     }
     val current = snapshot?.takeIf { it.profile == activeProfileId && context.first == activeProfileId }

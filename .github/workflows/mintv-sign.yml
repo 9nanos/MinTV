@@ -1,4 +1,6 @@
 name: Min TV approved signing
+# The preflight finds the QA run of a commit by this title (release_guard.qa_signed).
+run-name: Sign ${{ inputs.channel }} ${{ inputs.source_sha }}
 
 # Preparation only. No push/PR/tag trigger; no release publication or contents write permission.
 # This workflow must first be reviewed and land on main through a USER-approved merge.
@@ -22,6 +24,10 @@ on:
       release_notes:
         description: Human-readable changes and remaining device checks (no secrets)
         required: true
+        type: string
+      lagsidan_tv_check:
+        description: Stable only. Date (YYYY-MM-DD, at most 14 days ago) the Lagsidan checklist was run on the TV with the QA build of this commit
+        required: false
         type: string
 
 permissions:
@@ -54,6 +60,7 @@ jobs:
           SOURCE_SHA: ${{ inputs.source_sha }}
           VERSION_NAME: ${{ inputs.version_name }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
+          LAGSIDAN_TV_CHECK: ${{ inputs.lagsidan_tv_check }}
         run: python3 tools/signing/release_guard.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

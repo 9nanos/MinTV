@@ -590,7 +590,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                     val timestamp = fetchedAt
                     val showingCache = selectedLoad.cached || selectedLoad.issue != null
                     TvText(if (timestamp != null) stringResource(if (showingCache) R.string.mintv_cached_updated else R.string.mintv_updated, updateLabel(timestamp, now))
-                        else sportsStatusText(selectedCompetition, enabled, selectedLoad),
+                        else sportsStatusText(selectedCompetition, enabled, selectedLoad, selectedLoad.cached),
                         modifier = Modifier.widthIn(max = 440.mpx), size = TvType.Meta, color = MinTvMuted, lines = 2)
                     HomeButton(stringResource(R.string.mintv_back), ::back, Modifier.focusRequester(backFocus))
                 }

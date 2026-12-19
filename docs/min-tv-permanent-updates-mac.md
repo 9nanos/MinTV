@@ -175,6 +175,9 @@ När pins, skyddsregler, implementation och tester är klara:
 1. Öppna **Actions → Min TV approved signing → Run workflow** på **main**.
 2. Välj först `qa` (senare en ny körning för `stable`), klistra in exakt **40 tecken långt commit-ID** från det granskade
    `main`-bygget, ett namn såsom `0.2.0-beta.1` för QA eller `0.2.0` för Stable och korta ändringsanteckningar.
+   Stable kräver dessutom att samma commit först signerats som QA och att
+   [Lagsidans checklista](sport/lagsidan-release-checklista.md) körts på tv:n med
+   den versionen; skriv datumet i `lagsidan_tv_check`.
 3. Preflight kräver gröna, exakta main-CI-körningar (fulla enhetstester/lint,
    Home-regressioner, uppgraderingstest och i18n). Därefter byggs en **osignerad
    release-APK**, separat från nyckelmiljön.

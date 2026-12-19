@@ -1,7 +1,16 @@
 # Release-checklista: Sport › Mina lag på TV (Färjestad)
 
-Körs på riktig tv (Chromecast with Google TV) före varje QA- eller Stable-release
-som rör Sport. Bocka av varje rad; skriv ned avvikelser med tid, kanal och
+Körs på riktig tv (Chromecast with Google TV) före varje Stable-release, med
+testversionen Min TV Test (QA) av samma commit.
+
+Så går det till:
+1. Signera commiten som QA: Actions › Min TV approved signing › Run workflow,
+   kanal `qa`. Fältet för tv-checklistan lämnas tomt; QA har ingen spärr.
+2. Installera Min TV Test på tv:n (en egen app bredvid Min TV) och kör listan
+   nedan i den.
+3. Signera samma commit som Stable och skriv dagens datum (ÅÅÅÅ-MM-DD) i
+   fältet `lagsidan_tv_check`. Förkontrollen stoppar Stable om datumet saknas
+   eller är äldre än 14 dagar, eller om samma commit inte har signerats som QA. Bocka av varje rad; skriv ned avvikelser med tid, kanal och
 guidens titel.
 
 Enhetstesterna (`TeamOnChannelsTest`, `SportMatchingTest`, `LeaguePageListsTest`)
