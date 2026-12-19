@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only, exact-commit CI/protection gate for the manual signing workflow."""
+import datetime
 import json
 import os
 from pathlib import Path
@@ -49,6 +50,32 @@ def protected_environment(info, policies):
         raise ValueError('Signing environment must allow exactly the main branch, no tags or PR refs')
 
 
+# Days a TV run of docs/sport/lagsidan-release-checklista.md stays valid for a release.
+TV_CHECK_MAX_AGE_DAYS = 14
+
+
+def lagsidan_tv_check(value, today):
+    """The owner must confirm, by date, that the Lagsidan checklist was run on a real TV."""
+    try:
+        day = datetime.date.fromisoformat((value or '').strip())
+    except ValueError:
+        raise ValueError('Run docs/sport/lagsidan-release-checklista.md on the TV and give its date (YYYY-MM-DD)') from None
+    if day > today:
+        raise ValueError('Lagsidan TV checklist date is in the future')
+    if (today - day).days > TV_CHECK_MAX_AGE_DAYS:
+        raise ValueError(f'Lagsidan TV checklist is older than {TV_CHECK_MAX_AGE_DAYS} days; run it again on the TV')
+    return day.isoformat()
+
+
+def qa_signed(runs, source, read_jobs):
+    """Stable needs a signed QA build (Min TV Test) of the same commit: the TV checklist runs on it."""
+    for run in runs:
+        if run.get('display_title') == f'Sign qa {source}' and run.get('conclusion') == 'success':
+            if any(job.get('name') == 'sign-qa' and job.get('conclusion') == 'success' for job in read_jobs(run['id'])):
+                return run['id']
+    raise ValueError('Sign this commit as qa first and run the Lagsidan checklist on the TV with that build')
+
+
 def monotonic_history(runs, number, channel, read_jobs):
     # GitHub concurrency is not FIFO. An older queued dispatch must not sign after a newer
     # successful candidate, even though run_number was allocated in increasing order.
@@ -81,8 +108,14 @@ def main():
     environment = 'mintv-qa-signing' if channel == 'qa' else 'mintv-production-signing'
     protected_environment(api('environments/' + environment), api('environments/' + environment + '/deployment-branch-policies'))
     history = api('actions/workflows/mintv-sign.yml/runs?per_page=100')['workflow_runs']
-    monotonic_history(history, int(os.environ['GITHUB_RUN_NUMBER']), channel,
-                      lambda run_id: api(f'actions/runs/{run_id}/jobs?per_page=100')['jobs'])
+    read_jobs = lambda run_id: api(f'actions/runs/{run_id}/jobs?per_page=100')['jobs']
+    monotonic_history(history, int(os.environ['GITHUB_RUN_NUMBER']), channel, read_jobs)
+    # QA (Min TV Test) is the free test build. Only Stable waits for the TV checklist on that build.
+    tv_check = None
+    if channel == 'stable':
+        tv_check = {'date': lagsidan_tv_check(os.environ.get('LAGSIDAN_TV_CHECK'),
+                                              datetime.datetime.now(datetime.timezone.utc).date()),
+                    'qa_run': qa_signed(history, source, read_jobs)}
     runs_evidence = {}
     for workflow, expected_jobs in REQUIRED.items():
         runs = api(f'actions/workflows/{workflow}/runs?head_sha={source}&event=push&per_page=20')['workflow_runs']
@@ -100,7 +133,7 @@ def main():
     if not notes.strip() or len(notes.encode()) > 16_000:
         raise ValueError('Nonempty release notes (at most 16 KB) required')
     Path('release-notes.md').write_text(notes)
-    Path('ci-evidence.json').write_text(json.dumps({'source': source, 'checks': runs_evidence}, indent=2) + '\n')
+    Path('ci-evidence.json').write_text(json.dumps({'source': source, 'checks': runs_evidence, 'lagsidan_tv_check': tv_check}, indent=2) + '\n')
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
         output.write(f'code={code}\nname={name}\n')
     print(f'Approved preflight: {source}, {channel}, code {code}; protected reviewer approval still required.')
