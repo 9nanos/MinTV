@@ -76,9 +76,9 @@ med PR-nummer.
   SubtitleSearchViewModel, SetupViewModel samt Live, Serier och Hem.
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
-- [ ] **B25 (P2)** `decodeHomeHidden`/`decodeHomeOrder` läser bara de första
-  `HomeSection.entries.size` posterna, så ett okänt (borttaget) sektionsnamn
-  först i listan tränger ut en giltig sist. Filtrera i stället för att kapa.
+- [ ] **B25 (P2)** Hem läser bara de första `HomeSection.entries.size`
+  posterna av dolda sektioner och ordning, så ett okänt (borttaget) namn först
+  i listan tränger ut en giltig sektion sist. Filtrera i stället för att kapa.
 - [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
 - [ ] **B21b (P1)** Kraschlogg, del 2: efter en krasch, visa en diskret rad vid
   nästa start ("Appen stängdes oväntat – se Fellogg") som går att avfärda, utan
@@ -141,10 +141,9 @@ med PR-nummer.
 - [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
-- [ ] **D10b (P1)** Enhetstester för sök (SearchViewModel), profiler och
-  PIN/kategorilås. PIN- och profilspärren ligger i Core (`core/v5.2`).
-- [ ] **D10c (P2)** Samma codec-tester för `ShlChannelOverrides` och
-  `SportsPreferences`-närliggande lagrade JSON-värden som saknar tester.
+- [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
+  inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
+  ligger i OwnTV_Core.
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
@@ -204,11 +203,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
-- [x] **D10 del 1 (P1)** Inställnings-codecs testade: kanalvalen per profil
-  (`decodeSwedishChoices`/`encodeSwedishChoices`) och Hem-sektionernas dolda
-  och ordning (`decodeHomeHidden`/`decodeHomeOrder`) bröts ut till rena
-  funktioner; trasig, för stor eller annan profils JSON ger standardvärden.
-  PR #117, 2026-12-19.
+- [x] **D10 del 2 (P1)** Codec för kanalvalen per profil (`SwedishChannelStore`:
+  ordning, dolda, UHD, föredragen källa) utbruten till
+  `decodeSwedishChoices`/`encodeSwedishChoices` och testad: trasig, för stor
+  eller annan profils JSON ger standardval. #117, 2026-12-19. Del 1 (Hem-rader,
+  Bevaka-listan) är #116.
 - [x] **A6 del 1 (P1)** TV-guiden förhandsladdar kanallogor sex rader fram
   (samma storlek, Fit och bitmapp som radens `LivePlate`). Hem kvar som A6b.
   PR #104, 2026-12-19.
