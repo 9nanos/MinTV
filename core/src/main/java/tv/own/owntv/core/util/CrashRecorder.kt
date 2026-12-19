@@ -49,6 +49,16 @@ object CrashRecorder {
     fun read(context: Context): String? =
         runCatching { file(context).takeIf { it.exists() }?.readText()?.takeIf { it.isNotBlank() } }.getOrNull()
 
+    /**
+     * Forgets the recorded crash, so *Error log → Clear* really clears it and the app stops
+     * pointing at a crash the viewer has already dealt with. True when no crash is left on disk.
+     */
+    fun clear(context: Context): Boolean = clearIn(context.filesDir)
+
+    /** [clear] against a files directory, so it can be tested without an Android `Context`. */
+    internal fun clearIn(filesDir: File): Boolean =
+        runCatching { fileIn(filesDir).let { !it.exists() || it.delete() } }.getOrDefault(false)
+
     private fun write(context: Context, thread: Thread, error: Throwable) {
         val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
             .format(java.util.Date())
@@ -69,6 +79,7 @@ object CrashRecorder {
         f.writeText(text)
     }
 
-    private fun file(context: Context): File =
-        File(File(context.filesDir, "diagnostics"), FILE_NAME)
+    private fun file(context: Context): File = fileIn(context.filesDir)
+
+    private fun fileIn(filesDir: File): File = File(File(filesDir, "diagnostics"), FILE_NAME)
 }
