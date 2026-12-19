@@ -48,6 +48,7 @@
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	autostart-registered
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	crash-recorder-installed
 1	file-path	app/src/main/java/tv/own/owntv/OwnTVApp.kt	image_cache
+1	log	app/src/main/java/tv/own/owntv/OwnTVApp.kt	koin-eager-created
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	koin-started
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	playback-startup-done
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	profile-prefetched
