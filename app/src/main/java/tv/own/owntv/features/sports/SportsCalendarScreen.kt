@@ -451,7 +451,7 @@ private fun DayPanel(
         (cal?.status as? CalendarStatus.Offline)?.let { off ->
             Text(
                 stringResource(R.string.sports_offline_saved, savedText(off.savedAt, locale)),
-                style = stageText(17, 500), color = StageColors.Warn, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = stageText(20, 500), color = StageColors.Warn, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.mpx).background(StageColors.Warn.copy(alpha = 0.12f), RoundedCornerShape(14.mpx)).padding(horizontal = 16.mpx, vertical = 12.mpx),
             )
         }
@@ -469,21 +469,25 @@ private fun DayPanel(
                     }
                 }
             }
-            matches.isEmpty() && cal?.status == CalendarStatus.Failed -> Text(
-                stringResource(R.string.sports_empty_unreachable), style = stageText(19, 400), color = StageColors.Muted, textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 60.mpx),
-            )
-            matches.isEmpty() -> Column(Modifier.fillMaxWidth().padding(top = 60.mpx, start = 20.mpx, end = 20.mpx), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.mpx)) {
-                val sport = filter.oneSport
-                Text(
-                    if (sport != null) stringResource(R.string.sports_nothing_in_sport, sportLabel(sport)) else stringResource(R.string.sports_nothing_on_day),
-                    style = stageText(24, 800), color = StageColors.Text, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            matches.isEmpty() && cal?.status == CalendarStatus.Failed -> Box(Modifier.fillMaxWidth().padding(top = 60.mpx, start = 20.mpx, end = 20.mpx), contentAlignment = Alignment.TopCenter) {
+                tv.own.owntv.ui.components.StatePanel(
+                    stringResource(R.string.sports_empty_unreachable),
+                    kind = tv.own.owntv.ui.components.StateKind.ERROR,
+                    centered = true,
                 )
-                Text(stringResource(R.string.sports_change_leagues_hint), style = stageText(19, 400), color = StageColors.Muted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                nextAfter?.let { n ->
+            }
+            matches.isEmpty() -> Box(Modifier.fillMaxWidth().padding(top = 60.mpx, start = 20.mpx, end = 20.mpx), contentAlignment = Alignment.TopCenter) {
+                val sport = filter.oneSport
+                val next = nextAfter?.let { n ->
                     val what = (dayOf(n.startMs, locale) ?: stringResource(R.string.content_epg_today)) + stringResource(R.string.content_epg_bits_separator) + MatchNotifications.pair(LocalContext.current, n)
-                    Text(stringResource(R.string.sports_next, what), style = stageText(19, 600), color = StageColors.Body, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    stringResource(R.string.sports_next, what)
                 }
+                tv.own.owntv.ui.components.StatePanel(
+                    if (sport != null) stringResource(R.string.sports_nothing_in_sport, sportLabel(sport)) else stringResource(R.string.sports_nothing_on_day),
+                    body = stringResource(R.string.sports_change_leagues_hint),
+                    meta = next,
+                    centered = true,
+                )
             }
             else -> {
                 val groups = matches.groupBy { it.feed }.toList()

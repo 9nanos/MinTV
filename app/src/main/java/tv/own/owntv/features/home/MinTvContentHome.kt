@@ -229,8 +229,8 @@ internal fun HomeButton(label: String, onClick: () -> Unit, modifier: Modifier =
         onClick = onClick, modifier = modifier,
         shape = ButtonDefaults.shape(shape = RoundedCornerShape(10.mpx)),
         contentPadding = PaddingValues(horizontal = 22.mpx, vertical = 15.mpx),
-        colors = ButtonDefaults.colors(containerColor = if (primary) Color(0xFF234C45) else MinTvPanel,
-            contentColor = Color.White, focusedContainerColor = Color(0xFF2B3B47), focusedContentColor = Color.White),
+        colors = ButtonDefaults.colors(containerColor = if (primary) MinTvActionSelected else MinTvPanel,
+            contentColor = Color.White, focusedContainerColor = MinTvActionFocused, focusedContentColor = Color.White),
         border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = TvFocusScale),
     ) {

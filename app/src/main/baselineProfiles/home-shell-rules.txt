@@ -5,5 +5,10 @@
 HSPLtv/own/owntv/features/shell/OwnTVShellKt**;->**(**)**
 HSPLtv/own/owntv/features/home/SmartHomeContentKt**;->**(**)**
 HSPLtv/own/owntv/features/home/MinTvContentHomeKt**;->**(**)**
+# Stage-fokus (E4, 2026-12-19): stageFocusDecor fick en parameter för ringbredden.
+HSPLtv/own/owntv/ui/stage/StageComponentsKt**;->**(**)**
+HSPLtv/own/owntv/features/home/HomeDashboardKt**;->**(**)**
 # OwnTVApp.onCreate (A9 2026-12-19): nya lambdor i onCreate byter de syntetiska namnen.
 HSPLtv/own/owntv/OwnTVApp**;->**(**)**
+# A6b 2026-12-19: Hem förhandsladdar rälsernas logotyper efter första lediga huvudtråden.
+HSPLtv/own/owntv/ui/components/ImagePrefetchKt**;->**(**)**
