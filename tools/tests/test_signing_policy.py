@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT / 'tools/signing'))
 from signing_policy import (PACKAGES, anchor, badging, check_certificates, check_identity,
                             fingerprint, production_floor, version_code, version_name)
 from sign_apk import REQUIRED, required_secrets
-from release_guard import protected_environment, required_jobs, monotonic_history, lagsidan_tv_check
+from release_guard import protected_environment, required_jobs, monotonic_history, lagsidan_tv_check, qa_signed
 
 
 class SigningPolicyTest(unittest.TestCase):
@@ -169,5 +169,17 @@ class SigningPolicyTest(unittest.TestCase):
             lagsidan_tv_check('2026-12-20', today)
         with self.assertRaisesRegex(ValueError, 'older than 14'):
             lagsidan_tv_check('2026-12-04', today)
+
+    def test_stable_needs_a_signed_qa_build_of_the_same_commit(self):
+        source = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
+        jobs = {1: [{'name': 'sign-qa', 'conclusion': 'success'}],
+                2: [{'name': 'sign-qa', 'conclusion': 'failure'}]}
+        green = {'id': 1, 'display_title': 'Sign qa ' + source, 'conclusion': 'success'}
+        self.assertEqual(1, qa_signed([green], source, jobs.get))
+        for runs in ([], [dict(green, display_title='Sign qa ' + 'b' * 40)],
+                     [dict(green, display_title='Sign stable ' + source)],
+                     [dict(green, conclusion='failure')], [dict(green, id=2)]):
+            with self.assertRaisesRegex(ValueError, 'as qa first'):
+                qa_signed(runs, source, jobs.get)
 
 if __name__ == '__main__': unittest.main()

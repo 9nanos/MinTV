@@ -213,7 +213,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   D7d. PR #92, 2026-12-18.
 - [x] **A2b (P0)** Klar genom A2b del 1 (#81, mätning) och A2b2 (#83,
   förhämtning: `destination-ready` −107 ms). Resten följs i A2e och A2d.
-- [x] **D7c (P1)** Signeringen kräver att Lagsidans checklista är körd på tv:
-  `mintv-sign.yml` har fältet `lagsidan_tv_check` (datum, högst 14 dagar
-  gammalt) och `release_guard.py` stoppar utan det. Godkänt av ägaren.
-  PR #94, 2026-12-19.
+- [x] **D7c (P1)** Stable-signeringen kräver att Lagsidans checklista är körd
+  på tv med testversionen (QA) av samma commit: fältet `lagsidan_tv_check`
+  (datum, högst 14 dagar gammalt) och en lyckad QA-signering av samma SHA.
+  QA-signering har ingen spärr. Godkänt av ägaren. PR #94, 2026-12-19.

@@ -1,4 +1,6 @@
 name: Min TV approved signing
+# The preflight finds the QA run of a commit by this title (release_guard.qa_signed).
+run-name: Sign ${{ inputs.channel }} ${{ inputs.source_sha }}
 
 # Preparation only. No push/PR/tag trigger; no release publication or contents write permission.
 # This workflow must first be reviewed and land on main through a USER-approved merge.
@@ -24,8 +26,8 @@ on:
         required: true
         type: string
       lagsidan_tv_check:
-        description: Date (YYYY-MM-DD, at most 14 days ago) docs/sport/lagsidan-release-checklista.md was run on the TV
-        required: true
+        description: Stable only. Date (YYYY-MM-DD, at most 14 days ago) the Lagsidan checklist was run on the TV with the QA build of this commit
+        required: false
         type: string
 
 permissions:

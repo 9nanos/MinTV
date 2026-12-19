@@ -67,6 +67,15 @@ def lagsidan_tv_check(value, today):
     return day.isoformat()
 
 
+def qa_signed(runs, source, read_jobs):
+    """Stable needs a signed QA build (Min TV Test) of the same commit: the TV checklist runs on it."""
+    for run in runs:
+        if run.get('display_title') == f'Sign qa {source}' and run.get('conclusion') == 'success':
+            if any(job.get('name') == 'sign-qa' and job.get('conclusion') == 'success' for job in read_jobs(run['id'])):
+                return run['id']
+    raise ValueError('Sign this commit as qa first and run the Lagsidan checklist on the TV with that build')
+
+
 def monotonic_history(runs, number, channel, read_jobs):
     # GitHub concurrency is not FIFO. An older queued dispatch must not sign after a newer
     # successful candidate, even though run_number was allocated in increasing order.
@@ -86,7 +95,6 @@ def main():
         raise ValueError('Only a manual run of the reviewed workflow on main can sign')
     if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch' or not re.fullmatch('[0-9a-f]{40}', source):
         raise ValueError('Manual dispatch and an exact lowercase 40-character commit SHA required')
-    tv_check = lagsidan_tv_check(os.environ.get('LAGSIDAN_TV_CHECK'), datetime.datetime.now(datetime.timezone.utc).date())
     config = read_config('config/mintv-signing.json')
     certificate = anchor(config, channel)
     code = version_code(int(os.environ['GITHUB_RUN_NUMBER']), int(os.environ['GITHUB_RUN_ATTEMPT']))
@@ -100,8 +108,14 @@ def main():
     environment = 'mintv-qa-signing' if channel == 'qa' else 'mintv-production-signing'
     protected_environment(api('environments/' + environment), api('environments/' + environment + '/deployment-branch-policies'))
     history = api('actions/workflows/mintv-sign.yml/runs?per_page=100')['workflow_runs']
-    monotonic_history(history, int(os.environ['GITHUB_RUN_NUMBER']), channel,
-                      lambda run_id: api(f'actions/runs/{run_id}/jobs?per_page=100')['jobs'])
+    read_jobs = lambda run_id: api(f'actions/runs/{run_id}/jobs?per_page=100')['jobs']
+    monotonic_history(history, int(os.environ['GITHUB_RUN_NUMBER']), channel, read_jobs)
+    # QA (Min TV Test) is the free test build. Only Stable waits for the TV checklist on that build.
+    tv_check = None
+    if channel == 'stable':
+        tv_check = {'date': lagsidan_tv_check(os.environ.get('LAGSIDAN_TV_CHECK'),
+                                              datetime.datetime.now(datetime.timezone.utc).date()),
+                    'qa_run': qa_signed(history, source, read_jobs)}
     runs_evidence = {}
     for workflow, expected_jobs in REQUIRED.items():
         runs = api(f'actions/workflows/{workflow}/runs?head_sha={source}&event=push&per_page=20')['workflow_runs']
