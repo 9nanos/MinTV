@@ -72,12 +72,6 @@ med PR-nummer.
 - [ ] **B18 (P1)** Tidsgräns för uppdaterarens Confirmation-läge.
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
-- [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
-- [ ] **B22 (P1)** Nätverksmedvetenhet. Mycket finns redan (kollat 2026-12-19):
-  `OfflineBanner` i skalet, livespelaren återupptar kanalen när nätet kommer
-  tillbaka (`OwnTVPlayer.resumeLiveOnNetworkBack`), och EPG-/katalogsynk kräver
-  nät i WorkManager och gör om transienta fel. Kvar: skärmar som står i felläge
-  (Hem, Film, Serier) ska ladda om av sig själva när nätet kommer tillbaka.
 - [ ] **B23 (P1)** Frysdetektering i huvudspelaren. Finns redan i Core för live
   (`FrozenPictureLadder`: återanslut, ny avkodare, annan motor; `NoFrameWatchdog`,
   `LiveExoWatchdog`). Kvar: kontrollera att film/serier (VOD) har motsvarande
@@ -189,6 +183,13 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
     klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **B20** En kanal per kanalfamilj på Hem fanns redan
+  (`distinctBy { homeChannelFamily(...) }` i `MinTvContentHome`). 2026-12-19.
+- [x] **B22** Nätverksmedvetenhet fanns redan (kollat 2026-12-19): `OfflineBanner`
+  i skalet; livespelaren återupptar kanalen när nätet kommer tillbaka
+  (`OwnTVPlayer.resumeLiveOnNetworkBack`); EPG- och katalogsynk kräver nät i
+  WorkManager och gör om transienta fel; Hem läser om med backoff
+  (`homeReadRetryDelay`).
 - [x] **B21b** Kraschlogg, del 2: efter en krasch säger en toast en gång vid nästa
   start "Appen stängdes oväntat förra gången. Se Mer › Fellogg." (4 s efter
   första ritningen, läsning på IO, tar aldrig fokus). Rensa i Felloggen tar nu
