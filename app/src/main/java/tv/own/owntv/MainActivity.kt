@@ -260,7 +260,7 @@ open class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Perf.stamp("activity-created")
         tv.own.owntv.perf.FirstFrameTimeline.install(this)
-        tv.own.owntv.perf.MainLooperTrace.startIfRequested(intent)
+        tv.own.owntv.perf.MainLooperTrace.startIfRequested(this)
         tv.own.owntv.features.pip.PictureInPictureWindow.attach(this, get())
         // The window only pauses the activity, so onStop's relock never runs while it is open: going into
         // it is leaving the app, and a channel from a category the PIN opened stops there too.

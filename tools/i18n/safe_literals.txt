@@ -2383,6 +2383,7 @@
 1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	@${startedAt - t0}ms +${dur}ms ${describe(current)}
 1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	OwnTVMain
 1	regex	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	\\{[0-9a-f]+\\}|@[0-9a-f]+
+1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	frame $seen first=$first total=$total delay=$delay input=$input anim=$anim layout=$layout draw=$draw sync=$sync issue=$issue swap=$swap gpu=$gpu
 1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	idle
 1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	owntv.traceMain
 1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	summary $reason @${SystemClock.elapsedRealtime() - t0}ms messages=$all slow=$slowCount slowTotal=${slowTotal}ms
