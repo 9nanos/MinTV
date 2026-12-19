@@ -247,37 +247,21 @@ internal fun ProgrammeDayPage(
                     val isOk = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
                     if ((isOk || e.key == Key.Back) && !up) return@onPreviewKeyEvent true
                     if (!isOk && e.key != Key.Back && up) return@onPreviewKeyEvent false
-                    when {
-                        e.key == Key.Back -> when {
-                            inActions -> inActions = false
-                            else -> onDismiss()
-                        }
-                        isOk -> when {
-                            onDays -> if (list.isNotEmpty()) onDays = false
-                            !inActions -> if (list.isNotEmpty() && actionCount > 0) { inActions = true; action = 0 }
-                            else -> runAction(action)
-                        }
-                        e.key == Key.DirectionUp -> when {
-                            inActions -> inActions = false
-                            onDays -> dayOrder.getOrNull(dayOrder.indexOf(day) - 1)?.let { day = it }
-                            else -> index = (index - 1).coerceAtLeast(0)
-                        }
-                        e.key == Key.DirectionDown -> when {
-                            inActions -> inActions = false
-                            onDays -> dayOrder.getOrNull(dayOrder.indexOf(day) + 1)?.let { day = it }
-                            else -> index = (index + 1).coerceAtMost((list.size - 1).coerceAtLeast(0))
-                        }
-                        // Physical keys, as the guide's timeline: the days panel is always on the left, the programmes on the right.
-                        e.key == Key.DirectionRight -> when {
-                            onDays -> if (list.isNotEmpty()) onDays = false
-                            !inActions -> if (list.isNotEmpty() && actionCount > 0) { inActions = true; action = 0 }
-                            else -> action = (action + 1).coerceAtMost(actionCount - 1)
-                        }
-                        e.key == Key.DirectionLeft -> when {
-                            inActions -> if (action == 0) inActions = false else action--
-                            !onDays -> onDays = true
-                        }
+                    val k = when {
+                        e.key == Key.Back -> DayPageKey.BACK
+                        isOk -> DayPageKey.OK
+                        e.key == Key.DirectionUp -> DayPageKey.UP
+                        e.key == Key.DirectionDown -> DayPageKey.DOWN
+                        e.key == Key.DirectionRight -> DayPageKey.RIGHT
+                        e.key == Key.DirectionLeft -> DayPageKey.LEFT
                         else -> return@onPreviewKeyEvent false
+                    }
+                    val (next, effect) = dayPageKey(DayPageCursor(onDays, inActions, index, action, day), k, list.size, actionCount, dayOrder)
+                    onDays = next.onDays; inActions = next.inActions; index = next.index; action = next.action; day = next.day
+                    when (effect) {
+                        DayPageEffect.Dismiss -> onDismiss()
+                        is DayPageEffect.Run -> runAction(effect.action)
+                        DayPageEffect.None -> Unit
                     }
                     true
                 }

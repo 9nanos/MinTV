@@ -165,18 +165,30 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   Fokusmarkering (standard 3 px), lyft 1,02 (knappar) och 1,05 (affischer, avsnitt).
   Hem: `DashboardAction` fylls med användarens accent och textfältet i `MinTvCompanions` får
   fokusram i fokusfärgen och vald bredd (förut fast `MinTvTeal`).
-- [ ] **E4b (P2)** Resten av `MinTvTeal` som fokus/knappfärg: knapparna i `SmartHomeContent`
-  (efter #100) och railens kantglöd (`StageRail.RailEdgeGlow`). Rör Hem: A/B-mät.
+- [x] **E4b (P2)** Resten av `MinTvTeal` som fokus/knappfärg: `SmartAction` på Hem fylls med
+  användarens accent (fokus = ringen). Railens kantglöd (`StageRail.RailEdgeGlow`) hör till den äldre
+  sidorailen som Min TV inte visar, så den lämnas.
 - [x] **E5 (P2)** TV-guiden: visa Till nu bara när man scrollat bort, plus
   minuter kvar (hänger ihop med C3). Nu markeras när guiden lämnat nu, och
   "X min kvar" visas på pågående program (våg 2 av spår C, 2026-12-18).
 - [x] **E6 (P2)** Platshållare utan shimmer. Ingen shimmer finns i appen; stilla platshållare
   (`OwnTVPlaceholderRows`) i TV-guiden, Kanaler, Sport-kalendern och nu programsidan för en dag.
   Kvar med spinner: avsnittslistan i Serier (Film & serier, rörs inte utan ägaren).
-- [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
+- [x] **E7 (P2)** Profil och inställningar som meny plus panel. Fanns redan (Min TV 0.21): toppfliken
+  Profil öppnar Inställningar med en kategorimeny till vänster (`SettingsCategoryMenu`, fem sektioner i
+  `SettingsSection`) och sidan till höger (`StageSettingsPage`); Byt profil och Nedladdningar är rader i
+  Profil, Tillbaka går rad → kategori → toppmeny (`SettingsScreen`, `BackHandler` + `nativeBack`).
+  Testas i `NativeV011PresentationTest` (settings-section-*). Den äldre `MoreScreen` nås bara från
+  den gamla sidorailen.
 - [x] **E9 (P2)** Programsidan för en dag (`ProgrammeDayPage`) på typskalan: 13–17 px upp till 18/20,
   listtitel 22, öppnat program 26, sidrubrik 36, beskrivning 22; markerad rad har ram i `stageAccent.focus`.
-- [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
+- [x] **E10 (P2)** Inställningarnas kategorimeny (`SettingsCategoryMenu`) har `Role.Tab`, så
+  TalkBack läser vald kategori som vald flik i stället för markerad kryssruta. "Aktiv" 16 → 18 px.
+- [x] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4). Del 1: programsidans
+  tangenter är en ren funktion (`DayPageKeys.kt`) med enhetstester: Tillbaka går knappar → program →
+  stänger sidan, utan att flytta programmet.
+- [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
+  Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
 
 ## Spår F – Vision 2027
 

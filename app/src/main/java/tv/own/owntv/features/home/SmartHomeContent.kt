@@ -281,12 +281,14 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
 @Composable
 internal fun SmartAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     primary: Boolean = false, compact: Boolean = false) {
+    // The user's accent, not a fixed teal (riktlinjer, roadmap E4b); focus is the ring, the fill stays.
+    val accent = tv.own.owntv.ui.theme.stageAccent
     Button(onClick, modifier.height((if (compact) 36 else 50).mpx * maxOf(1f, LocalDensity.current.fontScale)),
         contentPadding = PaddingValues(horizontal = if (compact) 10.mpx else 20.mpx, vertical = 5.mpx),
         shape = ButtonDefaults.shape(RoundedCornerShape(12.mpx)),
-        colors = ButtonDefaults.colors(containerColor = if (primary) MinTvTeal else Color.Transparent,
-            contentColor = if (primary) MinTvNavy else MinTvTeal, focusedContainerColor = if (primary) Color(0xFFE4FFFF) else Color(0xFF29454D),
-            focusedContentColor = if (primary) MinTvNavy else Color.White),
+        colors = ButtonDefaults.colors(containerColor = if (primary) accent.accent else Color.Transparent,
+            contentColor = if (primary) accent.onAccent else accent.accent, focusedContainerColor = if (primary) accent.accent else Color(0xFF29454D),
+            focusedContentColor = if (primary) accent.onAccent else Color.White),
         border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) { TvText(label, size = if (compact) 18 else 22, bold = true, lines = 1, color = LocalContentColor.current) }
 }
