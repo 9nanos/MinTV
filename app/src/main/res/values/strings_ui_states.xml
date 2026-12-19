@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Titles for the shared empty/error/offline panel (StatePanel, roadmap E1). -->
+  <string name="state_downloads_empty_title">No downloads</string>
+  <string name="state_recordings_empty_title">No recordings</string>
+</resources>

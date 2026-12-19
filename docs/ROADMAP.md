@@ -138,8 +138,12 @@ med PR-nummer.
 
 Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 
-- [ ] **E1 (P1)** Gemensamt tomt läge, felläge och offlineläge (en `StatePanel`)
-  som används på alla skärmar.
+- [x] **E1 (P1)** Gemensamt tomt läge, felläge och offlineläge (en `StatePanel`)
+  som används på alla skärmar. Del 1: `ui/components/StatePanel.kt` (titel 26, brödtext 22,
+  meta 20, upp till två knappar, märke för fel/offline) i TV-guiden, Nedladdningar/Inspelningar,
+  Mer (favoriter, historik) och Sport-kalendern.
+- [ ] **E1b (P2)** Resten av tomlägena till `StatePanel`: Kanaler (LiveScreen, SwedishLiveScreen),
+  Upptäck, undertextpopuperna (`Message`) och kategoritomläget i Film & serier (bara efter ägarens ord).
 - [ ] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   kvar: trösklarna 2 min påbörjat / 3 min kvar = färdigt.
