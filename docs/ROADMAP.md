@@ -1,6 +1,6 @@
 # Min TV – långsiktig roadmap
 
-Senast uppdaterad: 2026-12-18. Underhålls av Claude.
+Senast uppdaterad: 2026-12-19. Underhålls av Claude.
 
 Den här filen är arbetskön för det schemalagda arbetet. Var tredje timme tas
 **den första ogjorda punkten** (P0 före P1 före P2, uppifrån och ned) och görs
@@ -74,7 +74,6 @@ med PR-nummer.
 - [ ] **B17 (P1)** Samma felhantering i SearchViewModel, ShellViewModel,
   EpgSourcesViewModel, LocalAutoSyncViewModel, FolderSubtitleViewModel,
   SubtitleSearchViewModel, SetupViewModel samt Live, Serier och Hem.
-- [ ] **B18 (P1)** Tidsgräns för uppdaterarens Confirmation-läge.
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
 - [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
@@ -102,12 +101,25 @@ med PR-nummer.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
   favorit, dölj, påminn, spela in, på ett ställe.
 
-- [ ] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
+- [x] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
   ("Hockeylördag", lagen i beskrivningen) söks bara när ingen titel namnger
   laget. Har Färjestad en match eller repris med lagnamnet i titeln saknas
   därför lördagens match i raden så länge den titeln finns kvar. "Senaste match" minns inte
   heller sådana matcher. Belägg: `LagsidanReleaseGateTest`. Tänk på kostnaden
   (beskrivningssökningen läser upp till 12 kanaler × 600 rader).
+  Klart 2026-12-19: beskrivna matcher söks alltid, en gång per läsning för alla lag.
+
+- [ ] **C11 (P1)** Titeln äger tittandet: koppla favorit, historik och framsteg
+  till TMDB-id (plus säsong/avsnitt) vid säker matchning, med leverantörens rad
+  som reserv, så att inget försvinner när leverantören byter URL eller id.
+  Underlag: `docs/vision/katalogen-del2.md`. Kräver troligen Core (tabellerna).
+- [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
+  nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
+- [ ] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
+  med TMDB, och bevaka saknad säsong.
+- [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
+  bästa kopian per titel; dolda kategorier döljs även i sökningen.
+- [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet
 
@@ -131,31 +143,45 @@ med PR-nummer.
   ligger i OwnTV_Core.
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
-- [ ] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
+- [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
   sommartidsbytet visas morgondagen som "Idag" (`guideDayOffset`, test med
   `@Ignore` i `GuideDaysTest`).
-- [ ] **D13 (P2)** Bugg: `catchupDays = 0` ger 1 dags arkiv i guiden men 7 dagar
+- [x] **D13 (P2)** Bugg: `catchupDays = 0` ger 1 dags arkiv i guiden men 7 dagar
   på dagsidan och i Live TV (test med `@Ignore` i `GuideWindowTest`).
-- [ ] **D14 (P1)** Bugg: när Hem inte kan läsa lokal data ser det ut som ett tomt
+- [x] **D14 (P1)** Bugg: när Hem inte kan läsa lokal data ser det ut som ett tomt
   bibliotek, utan felindikation och utan nytt försök (`smartHomeReadFailed`).
 
 ## Spår E – UI
 
 Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 
-- [ ] **E1 (P1)** Gemensamt tomt läge, felläge och offlineläge (en `StatePanel`)
-  som används på alla skärmar.
+- [x] **E1 (P1)** Gemensamt tomt läge, felläge och offlineläge (en `StatePanel`)
+  som används på alla skärmar. Del 1: `ui/components/StatePanel.kt` (titel 26, brödtext 22,
+  meta 20, upp till två knappar, märke för fel/offline) i TV-guiden, Nedladdningar/Inspelningar,
+  Mer (favoriter, historik) och Sport-kalendern.
+- [ ] **E1b (P2)** Resten av tomlägena till `StatePanel`: Kanaler (LiveScreen, SwedishLiveScreen),
+  Upptäck, undertextpopuperna (`Message`) och kategoritomläget i Film & serier (bara efter ägarens ord).
 - [ ] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   kvar: trösklarna 2 min påbörjat / 3 min kvar = färdigt.
 - [ ] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
   (hänger ihop med C1).
-- [ ] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`.
+- [x] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`. Del 1:
+  Stage-komponenterna och guidens celler utan glöd/skugga vid fokus, ringen följer inställningen
+  Fokusmarkering (standard 3 px), lyft 1,02 (knappar) och 1,05 (affischer, avsnitt).
+  Hem: `DashboardAction` fylls med användarens accent och textfältet i `MinTvCompanions` får
+  fokusram i fokusfärgen och vald bredd (förut fast `MinTvTeal`).
+- [ ] **E4b (P2)** Resten av `MinTvTeal` som fokus/knappfärg: knapparna i `SmartHomeContent`
+  (efter #100) och railens kantglöd (`StageRail.RailEdgeGlow`). Rör Hem: A/B-mät.
 - [x] **E5 (P2)** TV-guiden: visa Till nu bara när man scrollat bort, plus
   minuter kvar (hänger ihop med C3). Nu markeras när guiden lämnat nu, och
   "X min kvar" visas på pågående program (våg 2 av spår C, 2026-12-18).
-- [ ] **E6 (P2)** Platshållare utan shimmer.
+- [x] **E6 (P2)** Platshållare utan shimmer. Ingen shimmer finns i appen; stilla platshållare
+  (`OwnTVPlaceholderRows`) i TV-guiden, Kanaler, Sport-kalendern och nu programsidan för en dag.
+  Kvar med spinner: avsnittslistan i Serier (Film & serier, rörs inte utan ägaren).
 - [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
+- [x] **E9 (P2)** Programsidan för en dag (`ProgrammeDayPage`) på typskalan: 13–17 px upp till 18/20,
+  listtitel 22, öppnat program 26, sidrubrik 36, beskrivning 22; markerad rad har ram i `stageAccent.focus`.
 - [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
 
 ## Spår F – Vision 2027
@@ -220,6 +246,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
     klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **B18** Uppdateraren: en installationsbekräftelse som ingen svarat på slutar
+  gälla efter en timme, eller direkt om systemet har släppt sessionen. Då ges
+  sessionen upp och dialogen erbjuder en ny installation i stället för en död
+  knapp. Test i `UpdateRecoveryTest`. 2026-12-19.
 - [x] **B21 del 1 (P0)** Senaste kraschen syns nu överst i Mer › Fellogg (typ,
   meddelande, tid och första rad i appens egen kod), inte bara i exporten.
   Core sparade redan stackspåret (`CrashRecorder`). PR #88, 2026-12-18.

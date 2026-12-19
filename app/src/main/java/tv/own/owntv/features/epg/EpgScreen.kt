@@ -1082,16 +1082,12 @@ private fun GuideRow(
 @Composable
 private fun GuideEmpty(title: String, body: String? = null, action: String? = null, actionIcon: OwnTVIcon = OwnTVIcon.ADD, onAction: () -> Unit = {}) {
     Box(Modifier.fillMaxSize().padding(bottom = 80.mpx), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, style = stageText(24, 700), color = StageColors.Text, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 900.mpx))
-            if (body != null) {
-                Text(body, style = stageText(19, 400), color = StageColors.Muted, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 900.mpx).padding(top = 8.mpx))
-            }
-            if (action != null) {
-                Spacer(Modifier.height(24.mpx))
-                StageButton(action, onClick = onAction, icon = actionIcon, height = 56.mpx, textSize = 19)
-            }
-        }
+        tv.own.owntv.ui.components.StatePanel(
+            title = title,
+            body = body,
+            action = action?.let { tv.own.owntv.ui.components.StateAction(it, onAction, actionIcon) },
+            centered = true,
+        )
     }
 }
 

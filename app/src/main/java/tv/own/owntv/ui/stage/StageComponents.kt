@@ -59,6 +59,7 @@ import tv.own.owntv.ui.components.OwnTVIcon
 import tv.own.owntv.ui.theme.StageAccent
 import tv.own.owntv.ui.theme.StageColors
 import tv.own.owntv.ui.theme.LocalStagePalette
+import tv.own.owntv.ui.theme.LocalFocusBorderWidth
 import tv.own.owntv.ui.theme.StagePalette
 import tv.own.owntv.ui.theme.StageRadii
 import tv.own.owntv.ui.theme.mpx
@@ -72,70 +73,74 @@ import tv.own.owntv.ui.theme.stageText
  * The Stage component set (the design's `.mine` classes). Idle = nothing, selected = accent text + dot or bar,
  * focused = the one loud thing, in one of four treatments:
  *
- *  FX       rows and cards: accent 34%→14% sweep, 2 px focus ring inside, 44 px accent glow.
- *  FILLED   menu items, sheet items, pills, tools, cells: accent fill, 2 px focus ring outside, glow.
- *  PRIMARY  buttons: accent fill, 3 px ring outside, a larger glow, lifted to 1.04.
- *  POSTER   posters: 3 px focus ring + 4 px accent-35% ring outside, glow, lifted to 1.08.
+ *  FX       rows and cards: accent 34%→14% sweep, focus ring inside.
+ *  FILLED   menu items, sheet items, pills, tools, cells: accent fill, focus ring outside.
+ *  PRIMARY  buttons: accent fill, focus ring outside, lifted to 1.02.
+ *  POSTER   posters: focus ring + 4 px accent-35% ring outside, lifted to 1.05 (small cards).
+ *
+ * One focus style (docs/design/riktlinjer.md, roadmap E4): a ring in the focus colour whose width follows
+ * the user's Focus highlight setting ([focusRingMpx]), no shadow, glow or blur. The glows were a
+ * setShadowLayer per focused item, redrawn on every focus move, which a Chromecast's Mali-G31 pays for.
  */
 enum class StageFocus { FX, FILLED, PRIMARY, POSTER }
 
 /** A focus treatment on a custom-built element (the audio card), drawn exactly as [StageSurface] draws it. */
 @Composable
 fun Modifier.stageFocusLook(style: StageFocus, radius: Dp): Modifier =
-    stageFocusDecor(style, radius, stageAccent, LocalStagePalette.current)
+    stageFocusDecor(style, radius, stageAccent, LocalStagePalette.current, focusRingMpx(LocalFocusBorderWidth.current))
 
-private fun Modifier.stageFocusDecor(style: StageFocus, radius: Dp, a: StageAccent, palette: StagePalette) = drawBehind {
+/**
+ * The focus ring in design pixels for the Focus highlight width setting (1, 2, 4 or 6 dp): the default 2
+ * gives the guidelines' 3 px, and the choices keep their proportions.
+ */
+fun focusRingMpx(setting: Dp): Float = (setting.value * 1.5f).coerceIn(1.5f, 9f)
+
+private fun Modifier.stageFocusDecor(style: StageFocus, radius: Dp, a: StageAccent, palette: StagePalette, ringMpx: Float) = drawBehind {
     val r = radius.toPx()
     val px = 1.mpx.toPx()
+    val ring = ringMpx * px
     if (palette.isLight) {
         // `.mine.light`: the accent is the ring, set off from the item by a page-coloured gap.
         when (style) {
             StageFocus.FX -> {
-                drawBoxShadow(a.accent.copy(alpha = 0.18f), 30 * px, r, dy = 10 * px)
                 drawRoundRect(
                     Brush.horizontalGradient(listOf(a.accent.copy(alpha = 0.18f), a.accent.copy(alpha = 0.06f))),
                     cornerRadius = CornerRadius(r),
                 )
-                drawInnerRing(a.accent, 2.5f * px, r)
+                drawInnerRing(a.accent, ring, r)
             }
             StageFocus.FILLED, StageFocus.PRIMARY -> {
-                drawBoxShadow(a.accent.copy(alpha = 0.3f), 30 * px, r, dy = 12 * px)
                 drawRoundRect(a.accent, cornerRadius = CornerRadius(r))
                 drawOuterRing(palette.page, 2.5f * px, r)
-                drawOuterRing(a.accent, 2.5f * px, r, inset = 2.5f * px)
+                drawOuterRing(a.accent, ring, r, inset = 2.5f * px)
             }
             StageFocus.POSTER -> {
-                drawBoxShadow(a.accent.copy(alpha = 0.3f), 44 * px, r, dy = 20 * px)
                 drawOuterRing(palette.page, 3 * px, r)
-                drawOuterRing(a.accent, 4 * px, r, inset = 3 * px)
+                drawOuterRing(a.accent, ring, r, inset = 3 * px)
             }
         }
         return@drawBehind
     }
     when (style) {
         StageFocus.FX -> {
-            drawBoxShadow(a.accent.copy(alpha = 0.28f), 44 * px, r)
             // A row-sized sweep: small enough to stay a brush (see GradientTextures).
             drawRoundRect(
                 Brush.horizontalGradient(listOf(a.accent.copy(alpha = 0.34f), a.accent.copy(alpha = 0.14f))),
                 cornerRadius = CornerRadius(r),
             )
-            drawInnerRing(a.focus, 2 * px, r)
+            drawInnerRing(a.focus, ring, r)
         }
         StageFocus.FILLED -> {
-            drawBoxShadow(a.accent.copy(alpha = 0.35f), 30 * px, r, dy = 10 * px)
             drawRoundRect(a.accent, cornerRadius = CornerRadius(r))
-            drawOuterRing(a.focus, 2 * px, r)
+            drawOuterRing(a.focus, ring, r)
         }
         StageFocus.PRIMARY -> {
-            drawBoxShadow(a.accent.copy(alpha = 0.45f), 40 * px, r, dy = 14 * px)
             drawRoundRect(a.accent, cornerRadius = CornerRadius(r))
-            drawOuterRing(a.focus, 3 * px, r)
+            drawOuterRing(a.focus, ring, r)
         }
         StageFocus.POSTER -> {
-            drawBoxShadow(a.accent.copy(alpha = 0.35f), 60 * px, r, dy = 24 * px)
-            drawOuterRing(a.accent.copy(alpha = 0.35f), 4 * px, r, inset = 3 * px)
-            drawOuterRing(a.focus, 3 * px, r)
+            drawOuterRing(a.accent.copy(alpha = 0.35f), 4 * px, r, inset = ring)
+            drawOuterRing(a.focus, ring, r)
         }
     }
 }
@@ -164,22 +169,23 @@ fun StageSurface(
     val interaction = remember { MutableInteractionSource() }
     val focused = interaction.collectIsFocusedAsState().value || highlighted
     val palette = LocalStagePalette.current
+    val ring = focusRingMpx(LocalFocusBorderWidth.current)
     Box(
         modifier = modifier
             .stageLift(focused, focusStyle)
-            .then(if (focused) Modifier.stageFocusDecor(focusStyle, radius, accent, palette) else idle)
+            .then(if (focused) Modifier.stageFocusDecor(focusStyle, radius, accent, palette, ring) else idle)
             .stageClickable(interaction, enabled, onClick, onLongClick),
         contentAlignment = contentAlignment,
     ) { content(focused) }
 }
 
-/** The PRIMARY (1.04) and POSTER (1.08, from 50% 40%) lift; FX and FILLED stay put. An episode lifts 1.06 from 50% 30%. */
+/** The PRIMARY (1.02) and POSTER (1.05, from 50% 40%) lift; FX and FILLED stay put. An episode lifts 1.05 from 50% 30%. */
 @Composable
 private fun Modifier.stageLift(focused: Boolean, style: StageFocus, episode: Boolean = false): Modifier {
     val lift = when {
-        episode -> 1.06f
-        style == StageFocus.PRIMARY -> 1.04f
-        style == StageFocus.POSTER -> 1.08f
+        episode -> StageLift.SMALL_CARD
+        style == StageFocus.PRIMARY -> StageLift.MAX
+        style == StageFocus.POSTER -> StageLift.SMALL_CARD
         else -> 1f
     }
     val scale by animateFloatAsState(if (focused) lift else 1f, ownTvTween(170), label = "stageLift")
@@ -192,6 +198,12 @@ private fun Modifier.stageLift(focused: Boolean, style: StageFocus, episode: Boo
             else -> TransformOrigin.Center
         }
     }
+}
+
+/** Focus lifts allowed by docs/design/riktlinjer.md: 1.02, or 1.05 for small cards where 1.02 doesn't show. */
+object StageLift {
+    const val MAX = 1.02f
+    const val SMALL_CARD = 1.05f
 }
 
 private fun Modifier.stageClickable(
@@ -797,9 +809,9 @@ fun StagePoster(
     modifier: Modifier = Modifier,
     rating: String? = null,
     onLongClick: (() -> Unit)? = null,
-    /** The Separate grid's smaller posters: 15.5 px title, the 66×28 chip. */
+    /** The Separate grid's smaller posters: 18 px title (the 10-foot floor), the 66×28 chip. */
     compact: Boolean = false,
-    /** More › Favourites: a muted line under the title ("Movie"); the title is then 18/700 white. */
+    /** More › Favourites: a muted 18 px line under the title ("Movie"); the title is then 20/700 white. */
     line: String? = null,
     /** How far the title has been watched: the 6 px accent bar along the artwork's bottom, as on `.ep`. */
     progress: Float? = null,
@@ -823,7 +835,7 @@ fun StagePoster(
                 .size(width, height)
                 .then(
                     if (focused) {
-                        Modifier.stageFocusDecor(StageFocus.POSTER, r, accent, LocalStagePalette.current)
+                        Modifier.stageFocusDecor(StageFocus.POSTER, r, accent, LocalStagePalette.current, focusRingMpx(LocalFocusBorderWidth.current))
                     } else {
                         // `.mine.light .pc .img`: a soft green-grey shadow instead of black.
                         val shadow = stageShadow(0.45f)
@@ -854,12 +866,12 @@ fun StagePoster(
         Spacer(Modifier.height(12.mpx))
         Text(
             title,
-            style = if (line != null) stageText(18, 700) else stageText(if (compact) 15.5f else 17f, if (focused) 700 else 600),
+            style = if (line != null) stageText(20, 700) else stageText(if (compact) 18 else 20, if (focused) 700 else 600),
             color = if (focused || line != null) stageTone(Color.White, StageColors.Text) else StageColors.Muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (line != null) Text(line, style = stageText(15, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (line != null) Text(line, style = stageText(18, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -899,7 +911,7 @@ fun StageStill(
                 .size(width, height)
                 .then(
                     if (focused) {
-                        Modifier.stageFocusDecor(StageFocus.POSTER, r, accent, LocalStagePalette.current)
+                        Modifier.stageFocusDecor(StageFocus.POSTER, r, accent, LocalStagePalette.current, focusRingMpx(LocalFocusBorderWidth.current))
                     } else {
                         // `.mine.light .pc .img`: a soft green-grey shadow instead of black.
                         val shadow = stageShadow(0.45f)
@@ -973,7 +985,7 @@ fun StageEpisode(
                 .size(width, height)
                 .then(
                     if (focused) {
-                        Modifier.stageFocusDecor(StageFocus.POSTER, r, accent, LocalStagePalette.current)
+                        Modifier.stageFocusDecor(StageFocus.POSTER, r, accent, LocalStagePalette.current, focusRingMpx(LocalFocusBorderWidth.current))
                     } else {
                         // `.mine.light .pc .img`: a soft green-grey shadow instead of black.
                         val shadow = stageShadow(0.45f)

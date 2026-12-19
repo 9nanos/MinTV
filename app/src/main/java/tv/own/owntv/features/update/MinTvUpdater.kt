@@ -258,6 +258,16 @@ class MinTvUpdater(private val context: Context, private val settings: SettingsR
             directory.deleteRecursively(); mutableState.value = State.Installed; return@withContext
         }
         candidate = runCatching { UpdatePolicy.authenticate(manifest.readBytes(), channel, pin, prefs.getString("tag", "")!!) }.getOrNull()
+        // A confirmation nobody answered goes stale (B18): give the session up, so the dialog offers a
+        // fresh install instead of opening an installer screen for a session the system dropped.
+        if (prefs.contains("confirmation")) {
+            val session = prefs.getInt("session", -1)
+            val exists = session >= 0 && runCatching { context.packageManager.packageInstaller.getSessionInfo(session) != null }.getOrDefault(false)
+            if (!confirmationStillValid(exists, prefs.getLong("committed_at", 0), System.currentTimeMillis())) {
+                if (exists) runCatching { context.packageManager.packageInstaller.abandonSession(session) }
+                prefs.edit().remove("session").remove("committed_at").remove("confirmation").apply()
+            }
+        }
         val result = prefs.getInt("result", Int.MIN_VALUE)
         mutableState.value = when {
             prefs.contains("confirmation") -> State.Confirmation
