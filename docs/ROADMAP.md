@@ -155,19 +155,33 @@ med PR-nummer.
 
 Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 
-- [ ] **E1 (P1)** Gemensamt tomt läge, felläge och offlineläge (en `StatePanel`)
-  som används på alla skärmar.
+- [x] **E1 (P1)** Gemensamt tomt läge, felläge och offlineläge (en `StatePanel`)
+  som används på alla skärmar. Del 1: `ui/components/StatePanel.kt` (titel 26, brödtext 22,
+  meta 20, upp till två knappar, märke för fel/offline) i TV-guiden, Nedladdningar/Inspelningar,
+  Mer (favoriter, historik) och Sport-kalendern.
+- [ ] **E1b (P2)** Resten av tomlägena till `StatePanel`: Kanaler (LiveScreen, SwedishLiveScreen),
+  Upptäck, undertextpopuperna (`Message`) och kategoritomläget i Film & serier (bara efter ägarens ord).
 - [ ] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   kvar: trösklarna 2 min påbörjat / 3 min kvar = färdigt.
 - [ ] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
   (hänger ihop med C1).
-- [ ] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`.
+- [x] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`. Del 1:
+  Stage-komponenterna och guidens celler utan glöd/skugga vid fokus, ringen följer inställningen
+  Fokusmarkering (standard 3 px), lyft 1,02 (knappar) och 1,05 (affischer, avsnitt).
+  Hem: `DashboardAction` fylls med användarens accent och textfältet i `MinTvCompanions` får
+  fokusram i fokusfärgen och vald bredd (förut fast `MinTvTeal`).
+- [ ] **E4b (P2)** Resten av `MinTvTeal` som fokus/knappfärg: knapparna i `SmartHomeContent`
+  (efter #100) och railens kantglöd (`StageRail.RailEdgeGlow`). Rör Hem: A/B-mät.
 - [x] **E5 (P2)** TV-guiden: visa Till nu bara när man scrollat bort, plus
   minuter kvar (hänger ihop med C3). Nu markeras när guiden lämnat nu, och
   "X min kvar" visas på pågående program (våg 2 av spår C, 2026-12-18).
-- [ ] **E6 (P2)** Platshållare utan shimmer.
+- [x] **E6 (P2)** Platshållare utan shimmer. Ingen shimmer finns i appen; stilla platshållare
+  (`OwnTVPlaceholderRows`) i TV-guiden, Kanaler, Sport-kalendern och nu programsidan för en dag.
+  Kvar med spinner: avsnittslistan i Serier (Film & serier, rörs inte utan ägaren).
 - [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
+- [x] **E9 (P2)** Programsidan för en dag (`ProgrammeDayPage`) på typskalan: 13–17 px upp till 18/20,
+  listtitel 22, öppnat program 26, sidrubrik 36, beskrivning 22; markerad rad har ram i `stageAccent.focus`.
 - [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
 
 ## Spår F – Vision 2027
