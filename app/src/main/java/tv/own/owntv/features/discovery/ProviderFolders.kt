@@ -60,7 +60,7 @@ internal class ProviderFolderCollector(private val folders: Map<Long, ProviderFo
  */
 internal object LivingShelf {
     const val STALE_AFTER_MS = 60L * 24 * 60 * 60_000
-    private val live = listOf(DiscoveryKind.TOP, DiscoveryKind.TRENDING, DiscoveryKind.MISSING, DiscoveryKind.RECENT, DiscoveryKind.RECOMMENDED)
+    private val live = listOf(DiscoveryKind.NEW_SINCE, DiscoveryKind.TOP, DiscoveryKind.TRENDING, DiscoveryKind.MISSING, DiscoveryKind.RECENT, DiscoveryKind.RECOMMENDED)
     private val personal = setOf(DiscoveryKind.FAVORITES, DiscoveryKind.HISTORY)
 
     /** Newest addedAt of a row in epoch millis, or null when unknown. Accepts seconds or millis. */

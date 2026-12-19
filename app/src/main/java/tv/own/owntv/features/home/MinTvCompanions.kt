@@ -804,7 +804,7 @@ internal fun CompanionInput(value: String, modifier: Modifier = Modifier, onChan
     var focused by remember { mutableStateOf(false) }
     BasicTextField(value, onChange, singleLine = true, textStyle = tv.own.owntv.ui.theme.stageText(24, 500).copy(color = Color.White),
         modifier = modifier.fillMaxWidth().background(Color(0xFF1B2B36)).then(Modifier
-            .onFocusChanged { focused = it.isFocused }.border(2.mpx, if (focused) MinTvTeal else MinTvMuted)).padding(20.mpx))
+            .onFocusChanged { focused = it.isFocused }.border(if (focused) tvFocusWidth else 2.mpx, if (focused) tvFocusColor else MinTvMuted)).padding(20.mpx))
 }
 
 @Composable

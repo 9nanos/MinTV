@@ -1,5 +1,6 @@
 package tv.own.owntv.features.settings
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.NonCancellable
@@ -37,6 +38,9 @@ class EpgSourcesViewModel(
     private val epgSyncScheduler: EpgSyncScheduler,
     private val liveEpgReader: LiveEpgReader,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("EpgSourcesViewModel")
+
 
     /** An existing playlist's EPG feed, offered as a one-tap "fill from playlist" option. */
     data class PlaylistEpg(val name: String, val url: String)
@@ -49,7 +53,7 @@ class EpgSourcesViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun setAutoRefresh(source: EpgSource, refresh: EpgRefresh) {
-        viewModelScope.launch { settings.setEpgAutoRefresh(source.id, refresh) }
+        scope.launch { settings.setEpgAutoRefresh(source.id, refresh) }
     }
 
     /** EPG sources whose own `<icon src>` logos replace the playlist's channel logos. */
@@ -57,11 +61,11 @@ class EpgSourcesViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     fun setUseLogos(source: EpgSource, enabled: Boolean) {
-        viewModelScope.launch { settings.setEpgUseLogos(source.id, enabled) }
+        scope.launch { settings.setEpgUseLogos(source.id, enabled) }
     }
 
     fun add(name: String, url: String, userAgent: String? = null, autoRefresh: EpgRefresh = EpgRefresh.OFF, useLogos: Boolean = false) {
-        viewModelScope.launchCatching(TAG) {
+        scope.launchCatching(TAG) {
             val source = store.add(name, url, userAgent)
             settings.setEpgAutoRefresh(source.id, autoRefresh)
             if (useLogos) settings.setEpgUseLogos(source.id, true)
@@ -75,21 +79,21 @@ class EpgSourcesViewModel(
      * opens, because the ordered source ids it loaded from no longer match.
      */
     fun move(source: EpgSource, up: Boolean) {
-        viewModelScope.launchCatching(TAG) {
+        scope.launchCatching(TAG) {
             store.move(source.id, up)
             liveEpgReader.clearCache()
         }
     }
 
     fun resync(source: EpgSource) {
-        viewModelScope.launchCatching(TAG) {
+        scope.launchCatching(TAG) {
             val base = epgDao.countForSources(listOf(source.id))
             epgSyncScheduler.enqueueSync(source.id, "manual_resync", base)
         }
     }
 
     fun update(source: EpgSource, name: String, url: String, userAgent: String?) {
-        viewModelScope.launchCatching(TAG) {
+        scope.launchCatching(TAG) {
             val updated = source.copy(name = name.trim().ifBlank { source.name }, url = url.trim(), userAgent = userAgent?.trim()?.takeIf { it.isNotBlank() })
             store.update(updated)
             val base = epgDao.countForSources(listOf(updated.id))
@@ -104,7 +108,7 @@ class EpgSourcesViewModel(
 
     fun delete(source: EpgSource) {
         if (source.id in _deletingIds.value) return
-        viewModelScope.launchCatching(TAG) {
+        scope.launchCatching(TAG) {
             epgSyncScheduler.cancelSync(source.id)
             _deletingIds.value = _deletingIds.value + source.id
             try {

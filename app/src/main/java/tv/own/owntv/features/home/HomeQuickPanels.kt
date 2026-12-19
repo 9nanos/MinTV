@@ -55,7 +55,7 @@ internal fun HockeyQuickCard(game: SportFixture?, now: Long, channel: String?, w
         return
     }
     val imminent = game != null && game.faceoff - now in -3 * 60 * 60_000L..12 * 60 * 60_000L
-    Row(Modifier.fillMaxWidth().background(if (imminent) Color(0xFF1B3034) else HomeSurfaceColor, RoundedCornerShape(HomeRadius))
+    Row(Modifier.fillMaxWidth().background(if (imminent) MinTvSelectedSurface else HomeSurfaceColor, RoundedCornerShape(HomeRadius))
         .padding(end = if (watch) 14.mpx else 0.mpx),
         horizontalArrangement = Arrangement.spacedBy(8.mpx), verticalAlignment = Alignment.CenterVertically) {
     HomeSurface(onDetails, modifier.weight(1f).heightIn(min = (if (hero) 252 else 128).mpx), highlighted = imminent) {

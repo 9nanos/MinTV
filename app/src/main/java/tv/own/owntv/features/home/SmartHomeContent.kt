@@ -37,7 +37,9 @@ internal val DesignLabBackground = Color(0xFF071312)
 internal data class SmartChannel(val key: String, val label: String, val channel: ChannelEntity)
 internal data class SmartHomeSnapshot(val profile: Long, val hasSources: Boolean,
     val channels: List<SmartChannel>, val live: ChannelEntity?, val liveWatchedAt: Long?,
-    val heroResume: SmartResume?, val resumes: List<SmartResume>, val favorites: List<SmartChannel> = emptyList())
+    val heroResume: SmartResume?, val resumes: List<SmartResume>, val favorites: List<SmartChannel> = emptyList(),
+    /** The local read failed: Home says so and tries again instead of looking like an empty library (D14). */
+    val readFailed: Boolean = false)
 
 /** Native Din kväll composition; only metadata updates during a visit, never membership/order. */
 @Composable
@@ -166,6 +168,22 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
     BoxWithConstraints(modifier.fillMaxSize().background(DesignLabBackground)) {
         // DESIGNLABB 04: five visible native channels, with the rest available by horizontal D-pad scroll.
         val width = ((maxWidth - contentStart - 64.mpx - 10.mpx - 16.mpx * 4) / 5).coerceAtLeast(140.mpx)
+        // Roadmap A6b: the logos of the next five cards in each rail, so stepping right draws them from the
+        // memory cache. Same size as the card's ChannelLogoTile (65 % of the 16:7 art box, at most 92 high),
+        // Fit and software bitmaps. Home is the first screen, so this waits for the first idle main thread.
+        val logoBox = width - 12.mpx
+        val logoWidth = logoBox * .65f
+        val logoHeight = minOf(92.mpx, logoBox * 7f / 16f)
+        val railLogo = { list: List<SmartChannel>, i: Int ->
+            list.getOrNull(i)?.channel?.let { channel ->
+                val row = guide.rows[channel.homeEpgKey()]
+                if (row != null) row.logo else channel.displayLogoUrl
+            }
+        }
+        tv.own.owntv.ui.components.PrefetchListImages(rail, logoWidth, logoHeight, { channels.size }, { i -> railLogo(channels, i) },
+            rowsAhead = 5, scale = coil3.size.Scale.FIT, allowHardware = false, afterIdle = true)
+        tv.own.owntv.ui.components.PrefetchListImages(favoritesRail, logoWidth, logoHeight, { favorites.size }, { i -> railLogo(favorites, i) },
+            rowsAhead = 5, scale = coil3.size.Scale.FIT, allowHardware = false, afterIdle = true)
         LazyColumn(state = list, contentPadding = PaddingValues(start = contentStart, end = 64.mpx, bottom = 36.mpx),
             verticalArrangement = Arrangement.spacedBy(16.mpx),
             modifier = Modifier.fillMaxSize().padding(top = reservedTop).clip(androidx.compose.ui.graphics.RectangleShape)
@@ -263,12 +281,14 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
 @Composable
 internal fun SmartAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier,
     primary: Boolean = false, compact: Boolean = false) {
+    // The user's accent, not a fixed teal (riktlinjer, roadmap E4b); focus is the ring, the fill stays.
+    val accent = tv.own.owntv.ui.theme.stageAccent
     Button(onClick, modifier.height((if (compact) 36 else 50).mpx * maxOf(1f, LocalDensity.current.fontScale)),
         contentPadding = PaddingValues(horizontal = if (compact) 10.mpx else 20.mpx, vertical = 5.mpx),
         shape = ButtonDefaults.shape(RoundedCornerShape(12.mpx)),
-        colors = ButtonDefaults.colors(containerColor = if (primary) MinTvTeal else Color.Transparent,
-            contentColor = if (primary) MinTvNavy else MinTvTeal, focusedContainerColor = if (primary) Color(0xFFE4FFFF) else Color(0xFF29454D),
-            focusedContentColor = if (primary) MinTvNavy else Color.White),
+        colors = ButtonDefaults.colors(containerColor = if (primary) accent.accent else Color.Transparent,
+            contentColor = if (primary) accent.onAccent else accent.accent, focusedContainerColor = if (primary) accent.accent else Color(0xFF29454D),
+            focusedContentColor = if (primary) accent.onAccent else Color.White),
         border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) { TvText(label, size = if (compact) 18 else 22, bold = true, lines = 1, color = LocalContentColor.current) }
 }

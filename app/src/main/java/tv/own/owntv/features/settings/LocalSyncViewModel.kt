@@ -1,5 +1,6 @@
 package tv.own.owntv.features.settings
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -35,6 +36,9 @@ class LocalSyncViewModel(
     profileDao: tv.own.owntv.core.database.dao.ProfileDao,
     settings: tv.own.owntv.core.settings.SettingsRepository,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("LocalSyncViewModel")
+
 
     /** The profile in use: the only one a sync carries, merged with the one in use on the other device. */
     val activeProfileName: StateFlow<String> = kotlinx.coroutines.flow.combine(profileDao.observeAll(), settings.activeProfileId) { profiles, id ->
@@ -98,13 +102,13 @@ class LocalSyncViewModel(
     /** Opens the listener the moment the screen appears: on a television, waiting is the usual role. */
     fun startHosting() {
         busy = true
-        viewModelScope.launchCatching(TAG, onError = { failed() }) {
+        scope.launchCatching(TAG, onError = { failed() }) {
             sync.startHosting().onFailure { error = SyncFailure.Unknown }
             busy = false
         }
         // Guarded: hosting can be switched off and on again, and a second collector would preview the
         // same arriving container twice.
-        if (incomingWatcher?.isActive != true) incomingWatcher = viewModelScope.launchCatching(TAG, onError = { failed() }) {
+        if (incomingWatcher?.isActive != true) incomingWatcher = scope.launchCatching(TAG, onError = { failed() }) {
             sync.incoming.collect { file ->
                 val payload = sync.previewIncoming(file).getOrNull() ?: return@collect
                 step = Step.Confirm(
@@ -125,7 +129,7 @@ class LocalSyncViewModel(
         step = Step.FindDevice
         found = emptyList()
         discovery?.cancel()
-        discovery = viewModelScope.launchCatching(TAG, onError = { failed() }) {
+        discovery = scope.launchCatching(TAG, onError = { failed() }) {
             sync.discover().collect { device ->
                 if (found.none { it.address == device.address }) found = found + device
             }
@@ -167,7 +171,7 @@ class LocalSyncViewModel(
     fun submitPin(pin: String) {
         val current = step as? Step.EnterPin ?: return
         busy = true
-        viewModelScope.launchCatching(TAG, onError = { failed() }) {
+        scope.launchCatching(TAG, onError = { failed() }) {
             sync.pair(current.address, current.port, pin)
                 .onSuccess { step = Step.ChooseDirection(it) }
                 .onFailure { error = SyncFailure.NotAuthorized }
@@ -176,7 +180,7 @@ class LocalSyncViewModel(
     }
 
     fun unpair(device: PairedDevice) {
-        viewModelScope.launchCatching(TAG, onError = { failed() }) { sync.unpair(device.id) }
+        scope.launchCatching(TAG, onError = { failed() }) { sync.unpair(device.id) }
     }
 
     fun chooseDevice(device: PairedDevice) {
@@ -191,7 +195,7 @@ class LocalSyncViewModel(
     fun start(sections: Set<BackupManager.Section>) {
         val current = step as? Step.ChooseSections ?: return
         busy = true
-        viewModelScope.launchCatching(TAG, onError = { failed() }) {
+        scope.launchCatching(TAG, onError = { failed() }) {
             when (current.direction) {
                 SyncDirection.SEND -> sync.send(current.device, sections)
                     .onSuccess { step = Step.Result(received = null, sent = true) }
@@ -212,7 +216,7 @@ class LocalSyncViewModel(
     fun confirm(deviceSettings: Boolean = false) {
         val current = step as? Step.Confirm ?: return
         busy = true
-        viewModelScope.launchCatching(TAG, onError = { failed() }) {
+        scope.launchCatching(TAG, onError = { failed() }) {
             sync.apply(current.file, current.sections, current.password, deviceSettings)
                 .onSuccess { summary ->
                     val sent = current.device != null && current.direction == SyncDirection.MERGE &&
