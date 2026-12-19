@@ -93,8 +93,13 @@ class LagsidanReleaseGateTest {
         val replay = games.single { it.startMs == at(22, 23, 30) }
         assertTrue(replay.replay)
         assertTrue(games.indexOf(replay) > games.indexOf(tonight))
-        // Lördagens "Hockeylördag" (lagen bara i beskrivningen) läses i dag bara när ingen titel namnger
-        // laget, så den syns inte här. Roadmap C10; lägg till den när den punkten är gjord.
+        // Lördagens "Hockeylördag" (lagen bara i beskrivningen) syns trots att andra matcher har lagnamnet
+        // i titeln (roadmap C10), som en riktig match i tidsordning före reprisen.
+        val saturday = games.single { it.startMs == at(26, 15) }
+        assertEquals("Hockeylördag: Skellefteå AIK – Färjestad BK", saturday.title)
+        assertFalse(saturday.replay)
+        assertTrue(games.indexOf(saturday) > games.indexOf(tonight))
+        assertTrue(games.indexOf(saturday) < games.indexOf(replay))
     }
 
     @Test fun `2 - under matchen är kortet live och OK spelar i stället för att påminna`() {
@@ -107,9 +112,12 @@ class LagsidanReleaseGateTest {
 
     @Test fun `3 - efter matchen är den borta och bara reprisen kvar, märkt som repris`() {
         val games = read(at(22, 22, 0))
-        assertEquals(listOf(at(22, 23, 30)), games.map { it.startMs })
-        assertTrue(games.single().replay)
-        assertEquals(listOf("Sportkanalen"), games.single().channels.map { it.name })
+        // Kvar: lördagens match (riktig match först) och kvällens repris.
+        assertEquals(listOf(at(26, 15), at(22, 23, 30)), games.map { it.startMs })
+        val replay = games.last()
+        assertTrue(replay.replay)
+        assertFalse(games.first().replay)
+        assertEquals(listOf("Sportkanalen"), replay.channels.map { it.name })
     }
 
     @Test fun `4 - dagen efter visar raden nästa match, som bara beskrivningen namnger`() {
@@ -119,8 +127,10 @@ class LagsidanReleaseGateTest {
         assertEquals(listOf("TV4 Hockey HD"), games.single().channels.map { it.name })
     }
 
-    @Test fun `5 - efter sista matchen i guiden är raden tom`() {
-        // "Senaste match" minns bara matcher med lagnamnet i titeln, inte Hockeylördag (roadmap C10).
-        assertTrue(read(at(26, 19)).isEmpty())
+    @Test fun `5 - efter sista matchen i guiden är raden tom och minns Hockeylördag som senaste match`() {
+        val reader = reader(at(26, 19))
+        assertTrue(runBlocking { reader.read(listOf(fbk)) }.isEmpty())
+        // "Senaste match" minns även en match som bara beskrivningen namnger (roadmap C10).
+        assertEquals("Hockeylördag: Skellefteå AIK – Färjestad BK", reader.lastGame?.title)
     }
 }

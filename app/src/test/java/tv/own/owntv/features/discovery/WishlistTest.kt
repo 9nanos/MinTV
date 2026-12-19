@@ -53,4 +53,17 @@ class WishlistTest {
         assertEquals(listOf(DiscoveryKind.WISHED, DiscoveryKind.HISTORY, DiscoveryKind.TOP, DiscoveryKind.TRENDING, DiscoveryKind.MISSING),
             arranged.map { it.kind })
     }
+    @Test fun nowInLibraryLetsGoAfterFourteenDaysOrOnceSeen() {
+        val day = 24 * 60 * 60_000L; val now = 100 * day
+        val wishes = listOf(wish(1, "Old find").copy(foundAt = now - 15 * day), wish(2, "Fresh find").copy(foundAt = now - day),
+            wish(3, "Seen"), wish(4, "New find"))
+        val acc = DiscoveryAccumulator(emptyList(), emptySet(), wishes, now = now, seen = setOf(30L))
+        acc.add(card(10, "Old find", tmdb = 1)); acc.add(card(20, "Fresh find", tmdb = 2))
+        acc.add(card(30, "Seen", tmdb = 3)); acc.add(card(40, "New find", tmdb = 4))
+        assertEquals(listOf(20L, 40L), acc.rows().single { it.kind == DiscoveryKind.WISHED }.cards.map { it.id })
+        assertEquals(setOf(1, 2, 3, 4), acc.foundWishes())
+        val stamped = WishlistCodec.markFound(wishes, acc.foundWishes(), now)
+        assertEquals(listOf(now - 15 * day, now - day, now, now), stamped.map { it.foundAt })
+        assertEquals(stamped, WishlistCodec.decode(WishlistCodec.encode(stamped)))
+    }
 }
