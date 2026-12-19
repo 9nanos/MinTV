@@ -30,6 +30,22 @@ internal data class SwedishChoices(val showUhd: Boolean = false, val showVariant
     val order: List<String> = emptyList(), val hidden: Set<String> = emptySet(), val preferred: Map<String, String> = emptyMap())
 internal data class SwedishLibrary(val groups: List<SwedishGroup>, val bounded: Boolean = false)
 
+/** Stored channel choices for one profile; empty, oversized, broken or another owner's data gives defaults. */
+internal fun decodeSwedishChoices(raw: String?, owner: Long): SwedishChoices = runCatching {
+    if (raw == null) return@runCatching SwedishChoices()
+    require(raw.length <= 65_536)
+    val o = JSONObject(raw); require(o.getLong("owner") == owner)
+    fun list(key: String) = o.optJSONArray(key)?.let { a -> (0 until minOf(a.length(), 4096)).map(a::getString) }.orEmpty()
+    val preferred = o.optJSONObject("preferred")
+    SwedishChoices(o.optBoolean("uhd"), o.optBoolean("variants"), list("order"), list("hidden").toSet(),
+        preferred?.keys()?.asSequence()?.take(4096)?.associateWith { preferred.getString(it) }.orEmpty())
+}.getOrDefault(SwedishChoices())
+
+internal fun encodeSwedishChoices(owner: Long, value: SwedishChoices): String =
+    JSONObject().put("owner", owner).put("uhd", value.showUhd).put("variants", value.showVariants)
+        .put("order", JSONArray(value.order)).put("hidden", JSONArray(value.hidden.toList()))
+        .put("preferred", JSONObject(value.preferred)).toString()
+
 // Shared matcher: catalog rebuilds may scan thousands of provider rows. Avoid
 // compiling this regex for every recognized channel during each TV entry.
 private val broadcastVariantEpg = Regex("(?:stockholm|skane|skåne|goteborg|göteborg|\\+1|english|norsk|dansk)")
@@ -72,15 +88,7 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
     suspend fun owner(profile: Long): Long? = withContext(Dispatchers.IO) { db.profileDao().getById(profile)?.createdAt }
     suspend fun choices(profile: Long): SwedishChoices = withContext(Dispatchers.IO) {
         val owner = db.profileDao().getById(profile)?.createdAt ?: return@withContext SwedishChoices()
-        runCatching {
-            val raw = prefs.getString("profile:$profile", null) ?: return@withContext SwedishChoices()
-            require(raw.length <= 65_536)
-            val o = JSONObject(raw); require(o.getLong("owner") == owner)
-            fun list(key: String) = o.optJSONArray(key)?.let { a -> (0 until minOf(a.length(), 4096)).map(a::getString) }.orEmpty()
-            val preferred = o.optJSONObject("preferred")
-            SwedishChoices(o.optBoolean("uhd"), o.optBoolean("variants"), list("order"), list("hidden").toSet(),
-                preferred?.keys()?.asSequence()?.take(4096)?.associateWith { preferred.getString(it) }.orEmpty())
-        }.getOrDefault(SwedishChoices())
+        decodeSwedishChoices(prefs.getString("profile:$profile", null), owner)
     }
     suspend fun save(profile: Long, value: SwedishChoices) = writes.withLock { persist(profile, value) }
     /** Merge only this choice into the latest preferences; never overwrite order/hidden/UHD settings. */
@@ -98,9 +106,7 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
             return@withContext
         }
         check(expectedOwner == null || owner == expectedOwner)
-        val raw = JSONObject().put("owner", owner).put("uhd", value.showUhd).put("variants", value.showVariants)
-            .put("order", JSONArray(value.order)).put("hidden", JSONArray(value.hidden.toList()))
-            .put("preferred", JSONObject(value.preferred)).toString()
+        val raw = encodeSwedishChoices(owner, value)
         require(raw.length <= 65_536)
         val key = "profile:$profile"
         val previous = prefs.getString(key, null)

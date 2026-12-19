@@ -76,6 +76,9 @@ med PR-nummer.
   SubtitleSearchViewModel, SetupViewModel samt Live, Serier och Hem.
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
+- [ ] **B25 (P2)** Hem läser bara de första `HomeSection.entries.size`
+  posterna av dolda sektioner och ordning, så ett okänt (borttaget) namn först
+  i listan tränger ut en giltig sektion sist. Filtrera i stället för att kapa.
 - [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
 - [ ] **B21b (P1)** Kraschlogg, del 2: efter en krasch, visa en diskret rad vid
   nästa start ("Appen stängdes oväntat – se Fellogg") som går att avfärda, utan
@@ -214,6 +217,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **D10 del 2 (P1)** Codec för kanalvalen per profil (`SwedishChannelStore`:
+  ordning, dolda, UHD, föredragen källa) utbruten till
+  `decodeSwedishChoices`/`encodeSwedishChoices` och testad: trasig, för stor
+  eller annan profils JSON ger standardval. #117, 2026-12-19. Del 1 (Hem-rader,
+  Bevaka-listan) är #116.
 - [x] **A6 del 1 (P1)** TV-guiden förhandsladdar kanallogor sex rader fram
   (samma storlek, Fit och bitmapp som radens `LivePlate`). Hem kvar som A6b.
   PR #104, 2026-12-19.
