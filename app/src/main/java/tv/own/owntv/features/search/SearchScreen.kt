@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -244,13 +245,15 @@ fun SearchScreen(
         onEntryHook?.invoke { runCatching { fieldFocus.requestFocus() }.getOrDefault(false) }
         onDispose { onEntryHook?.invoke(null) }
     }
-    // Back from a "Go to" lands on the row it left from; otherwise the field.
+    // Back from a "Go to" lands on the row it left from; otherwise the field, never the lists under it.
+    val latestEntries by rememberUpdatedState(entries)
     LaunchedEffect(Unit) {
-        if (!focusOnOpen) return@LaunchedEffect
-        val back = vm.lastFocusKey
-        if (back != null) {
+        val target = SearchOpenFocus.on(focusOnOpen, vm.lastFocusKey, showingResults)
+        if (target == SearchOpenFocus.Stay) return@LaunchedEffect
+        if (target is SearchOpenFocus.Row) {
+            val back = target.key
             repeat(30) {
-                val idx = entries.indexOfFirst { it.key == back }
+                val idx = latestEntries.indexOfFirst { it.key == back }
                 if (idx >= 0) {
                     runCatching { listState.scrollToItem(idx) }
                     withFrameNanos { }
@@ -324,7 +327,11 @@ fun SearchScreen(
                 recent = recent,
                 onIntent = vm::setIntent,
                 onRecent = vm::setQuery,
-                onClearRecent = vm::clearRecentSearches,
+                // The button goes with the list: hand focus to the field first so it is never lost.
+                onClearRecent = {
+                    runCatching { fieldFocus.requestFocus() }
+                    vm.clearRecentSearches()
+                },
                 modifier = Modifier.padding(start = listX, top = 192.mpx).width(listW),
             )
             Column(Modifier.padding(start = panelX, top = 200.mpx).width(panelW)) {

@@ -57,4 +57,42 @@ class RecentSearchHistoryTest {
         assertEquals(listOf(3, 1, 2, 4), popular)
         assertEquals(emptyList<Int>(), popularOf(emptyList<Int>(), emptyList(), limit = 5) { it })
     }
+
+    @Test
+    fun `clear hides the whole list at once`() {
+        val stored = listOf("News", "film")
+        val hidden = RecentSearchHistory.hideAll(RecentSearchHistory.shown(stored, emptySet()))
+        assertEquals(emptyList<String>(), RecentSearchHistory.shown(stored, hidden))
+        // Case and whitespace in storage do not bring a hidden term back.
+        assertEquals(emptyList<String>(), RecentSearchHistory.shown(listOf(" news ", "FILM"), hidden))
+    }
+
+    @Test
+    fun `hidden terms are forgotten once storage is empty`() {
+        val hidden = RecentSearchHistory.hideAll(listOf("news", "film"))
+        assertEquals(hidden, RecentSearchHistory.settle(listOf("news", "film"), hidden))
+        assertEquals(emptySet<String>(), RecentSearchHistory.settle(emptyList(), hidden))
+        // After the clear is written a new search of an old term shows again.
+        val after = RecentSearchHistory.settle(emptyList(), hidden)
+        assertEquals(listOf("news"), RecentSearchHistory.shown(listOf("news"), after))
+    }
+
+    @Test
+    fun `a term searched after a clear shows even before storage reports empty`() {
+        val hidden = RecentSearchHistory.hideAll(listOf("news", "film"))
+        val stored = listOf("sport")
+        val settled = RecentSearchHistory.settle(stored, hidden)
+        assertEquals(emptySet<String>(), settled)
+        assertEquals(listOf("sport"), RecentSearchHistory.shown(stored, settled))
+        assertEquals(listOf("sport"), RecentSearchHistory.shown(listOf("sport", "news"), hidden))
+    }
+
+    @Test
+    fun `search opens on the field, never the lists`() {
+        assertEquals(SearchOpenFocus.Field, SearchOpenFocus.on(focusOnOpen = true, lastFocusKey = null, showingResults = false))
+        // A row key left over without its results (empty launcher) does not pull focus into a list.
+        assertEquals(SearchOpenFocus.Field, SearchOpenFocus.on(focusOnOpen = true, lastFocusKey = "c12", showingResults = false))
+        assertEquals(SearchOpenFocus.Row("c12"), SearchOpenFocus.on(focusOnOpen = true, lastFocusKey = "c12", showingResults = true))
+        assertEquals(SearchOpenFocus.Stay, SearchOpenFocus.on(focusOnOpen = false, lastFocusKey = "c12", showingResults = true))
+    }
 }

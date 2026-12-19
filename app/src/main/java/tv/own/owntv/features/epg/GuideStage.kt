@@ -64,6 +64,7 @@ import tv.own.owntv.core.database.entity.EpgProgrammeEntity
 import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.features.home.durationText
+import tv.own.owntv.features.home.timeLeftText
 import tv.own.owntv.features.live.LivePlate
 import tv.own.owntv.ui.components.ChannelLogoTile
 import tv.own.owntv.ui.components.OwnTVIcon
@@ -149,7 +150,7 @@ internal fun GuideVideo(
     }
 }
 
-/** "Starts in 58 min · 20:05 – 21:40 · 95 min · Sky Cinema Family" — or "Live now · …", or just the times once it has been on. */
+/** "Starts in 58 min · 20:05 – 21:40 · 95 min · Sky Cinema Family" — or "Live now · 31 min left · …", or just the times once it has been on. */
 @Composable
 internal fun programmeEyebrow(p: EpgProgrammeEntity, channelName: String, now: Long): String {
     val formatTime = rememberSystemTimeFormatter()
@@ -159,8 +160,9 @@ internal fun programmeEyebrow(p: EpgProgrammeEntity, channelName: String, now: L
         p.stopMs > now -> stringResource(R.string.content_live_now)
         else -> null
     }
+    val left = guideMinutesLeft(p.startMs, p.stopMs, now)?.let { timeLeftText(it) }
     val length = ((p.stopMs - p.startMs) / 60_000L).toInt().takeIf { it > 0 }?.let { stringResource(R.string.player_duration_minutes, it) }
-    return listOfNotNull(lead, range, length, channelName).joinToString(" · ")
+    return listOfNotNull(lead, left, range, length, channelName).joinToString(" · ")
 }
 
 /** The details line: "Animation · Family · 2023 · FSK 0 · 95 min" — only what the feed provides. */

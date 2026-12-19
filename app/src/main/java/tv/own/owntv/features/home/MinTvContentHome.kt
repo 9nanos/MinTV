@@ -211,7 +211,12 @@ internal fun MinTvContentHome(
         matchday = if (matchdayHero) { focus -> Box(focus) { hockey() } } else null,
         companion = { TwitchCompanion(!details, active && !details, compact = true,
             onOpenSettings = { onOpenSettings(MinTvSettingsDestination.TWITCH) }) },
-        showTwitch = HomeSection.TWITCH !in hiddenSections, showApps = HomeSection.APPS !in hiddenSections)
+        showTwitch = HomeSection.TWITCH !in hiddenSections, showApps = HomeSection.APPS !in hiddenSections,
+        onRemoveResume = { item ->
+            // Gone from the row at once; Core's deletion runs off the main thread in the view model.
+            snapshot = snapshot?.let { ContinueRemoval.without(it, item.key) }
+            ContinueRemoval.target(item)?.let { vm.removeFromContinue(it) }
+        })
     }
 }
 
