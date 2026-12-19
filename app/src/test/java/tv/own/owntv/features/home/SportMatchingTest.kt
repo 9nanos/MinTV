@@ -4,7 +4,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.customize.SectionCustomizations
@@ -33,9 +32,10 @@ class SportMatchingTest {
     private val sportLive1 = ChannelEntity(id = 3, sourceId = 1, name = "TV4 Sport Live 1 HD", streamUrl = "l")
     private val library = mapOf("tv4hockey.se" to listOf(tv4Hockey), "tv4sportlive1.se" to listOf(sportLive1))
 
-    /** SQLite's default LIKE: only A–Z fold to lower case; "Ä" never matches "a". */
+    /** SQLite's default LIKE: only A–Z fold to lower case ("Ä" never matches "a"); "_" matches any one character. */
     private fun sqliteLike(title: String, query: String) =
-        title.map { if (it in 'A'..'Z') it.lowercaseChar() else it }.joinToString("").contains(query)
+        Regex(query.split('_').joinToString(".") { Regex.escape(it) })
+            .containsMatchIn(title.map { if (it in 'A'..'Z') it.lowercaseChar() else it }.joinToString(""))
 
     private fun reader(guide: List<EpgProgrammeEntity>, at: Long = now, channels: Map<String, List<ChannelEntity>> = library) =
         TeamOnChannels({ q, from, to ->
@@ -73,17 +73,14 @@ class SportMatchingTest {
         assertEquals(listOf("Hockeyallsvenskan: AIK - Mora IK"), titlesFor(club("AIK"), "Hockeyallsvenskan: AIK - Mora IK"))
     }
 
-    @Ignore("bugg: följer man AIK hittas Skellefteå AIK:s matcher, aliaset 'aik' ingår i 'Skellefteå AIK' (clubsIn/gameIdentity skiljer dem, read gör det inte)")
     @Test fun `AIK is not found in Skellefteå AIK's game`() {
         assertTrue(titlesFor(club("AIK"), "SHL: Skellefteå AIK - Luleå HF").isEmpty())
     }
 
-    @Ignore("bugg: 'Växjö' ger ingen ASCII-söksträng (bara 'lakers'/'vaxjo'), så SQLite-LIKE missar 'SHL: Växjö - Rögle'")
     @Test fun `Växjö written with its Swedish letters is found`() {
         assertEquals(listOf("SHL: Växjö - Rögle"), titlesFor(club("Växjö Lakers HC"), "SHL: Växjö - Rögle"))
     }
 
-    @Ignore("bugg: 'HV 71' med mellanslag ger bara söksträngen 'hv71', så SQLite-LIKE missar 'SHL: HV 71 - Frölunda'")
     @Test fun `HV 71 written with a space, as the club writes it, is found`() {
         assertEquals(listOf("SHL: HV 71 - Frölunda"), titlesFor(club("HV 71"), "SHL: HV 71 - Frölunda"))
     }
@@ -211,7 +208,6 @@ class SportMatchingTest {
         assertEquals(1, reader(listOf(game), at).read(listOf(club("Färjestad BK"))).size)
     }
 
-    @Ignore("bugg: en match som fortfarande sänds men började för över 3 h sedan (LOOKBACK_MS) försvinner helt, även som 'senaste match'")
     @Test fun `a long broadcast still on air after three hours is still found`() = runBlocking {
         val at = local(2026, 12, 1, 22, 5)
         val game = programme("SHL: Färjestad - Frölunda", local(2026, 12, 1, 19), stop = local(2026, 12, 1, 22, 30))

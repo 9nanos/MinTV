@@ -109,7 +109,9 @@ class HomeStatesTest {
     @Test fun failingSnapshotIsNeverFreshAndUnknownErrorsBecomeRetryableCacheIssues() {
         val snapshot = SportSnapshot(shl, "2026", emptyList(), fetchedAt = now, sourceUpdatedAt = null)
         assertFalse(sportsSnapshotFresh(snapshot, SportsLoadState(issue = issue(HockeyFailureKind.NETWORK), cached = true), now))
-        val unknown = sportsIssue(java.io.IOException("offline"), now)
+        val offline = sportsIssue(java.io.IOException("offline"), now)
+        assertEquals(HockeyFailureKind.NETWORK, offline.kind); assertTrue(offline.retryable)
+        val unknown = sportsIssue(IllegalStateException("bad state"), now)
         assertEquals(HockeyFailureKind.CACHE, unknown.kind); assertTrue(unknown.retryable)
         val known = issue(HockeyFailureKind.NETWORK)
         assertEquals(known, sportsIssue(HockeyDataException(known), now + 5))
@@ -118,5 +120,9 @@ class HomeStatesTest {
     @Test fun loadingWinsOverAnOldIssueButScheduleUnavailableWinsOverEverything() {
         assertEquals(R.string.mintv_sports_loading, sportsStatusRes(shl, true, SportsLoadState(loading = true, issue = issue(HockeyFailureKind.NETWORK))))
         assertEquals(R.string.mintv_schedule_unavailable, sportsStatusRes(shl.copy(scheduleAvailable = false), false, SportsLoadState(issue = issue(HockeyFailureKind.NETWORK))))
+    }
+
+    @Test fun aFailedHomeReadIsTriedAgainThreeTimesLaterEachTime() {
+        assertEquals(listOf(5_000L, 15_000L, 45_000L, null), (0..3).map { homeReadRetryDelay(it) })
     }
 }
