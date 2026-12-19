@@ -491,7 +491,14 @@ class ProductionStartupTest {
                 val channelCard = SemanticsMatcher("logical channel card") {
                     it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith("swedish-channel-") == true
                 }
-                compose.waitUntil(5_000) { compose.onAllNodes(isFocused() and channelCard).fetchSemanticsNodes().size == 1 }
+                try {
+                    compose.waitUntil(5_000) { compose.onAllNodes(isFocused() and channelCard).fetchSemanticsNodes().size == 1 }
+                } catch (error: Throwable) {
+                    // The runner prints the end of the message: the focused node goes last.
+                    val focused = runCatching { compose.onNode(isFocused()).printToString() }.getOrDefault("no focused node")
+                    val cards = compose.onAllNodes(channelCard).fetchSemanticsNodes(atLeastOneRootRequired = false).size
+                    throw AssertionError("Fresh TV entry did not reach a channel; channel cards=$cards\nFOCUSED: $focused", error)
+                }
                 compose.onNodeWithTag("top-TV").assertIsSelected()
                 // Back from a channel is one press to the tab, like every other page.
                 press(KeyEvent.KEYCODE_BACK)
