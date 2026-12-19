@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only, exact-commit CI/protection gate for the manual signing workflow."""
+import datetime
 import json
 import os
 from pathlib import Path
@@ -49,6 +50,23 @@ def protected_environment(info, policies):
         raise ValueError('Signing environment must allow exactly the main branch, no tags or PR refs')
 
 
+# Days a TV run of docs/sport/lagsidan-release-checklista.md stays valid for a release.
+TV_CHECK_MAX_AGE_DAYS = 14
+
+
+def lagsidan_tv_check(value, today):
+    """The owner must confirm, by date, that the Lagsidan checklist was run on a real TV."""
+    try:
+        day = datetime.date.fromisoformat((value or '').strip())
+    except ValueError:
+        raise ValueError('Run docs/sport/lagsidan-release-checklista.md on the TV and give its date (YYYY-MM-DD)') from None
+    if day > today:
+        raise ValueError('Lagsidan TV checklist date is in the future')
+    if (today - day).days > TV_CHECK_MAX_AGE_DAYS:
+        raise ValueError(f'Lagsidan TV checklist is older than {TV_CHECK_MAX_AGE_DAYS} days; run it again on the TV')
+    return day.isoformat()
+
+
 def monotonic_history(runs, number, channel, read_jobs):
     # GitHub concurrency is not FIFO. An older queued dispatch must not sign after a newer
     # successful candidate, even though run_number was allocated in increasing order.
@@ -68,6 +86,7 @@ def main():
         raise ValueError('Only a manual run of the reviewed workflow on main can sign')
     if os.environ.get('GITHUB_EVENT_NAME') != 'workflow_dispatch' or not re.fullmatch('[0-9a-f]{40}', source):
         raise ValueError('Manual dispatch and an exact lowercase 40-character commit SHA required')
+    tv_check = lagsidan_tv_check(os.environ.get('LAGSIDAN_TV_CHECK'), datetime.datetime.now(datetime.timezone.utc).date())
     config = read_config('config/mintv-signing.json')
     certificate = anchor(config, channel)
     code = version_code(int(os.environ['GITHUB_RUN_NUMBER']), int(os.environ['GITHUB_RUN_ATTEMPT']))
@@ -100,7 +119,7 @@ def main():
     if not notes.strip() or len(notes.encode()) > 16_000:
         raise ValueError('Nonempty release notes (at most 16 KB) required')
     Path('release-notes.md').write_text(notes)
-    Path('ci-evidence.json').write_text(json.dumps({'source': source, 'checks': runs_evidence}, indent=2) + '\n')
+    Path('ci-evidence.json').write_text(json.dumps({'source': source, 'checks': runs_evidence, 'lagsidan_tv_check': tv_check}, indent=2) + '\n')
     with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
         output.write(f'code={code}\nname={name}\n')
     print(f'Approved preflight: {source}, {channel}, code {code}; protected reviewer approval still required.')

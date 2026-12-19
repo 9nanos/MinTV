@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT / 'tools/signing'))
 from signing_policy import (PACKAGES, anchor, badging, check_certificates, check_identity,
                             fingerprint, production_floor, version_code, version_name)
 from sign_apk import REQUIRED, required_secrets
-from release_guard import protected_environment, required_jobs, monotonic_history
+from release_guard import protected_environment, required_jobs, monotonic_history, lagsidan_tv_check
 
 
 class SigningPolicyTest(unittest.TestCase):
@@ -156,5 +156,18 @@ class SigningPolicyTest(unittest.TestCase):
                         {'branch_policies': [{'name': 'main'}, {'name': 'feat/*'}]}):
             with self.assertRaises(ValueError): protected_environment(info, invalid)
 
+
+    def test_lagsidan_tv_checklist_date_is_required_and_recent(self):
+        import datetime
+        today = datetime.date(2026, 12, 19)
+        self.assertEqual('2026-12-19', lagsidan_tv_check('2026-12-19', today))
+        self.assertEqual('2026-12-05', lagsidan_tv_check(' 2026-12-05 ', today))
+        for value in (None, '', 'ja', 'körd', '19/12/2026'):
+            with self.assertRaisesRegex(ValueError, 'checklista'):
+                lagsidan_tv_check(value, today)
+        with self.assertRaisesRegex(ValueError, 'future'):
+            lagsidan_tv_check('2026-12-20', today)
+        with self.assertRaisesRegex(ValueError, 'older than 14'):
+            lagsidan_tv_check('2026-12-04', today)
 
 if __name__ == '__main__': unittest.main()

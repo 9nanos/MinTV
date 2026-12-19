@@ -1,7 +1,8 @@
 # Release-checklista: Sport › Mina lag på TV (Färjestad)
 
-Körs på riktig tv (Chromecast with Google TV) före varje QA- eller Stable-release
-som rör Sport. Bocka av varje rad; skriv ned avvikelser med tid, kanal och
+Körs på riktig tv (Chromecast with Google TV) före varje QA- eller Stable-release.
+Signeringen (`mintv-sign.yml`) kräver datumet då listan kördes i fältet
+`lagsidan_tv_check` (ÅÅÅÅ-MM-DD, högst 14 dagar gammalt) och stoppar annars. Bocka av varje rad; skriv ned avvikelser med tid, kanal och
 guidens titel.
 
 Enhetstesterna (`TeamOnChannelsTest`, `SportMatchingTest`, `LeaguePageListsTest`)

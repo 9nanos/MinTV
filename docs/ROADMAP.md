@@ -118,11 +118,6 @@ med PR-nummer.
   1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
   Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
   att vanliga enhetstester inte beror på Robolectric.
-- [ ] **D7c (P1) ⏸ ägaren** Releasegrind för Lagsidan, del 3: låt
-  signeringens förkontroll (`tools/signing/release_guard.py`) kräva att
-  release-texten bekräftar att `docs/sport/lagsidan-release-checklista.md` är
-  körd på tv när releasen rör Sport. Ändrar signeringsflödet, så ägaren ska
-  godkänna det först.
 - [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
@@ -218,3 +213,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   D7d. PR #92, 2026-12-18.
 - [x] **A2b (P0)** Klar genom A2b del 1 (#81, mätning) och A2b2 (#83,
   förhämtning: `destination-ready` −107 ms). Resten följs i A2e och A2d.
+- [x] **D7c (P1)** Signeringen kräver att Lagsidans checklista är körd på tv:
+  `mintv-sign.yml` har fältet `lagsidan_tv_check` (datum, högst 14 dagar
+  gammalt) och `release_guard.py` stoppar utan det. Godkänt av ägaren.
+  PR #PR, 2026-12-19.
