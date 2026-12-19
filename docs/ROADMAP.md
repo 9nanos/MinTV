@@ -220,10 +220,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
 - [x] **E1b del 1 (P2)** Upptäck (Film och Serier utan rader) och Svenska kanaler (inga
   matchande kanaler) visar tomläget i `StatePanel` med rubrik och förklaring i stället för en
-  grå textrad. Resten som E1c. PR #PRNR, 2026-12-19.
+  grå textrad. Resten som E1c. PR #125, 2026-12-19.
 - [x] **D9 (P2)** Fanns redan: TV-guidens påminnelser bröts ut till `GuideReminders`
   (`find`/`toggle`) och testas i `GuideRemindersTest` (lägg till, ta bort, ingen profil,
-  misslyckad bokning). Bockad 2026-12-19 i PR #PRNR.
+  misslyckad bokning). Bockad 2026-12-19 i PR #125.
 
 - [x] **A6b (P1)** Hem förhandsladdar kanallogorna för de fem nästa korten i
   rälsen Nu och i Favoriter (samma storlek, Fit och mjukvarubitmapp som kortets
