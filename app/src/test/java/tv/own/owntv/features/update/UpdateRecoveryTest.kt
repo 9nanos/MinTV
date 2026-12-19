@@ -75,4 +75,15 @@ class UpdateRecoveryTest {
         assertEquals(null, installResponseWait(committed, committed - 1))
         assertFalse(updateExperience(MinTvUpdater.State.Failed(MinTvUpdater.Problem.INSTALL)).busy)
     }
+
+    @Test fun aConfirmationIsOfferedOnlyWhileItsSessionLives() {
+        val committed = 1_000_000L
+        assertTrue(confirmationStillValid(sessionExists = true, committedAt = committed, now = committed + 1))
+        assertTrue(confirmationStillValid(true, committed, committed + CONFIRMATION_TIMEOUT - 1))
+        // Timed out, the system dropped the session, no commit time, or the clock went backwards.
+        assertFalse(confirmationStillValid(true, committed, committed + CONFIRMATION_TIMEOUT))
+        assertFalse(confirmationStillValid(false, committed, committed + 1))
+        assertFalse(confirmationStillValid(true, 0, committed))
+        assertFalse(confirmationStillValid(true, committed, committed - 1))
+    }
 }
