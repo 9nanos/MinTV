@@ -84,9 +84,10 @@ med PR-nummer.
 - [ ] **B23 (P1)** Frysdetektering i huvudspelaren: står bilden still eller
   buffrar mer än några sekunder, återanslut tyst till samma kanal (som redan
   görs i multiview). Test med simulerad stall.
-- [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
-  Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
-  "Försök igen" som har fokus, aldrig en tom svart yta.
+- [ ] **B24b (P1)** Enhetliga fel- och tomlägen, resten: TV/Kanaler, Sport,
+  Film och Serier ska ha ett felläge med "Försök igen" (`StatePanel`, kind
+  ERROR) när lokal data inte går att läsa, aldrig en tom svart yta. Hem (D14)
+  och Sök (B24 del 1) är klara. Film & serier bara efter ägarens ord (se E1b).
 
 ## Spår C – Funktioner
 
@@ -210,6 +211,12 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B24 del 1 (P1)** Sök: ett fel när biblioteket läses (sökning eller
+  hoppknapparnas listor) visar felpanelen med "Försök igen" i stället för att
+  krascha appen eller se ut som "Inget hittades". Filterknapparna döljs då, så
+  ▼ från sökfältet når knappen; hoppknapparnas listor lägger fokus på den.
+  Kategorinamnen på raderna tål också läsfel. `SearchOutcome`, test
+  `SearchOutcomeTest`. PR #PRNR, 2026-12-19.
 - [x] **A6b (P1)** Hem förhandsladdar kanallogorna för de fem nästa korten i
   rälsen Nu och i Favoriter (samma storlek, Fit och mjukvarubitmapp som kortets
   `ChannelLogoTile`). Startar först när huvudtråden är ledig första gången

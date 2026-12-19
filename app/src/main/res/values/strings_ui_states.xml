@@ -3,4 +3,7 @@
   <!-- Titles for the shared empty/error/offline panel (StatePanel, roadmap E1). -->
   <string name="state_downloads_empty_title">No downloads</string>
   <string name="state_recordings_empty_title">No recordings</string>
+  <string name="state_search_failed_title">Search could not read the library</string>
+  <string name="state_search_failed_body">Your channels and titles are still there. Try again, or restart the app if it keeps happening.</string>
+  <string name="state_retry">Try again</string>
 </resources>

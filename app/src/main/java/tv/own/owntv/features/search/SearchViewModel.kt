@@ -2,10 +2,12 @@
 
 package tv.own.owntv.features.search
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -13,9 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -68,18 +68,19 @@ class SearchViewModel(
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
-    val results: StateFlow<SearchResults> = _query
+    /** Bumped by "Try again" on the error panel: the same query or intent is read again (B24). */
+    private val retryTick = MutableStateFlow(0)
+
+    fun retrySearch() { retryTick.update { it + 1 } }
+
+    /** The typed query's results, or that reading them failed (then the error panel shows). */
+    val searchOutcome: StateFlow<SearchOutcome> = _query
         .map { it.trim() }
         .debounce(300)
         .distinctUntilChanged()
-        .flatMapLatest { q ->
-            if (q.length < 2) {
-                flowOf(SearchResults())
-            } else {
-                flowOf(search(q))
-            }
-        }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults())
+        .combine(retryTick) { q, _ -> q }
+        .mapLatest { q -> if (q.length < 2) SearchOutcome() else searchOutcome(::logReadFailure) { search(q) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchOutcome())
 
     fun setQuery(q: String) {
         if (q.trim() != _query.value.trim()) lastFocusKey = null
@@ -136,12 +137,16 @@ class SearchViewModel(
     }
 
     /** Curated results for the active empty-state intent (bounded; reuses favourites/history queries). */
-    val curatedResults: StateFlow<SearchResults> = combine(_intent, ctx) { i, c -> i to c }
-        .flatMapLatest { (i, c) ->
-            if (i == null) flowOf(SearchResults())
-            else flowOf(searchReader.curated(c.profileId, c, i))
+    val curatedOutcome: StateFlow<SearchOutcome> = combine(_intent, ctx, retryTick) { i, c, _ -> i to c }
+        .mapLatest { (i, c) ->
+            if (i == null) SearchOutcome()
+            else searchOutcome(::logReadFailure) { searchReader.curated(c.profileId, c, i) }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchOutcome())
+
+    private fun logReadFailure(e: Exception) {
+        Log.w("SearchViewModel", "Search could not read the library", e)
+    }
 
     private suspend fun search(q: String): SearchResults {
         val pid = currentProfileId() ?: return SearchResults()
@@ -166,12 +171,24 @@ class SearchViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Category names for the movie and series rows ("2005 · ★ 6.2 · Disney+ Movies"). */
-    val categoryNames: StateFlow<Map<Long, String>> = combine(results, curatedResults) { a, b ->
+    val categoryNames: StateFlow<Map<Long, String>> = combine(searchOutcome, curatedOutcome) { found, picked ->
+        val a = found.results
+        val b = picked.results
         (a.movies.mapNotNull { it.categoryId } + a.series.mapNotNull { it.categoryId } +
             b.movies.mapNotNull { it.categoryId } + b.series.mapNotNull { it.categoryId }).toSet()
     }
         .distinctUntilChanged()
-        .mapLatest { ids -> ids.mapNotNull { id -> categoryDao.getById(id)?.let { id to it.name } }.toMap() }
+        // A failed read leaves the names out (the rows still show) instead of ending the flow (B24).
+        .mapLatest { ids ->
+            try {
+                ids.mapNotNull { id -> categoryDao.getById(id)?.let { id to it.name } }.toMap()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                logReadFailure(e)
+                emptyMap()
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val metadataMode: StateFlow<tv.own.owntv.core.metadata.MetadataMode> = settings.metadataMode
