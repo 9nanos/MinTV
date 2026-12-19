@@ -31,7 +31,7 @@ where tt.utid in ({utids}) and depth <= 4 group by 1, 2 order by total desc limi
 
 if main:
     frames = q(f"""
-select slice.id as id, ts, dur, name from slice join thread_track tt on slice.track_id = tt.id
+select slice.id as id, slice.ts as ts, slice.dur as dur, slice.name as name from slice join thread_track tt on slice.track_id = tt.id
 where tt.utid = {main.utid} and depth = 0 order by dur desc limit 3""")
     for f in frames:
         print(f"\n== Long main-thread slice @{ms(f.ts - start)} ms +{ms(f.dur)} ms: {f.name[:80]} ==")
