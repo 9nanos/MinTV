@@ -215,6 +215,11 @@
 1	technical	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	SHA-256
 2	json	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	id
 2	json	core/src/main/java/tv/own/owntv/core/backup/DeviceIdentity.kt	name
+1	protocol	core/src/main/java/tv/own/owntv/core/backup/TitleIdentity.kt	$it:$sourceId:${remoteId ?: name}
+1	protocol	core/src/main/java/tv/own/owntv/core/backup/TitleIdentity.kt	:kids
+1	protocol	core/src/main/java/tv/own/owntv/core/backup/TitleIdentity.kt	movie
+1	protocol	core/src/main/java/tv/own/owntv/core/backup/TitleIdentity.kt	tmdb
+1	protocol	core/src/main/java/tv/own/owntv/core/backup/TitleIdentity.kt	tv
 9	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	at
 12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	ctx
 3	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	dur
@@ -225,21 +230,21 @@
 12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	his
 16	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	kind
 13	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	member
-12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	name
+13	protocol	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	name
 5	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	oid
 10	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	order
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	owntv_pending_userdata
 14	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	p
 6	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	pos
 13	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	prog
-12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	rid
+13	protocol	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	rid
 3	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	sdesc
 6	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	season
 5	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	sname
 9	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	sort
-12	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	src
+13	protocol	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	src
 5	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	srid
-16	json	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	t
+17	protocol	core/src/main/java/tv/own/owntv/core/backup/UserDataResolver.kt	t
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataWriter.kt	fav
 4	json	core/src/main/java/tv/own/owntv/core/backup/UserDataWriter.kt	his
 1	json	core/src/main/java/tv/own/owntv/core/backup/UserDataWriter.kt	member
@@ -1384,6 +1389,7 @@
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	SELECT * FROM metadata_cache WHERE key IN (:keys)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	SELECT * FROM metadata_match WHERE localKey = :localKey LIMIT 1
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	SELECT * FROM metadata_match WHERE localKey IN (:keys)
+1	protocol	core/src/main/java/tv/own/owntv/core/database/dao/MetadataDao.kt	SELECT * FROM metadata_match WHERE type = :type AND tmdbId = :tmdbId AND confidence >= :minConfidence ORDER BY updatedAt DESC LIMIT 20
 1	sql	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	(SELECT rowid FROM movies_fts WHERE movies_fts MATCH :ftsQuery)
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND (categoryId IS NULL OR categoryId NOT IN (:excludedCategoryIds))
 1	room-schema	core/src/main/java/tv/own/owntv/core/database/dao/MovieDao.kt	AND f.mediaType = 'MOVIE' AND m.sourceId IN (:sourceIds) AND (m.categoryId IS NULL OR m.categoryId NOT IN (:excluded))

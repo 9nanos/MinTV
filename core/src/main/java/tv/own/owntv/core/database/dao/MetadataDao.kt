@@ -20,6 +20,10 @@ interface MetadataDao {
      * Batch read — one query for a whole page of grid tiles instead of one per tile. Same reason as
      * [getCaches]: the poster fallback needs every visible item at once, not N suspend round trips.
      */
+    /** Fallback lookup for TitleIdentity: rows whose confident match is this work. Unindexed, so only for unresolved records. */
+    @Query("SELECT * FROM metadata_match WHERE type = :type AND tmdbId = :tmdbId AND confidence >= :minConfidence ORDER BY updatedAt DESC LIMIT 20")
+    suspend fun findByTmdb(type: String, tmdbId: Int, minConfidence: Double): List<MetadataMatchEntity>
+
     @Query("SELECT * FROM metadata_match WHERE localKey IN (:keys)")
     suspend fun getMatches(keys: List<String>): List<MetadataMatchEntity>
 

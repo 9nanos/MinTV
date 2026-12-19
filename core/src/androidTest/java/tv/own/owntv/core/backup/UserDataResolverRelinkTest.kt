@@ -15,6 +15,7 @@ import org.junit.runner.RunWith
 import tv.own.owntv.core.database.OwnTVDatabase
 import tv.own.owntv.core.database.entity.EpisodeEntity
 import tv.own.owntv.core.database.entity.FavoriteEntity
+import tv.own.owntv.core.database.entity.MetadataMatchEntity
 import tv.own.owntv.core.database.entity.MovieEntity
 import tv.own.owntv.core.database.entity.PlaybackProgressEntity
 import tv.own.owntv.core.database.entity.ProfileEntity
@@ -61,6 +62,7 @@ class UserDataResolverRelinkTest {
             seriesSortOrderDao = db.seriesSortOrderDao(),
             tombstoneDao = db.tombstoneDao(),
             db = db,
+            metadataDao = db.metadataDao(),
         )
         profileId = db.profileDao().insert(ProfileEntity(name = "Primary", avatarColor = 0x112233))
         sourceId = db.sourceDao().insert(
@@ -106,6 +108,31 @@ class UserDataResolverRelinkTest {
         assertEquals(1, favorites.size)
         assertEquals(newId, favorites.single().itemId)
         assertEquals("the original addedAt must be preserved", 500L, favorites.single().addedAt)
+    }
+
+    /**
+     * Titeln äger ditt tittande: the provider hands the same film out under a new id AND a new name.
+     * The provider identity cannot find it; the confident TMDB match of the old and the new row can.
+     */
+    @Test
+    fun favoriteFollowsTheSameWorkWhenTheProviderChangesBothIdAndName() = runBlocking {
+        val oldId = insertMovie(remoteId = "m-old", name = "SE| Blade Runner 2049 (2017)")
+        db.metadataDao().upsertMatch(MetadataMatchEntity("movie:$sourceId:m-old", "movie", 335984, 0.97, 1))
+        db.favoriteDao().add(FavoriteEntity(profileId = profileId, mediaType = MediaType.MOVIE, itemId = oldId, addedAt = 7))
+
+        val snapshot = resolver.exportForSource(sourceId, setOf("fav"))
+        assertEquals(335984, snapshot.getJSONObject(0).getInt(TitleIdentity.KEY))
+        db.movieDao().clearSource(sourceId)
+        val newId = insertMovie(remoteId = "m-new", name = "Blade Runner 2049 4K")
+        db.metadataDao().upsertMatch(MetadataMatchEntity("movie:$sourceId:m-new", "movie", 335984, 0.95, 2))
+        // A weak match for another row must never win.
+        insertMovie(remoteId = "m-weak", name = "Blade Runner")
+        db.metadataDao().upsertMatch(MetadataMatchEntity("movie:$sourceId:m-weak", "movie", 335984, 0.5, 3))
+
+        resolver.relinkAfterSync(snapshot)
+
+        assertEquals(newId, db.favoriteDao().getAllOnce().single().itemId)
+        assertEquals(7L, db.favoriteDao().getAllOnce().single().addedAt)
     }
 
     /**
