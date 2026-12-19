@@ -52,8 +52,10 @@ med PR-nummer.
   mät TTFD utöver TTID.
 - [ ] **A5 (P1)** Granska Compose-rekompositioner på Hem och i TV-rutnätet
   (stabila klasser, `remember`, `key`) och åtgärda de dyraste.
-- [ ] **A6 (P1)** Förhandsladda bilder i Hem och TV-guiden (fortsättning på
-  #44 och #46).
+- [ ] **A6b (P1)** Förhandsladda bilder på Hem (rälsernas affischer och
+  logotyper) med `PrefetchListImages`/`PrefetchGridImages` som i guiden (#104).
+  Hem är första skärmen: starta förhandsladdningen först efter `main-idle` och
+  A/B-mät kallstarten.
 - [ ] **A7 (P2)** Mät och minska APK-storlek och antal klasser som laddas vid
   start (oanvända resurser, R8-regler).
 - [ ] **A8 (P2)** Starttidsbudget i CI: varna i PR:en om kallstarten ökar mer
@@ -157,6 +159,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **A6 del 1 (P1)** TV-guiden förhandsladdar kanallogor sex rader fram
+  (samma storlek, Fit och bitmapp som radens `LivePlate`). Hem kvar som A6b.
+  PR #104, 2026-12-19.
 - [x] **A1 (P0)** Startup A/B som `workflow_dispatch` på `main`
   (`tools/performance/build-ab.sh`, `profile-ab.sh`, `summarize-ab.py`). PR #69,
   2026-12-18.
