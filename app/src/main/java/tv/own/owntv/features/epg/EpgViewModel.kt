@@ -701,17 +701,17 @@ class EpgViewModel(
         .stateIn(scope, SharingStarted.Eagerly, tv.own.owntv.core.reminder.ReminderSchedule.DEFAULT_LEAD_MINUTES)
 
     fun reminderFor(channel: ChannelEntity, programme: EpgProgrammeEntity): tv.own.owntv.core.database.entity.ReminderEntity? =
-        reminderRows.value.firstOrNull { it.channelId == channel.id && it.startMs == programme.startMs }
+        GuideReminders.find(reminderRows.value, channel, programme)
 
     /** Remind me — or, when this programme already has a reminder, take it away again. */
     fun toggleReminder(channel: ChannelEntity, programme: EpgProgrammeEntity) {
         scope.launch {
-            reminderFor(channel, programme)?.let { reminderManager.dismiss(it.id); return@launch }
-            val pid = currentProfileId() ?: return@launch
-            reminderManager.add(
-                pid, channel.id, channel.name, channel.epgChannelId, programme.title,
-                programme.startMs, programme.stopMs, reminderLeadMinutes.value,
-            )
+            GuideReminders.toggle(reminderFor(channel, programme), { currentProfileId() }, reminderLeadMinutes.value,
+                add = { pid, lead ->
+                    reminderManager.add(pid, channel.id, channel.name, channel.epgChannelId, programme.title,
+                        programme.startMs, programme.stopMs, lead)
+                },
+                dismiss = { reminderManager.dismiss(it) })
         }
     }
 
