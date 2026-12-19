@@ -43,11 +43,11 @@ class LoggingExceptionHandlerTest {
     }
 
     @Test
-    fun logUncaughtSharesTheJobAndSurvivesAFailure() = runTest {
+    fun loggingFailuresSharesTheJobAndSurvivesAFailure() = runTest {
         val logged = mutableListOf<Throwable>()
         val parentJob = SupervisorJob()
         val parent = CoroutineScope(parentJob + StandardTestDispatcher(testScheduler))
-        val scope = parent.logUncaught("test") { _, e -> logged += e }
+        val scope = parent.loggingFailures("test") { _, e -> logged += e }
         var ranAfter = false
 
         scope.launch { error("boom") }
@@ -65,7 +65,7 @@ class LoggingExceptionHandlerTest {
     fun cancellationIsNotLoggedAndStillStopsTheWork() = runTest {
         val logged = mutableListOf<Throwable>()
         val parent = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
-        val scope = parent.logUncaught("test") { _, e -> logged += e }
+        val scope = parent.loggingFailures("test") { _, e -> logged += e }
 
         val job = scope.launch { awaitCancellation() }
         val selfCancelled = scope.launch { throw CancellationException("gone") }

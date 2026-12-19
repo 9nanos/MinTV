@@ -1,5 +1,6 @@
 package tv.own.owntv.features.subtitles
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -25,6 +26,9 @@ private const val TAG = "SubtitleSearchVM"
 class SubtitleSearchViewModel(
     private val controller: SubtitleController,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("SubtitleSearchViewModel")
+
 
     /** One OpenSubtitles result, distilled to what a TV user needs to choose a release. */
     data class Result(
@@ -83,7 +87,7 @@ class SubtitleSearchViewModel(
             _state.value = UiState.SignedOut()
             return
         }
-        viewModelScope.launchCatching(TAG, onError = { _state.value = errorState(it) }) {
+        scope.launchCatching(TAG, onError = { _state.value = errorState(it) }) {
             preferred = controller.preferredLanguages()
             runSearch(languages = preferred, editedQuery = null, showingAll = preferred.isEmpty())
         }
@@ -91,23 +95,23 @@ class SubtitleSearchViewModel(
 
     /** "Edit search" — free-text query overriding the metadata match. */
     fun editSearch(query: String) {
-        viewModelScope.launch {
+        scope.launch {
             runSearch(languages = if (showingAll()) emptyList() else preferred, editedQuery = query, showingAll = showingAll())
         }
     }
 
     /** "Show all languages" — drops the preferred-language filter for this search. */
     fun showAllLanguages() {
-        viewModelScope.launch { runSearch(languages = emptyList(), editedQuery = null, showingAll = true) }
+        scope.launch { runSearch(languages = emptyList(), editedQuery = null, showingAll = true) }
     }
 
     fun retry() {
-        viewModelScope.launch { runSearch(languages = if (showingAll()) emptyList() else preferred, editedQuery = null, showingAll = showingAll()) }
+        scope.launch { runSearch(languages = if (showingAll()) emptyList() else preferred, editedQuery = null, showingAll = showingAll()) }
     }
 
     fun select(result: Result) {
         if (_applying.value != null) return
-        viewModelScope.launch {
+        scope.launch {
             _applying.value = result.fileId
             runCatchingCancellable {
                 controller.apply(
