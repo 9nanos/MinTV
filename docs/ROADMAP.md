@@ -137,6 +137,9 @@ med PR-nummer.
 - [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
   inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
   ligger i OwnTV_Core.
+  Del 1 klar 2026-12-19: Hems sparade rader (`HomeSectionsCodecTest`) och
+  Bevaka-listan (`WishlistCodecTest`). Kvar: sök, profiler, PIN/kategorilås och
+  codecs för kanalval (`SwedishChannelStore`) och SHL-kanalval.
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
