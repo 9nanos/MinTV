@@ -67,6 +67,7 @@ class UserDataResolver(
     private val seriesSortOrderDao: SeriesSortOrderDao,
     private val tombstoneDao: TombstoneDao,
     private val db: tv.own.owntv.core.database.OwnTVDatabase,
+    private val metadataDao: tv.own.owntv.core.database.dao.MetadataDao? = null,
 ) {
 
     // --- deletions (v36) -------------------------------------------------------------------------
@@ -100,7 +101,7 @@ class UserDataResolver(
     }.toString()
 
     /** The stable content key of a live row, or null when its content row is already gone. */
-    suspend fun identityOf(type: MediaType, itemId: Long): JSONObject? = describe(type, itemId)
+    suspend fun identityOf(type: MediaType, itemId: Long): JSONObject? = describe(type, itemId)?.let { withTitleIdentity(JSONArray().put(it)).getJSONObject(0) }
 
     /**
      * Remembers that [profileId] deleted one row, so the deletion survives a sync.
@@ -231,7 +232,7 @@ class UserDataResolver(
                 out.put(it.put("p", o.profileId).put("kind", "sort").put("sdesc", o.seasonsDescending).put("edesc", o.episodesDescending))
             }
         }
-        return out
+        return withTitleIdentity(out)
     }
 
     /**
@@ -249,7 +250,28 @@ class UserDataResolver(
         if ("order" in kinds) contentOrderDao.exportRowsForSource(sourceId).forEach { row -> row.toJson()?.let { out.put(it) } }
         if ("sort" in kinds) seriesSortOrderDao.exportRowsForSource(sourceId).forEach { row -> row.toJson()?.let { out.put(it) } }
         if ("member" in kinds) customCategoryDao.exportRowsForSource(sourceId).forEach { row -> row.toJson()?.let { out.put(it) } }
-        return out
+        return withTitleIdentity(out)
+    }
+
+    /** Adds the confident TMDB id to movie and series records, read in batches, so they can heal by work. */
+    private suspend fun withTitleIdentity(records: JSONArray): JSONArray {
+        val dao = metadataDao ?: return records
+        val keys = HashMap<String, MutableList<JSONObject>>()
+        for (i in 0 until records.length()) {
+            val e = records.optJSONObject(i) ?: continue
+            val type = runCatching { MediaType.valueOf(e.getString("t")) }.getOrNull() ?: continue
+            val name = e.optStringOrNull("name") ?: continue
+            val key = TitleIdentity.localKey(type, e.optLong("src"), e.optStringOrNull("rid"), name) ?: continue
+            keys.getOrPut(key) { mutableListOf() } += e
+        }
+        runCatching {
+            keys.keys.chunked(500).forEach { chunk ->
+                dao.getMatches(chunk).forEach { match ->
+                    TitleIdentity.confidentId(match)?.let { id -> keys[match.localKey]?.forEach { it.put(TitleIdentity.KEY, id) } }
+                }
+            }
+        }
+        return records
     }
 
     private fun ContentOrderExportRow.toJson(): JSONObject? {
@@ -495,7 +517,9 @@ class UserDataResolver(
         return when (type) {
             MediaType.LIVE -> (rid?.let { channelDao.findByRemote(src, it) } ?: channelDao.findByName(src, e.getString("name")))?.id
             MediaType.MOVIE -> (rid?.let { movieDao.findByRemote(src, it) } ?: movieDao.findByName(src, e.getString("name")))?.id
+                ?: locateByWork(type, src, e)
             MediaType.SERIES -> (rid?.let { seriesDao.findSeriesByRemote(src, it) } ?: seriesDao.findSeriesByName(src, e.getString("name")))?.id
+                ?: locateByWork(type, src, e)
             MediaType.EPISODE -> {
                 val srid = e.optStringOrNull("srid")
                 val show = (srid?.let { seriesDao.findSeriesByRemote(src, it) } ?: seriesDao.findSeriesByName(src, e.getString("sname")))
@@ -504,6 +528,27 @@ class UserDataResolver(
                     ?: seriesDao.findEpisodeByNumber(show.id, e.getInt("season"), e.getInt("ep")))?.id
             }
         }
+    }
+
+    /**
+     * The provider no longer knows the row by its old id or name: find the same work by its TMDB id among
+     * the confident matches, the record's own source first. A key may be a remoteId or a name, as in
+     * MetadataRepository's localKey.
+     */
+    private suspend fun locateByWork(type: MediaType, src: Long, e: JSONObject): Long? {
+        val dao = metadataDao ?: return null
+        val tmdb = e.optInt(TitleIdentity.KEY, 0).takeIf { it > 0 } ?: return null
+        val metadataType = TitleIdentity.metadataType(type) ?: return null
+        val matches = runCatching { dao.findByTmdb(metadataType, tmdb, TitleIdentity.MIN_CONFIDENCE) }.getOrNull() ?: return null
+        for ((source, key) in TitleIdentity.candidates(type, src, matches)) {
+            val id = when (type) {
+                MediaType.MOVIE -> (movieDao.findByRemote(source, key) ?: movieDao.findByName(source, key))?.id
+                MediaType.SERIES -> (seriesDao.findSeriesByRemote(source, key) ?: seriesDao.findSeriesByName(source, key))?.id
+                else -> null
+            }
+            if (id != null) return id
+        }
+        return null
     }
 
     /** What [resolveAndInsert] did with one record. */
