@@ -21,7 +21,8 @@ internal data class LastCrash(
     val ownFrame: String?,
 )
 
-private val CRASHED_LINE = Regex("""^Crashed (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) on thread""")
+/** The recorder's `Crashed <stamp> on thread …` line; [CrashNotice] keys on it too. */
+internal val CRASHED_LINE = Regex("""^Crashed (\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}) on thread""")
 private const val OWN_PACKAGE = "tv.own.owntv."
 
 /**

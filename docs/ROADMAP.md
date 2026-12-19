@@ -73,17 +73,15 @@ med PR-nummer.
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
 - [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
-- [ ] **B21b (P1)** Kraschlogg, del 2: efter en krasch, visa en diskret rad vid
-  nästa start ("Appen stängdes oväntat – se Fellogg") som går att avfärda, utan
-  att röra startvägen (läs filen på IO efter första ritningen, A/B-mät). Kräver
-  också `CrashRecorder.clear()` i Core (`core/v5.2`) så att Rensa tar bort
-  kraschen och raden inte visas om och om igen.
-- [ ] **B22 (P1)** Nätverksmedvetenhet: lyssna på `ConnectivityManager`, visa en
-  diskret "Ingen anslutning"-rad och starta om ström och EPG automatiskt när
-  nätet kommer tillbaka, i stället för att fastna i fel- eller laddläge.
-- [ ] **B23 (P1)** Frysdetektering i huvudspelaren: står bilden still eller
-  buffrar mer än några sekunder, återanslut tyst till samma kanal (som redan
-  görs i multiview). Test med simulerad stall.
+- [ ] **B22 (P1)** Nätverksmedvetenhet. Mycket finns redan (kollat 2026-12-19):
+  `OfflineBanner` i skalet, livespelaren återupptar kanalen när nätet kommer
+  tillbaka (`OwnTVPlayer.resumeLiveOnNetworkBack`), och EPG-/katalogsynk kräver
+  nät i WorkManager och gör om transienta fel. Kvar: skärmar som står i felläge
+  (Hem, Film, Serier) ska ladda om av sig själva när nätet kommer tillbaka.
+- [ ] **B23 (P1)** Frysdetektering i huvudspelaren. Finns redan i Core för live
+  (`FrozenPictureLadder`: återanslut, ny avkodare, annan motor; `NoFrameWatchdog`,
+  `LiveExoWatchdog`). Kvar: kontrollera att film/serier (VOD) har motsvarande
+  skydd, och att stegen har tester.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
   "Försök igen" som har fokus, aldrig en tom svart yta.
@@ -191,6 +189,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
     klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **B21b** Kraschlogg, del 2: efter en krasch säger en toast en gång vid nästa
+  start "Appen stängdes oväntat förra gången. Se Mer › Fellogg." (4 s efter
+  första ritningen, läsning på IO, tar aldrig fokus). Rensa i Felloggen tar nu
+  bort kraschen också (`CrashRecorder.clear`, Core #98). 2026-12-19.
 - [x] **B21 del 1 (P0)** Senaste kraschen syns nu överst i Mer › Fellogg (typ,
   meddelande, tid och första rad i appens egen kod), inte bara i exporten.
   Core sparade redan stackspåret (`CrashRecorder`). PR #88, 2026-12-18.

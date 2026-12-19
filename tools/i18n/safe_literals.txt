@@ -1223,6 +1223,8 @@
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	[\\[(](19[0-9]{2}|20[0-9]{2})[\\])]\\s*$
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	\\s+
 2	protocol	app/src/main/java/tv/own/owntv/features/metadata/MetadataResponseLimit.kt	Metadata response budget
+1	file-path	app/src/main/java/tv/own/owntv/features/more/CrashNotice.kt	mintv-crash-notice
+1	protocol	app/src/main/java/tv/own/owntv/features/more/CrashNotice.kt	seen
 1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	---
 2	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	Caused by:
