@@ -344,4 +344,18 @@ class TeamOnChannelsTest {
         assertEquals(listOf("SHL: HV 71 - Frölunda"), likeTitles("HV 71", "SHL: HV 71 - Frölunda"))
         assertEquals(listOf("SHL: HV71 - Frölunda"), likeTitles("HV 71", "SHL: HV71 - Frölunda"))
     }
+
+    @Test fun `a football club followed in Min TV is found on sports channels, never in a hockey game`() = runBlocking {
+        val mff = GuideTeam.swedishFootball(SportsCatalog.teams.first { it.sport == Sport.FOOTBALL && it.name == "Malmö FF" })
+        val aik = GuideTeam.swedishFootball(SportsCatalog.teams.first { it.sport == Sport.FOOTBALL && it.name == "AIK" })
+        fun found(team: GuideTeam, title: String, epg: String = "tv4sportlive1.se") = runBlocking {
+            readerOf(later(title, epg, 7.0)).read(listOf(team)).map { it.title } }
+        assertEquals(listOf("Allsvenskan: Malmö FF - IFK Göteborg"), found(mff, "Allsvenskan: Malmö FF - IFK Göteborg"))
+        assertEquals(listOf("Fotboll: AIK - Djurgården"), found(aik, "Fotboll: AIK - Djurgården"))
+        assertEquals(emptyList<String>(), found(mff, "Malmö Redhawks - Frölunda"))
+        assertEquals(emptyList<String>(), found(aik, "Hockeyallsvenskan: AIK - Mora IK"))
+        assertEquals(emptyList<String>(), found(aik, "AIK - Mora IK", epg = "tv4hockey.se"))
+        // Not on a channel that is not a sports channel.
+        assertEquals(emptyList<String>(), found(mff, "Malmö FF - IFK Göteborg", epg = "svt1.se"))
+    }
 }

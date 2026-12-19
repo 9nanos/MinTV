@@ -11,9 +11,12 @@ import tv.own.owntv.core.sports.TeamNames
  * A followed team to look for in the guide: Min TV's Swedish clubs (with their known aliases and a
  * hockey check) or a team followed in the upstream Sports settings (any sport, sports channels only).
  */
-internal data class GuideTeam(val id: String, val name: String, val aliases: List<String>, val swedishHockey: Boolean) {
+internal data class GuideTeam(val id: String, val name: String, val aliases: List<String>, val swedishHockey: Boolean,
+    /** A Swedish football club followed in Min TV: on sports channels, never a hockey game ("AIK", "Malmö"). */
+    val swedishFootball: Boolean = false) {
     companion object {
         fun swedish(team: Team) = GuideTeam(team.id, team.name, swedishTeamAliases(team), swedishHockey = true)
+        fun swedishFootball(team: Team) = GuideTeam(team.id, team.name, swedishTeamAliases(team), swedishHockey = false, swedishFootball = true)
 
         private val ClubWords = setOf("if", "bk", "hc", "ik", "hk", "sk", "is", "ff")
 
@@ -111,7 +114,8 @@ internal class TeamOnChannels(
                 // ("Färjestad-Luleå", "Färjestad–Luleå"), as some guides write it.
                 (SportOnChannels.isFixture(p.title) || team.swedishHockey && namesAnotherClub(team.id, tokens)) &&
                     key.foundIn(tokens) && tokens.none { it in NOT_A_GAME } &&
-                    (!team.swedishHockey || isHockeyGame(team.id, tokens) || "hockey" in p.epgChannelId.lowercase())
+                    (!team.swedishHockey || isHockeyGame(team.id, tokens) || "hockey" in p.epgChannelId.lowercase()) &&
+                    (!team.swedishFootball || !isHockeyForFootball(key, tokens, p.epgChannelId))
             }
             // Two windows, each with its own row limit: what is on now or to come, and the airings
             // before it (only to tell replays). One week-long window filled its limit with the past.
@@ -262,6 +266,23 @@ internal class TeamOnChannels(
 
         private fun namesAnotherClub(teamId: String, tokens: Set<String>): Boolean =
             swedishKeys.any { (id, key) -> id != teamId && key.foundIn(tokens) }
+
+        /** Hockey clubs that are not also a football club's name ("Frölunda", "Malmö Redhawks"; not "AIK"). */
+        private val hockeyOnlyKeys by lazy {
+            val football = SportsCatalog.teams.filter { it.sport == Sport.FOOTBALL }.map { it.name }.toSet()
+            swedishKeys.filter { (id, _) -> SportsCatalog.team(id)?.name !in football }.map { it.second }
+        }
+
+        /** Football's league is "Allsvenskan" too; only these words say hockey. */
+        private val HOCKEY_ONLY_WORDS = words("hockey", "ishockey", "shl", "hockeyallsvenskan", "chl")
+
+        /**
+         * A football club's name ([football]) in a hockey game: a hockey word, a hockey channel, or a club
+         * only hockey has, named by words that are not the football club's own ("Redhawks", not "Malmö").
+         */
+        private fun isHockeyForFootball(football: TeamNames.Key, tokens: Set<String>, epgChannelId: String): Boolean =
+            tokens.any { it in HOCKEY_ONLY_WORDS } || "hockey" in epgChannelId.lowercase() ||
+                hockeyOnlyKeys.any { key -> key.variants.any { v -> tokens.containsAll(v) && v !in football.variants } }
 
         private fun isHockeyGame(teamId: String, tokens: Set<String>): Boolean =
             tokens.any { it in HOCKEY_WORDS } || namesAnotherClub(teamId, tokens)

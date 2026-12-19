@@ -119,11 +119,6 @@ med PR-nummer.
   1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
   Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
   att vanliga enhetstester inte beror på Robolectric.
-- [ ] **D7c (P1) ⏸ ägaren** Releasegrind för Lagsidan, del 3: låt
-  signeringens förkontroll (`tools/signing/release_guard.py`) kräva att
-  release-texten bekräftar att `docs/sport/lagsidan-release-checklista.md` är
-  körd på tv när releasen rör Sport. Ändrar signeringsflödet, så ägaren ska
-  godkänna det först.
 - [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
@@ -158,6 +153,32 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [ ] **E6 (P2)** Platshållare utan shimmer.
 - [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
 - [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
+
+## Spår F – Vision 2027
+
+Idéerna i `docs/vision/mintv-2027.md`, uppdelade i första leverans. Varje punkt
+ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
+
+- [ ] **F1 (P1)** Levande hyllor, steg 2: kontextmärken på brickan ("Ny",
+  "Nytt avsnitt") och raden "Nytt sedan ditt senaste besök". Bygger på #64.
+- [ ] **F2 (P1)** En film, en bricka: visa samma verk (TMDB-id + år) som en
+  bricka överallt, välj bästa versionen efter profilens språkval, övriga
+  versioner på långtryck. Tvätta prefix som "SE|" och "4K|" vid visning.
+  Osäkra matchningar slås aldrig ihop.
+- [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
+  (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
+  med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
+  Bygger på B23 (frysdetektering).
+- [ ] **F4 (P2)** Matchen hittar dig: koppla eventkanaler som "PPV 3:
+  Färjestad – Frölunda 19:00" till matchkalendern vid import, så att matchkortet
+  visar "Se på PPV 3". Bygger på Mina lag på TV.
+- [ ] **F5 (P2)** Kvällens kanal: egna linjära kanaler ur VOD-biblioteket
+  ("Skräck", "Svenskt", "Ikväll för dig") med uträknad tablå och "Se från början".
+- [ ] **F6 (P1)** Serier som följer dig: raden "Nya avsnitt" för serier i
+  historiken, och avsnittstext och stillbild från TMDB när leverantören saknar
+  dem (hänger ihop med E2).
+- [ ] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
+  "svensk thriller" med lokala regler över metadata, utan moln-AI.
 
 ## Klart
 
@@ -221,3 +242,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   D7d. PR #92, 2026-12-18.
 - [x] **A2b (P0)** Klar genom A2b del 1 (#81, mätning) och A2b2 (#83,
   förhämtning: `destination-ready` −107 ms). Resten följs i A2e och A2d.
+- [x] **D7c (P1)** Stable-signeringen kräver att Lagsidans checklista är körd
+  på tv med testversionen (QA) av samma commit: fältet `lagsidan_tv_check`
+  (datum, högst 14 dagar gammalt) och en lyckad QA-signering av samma SHA.
+  QA-signering har ingen spärr. Godkänt av ägaren. PR #94, 2026-12-19.
