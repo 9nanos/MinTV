@@ -59,8 +59,11 @@ med PR-nummer.
 - [ ] **A8 (P2)** Starttidsbudget i CI: varna i PR:en om kallstarten ökar mer
   än 5 %.
 
-- [ ] **A9 (P1)** Flytta de vanligaste huvudtrådsanropen som StrictMode-artefakten
-  (#72) visar till bakgrundstråd. A/B-mät före och efter.
+- [ ] **A9b (P2)** Resten av StrictMode-fynden på huvudtråden (artefakten
+  `mintv-strictmode-violations`, main 2026-12-19): `FfmpegAudioSetting.load` i
+  `OwnTVApp.onCreate` (en liten SharedPreferences-fil, ~1 ms), `TvImeWatcher` i
+  `TvImeMetrics.kt:48` och `LocaleStore` (avsiktlig, språket måste låsas upp i
+  `attachBaseContext`). Små, så A/B-mät innan något flyttas.
 
 ## Spår B – Stabilitet
 
@@ -247,6 +250,11 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   läser en matchkväll för Färjestad ur XMLTV (två kanaler, förmatch, J20,
   sammandrag, dokumentär, repris, "Hockeylördag") och prövar raden före, under
   och efter matchen. Checklistan för tv finns sedan #84. PR #89, 2026-12-18.
+- [x] **A9 del 1 (P1)** Koins `createdAtStart`-singletons (inspelningar,
+  påminnelser, backfill, nedladdningsvakten) byggs nu på IO efter `startKoin`
+  i stället för inuti den. De drog in den delade OkHttpClienten, vars
+  trust-root-index läste systemets CA-lager från disk på huvudtråden (största
+  StrictMode-fyndet, `ExtraTrustAnchors`). Startup A/B-siffror i PR:en. PR #108, 2026-12-19.
 - [x] **D7b del 1 (P0)** Signeringen kräver redan grön `check-and-build` och
   `home-device-regressions` på exakt release-SHA (`release_guard.py`), och den
   senare kräver att `MinTvSportRowsTest` kördes. Nu kräver `check-and-build`
