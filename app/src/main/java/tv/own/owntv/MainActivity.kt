@@ -259,6 +259,7 @@ open class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         Perf.stamp("activity-created")
+        tv.own.owntv.perf.FirstFrameTimeline.install(this)
         tv.own.owntv.features.pip.PictureInPictureWindow.attach(this, get())
         // The window only pauses the activity, so onStop's relock never runs while it is open: going into
         // it is leaving the app, and a channel from a category the PIN opened stops there too.
@@ -273,7 +274,9 @@ open class MainActivity : ComponentActivity() {
             if (!contentReady) return@setKeepOnScreenCondition now < splashDeadline
             if (readyAt == 0L) readyAt = now
             // Then until the shell is on the start-up screen, so Home does not flash first.
-            !startupSettled && now < readyAt + STARTUP_SETTLE_TIMEOUT_MS
+            val keep = !startupSettled && now < readyAt + STARTUP_SETTLE_TIMEOUT_MS
+            if (!keep) tv.own.owntv.perf.FirstFrameTimeline.splashReleased()
+            keep
         }
         pendingDeepLink = tv.own.owntv.home.MinTvIntents.parseDeepLink(intent.data)
         Log.d(TAG, "onCreate deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}")
@@ -448,6 +451,8 @@ open class MainActivity : ComponentActivity() {
                 popupFontSizePercent = fontCustomization.popupFontSizePercent,
                 popupSizePercent = fontCustomization.popupSizePercent,
             ) {
+                @Suppress("RememberReturnType")
+                remember { Perf.stamp("theme-entered"); Unit }
                 val base = LocalDensity.current
                 // Root viewport size in px — the area the background image fills and that the blurred
                 // backdrop stands in for. Captured here (top of the tree) so glass panels can map their
@@ -493,6 +498,7 @@ open class MainActivity : ComponentActivity() {
                             // Solid base color first (fallback if no image / image fails to load).
                             .background(tv.own.owntv.ui.theme.LocalStagePalette.current.page)
                             .onGloballyPositioned {
+                                if (rootSizePx == Size.Zero) Perf.stamp("first-layout")
                                 rootSizePx = Size(it.size.width.toFloat(), it.size.height.toFloat())
                             },
                     ) {
@@ -533,7 +539,10 @@ open class MainActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxSize(),
                             )
                             // Profile owns every shell bookmark and saved UI state, including after process recreation.
-                            shellReady -> androidx.compose.runtime.key(profile) { OwnTVShell(
+                            shellReady -> androidx.compose.runtime.key(profile) {
+                                @Suppress("RememberReturnType")
+                                remember { Perf.stamp("shell-composing"); Unit }
+                                OwnTVShell(
                                 selectedSection = selectedSection,
                                 visibleSections = visibleSections,
                                 onSelectLegacySection = viewModel::selectSection,
