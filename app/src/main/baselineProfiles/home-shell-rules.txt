@@ -5,3 +5,5 @@
 HSPLtv/own/owntv/features/shell/OwnTVShellKt**;->**(**)**
 HSPLtv/own/owntv/features/home/SmartHomeContentKt**;->**(**)**
 HSPLtv/own/owntv/features/home/MinTvContentHomeKt**;->**(**)**
+HSPLtv/own/owntv/features/home/HomeQuickPanelsKt**;->**(**)**
+HSPLtv/own/owntv/features/home/MinTvCompanionsKt**;->**(**)**
