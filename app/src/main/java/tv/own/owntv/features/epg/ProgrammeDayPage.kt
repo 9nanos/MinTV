@@ -247,37 +247,21 @@ internal fun ProgrammeDayPage(
                     val isOk = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
                     if ((isOk || e.key == Key.Back) && !up) return@onPreviewKeyEvent true
                     if (!isOk && e.key != Key.Back && up) return@onPreviewKeyEvent false
-                    when {
-                        e.key == Key.Back -> when {
-                            inActions -> inActions = false
-                            else -> onDismiss()
-                        }
-                        isOk -> when {
-                            onDays -> if (list.isNotEmpty()) onDays = false
-                            !inActions -> if (list.isNotEmpty() && actionCount > 0) { inActions = true; action = 0 }
-                            else -> runAction(action)
-                        }
-                        e.key == Key.DirectionUp -> when {
-                            inActions -> inActions = false
-                            onDays -> dayOrder.getOrNull(dayOrder.indexOf(day) - 1)?.let { day = it }
-                            else -> index = (index - 1).coerceAtLeast(0)
-                        }
-                        e.key == Key.DirectionDown -> when {
-                            inActions -> inActions = false
-                            onDays -> dayOrder.getOrNull(dayOrder.indexOf(day) + 1)?.let { day = it }
-                            else -> index = (index + 1).coerceAtMost((list.size - 1).coerceAtLeast(0))
-                        }
-                        // Physical keys, as the guide's timeline: the days panel is always on the left, the programmes on the right.
-                        e.key == Key.DirectionRight -> when {
-                            onDays -> if (list.isNotEmpty()) onDays = false
-                            !inActions -> if (list.isNotEmpty() && actionCount > 0) { inActions = true; action = 0 }
-                            else -> action = (action + 1).coerceAtMost(actionCount - 1)
-                        }
-                        e.key == Key.DirectionLeft -> when {
-                            inActions -> if (action == 0) inActions = false else action--
-                            !onDays -> onDays = true
-                        }
+                    val k = when {
+                        e.key == Key.Back -> DayPageKey.BACK
+                        isOk -> DayPageKey.OK
+                        e.key == Key.DirectionUp -> DayPageKey.UP
+                        e.key == Key.DirectionDown -> DayPageKey.DOWN
+                        e.key == Key.DirectionRight -> DayPageKey.RIGHT
+                        e.key == Key.DirectionLeft -> DayPageKey.LEFT
                         else -> return@onPreviewKeyEvent false
+                    }
+                    val (next, effect) = dayPageKey(DayPageCursor(onDays, inActions, index, action, day), k, list.size, actionCount, dayOrder)
+                    onDays = next.onDays; inActions = next.inActions; index = next.index; action = next.action; day = next.day
+                    when (effect) {
+                        DayPageEffect.Dismiss -> onDismiss()
+                        is DayPageEffect.Run -> runAction(effect.action)
+                        DayPageEffect.None -> Unit
                     }
                     true
                 }
@@ -300,7 +284,8 @@ internal fun ProgrammeDayPage(
                 DayPanel(dayOrder, day, today, onDays, Modifier.width(280.mpx).fillMaxHeight())
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     when {
-                        loaded == null -> tv.own.owntv.ui.components.OwnTVSpinner(sizeDp = 28, modifier = Modifier.align(Alignment.Center))
+                        // Rows in their final size, still (riktlinjer "Tillstånd"; roadmap E6): no spinner turning over the page.
+                        loaded == null -> tv.own.owntv.ui.components.OwnTVPlaceholderRows(7, 80.mpx, 6.mpx, Modifier.fillMaxWidth())
                         list.isEmpty() -> Text(
                             stringResource(R.string.content_epg_no_programme), style = stageText(20, 500), color = StageColors.Muted,
                             modifier = Modifier.align(Alignment.Center),
@@ -310,7 +295,7 @@ internal fun ProgrammeDayPage(
                                 when (val line = lines[i]) {
                                     is PageLine.Heading -> Text(
                                         line.text.uppercase(androidx.compose.ui.text.intl.Locale.current.platformLocale),
-                                        style = stageText(14, 800, 0.14.em), color = StageColors.Dim,
+                                        style = stageText(18, 800, 0.14.em), color = StageColors.Dim,
                                         modifier = Modifier.padding(start = 8.mpx, top = 18.mpx, bottom = 8.mpx),
                                     )
                                     is PageLine.Programme -> {
@@ -347,9 +332,9 @@ private fun PageHeader(channel: ChannelEntity) {
         Column(Modifier.weight(1f)) {
             Text(
                 listOfNotNull(channel.number?.toString(), ProviderTags.parse(channel.name).name).joinToString(" · "),
-                style = stageText(32, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = stageText(36, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-            Text(stringResource(R.string.content_programme_details), style = stageText(17, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.content_programme_details), style = stageText(20, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -405,19 +390,19 @@ private fun ProgrammeLine(p: EpgProgrammeEntity, now: Long, highlighted: Boolean
     Row(
         Modifier.fillMaxWidth().padding(vertical = 3.mpx)
             .background(if (time == ProgrammeTime.NOW) Color(0xFF111B14) else Color.Transparent, RoundedCornerShape(16.mpx))
-            .then(if (highlighted) Modifier.border(2.mpx, stageAccent.accent.copy(alpha = 0.5f), RoundedCornerShape(16.mpx)) else Modifier)
+            .then(if (highlighted) Modifier.border(3.mpx, stageAccent.focus, RoundedCornerShape(16.mpx)) else Modifier)
             .padding(horizontal = 20.mpx, vertical = 12.mpx),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.mpx),
     ) {
         Column(Modifier.width(110.mpx)) {
             Text(formatTime(p.startMs), style = stageText(18, 700), color = if (time == ProgrammeTime.PAST) StageColors.Dim else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(formatTime(p.stopMs), style = stageText(13, 600), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(formatTime(p.stopMs), style = stageText(18, 600), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(Modifier.weight(1f)) {
-            Text(p.title, style = stageText(20, 700).copy(textDirection = TextDirection.Content), color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(p.title, style = stageText(22, 700).copy(textDirection = TextDirection.Content), color = titleColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
             p.description?.takeIf { it.isNotBlank() }?.let {
-                Text(it, style = stageText(15, 400).copy(textDirection = TextDirection.Content), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.mpx))
+                Text(it, style = stageText(20, 400).copy(textDirection = TextDirection.Content), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.mpx))
             }
             if (time == ProgrammeTime.NOW) StageProgress(progressOf(p, now), Modifier.width(340.mpx).padding(top = 8.mpx))
         }
@@ -482,11 +467,11 @@ private fun OpenProgramme(
     ) {
         Column(Modifier.width(110.mpx)) {
             Text(formatTime(shown.startMs), style = stageText(18, 700), color = a.accent, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(formatTime(shown.stopMs), style = stageText(13, 600), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(formatTime(shown.stopMs), style = stageText(18, 600), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Column(Modifier.weight(1f)) {
-            Text(shown.title, style = stageText(30, 800, (-0.5).mpxSp).copy(textDirection = TextDirection.Content), color = StageColors.Text)
-            Text(facts.joinToString(" · "), style = stageText(16, 600), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
+            Text(shown.title, style = stageText(26, 800, (-0.5).mpxSp).copy(textDirection = TextDirection.Content), color = StageColors.Text)
+            Text(facts.joinToString(" · "), style = stageText(20, 600), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
             if (time == ProgrammeTime.NOW) StageProgress(progressOf(shown, now), Modifier.width(560.mpx).padding(top = 10.mpx))
             val tags = shown.details.categoryList
             if (tags.isNotEmpty()) {
@@ -496,7 +481,7 @@ private fun OpenProgramme(
             }
             shown.description?.takeIf { it.isNotBlank() }?.let {
                 Text(
-                    it, style = stageText(18, 400).copy(lineHeight = (18 * 1.55f).mpxSp, textDirection = TextDirection.Content),
+                    it, style = stageText(22, 400).copy(lineHeight = (22 * 1.5f).mpxSp, textDirection = TextDirection.Content),
                     color = StageColors.ItemText, modifier = Modifier.padding(top = 12.mpx).widthIn(max = 1300.mpx),
                 )
             }
@@ -505,7 +490,7 @@ private fun OpenProgramme(
                     val on = inActions && i == action
                     Text(
                         (if (checked[i]) "✓ " else "") + label,
-                        style = stageText(16, 700), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = stageText(20, 700), maxLines = 1, overflow = TextOverflow.Ellipsis,
                         color = when { on -> a.onAccent; enabled -> StageColors.Text; else -> StageColors.Dim },
                         modifier = Modifier
                             .background(if (on) a.accent else Color(0xFF1A2427), RoundedCornerShape(12.mpx))

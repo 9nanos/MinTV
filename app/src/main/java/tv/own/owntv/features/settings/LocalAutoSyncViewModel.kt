@@ -1,5 +1,6 @@
 package tv.own.owntv.features.settings
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -35,6 +36,9 @@ class LocalAutoSyncViewModel(
     profileDao: ProfileDao,
     settings: tv.own.owntv.core.settings.SettingsRepository,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("LocalAutoSyncViewModel")
+
 
     /** The profile in use: the one an auto-sync set up now pairs with the other device's. */
     val activeProfileId: StateFlow<Long> = settings.activeProfileId
@@ -75,7 +79,7 @@ class LocalAutoSyncViewModel(
     fun enable(device: PairedDevice, sections: Set<BackupManager.Section>, timing: LocalAutoSyncTiming) {
         if (_enableState.value is EnableState.Asking) return
         enableJob?.cancel()
-        enableJob = viewModelScope.launchCatching(TAG, onError = { _enableState.value = EnableState.Failed(SyncFailure.Unknown) }) {
+        enableJob = scope.launchCatching(TAG, onError = { _enableState.value = EnableState.Failed(SyncFailure.Unknown) }) {
             _enableState.value = EnableState.Asking(device.name)
             _enableState.value = when (val result = sync.enableAutoSync(device, sections, timing)) {
                 AutoSyncEnableResult.Enabled -> EnableState.Idle
@@ -92,15 +96,15 @@ class LocalAutoSyncViewModel(
     }
 
     fun save(deviceId: String, sections: Set<BackupManager.Section>, timing: LocalAutoSyncTiming) {
-        viewModelScope.launchCatching(TAG) { sync.updateAutoSync(deviceId, sections, timing) }
+        scope.launchCatching(TAG) { sync.updateAutoSync(deviceId, sections, timing) }
     }
 
     fun disable(deviceId: String) {
-        viewModelScope.launchCatching(TAG) { sync.disableAutoSync(deviceId) }
+        scope.launchCatching(TAG) { sync.disableAutoSync(deviceId) }
     }
 
     fun setListenAlways(on: Boolean) {
-        viewModelScope.launch { store.setListenAlways(on) }
+        scope.launch { store.setListenAlways(on) }
     }
 
     private companion object {

@@ -1,5 +1,6 @@
 package tv.own.owntv.features.recordings
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,6 +56,9 @@ class RecordingsViewModel(
     private val customize: CustomizationStore,
     private val playingFiles: PlayingFileCategory,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("RecordingsViewModel")
+
 
     val rows: StateFlow<List<RecordingEntity>> = settings.activeProfileId
         .flatMapLatest { pid ->
@@ -81,7 +85,7 @@ class RecordingsViewModel(
 
     /** Stops recording every showing, and cancels the showings it had scheduled; what was recorded stays. */
     fun stopSeries(rule: RecordingRuleEntity) {
-        viewModelScope.launchCatching(TAG) { recordings.removeSeriesRule(rule) }
+        scope.launchCatching(TAG) { recordings.removeSeriesRule(rule) }
     }
 
     /**
@@ -117,7 +121,7 @@ class RecordingsViewModel(
         if (recording.status != RecordingStatus.COMPLETED) return
         val path = recording.filePath ?: return
         _lastPlayedId.value = recording.id
-        viewModelScope.launchCatching(TAG) {
+        scope.launchCatching(TAG) {
             val category = channelCategory(recording.channelId)
             if (customize.sealsItem(settings.activeProfileId.first(), category)) return@launchCatching
             val categoryId = (category as? ItemCategory.Found)?.id
@@ -149,7 +153,7 @@ class RecordingsViewModel(
      * whether there is a connection for it.
      */
     fun retry(recording: RecordingEntity) {
-        viewModelScope.launchCatching(TAG) { recordings.schedule(recording) }
+        scope.launchCatching(TAG) { recordings.schedule(recording) }
     }
 
     /** The category of a recording's channel; unresolved once a re-sync gave the channel a new id. */

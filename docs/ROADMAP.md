@@ -62,11 +62,6 @@ med PR-nummer.
 
 ## Spår B – Stabilitet
 
-- [ ] **B16 (P1)** Slå ihop `logUncaught` (#60) och `loggingFailures` (#77) till
-  en gemensam hjälpare för felhantering i coroutines.
-- [ ] **B17 (P1)** Samma felhantering i SearchViewModel, ShellViewModel,
-  EpgSourcesViewModel, LocalAutoSyncViewModel, FolderSubtitleViewModel,
-  SubtitleSearchViewModel, SetupViewModel samt Live, Serier och Hem.
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
 - [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
@@ -134,6 +129,9 @@ med PR-nummer.
 - [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
   inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
   ligger i OwnTV_Core.
+  Del 1 klar 2026-12-19: Hems sparade rader (`HomeSectionsCodecTest`) och
+  Bevaka-listan (`WishlistCodecTest`). Kvar: sök, profiler, PIN/kategorilås och
+  codecs för kanalval (`SwedishChannelStore`) och SHL-kanalval.
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
@@ -148,20 +146,46 @@ med PR-nummer.
 
 Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 
-- [ ] **E1 (P1)** Gemensamt tomt läge, felläge och offlineläge (en `StatePanel`)
-  som används på alla skärmar.
+- [x] **E1 (P1)** Gemensamt tomt läge, felläge och offlineläge (en `StatePanel`)
+  som används på alla skärmar. Del 1: `ui/components/StatePanel.kt` (titel 26, brödtext 22,
+  meta 20, upp till två knappar, märke för fel/offline) i TV-guiden, Nedladdningar/Inspelningar,
+  Mer (favoriter, historik) och Sport-kalendern.
+- [ ] **E1b (P2)** Resten av tomlägena till `StatePanel`: Kanaler (LiveScreen, SwedishLiveScreen),
+  Upptäck, undertextpopuperna (`Message`) och kategoritomläget i Film & serier (bara efter ägarens ord).
 - [ ] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   kvar: trösklarna 2 min påbörjat / 3 min kvar = färdigt.
 - [ ] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
   (hänger ihop med C1).
-- [ ] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`.
+- [x] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`. Del 1:
+  Stage-komponenterna och guidens celler utan glöd/skugga vid fokus, ringen följer inställningen
+  Fokusmarkering (standard 3 px), lyft 1,02 (knappar) och 1,05 (affischer, avsnitt).
+  Hem: `DashboardAction` fylls med användarens accent och textfältet i `MinTvCompanions` får
+  fokusram i fokusfärgen och vald bredd (förut fast `MinTvTeal`).
+- [x] **E4b (P2)** Resten av `MinTvTeal` som fokus/knappfärg: `SmartAction` på Hem fylls med
+  användarens accent (fokus = ringen). Railens kantglöd (`StageRail.RailEdgeGlow`) hör till den äldre
+  sidorailen som Min TV inte visar, så den lämnas.
 - [x] **E5 (P2)** TV-guiden: visa Till nu bara när man scrollat bort, plus
   minuter kvar (hänger ihop med C3). Nu markeras när guiden lämnat nu, och
   "X min kvar" visas på pågående program (våg 2 av spår C, 2026-12-18).
-- [ ] **E6 (P2)** Platshållare utan shimmer.
-- [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
-- [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
+- [x] **E6 (P2)** Platshållare utan shimmer. Ingen shimmer finns i appen; stilla platshållare
+  (`OwnTVPlaceholderRows`) i TV-guiden, Kanaler, Sport-kalendern och nu programsidan för en dag.
+  Kvar med spinner: avsnittslistan i Serier (Film & serier, rörs inte utan ägaren).
+- [x] **E7 (P2)** Profil och inställningar som meny plus panel. Fanns redan (Min TV 0.21): toppfliken
+  Profil öppnar Inställningar med en kategorimeny till vänster (`SettingsCategoryMenu`, fem sektioner i
+  `SettingsSection`) och sidan till höger (`StageSettingsPage`); Byt profil och Nedladdningar är rader i
+  Profil, Tillbaka går rad → kategori → toppmeny (`SettingsScreen`, `BackHandler` + `nativeBack`).
+  Testas i `NativeV011PresentationTest` (settings-section-*). Den äldre `MoreScreen` nås bara från
+  den gamla sidorailen.
+- [x] **E9 (P2)** Programsidan för en dag (`ProgrammeDayPage`) på typskalan: 13–17 px upp till 18/20,
+  listtitel 22, öppnat program 26, sidrubrik 36, beskrivning 22; markerad rad har ram i `stageAccent.focus`.
+- [x] **E10 (P2)** Inställningarnas kategorimeny (`SettingsCategoryMenu`) har `Role.Tab`, så
+  TalkBack läser vald kategori som vald flik i stället för markerad kryssruta. "Aktiv" 16 → 18 px.
+- [x] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4). Del 1: programsidans
+  tangenter är en ren funktion (`DayPageKeys.kt`) med enhetstester: Tillbaka går knappar → program →
+  stänger sidan, utan att flytta programmet.
+- [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
+  Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
 
 ## Spår F – Vision 2027
 
@@ -193,6 +217,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **A6b (P1)** Hem förhandsladdar kanallogorna för de fem nästa korten i
+  rälsen Nu och i Favoriter (samma storlek, Fit och mjukvarubitmapp som kortets
+  `ChannelLogoTile`). Startar först när huvudtråden är ledig första gången
+  (`PrefetchListImages(afterIdle = true)`). Startup A/B-siffror i PR:en. PR #115, 2026-12-19.
 - [x] **A6 del 1 (P1)** TV-guiden förhandsladdar kanallogor sex rader fram
   (samma storlek, Fit och bitmapp som radens `LivePlate`). Hem kvar som A6b.
   PR #104, 2026-12-19.
@@ -225,6 +253,13 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
     klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **B16** `logUncaught` borttagen; `loggingFailures` är den enda hjälparen för
+  ViewModels och bygger på `loggingExceptionHandler`. 2026-12-19.
+- [x] **B17** Alla ViewModels startar jobb via `viewModelScope.loggingFailures(tag)`
+  (Sök, Skal, EPG-källor, synk, undertexter, Setup, Live, Serier, Hem, Inspelningar,
+  Backup m.fl.), så ett okänt fel loggas i stället för att krascha appen.
+  `ViewModelLaunchGuardTest` fäller bygget om en ny `viewModelScope.launch` dyker upp.
+  2026-12-19.
 - [x] **B18** Uppdateraren: en installationsbekräftelse som ingen svarat på slutar
   gälla efter en timme, eller direkt om systemet har släppt sessionen. Då ges
   sessionen upp och dialogen erbjuder en ny installation i stället för en död

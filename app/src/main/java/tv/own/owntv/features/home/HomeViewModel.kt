@@ -1,5 +1,6 @@
 package tv.own.owntv.features.home
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.compose.runtime.Immutable
 
 import androidx.lifecycle.ViewModel
@@ -148,6 +149,9 @@ class HomeViewModel(
     private val customize: CustomizationStore,
     private val libraryLoading: LibraryLoading,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("HomeViewModel")
+
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
@@ -169,10 +173,10 @@ class HomeViewModel(
 
     init {
         // Keep the cheap privacy reset active even when no legacy screen is observing the feed.
-        viewModelScope.launch { settings.activeProfileId.collect { _uiState.value = HomeUiState() } }
+        scope.launch { settings.activeProfileId.collect { _uiState.value = HomeUiState() } }
         // The native dashboard has its own bounded readers. Retain the legacy feed for its actual
         // consumers only; stop its Room observers and in-flight load when the last consumer leaves.
-        viewModelScope.launch {
+        scope.launch {
             whileHomeObserved(_uiState.subscriptionCount) {
                 launch {
                     reloadRequests.collectLatest { known ->
@@ -191,7 +195,7 @@ class HomeViewModel(
         }
         // A lock closing or opening (the relock on leaving the app, a PIN entry) changes which titles
         // the rows may show. drop(1): the shell asks for the first load.
-        viewModelScope.launch {
+        scope.launch {
             customize.sealedCategoryKeys(settings.activeProfileId).drop(1).collect { reloadRequests.emit(null) }
         }
     }
@@ -297,7 +301,7 @@ class HomeViewModel(
     val favoriteSeriesIds: StateFlow<Set<Long>> = favoriteIds(MediaType.SERIES)
 
     fun toggleTrendingFavorite(item: TrendingHomeItem) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             val (type, id, favs) = when (item) {
                 is TrendingHomeItem.Movie -> Triple(MediaType.MOVIE, item.movie.id, favoriteMovieIds.value)
@@ -317,7 +321,7 @@ class HomeViewModel(
     private fun resolveTrendingExtras(item: TrendingHomeItem) {
         val key = item.stableKey
         if (_uiState.value.trendingExtras.containsKey(key) || !resolvingTrendingKeys.add(key)) return
-        viewModelScope.launch {
+        scope.launch {
             try {
                 val extras = withContext(Dispatchers.IO) {
                     val cache = runCatching { resolveTrendingDetails(item).cache }.getOrNull()
@@ -431,7 +435,7 @@ class HomeViewModel(
 
     internal fun removeFromContinue(target: ContinueRemovalTarget, stableKey: String? = null, onDone: () -> Unit = {}) {
         if (stableKey != null) _uiState.value = ContinueRemoval.without(_uiState.value, stableKey)
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             withContext(Dispatchers.IO) {
                 when (target) {
@@ -495,7 +499,7 @@ class HomeViewModel(
         if (_uiState.value.heroMetadata.containsKey(key)) return
         if (!resolvingHeroKeys.add(key)) return
 
-        viewModelScope.launch {
+        scope.launch {
             try {
                 // Off the cold-start path: the rails paint first, the stills fill in after.
                 delay(250)
