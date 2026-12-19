@@ -2,6 +2,7 @@
 
 package tv.own.owntv.features.live
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import tv.own.owntv.core.epg.displayLogoUrl
 import android.content.Context
 import android.util.Log
@@ -143,6 +144,9 @@ class LiveViewModel(
     /** Home and the screensaver reach the tuner through these, in the same call that frees the engines. */
     private val engines: tv.own.owntv.player.PlaybackEngines,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("LiveViewModel")
+
 
     // --- "Record what I'm watching" --------------------------------------------------------------
 
@@ -173,7 +177,7 @@ class LiveViewModel(
      * [RecordingManager.canRecordOn] is asked first — a refusal is a sentence, not a failed recording.
      */
     fun togglePlayerRecording(channel: ChannelEntity) {
-        viewModelScope.launch {
+        scope.launch {
             val open = _playerRecording.value
             if (open != null) {
                 recordings.stop(open)
@@ -195,7 +199,7 @@ class LiveViewModel(
      * [RecordingSchedule.NO_GUIDE_RUNTIME_MINUTES] and is stopped from Downloads → Live TV.
      */
     fun recordNow(channel: ChannelEntity) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             // The programme is only known for the channel the guide pane is showing; from the list
             // this is a channel like any other, so its own now-programme is looked up here.
@@ -210,7 +214,7 @@ class LiveViewModel(
 
     /** Stop the running recording(s) of this channel, keeping what was captured. */
     fun stopRecordingOn(channel: ChannelEntity) {
-        viewModelScope.launch {
+        scope.launch {
             recordings.observeRunning().first().filter { it.channelId == channel.id }.forEach { row ->
                 recordings.stop(row)
                 if (_playerRecording.value?.id == row.id) _playerRecording.value = null
@@ -226,7 +230,7 @@ class LiveViewModel(
 
     /** Record [channel] between two picked times (#2); [onScheduled] gets the start once it is saved. */
     fun scheduleRecording(channel: ChannelEntity, startMs: Long, stopMs: Long, onScheduled: (Long) -> Unit) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             recordings.scheduleManual(pid, channel, startMs, stopMs)?.let { onScheduled(it.programmeStartMs) }
         }
@@ -288,7 +292,7 @@ class LiveViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.SortMode.PLAYLIST)
 
     fun toggleSort() {
-        viewModelScope.launch {
+        scope.launch {
             settings.setSortLive(
                 if (sortMode.value == SettingsRepository.SortMode.PLAYLIST) SettingsRepository.SortMode.ALPHA
                 else SettingsRepository.SortMode.PLAYLIST,
@@ -384,7 +388,7 @@ class LiveViewModel(
     // it, so the heading fell back to the rail's first row while the titles kept coming from that old
     // category. Back to All whenever the selected folder is not on one of the playlists now shown.
     init {
-        viewModelScope.launch {
+        scope.launch {
             ctx.filter { it.profileId >= 0L }.map { it.sourceIds }.distinctUntilChanged().drop(1).collect { ids ->
                 val key = _selected.value as? LiveKey.Folder ?: return@collect
                 val sourceId = categoryDao.getById(key.id)?.sourceId
@@ -600,7 +604,7 @@ class LiveViewModel(
 
     /** Creates a custom category — the Move dialog's "＋ New category…" flow. */
     fun createCustomCategory(name: String) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customize.createCustomCategory(pid, MediaType.LIVE, name)
         }
@@ -615,7 +619,7 @@ class LiveViewModel(
      */
     fun moveToCategory(itemKey: String, itemId: Long, originKey: String, targetId: String, keepInOrigin: Boolean) {
         if (targetId == originKey) return
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customCategoryDao.appendItem(pid, MediaType.LIVE, targetId, itemId)
             if (!keepInOrigin) {
@@ -744,7 +748,7 @@ class LiveViewModel(
     /** Hide the focused channel from all lists (undo via Settings → Customize → Hidden channels). */
     fun hideChannel(channel: ChannelEntity) {
         if (_previewChannel.value?.id == channel.id) stopPreview()
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customize.setItemHidden(pid, MediaType.LIVE, CustomizeKeys.channel(channel), channel.name, true)
         }
@@ -752,7 +756,7 @@ class LiveViewModel(
 
     /** Rename the channel for this profile (blank restores the provider's name). */
     fun renameChannel(channel: ChannelEntity, newName: String?) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customize.renameItem(pid, MediaType.LIVE, CustomizeKeys.channel(channel), newName)
         }
@@ -760,7 +764,7 @@ class LiveViewModel(
 
     /** Manually map a channel to an EPG channel id (null clears the override → auto-match). */
     fun setEpgMatch(channel: ChannelEntity, epgChannelId: String?) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             // The matched id may have no stored programmes yet (bulk sync only keeps ids in use) — core
             // tops it up from the cached XMLTV, or queues a guide re-sync when that cannot. Then drop the
@@ -777,7 +781,7 @@ class LiveViewModel(
 
     /** Hide a category by its rail key (undo via Settings → Customize). */
     fun hideCategory(key: LiveKey) {
-        viewModelScope.launch {
+        scope.launch {
             categoryEditor.hide(currentProfileId() ?: return@launch, MediaType.LIVE, key)
         }
     }
@@ -805,7 +809,7 @@ class LiveViewModel(
     /** Back to the playlist's order and contents (see [restoreCategoryToDefault]). */
     fun restoreCategory(key: LiveKey) {
         val contextKey = categoryContextKey(key) ?: return
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             restoreCategoryToDefault(customize, contentOrderDao, pid, MediaType.LIVE, contextKey, categoryRestorePlan(key))
         }
@@ -813,7 +817,7 @@ class LiveViewModel(
 
     fun enterCategoryMoveMode(key: LiveKey) {
         if (key !is LiveKey.Folder && key !is LiveKey.Custom) return
-        viewModelScope.launch {
+        scope.launch {
             val c = ctx.first { it.profileId >= 0 }
             _categoryMoveState.value = categoryEditor.beginMove(
                 profileId = c.profileId,
@@ -835,7 +839,7 @@ class LiveViewModel(
     fun commitCategoryMove() {
         val s = _categoryMoveState.value ?: return
         _categoryMoveState.value = null
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customize.saveCategoryMove(pid, MediaType.LIVE, s.keys, s.carried)
         }
@@ -850,7 +854,7 @@ class LiveViewModel(
 
     /** Shift this channel's guide by [minutes] (null → follow the global EPG offset). */
     fun setEpgShift(channel: ChannelEntity, minutes: Int?) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             val key = CustomizeKeys.channel(channel)
             customize.setEpgShift(pid, MediaType.LIVE, key, minutes)
@@ -883,7 +887,7 @@ class LiveViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.LiveView.LIST)
 
     fun setLiveView(view: SettingsRepository.LiveView) {
-        viewModelScope.launch { settings.setLiveView(view) }
+        scope.launch { settings.setLiveView(view) }
     }
 
     /** Live TV layout: the categories as a sheet on Left (Stage), or a column always on screen. */
@@ -1024,19 +1028,19 @@ class LiveViewModel(
         // Bring the remembered category back at startup and after each profile or playlist switch, as this
         // view model outlives them: each profile has its own. Gated by "Remember last category — Live TV"
         // (Settings → Browsing & lists), on by default.
-        viewModelScope.launch {
+        scope.launch {
             ctx.filter { it.profileId >= 0 }
                 .distinctUntilChanged { a, b -> a.profileId == b.profileId && a.sourceIds == b.sourceIds }
                 .collect { c -> categoryMemory.restore({ rememberedCategory() }, { completeRail(c) }, ::place) }
         }
         // A hidden All / Catch-up — at a cold start, from a remembered key, after a playlist switch or
         // when switched off in Settings — is never left selected: it moves to fallbackKey.
-        viewModelScope.launch {
+        scope.launch {
             reconcileHiddenSelection(railItems, defaultRail, settings.liveBuiltIns, _selected) { lockedKey != null }
         }
         // Another playlist or profile can leave the selection on a folder the new playlists do not have:
         // its channels stayed listed under a wrong name. Such a folder falls back to All channels, or with All hidden to the new list's first category.
-        viewModelScope.launch {
+        scope.launch {
             ctx.filter { it.profileId >= 0 }.map { it.sourceIds }.distinctUntilChanged().drop(1).collect { ids ->
                 suspend fun gone(key: LiveKey?) = key is LiveKey.Folder && categoryDao.getById(key.id)?.sourceId !in ids
                 if (gone(previousKey)) previousKey = LiveKey.All
@@ -1053,7 +1057,7 @@ class LiveViewModel(
         // The restore is gated by the "Remember last item — Live TV" setting so users who want each category
         // to start at the top don't also get yanked to a saved channel on re-entry. The category restore
         // above is a separate toggle ("Remember last category — Live TV").
-        viewModelScope.launch {
+        scope.launch {
             // A browse behind the mini player is not a channel watched: the playing one stays saved.
             _previewChannel.drop(1).filterNotNull().map { it.id }.debounce(800).filter { miniPlaying == null }.distinctUntilChanged()
                 .collect { settings.setLastLiveChannelId(it) }
@@ -1061,7 +1065,7 @@ class LiveViewModel(
         // Again after a profile switch, each profile has its own: the previous profile's channel is
         // replaced (or cleared when this one has none), the preview disarmed as at launch. Left alone
         // while the mini player plays.
-        viewModelScope.launch {
+        scope.launch {
             var atLaunch = true
             ctx.filter { it.profileId >= 0 }.map { it.profileId }.distinctUntilChanged().collect { pid ->
                 val first = atLaunch.also { atLaunch = false }
@@ -1109,7 +1113,7 @@ class LiveViewModel(
         _search.value = ""
         _previewArmed.value = true
         browseTo(channel)
-        viewModelScope.launch {
+        scope.launch {
             val c = ctx.first { it.profileId >= 0 }
             val sort = settings.sortLive.first()
             val folder = channel.categoryId?.let { LiveKey.Folder(it) }
@@ -1567,7 +1571,7 @@ class LiveViewModel(
      * grid would drift the first time one of them changed.
      */
     fun tuneTile(engine: tv.own.owntv.player.LivePreviewEngine, channel: ChannelEntity, muted: Boolean) {
-        viewModelScope.launch { live.playTile(engine, channel, muted) }
+        scope.launch { live.playTile(engine, channel, muted) }
     }
 
     // The ordered channel list the player zaps within (CH+/CH-, D-pad up/down) and shows in the
@@ -1618,7 +1622,7 @@ class LiveViewModel(
     val peekKey: StateFlow<LiveKey?> = peek.key
 
     init {
-        viewModelScope.launch { sealedCategoryIds.collect { peek.dropCategories(it) } }
+        scope.launch { sealedCategoryIds.collect { peek.dropCategories(it) } }
     }
 
     /** ◀ from the in-player channel list: categories beside the list CH± zaps in, on its category. */
@@ -1753,13 +1757,13 @@ class LiveViewModel(
     // starts inline during construction and must not touch a property initialized further down the class.
     init {
         // The previewed channel's category was just locked: its picture and its info pane go.
-        viewModelScope.launch { _previewChannel.whileSealed(sealedCategoryIds) { it.categoryId }.collect { if (_previewChannel.value?.id == it.id) stopPreview() } }
-        viewModelScope.launch {
+        scope.launch { _previewChannel.whileSealed(sealedCategoryIds) { it.categoryId }.collect { if (_previewChannel.value?.id == it.id) stopPreview() } }
+        scope.launch {
             livePreviewAudio.collect { on ->
                 if (!homeOwnsPreviewAudio && !entry.protectsPlayback && !liveOnExo.value && previewEngine.currentUrl != null) previewEngine.setMuted(!on)
             }
         }
-        viewModelScope.launch {
+        scope.launch {
             var previous: Ctx? = null
             ctx.collect { current ->
                 if (previous != null && previous != current && entry.protectsPlayback) {
@@ -1768,13 +1772,13 @@ class LiveViewModel(
                 previous = current
             }
         }
-        viewModelScope.launch { player.archiveEnded.collect { continueAfterCatchup() } }
-        viewModelScope.launch { player.archiveStalled.collect { liveAfterStall() } }
+        scope.launch { player.archiveEnded.collect { continueAfterCatchup() } }
+        scope.launch { player.archiveStalled.collect { liveAfterStall() } }
         // On a 2 GB TV the preview pane decodes at most 720p — a second full-size
         // decoder re-tuning on every focus step is the heaviest background cost there. Lifted the moment
         // the channel goes full-screen, so the promoted stream switches up to its full variant.
         if (tv.own.owntv.core.player.PlayerBudget.of(appContext).lowSpec) {
-            viewModelScope.launch {
+            scope.launch {
                 liveOnExo.collect { fullScreen -> previewEngine.setMaxVideoHeight(if (fullScreen) null else PREVIEW_MAX_HEIGHT) }
             }
         }
@@ -1841,7 +1845,7 @@ class LiveViewModel(
      *  provider category is metadata (used by [previewCategoryName]); it must not replace Favorites,
      *  History, All, a custom category, or the provider folder the user is actually browsing. */
     fun watchFullscreen(channel: ChannelEntity, list: List<ChannelEntity>) {
-        viewModelScope.launch { watchFullscreenAsync(channel, list) }
+        scope.launch { watchFullscreenAsync(channel, list) }
     }
 
     /**
@@ -1851,7 +1855,7 @@ class LiveViewModel(
      * the channel's own category is armed. History is written straight away by the entry gate.
      */
     fun watchFromGuide(channel: ChannelEntity, channels: List<ChannelEntity> = emptyList(), key: LiveKey? = null) {
-        viewModelScope.launch { watchFromGuideAsync(channel, channels) }
+        scope.launch { watchFromGuideAsync(channel, channels) }
     }
 
     /** Zap to the neighbouring channel ([delta] = +1 down / -1 up) — see [LiveZapList.next] for how
@@ -1902,7 +1906,7 @@ class LiveViewModel(
             startTune(channel)
             return
         }
-        pendingZapTuneJob = viewModelScope.launch {
+        pendingZapTuneJob = scope.launch {
             delay(delayMs)
             // Cleared before handing over, so this tune's own [startTune] doesn't cancel the job
             // it is running inside.
@@ -2065,7 +2069,7 @@ class LiveViewModel(
      *  [requestLivePlayback] when Live TV's external-player default is on. Stalker channels store a portal
      *  cmd rather than a URL, so it's resolved first — an external app can't mint one. */
     fun playExternal(channel: ChannelEntity) {
-        viewModelScope.launch { requestLivePlayback(channel.id, origin = LiveEntryOrigin.SOURCE_PICKER, expected = channel, forceExternal = true) }
+        scope.launch { requestLivePlayback(channel.id, origin = LiveEntryOrigin.SOURCE_PICKER, expected = channel, forceExternal = true) }
     }
 
     /** Go full-screen on [channel]. Cancels any pending direct-tune zap rebuild first, so normal
@@ -2083,7 +2087,7 @@ class LiveViewModel(
 
     /** [ensurePlaying] without forgetting the zap press: a CH+/- step's tune, through Min TV's single entry gate. */
     private fun startTune(channel: ChannelEntity) {
-        viewModelScope.launch { requestLivePlayback(channel.id, origin = LiveEntryOrigin.ZAP, expected = channel, arm = false) }
+        scope.launch { requestLivePlayback(channel.id, origin = LiveEntryOrigin.ZAP, expected = channel, arm = false) }
     }
 
     private suspend fun getSource(sourceId: Long): tv.own.owntv.core.database.entity.SourceEntity? =
@@ -2113,11 +2117,11 @@ class LiveViewModel(
 
     fun previousChannel() {
         val previous = live.previousChannel.value ?: return
-        viewModelScope.launch { requestLivePlayback(previous.id, origin = LiveEntryOrigin.PREVIOUS, expected = previous) }
+        scope.launch { requestLivePlayback(previous.id, origin = LiveEntryOrigin.PREVIOUS, expected = previous) }
     }
 
     fun ensurePlayingById(channelId: Long) {
-        viewModelScope.launch { requestLivePlayback(channelId) }
+        scope.launch { requestLivePlayback(channelId) }
     }
 
     suspend fun ensurePlayingByIdAsync(channelId: Long, zapChannels: List<ChannelEntity> = emptyList()): Boolean =
@@ -2137,7 +2141,7 @@ class LiveViewModel(
     private fun recordLiveHistory(channel: ChannelEntity, immediate: Boolean = false) {
         historyJob?.cancel()
         val owner = ctx.value
-        historyJob = viewModelScope.launch {
+        historyJob = scope.launch {
             if (!immediate) delay(HISTORY_DEBOUNCE_MS)
             if (ctx.value != owner || settings.activeProfileIdNow() != owner.profileId || homeChannel(channel.id, owner.profileId) == null) return@launch
             val pid = owner.profileId
@@ -2189,7 +2193,7 @@ class LiveViewModel(
     /** Hand an archive programme to an external app (VLC, MX Player). No HUD, resume or engine toggle
      *  once it leaves, but external players cope with mid-GOP archive segments some providers serve. */
     fun playCatchupExternal(ch: ChannelEntity, programme: tv.own.owntv.core.database.entity.EpgProgrammeEntity) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, ch.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, ch.categoryId)) return@launch
             val url = archiveUrls.forProgramme(ch, programme) ?: run {
@@ -2286,7 +2290,7 @@ class LiveViewModel(
         if (!_catchupActive.value) return
         val ch = _previewChannel.value ?: return
         val ended = playingCatchupProgramme ?: return
-        viewModelScope.launch {
+        scope.launch {
             val next = epgReader.programmeAfter(ch, ended.stopMs, custom.value, epgOffset.value, ctx.value.sourceIds)
             when (CatchupContinue.decide(next?.startMs, next?.stopMs, System.currentTimeMillis())) {
                 is CatchupContinue.Next.Programme -> next?.let { playCatchupProgramme(ch, it) }
@@ -2461,7 +2465,7 @@ class LiveViewModel(
     }
 
     fun toggleFavorite(channel: ChannelEntity) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             if (favoriteIds.value.contains(channel.id)) {
                 userDataWriter.removeFavorite(pid, MediaType.LIVE, channel.id)
@@ -2553,7 +2557,7 @@ class LiveViewModel(
         if (missing.isEmpty()) return
         // Separate lists (zap, peek, history) ask back to back: each lookup runs on its own, so a
         // later list never cancels an earlier one before its titles are in.
-        viewModelScope.launch {
+        scope.launch {
             // Remember the ones with no guide too, as null — otherwise they are re-queried on
             // every single append, which is most of the cost this removes.
             publishNowPlaying(resolveNowPlaying(missing.map { it.id }) { nowPlayingFor(missing) })
@@ -2570,7 +2574,7 @@ class LiveViewModel(
     fun refreshNowPlaying(loaded: List<ChannelEntity>) {
         if (loaded.isEmpty()) return
         nowPlayingJob?.cancel()
-        nowPlayingJob = viewModelScope.launch {
+        nowPlayingJob = scope.launch {
             publishNowPlaying(resolveNowPlaying(loaded.map { it.id }) { nowPlayingFor(loaded) })
         }
     }
@@ -2594,7 +2598,7 @@ class LiveViewModel(
         )
 
     fun enterMoveMode(channel: ChannelEntity, key: LiveKey) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             val contextKey = when (key) {
                 is LiveKey.Folder -> folderContextKeys.value[key.id] ?: return@launch
@@ -2628,7 +2632,7 @@ class LiveViewModel(
     fun commitMove() {
         val s = _moveState.value ?: return
         _moveState.value = null
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             contentOrderDao.saveMove(pid, MediaType.LIVE, s.contextKey, s.items.map { it.id }, s.carried)
         }
@@ -2641,7 +2645,7 @@ class LiveViewModel(
     /** Take [channel] out of the custom category [key] only. If it had been moved out of its provider
      *  folder into here, it goes back there — the same as deleting the whole category does. */
     fun removeFromCustomCategory(channel: ChannelEntity, key: LiveKey.Custom) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             userDataWriter.removeCustomCategoryMember(pid, MediaType.LIVE, key.id, channel.id)
             val itemKey = CustomizeKeys.channel(channel)
@@ -2652,7 +2656,7 @@ class LiveViewModel(
     }
 
     fun removeFromHistory(channelId: Long) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             userDataWriter.removeHistory(pid, MediaType.LIVE, channelId)
         }

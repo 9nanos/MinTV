@@ -65,6 +65,7 @@ import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
+import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.model.RecordingStatus
 import tv.own.owntv.core.settings.SettingsRepository
@@ -733,6 +734,13 @@ fun EpgScreen(
                         windowStart = state.windowStart, windowEnd = state.windowEnd, now = liveNow, scrollPx = readScrollPx,
                         modifier = Modifier.padding(start = gx).width(timelineW).height(40.mpx),
                     )
+                    // Channel logos six rows ahead: same size, Fit and software bitmap as the label's
+                    // LivePlate (58×40), so a row stepped into draws its logo from the memory cache.
+                    val guideChannels = state.channels
+                    tv.own.owntv.ui.components.PrefetchListImages(
+                        rowListState, 58.mpx, 40.mpx, { guideChannels.size }, { i -> guideChannels.getOrNull(i)?.displayLogoUrl },
+                        rowsAhead = 6, scale = coil3.size.Scale.FIT, allowHardware = false,
+                    )
                     CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides edgeScrollSpec) {
                         LazyColumn(
                             state = rowListState,
@@ -1074,16 +1082,12 @@ private fun GuideRow(
 @Composable
 private fun GuideEmpty(title: String, body: String? = null, action: String? = null, actionIcon: OwnTVIcon = OwnTVIcon.ADD, onAction: () -> Unit = {}) {
     Box(Modifier.fillMaxSize().padding(bottom = 80.mpx), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, style = stageText(24, 700), color = StageColors.Text, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 900.mpx))
-            if (body != null) {
-                Text(body, style = stageText(19, 400), color = StageColors.Muted, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 900.mpx).padding(top = 8.mpx))
-            }
-            if (action != null) {
-                Spacer(Modifier.height(24.mpx))
-                StageButton(action, onClick = onAction, icon = actionIcon, height = 56.mpx, textSize = 19)
-            }
-        }
+        tv.own.owntv.ui.components.StatePanel(
+            title = title,
+            body = body,
+            action = action?.let { tv.own.owntv.ui.components.StateAction(it, onAction, actionIcon) },
+            centered = true,
+        )
     }
 }
 

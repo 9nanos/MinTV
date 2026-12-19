@@ -79,6 +79,7 @@ val appModule = module {
     singleOf(::HomeFeedReader)
     singleOf(::HomeSections)
     single { tv.own.owntv.features.discovery.WishlistStore(get()) }
+    single { tv.own.owntv.features.discovery.VisitStore(get()) }
     singleOf(::DiscoveryRepository)
     singleOf(::SwedishChannelStore)
     singleOf(::ShlRepository)

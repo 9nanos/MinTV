@@ -11,7 +11,7 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     val genres: Set<String>, val tmdbId: Int?, val completed: Boolean = false,
     val categoryId: Long? = null, val providerOrder: Int = 0, val variants: List<DiscoveryCard> = emptyList(),
     val folderKey: String? = null, val external: Boolean = false, val wished: Boolean = false)
-internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING }
+internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE }
 internal data class DiscoveryRow(val kind: DiscoveryKind, val cards: List<DiscoveryCard>, val genre: String? = null,
     val folder: ProviderFolder? = null) {
     val key: String get() = folder?.let { "provider:${it.stableKey}" } ?: "$kind:$genre"
@@ -41,7 +41,11 @@ internal object DiscoverySelection {
 
 /** Fixed-size collector: never retain an entire catalog in Compose merely to sort it. */
 internal class DiscoveryAccumulator(private val candidates: List<TrendingCandidate>, private val seedGenres: Set<String>,
-    private val wishes: List<WishItem> = emptyList(), private val showMissing: Boolean = false) {
+    private val wishes: List<WishItem> = emptyList(), private val showMissing: Boolean = false,
+    private val now: Long = System.currentTimeMillis(), private val seen: Set<Long> = emptySet(),
+    private val since: Long? = null) {
+    private val newSince = mutableListOf<DiscoveryCard>()
+    private val newOrder = compareByDescending<DiscoveryCard> { it.addedAt?.let(VisitWindow::millis) ?: 0L }
     private val ranked = mutableMapOf<Int, Pair<TrendingCandidate, DiscoveryCard>>()
     private val owned = HashSet<Int>()
     private val wishCandidates = wishes.mapIndexed { index, wish -> wish.asCandidate(index + 1) }
@@ -81,6 +85,8 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
             }
         }
         if (card.addedAt != null && card.addedAt > 0) keep(recent, card, recentOrder)
+        if (since != null && card.addedAt != null && card.addedAt > 0 && VisitWindow.millis(card.addedAt) > since &&
+            VisitWindow.millis(card.addedAt) <= now + 24 * 60 * 60_000L && !card.completed) keep(newSince, card, newOrder)
         if (card.rating != null && card.rating in 7.0..10.0) keep(rated, card, ratingOrder)
         if (DiscoverySelection.recommend(card, seedGenres) > 0) keep(recommended, card, recommendationOrder)
         for (genre in card.genres.sorted().take(6)) {
@@ -98,17 +104,23 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
     }
     private fun external(candidate: TrendingCandidate, wished: Boolean) = DiscoveryCard(-candidate.tmdbId.toLong(), -1,
         "tmdb:${candidate.type}:${candidate.tmdbId}", candidate.type, candidate.localizedTitle,
-        candidate.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" }, candidate.year, null, candidate.rating, emptySet(),
+        candidate.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" }, candidate.year, null, null, emptySet(),
         candidate.tmdbId, external = true, wished = wished)
+    /** Wishes the provider has now, so the repository can stamp when each was first found. */
+    fun foundWishes(): Set<Int> = wishedFound.keys.toSet()
     fun rows(): List<DiscoveryRow> = buildList {
-        if (wishedFound.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.WISHED,
-            wishes.mapNotNull { wishedFound[it.tmdbId] }.take(12)))
+        // "Nu i ditt bibliotek" never goes stale: a title leaves once seen, or 14 days after it first appeared.
+        val fresh = wishes.filter { it.foundAt == null || now - it.foundAt in 0 until WishlistCodec.FOUND_FOR_MS }
+            .mapNotNull { wishedFound[it.tmdbId] }.filter { !it.completed && it.id !in seen }.take(12)
+        if (fresh.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.WISHED, fresh))
         missing().takeIf { it.isNotEmpty() }?.let { add(DiscoveryRow(DiscoveryKind.MISSING, it)) }
         val ranking = ranked.values.sortedWith(compareBy<Pair<TrendingCandidate, DiscoveryCard>> { it.first.trendingRank }
             .thenBy { it.second.sourceId }.thenBy { it.second.id }).map { it.second }
         if (ranking.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.TOP, ranking.take(10)))
         if (ranking.size > 10) add(DiscoveryRow(DiscoveryKind.TRENDING, ranking.drop(10).take(12)))
-        if (recent.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.RECENT, recent.toList()))
+        // "Nytt sedan sist" replaces the generic recent row when there is something new since the last visit.
+        if (newSince.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.NEW_SINCE, newSince.toList()))
+        else if (recent.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.RECENT, recent.toList()))
         if (rated.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.RATED, rated.toList()))
         if (recommended.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.RECOMMENDED, recommended.toList()))
         genres.forEach { (genre, cards) -> if (cards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.GENRE, cards.toList(), genre)) }

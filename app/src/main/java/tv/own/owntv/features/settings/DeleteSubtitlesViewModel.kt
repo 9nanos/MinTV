@@ -1,5 +1,6 @@
 package tv.own.owntv.features.settings
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +16,9 @@ private const val TAG = "DeleteSubtitlesVM"
 class DeleteSubtitlesViewModel(
     private val controller: SubtitleController,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("DeleteSubtitlesViewModel")
+
 
     enum class Section(val mediaType: String) {
         MOVIES("MOVIE"), SERIES("SERIES")
@@ -40,26 +44,26 @@ class DeleteSubtitlesViewModel(
     }
 
     fun deleteOne(item: LinkedSubtitle) {
-        viewModelScope.launchCatching(TAG) {
+        scope.launchCatching(TAG) {
             controller.deleteCached(item.cacheId)
             refresh()
         }
     }
 
     fun deleteAll() {
-        viewModelScope.launchCatching(TAG) { controller.deleteAllDownloads(); refresh() }
+        scope.launchCatching(TAG) { controller.deleteAllDownloads(); refresh() }
     }
 
     fun deleteAllMovies() {
-        viewModelScope.launchCatching(TAG) { controller.deleteAllForType(Section.MOVIES.mediaType); refresh() }
+        scope.launchCatching(TAG) { controller.deleteAllForType(Section.MOVIES.mediaType); refresh() }
     }
 
     fun deleteAllSeries() {
-        viewModelScope.launchCatching(TAG) { controller.deleteAllForType(Section.SERIES.mediaType); refresh() }
+        scope.launchCatching(TAG) { controller.deleteAllForType(Section.SERIES.mediaType); refresh() }
     }
 
     private fun refresh() {
-        viewModelScope.launchCatching(TAG) {
+        scope.launchCatching(TAG) {
             _movieCount.value = controller.downloadsForType(Section.MOVIES.mediaType).size
             _seriesCount.value = controller.downloadsForType(Section.SERIES.mediaType).size
             reloadItems()
@@ -67,6 +71,6 @@ class DeleteSubtitlesViewModel(
     }
 
     private fun reloadItems() {
-        viewModelScope.launchCatching(TAG) { _items.value = controller.downloadsForType(_section.value.mediaType) }
+        scope.launchCatching(TAG) { _items.value = controller.downloadsForType(_section.value.mediaType) }
     }
 }
