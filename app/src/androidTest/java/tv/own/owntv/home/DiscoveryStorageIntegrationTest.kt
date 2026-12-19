@@ -74,7 +74,7 @@ class DiscoveryStorageIntegrationTest {
                 overview=null,posterPath="/synthetic.jpg",backdropPath=null,rating=8.5,genresJson="[\"Drama\"]",castJson=null,trailerKey=null,logoPath=null,updatedAt=now))
             val schedule=TrendingScheduleStore(context)
             schedule.storeCandidates(TrendingScheduleStore.Candidates("",now,candidates,emptyList(),1,1,1,1))
-            val provider=OfflineProvider();val repo=DiscoveryRepository(db,settings,custom,provider,schedule,tv.own.owntv.features.discovery.WishlistStore(context))
+            val provider=OfflineProvider();val repo=DiscoveryRepository(db,settings,custom,provider,schedule,tv.own.owntv.features.discovery.WishlistStore(context),tv.own.owntv.features.discovery.VisitStore(context))
             assertTrue(repo.refresh());assertEquals(0,provider.calls)
             val row=repo.shelf(101,listOf(101),MetadataType.MOVIE).rows.single{it.kind==DiscoveryKind.TOP}
             assertEquals(listOf(2L,1L),row.cards.map{it.id});assertTrue(repo.available(row.cards[0],101))
@@ -108,7 +108,7 @@ class DiscoveryStorageIntegrationTest {
             db.metadataDao().upsertCache(MetadataCacheEntity(MetadataRepository.cacheKey(11, settings.metadataConfig().resolvedLanguage),
                 11, null, "movie", "Synthetic featured film", 2026, "Syntetisk svensk handling.", null, "/synthetic.jpg", 7.1,
                 "[\"Drama\"]", null, null, null, now))
-            val provider = OfflineProvider(); val repo = DiscoveryRepository(db, settings, custom, provider, TrendingScheduleStore(context), tv.own.owntv.features.discovery.WishlistStore(context))
+            val provider = OfflineProvider(); val repo = DiscoveryRepository(db, settings, custom, provider, TrendingScheduleStore(context), tv.own.owntv.features.discovery.WishlistStore(context),tv.own.owntv.features.discovery.VisitStore(context))
             val hero = repo.shelf(101, listOf(101), MetadataType.MOVIE).hero!!
             assertEquals(71L, hero.card.id); assertEquals("https://image.tmdb.org/t/p/w780/synthetic.jpg", hero.backdrop)
             assertEquals("Syntetisk svensk handling.", hero.overview); assertFalse(hero.ratingFromTmdb); assertEquals(8.4, hero.rating!!, 0.0)
@@ -137,7 +137,7 @@ class DiscoveryStorageIntegrationTest {
             val movies=(1..7000).map { MovieEntity(id=it.toLong(),sourceId=101,categoryId=(501+it%4).toLong(),name="Synthetic film $it",remoteId="movie-$it",year=2025,addedAt=it.toLong(),rating=8.0,streamUrl="https://example.invalid/fixture") }
             val series=(1..1900).map { SeriesEntity(id=it.toLong(),sourceId=101,categoryId=(601+it%3).toLong(),name="Synthetic series $it",remoteId="series-$it",year=2025,addedAt=it.toLong(),rating=8.0) }
             db.movieDao().upsertAll(movies);db.seriesDao().upsertSeries(series)
-            val provider=OfflineProvider();val repo=DiscoveryRepository(db,settings,custom,provider,TrendingScheduleStore(context),tv.own.owntv.features.discovery.WishlistStore(context))
+            val provider=OfflineProvider();val repo=DiscoveryRepository(db,settings,custom,provider,TrendingScheduleStore(context),tv.own.owntv.features.discovery.WishlistStore(context),tv.own.owntv.features.discovery.VisitStore(context))
             val start=android.os.SystemClock.elapsedRealtime()
             val movieShelf=repo.shelf(101,listOf(101),MetadataType.MOVIE)
             val seriesShelf=repo.shelf(101,listOf(101),MetadataType.TV)
@@ -165,7 +165,7 @@ class DiscoveryStorageIntegrationTest {
             db.seriesDao().upsertSeries(listOf(SeriesEntity(id=1,sourceId=101,categoryId=503,name="Actual series",remoteId="series")))
             for (remote in listOf("one","two","three")) db.metadataDao().upsertMatch(MetadataMatchEntity("movie:101:$remote","movie",77,1.0,System.currentTimeMillis()))
             settings.setMetadataMode(MetadataMode.PROVIDER)
-            val provider=OfflineProvider(); val repo=DiscoveryRepository(db,settings,custom,provider,TrendingScheduleStore(context),tv.own.owntv.features.discovery.WishlistStore(context))
+            val provider=OfflineProvider(); val repo=DiscoveryRepository(db,settings,custom,provider,TrendingScheduleStore(context),tv.own.owntv.features.discovery.WishlistStore(context),tv.own.owntv.features.discovery.VisitStore(context))
             val rows=repo.shelf(101,listOf(101),MetadataType.MOVIE).rows.filter { it.kind==DiscoveryKind.PROVIDER }
             assertEquals(listOf(502L,501L),rows.map { it.folder!!.id })
             assertEquals(3L,rows[0].cards.single().id)

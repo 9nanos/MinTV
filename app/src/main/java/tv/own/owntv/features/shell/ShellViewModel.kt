@@ -1,5 +1,6 @@
 package tv.own.owntv.features.shell
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import android.util.Log
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
@@ -60,6 +61,9 @@ class ShellViewModel(
     // Survives process death (Koin supplies it from the Activity's saved state): the selected tab.
     private val savedState: androidx.lifecycle.SavedStateHandle,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("ShellViewModel")
+
 
     companion object {
         private const val TAG = "OwnTVHome"
@@ -79,9 +83,9 @@ class ShellViewModel(
 
     init {
         // One-time: move any existing playlist EPG into the new standalone EPG sources (v2.2.0).
-        viewModelScope.launchCatching(TAG) { epgMigration.run() }
+        scope.launchCatching(TAG) { epgMigration.run() }
         // The one-shot settings migrations run from core at process start (PlaybackStartup).
-        viewModelScope.launch {
+        scope.launch {
             settings.activeProfileId
                 .distinctUntilChanged()
                 .collect { pid ->
@@ -122,7 +126,7 @@ class ShellViewModel(
 
     /** The Auto refresh settings — core's [tv.own.owntv.core.sync.AutoRefresh], shared with the phone. */
     fun checkAutoRefresh(includeStartup: Boolean) {
-        viewModelScope.launchCatching(TAG) { autoRefresh.check(includeStartup) }
+        scope.launchCatching(TAG) { autoRefresh.check(includeStartup) }
     }
 
     /**
@@ -130,7 +134,7 @@ class ShellViewModel(
      * [sources]. KEEP, so a playlist already syncing carries on instead of starting over.
      */
     fun resync(sources: List<tv.own.owntv.core.database.entity.SourceEntity>) {
-        viewModelScope.launchCatching(TAG) {
+        scope.launchCatching(TAG) {
             sources.forEach { source ->
                 Log.d(TAG, "resync enqueue sourceId=${source.id} from=playlist_menu")
                 val counts = importFinalizer.contentCounts(source.id)
@@ -226,7 +230,7 @@ class ShellViewModel(
 
     /** Switch the active-playlist filter from the top-bar picker. Persists (survives restart). */
     fun setActivePlaylist(id: Long) {
-        viewModelScope.launch { settings.setDefaultSource(id) }
+        scope.launch { settings.setDefaultSource(id) }
     }
 
     /**
@@ -314,15 +318,15 @@ class ShellViewModel(
     }
 
     fun setThemeMode(mode: ThemeMode) {
-        viewModelScope.launch { settings.setThemeMode(mode) }
+        scope.launch { settings.setThemeMode(mode) }
     }
 
     fun setUiZoom(percent: Int) {
-        viewModelScope.launch { settings.setUiZoomPercent(UiZoom.clamp(percent)) }
+        scope.launch { settings.setUiZoomPercent(UiZoom.clamp(percent)) }
     }
 
     fun setFontCustomization(value: FontCustomization) {
-        viewModelScope.launch {
+        scope.launch {
             settings.setFontCustomization(
                 value.copy(
                     sizePercent = UiFontScale.clamp(value.sizePercent),
@@ -334,11 +338,11 @@ class ShellViewModel(
     }
 
     fun setAccent(accent: AccentColor) {
-        viewModelScope.launch { settings.setAccent(accent) }
+        scope.launch { settings.setAccent(accent) }
     }
 
     fun setAvatar(id: Int) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             profileDao.setAvatar(pid, id)
         }
@@ -350,7 +354,7 @@ class ShellViewModel(
      * image, so the caller can say so rather than leaving a dialog that appears to have done nothing.
      */
     fun setCustomAvatar(source: java.io.File, onResult: (Boolean) -> Unit = {}) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId()
             val profile = pid?.let { profileDao.getById(it) }
             onResult(profile != null && profiles.setCustomAvatar(profile, source))
@@ -359,7 +363,7 @@ class ShellViewModel(
 
     /** Drop the active profile's own picture; the drawn tile it already had comes back. */
     fun clearCustomAvatar() {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             profileDao.getById(pid)?.let { profiles.clearCustomAvatar(it) }
         }
