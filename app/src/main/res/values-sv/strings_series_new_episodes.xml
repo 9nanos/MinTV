@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="mintv_new_episodes_row">Nya avsnitt</string>
+  <string name="mintv_new_episode_badge">Nytt avsnitt</string>
+  <string name="mintv_new_episodes_badge">%d nya</string>
+  <string name="mintv_new_episode_next">Nästa: S%1$d · A%2$d</string>
+</resources>
