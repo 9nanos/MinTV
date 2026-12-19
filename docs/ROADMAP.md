@@ -159,7 +159,11 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [x] **E5 (P2)** TV-guiden: visa Till nu bara när man scrollat bort, plus
   minuter kvar (hänger ihop med C3). Nu markeras när guiden lämnat nu, och
   "X min kvar" visas på pågående program (våg 2 av spår C, 2026-12-18).
-- [ ] **E6 (P2)** Platshållare utan shimmer.
+- [x] **E6 (P2)** Platshållare utan shimmer. Ingen shimmer finns i appen; stilla platshållare
+  (`OwnTVPlaceholderRows`) i TV-guiden, Kanaler, Sport-kalendern och nu programsidan för en dag.
+  Kvar med spinner: avsnittslistan i Serier (Film & serier, rörs inte utan ägaren).
+- [ ] **E9 (P2)** Programsidan för en dag (`ProgrammeDayPage`): text på 13–15 px (sluttid, beskrivning,
+  rubriker) upp till typskalan (minst 18), och markerad rad med ram i `stageAccent.focus`.
 - [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
 - [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
 

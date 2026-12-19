@@ -302,7 +302,8 @@ internal fun ProgrammeDayPage(
                 DayPanel(dayOrder, day, today, onDays, Modifier.width(280.mpx).fillMaxHeight())
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     when {
-                        loaded == null -> tv.own.owntv.ui.components.OwnTVSpinner(sizeDp = 28, modifier = Modifier.align(Alignment.Center))
+                        // Rows in their final size, still (riktlinjer "Tillstånd"; roadmap E6): no spinner turning over the page.
+                        loaded == null -> tv.own.owntv.ui.components.OwnTVPlaceholderRows(7, 80.mpx, 6.mpx, Modifier.fillMaxWidth())
                         list.isEmpty() -> Text(
                             stringResource(R.string.content_epg_no_programme), style = stageText(20, 500), color = StageColors.Muted,
                             modifier = Modifier.align(Alignment.Center),
