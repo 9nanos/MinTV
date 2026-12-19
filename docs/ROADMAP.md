@@ -1,6 +1,6 @@
 # Min TV – långsiktig roadmap
 
-Senast uppdaterad: 2026-12-18. Underhålls av Claude.
+Senast uppdaterad: 2026-12-19. Underhålls av Claude.
 
 Den här filen är arbetskön för det schemalagda arbetet. Var tredje timme tas
 **den första ogjorda punkten** (P0 före P1 före P2, uppifrån och ned) och görs
@@ -108,6 +108,18 @@ med PR-nummer.
   därför lördagens match i raden så länge den titeln finns kvar. "Senaste match" minns inte
   heller sådana matcher. Belägg: `LagsidanReleaseGateTest`. Tänk på kostnaden
   (beskrivningssökningen läser upp till 12 kanaler × 600 rader).
+
+- [ ] **C11 (P1)** Titeln äger tittandet: koppla favorit, historik och framsteg
+  till TMDB-id (plus säsong/avsnitt) vid säker matchning, med leverantörens rad
+  som reserv, så att inget försvinner när leverantören byter URL eller id.
+  Underlag: `docs/vision/katalogen-del2.md`. Kräver troligen Core (tabellerna).
+- [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
+  nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
+- [ ] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
+  med TMDB, och bevaka saknad säsong.
+- [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
+  bästa kopian per titel; dolda kategorier döljs även i sökningen.
+- [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet
 
