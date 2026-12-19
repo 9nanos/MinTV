@@ -41,7 +41,7 @@ Innan du börjar en serie ser du ett märke om något saknas: "Säsong 3 saknar 
 Varje profil får ett eget språk- och versionsval, till exempel svenskt tal eller svensk text först, sedan engelska. Katalogen visar då en bästa kopia per titel för just den profilen. Kategorier som profilen döljer döljs också i sökningen.
 *Chromecast:* samma avgränsade insamling som i dag, bara en annan sorteringsnyckel.
 
-Ströminfo för hushållet ("någon annan tittar just nu") är också ett verkligt behov, men den fråga om att stänga av för den som somnat som forumen föreslår har Jonas strukit. Den tas inte med.
+Ströminfo för hushållet ("någon annan tittar just nu") är också ett verkligt behov, men den fråga om att stänga av för den som somnat som forumen föreslår har ägaren strukit. Den tas inte med.
 
 ## Till roadmapen
 
