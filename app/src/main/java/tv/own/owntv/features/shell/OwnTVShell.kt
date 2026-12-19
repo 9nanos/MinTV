@@ -197,6 +197,8 @@ fun OwnTVShell(
     }
     // One-shot: set when leaving the player so the returning browse screen re-focuses the item you played.
     var restoreFocus by remember { mutableStateOf(false) }
+    // ▼ into Profil arrived before its category menu existed: enter the menu once it does. Any key cancels.
+    val settingsMenuPending = remember { booleanArrayOf(false) }
     var searchReturn by remember { mutableStateOf<MainSection?>(null) }
     var restoreTrendingSearchFocus by remember { mutableStateOf(false) }
     var trendingSearchActive by remember { mutableStateOf(false) }
@@ -957,6 +959,7 @@ fun OwnTVShell(
         modifier = modifier.fillMaxSize().background(shellBase)
             .onPreviewKeyEvent { e ->
                 if (e.type == KeyEventType.KeyDown) {
+                    settingsMenuPending[0] = false
                     if (e.key == Key.DirectionLeft || e.key == Key.DirectionRight) railKeyAt = android.os.SystemClock.uptimeMillis()
                 }
                 if (e.key != Key.Back) return@onPreviewKeyEvent false
@@ -1129,9 +1132,20 @@ fun OwnTVShell(
           var settingsCategoryEntry by remember(activeProfileId) { mutableStateOf<(() -> Boolean)?>(null) }
           var tvCategoryEntry by remember(activeProfileId) { mutableStateOf<(() -> Boolean)?>(null) }
           var nativeEntryRequest by remember(activeProfileId) { mutableStateOf(0) }
-          // Frames waited for a page's preferred entry (TV channels, Settings menu) in the current request; not state, no recomposition.
+          // Frames waited for the TV channels entry in the current request; not state, no recomposition.
           val settingsEntryWaits = remember { intArrayOf(0) }
           LaunchedEffect(nativeEntryRequest) { settingsEntryWaits[0] = 0 }
+          LaunchedEffect(settingsCategoryEntry, selectedSection) {
+              val menu = settingsCategoryEntry
+              if (selectedSection != MainSection.SETTINGS) settingsMenuPending[0] = false
+              if (!settingsMenuPending[0] || menu == null) return@LaunchedEffect
+              repeat(30) {
+                  if (!settingsMenuPending[0]) return@LaunchedEffect
+                  if (menu()) { settingsMenuPending[0] = false; return@LaunchedEffect }
+                  withFrameNanos { }
+              }
+              settingsMenuPending[0] = false
+          }
           val activateNative: (TopDestination) -> Unit = { destination ->
               restoreFocus = false // A new header selection must not inherit a previous page's entry request.
               val target = nativeEntry(destination, nativeVisible, lastTv)
@@ -1145,12 +1159,11 @@ fun OwnTVShell(
                   // channels have loaded: wait a few frames, then settle for the selector.
                   MainSection.LIVE_TV -> guideEntry?.invoke() == true || (settingsEntryWaits[0]++ >= 8 &&
                       (tvCategoryEntry?.invoke() == true || tryEnterNativeContent()))
-                  // ▼ into Profil always lands on the category menu, like Back does. The menu registers
-                  // its entry a frame or two after the page composes; entering the rows meanwhile made the
-                  // first visit land in the rows and every later visit in the menu. Wait a few frames for
-                  // it, then fall back (a PIN gate or search has no menu).
-                  MainSection.SETTINGS -> settingsCategoryEntry?.invoke()
-                      ?: (settingsEntryWaits[0]++ >= 8 && tryEnterNativeContent())
+                  // ▼ into Profil always lands on the category menu, like Back does. The menu registers its
+                  // entry only after the page has composed, which can take longer than the entry's frame
+                  // budget; entering the rows meanwhile made the first visit land in the rows and later
+                  // visits in the menu. Keep focus on the tab and enter the menu when it registers.
+                  MainSection.SETTINGS -> settingsCategoryEntry?.invoke() ?: run { settingsMenuPending[0] = true; true }
                   else -> tryEnterNativeContent()
               }
           }, { restoreFocus = false; runCatching { sidebarFocus.requestFocus() } }, { nativeEntryRequest = 0 })
