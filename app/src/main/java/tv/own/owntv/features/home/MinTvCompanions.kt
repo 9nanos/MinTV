@@ -197,7 +197,8 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
 
     val clockActive = available
     LaunchedEffect(clockActive) {
-        if (clockActive) while (true) { now = System.currentTimeMillis(); delay(30_000) }
+        // Minute-aligned: card texts change at most once a minute, and only while this content shows.
+        if (clockActive) while (true) { now = System.currentTimeMillis(); delay(60_000L - now % 60_000L) }
     }
     // The guide reads only stored EPG. It remains useful when every external source is disabled,
     // blocked or unavailable; a bounded refresh only runs while this content is in the foreground.
@@ -526,6 +527,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     }
 
     val matchday = homeMatchdayEligible(gameToMatch, selectedTeams, now, scheduleFresh || localEvidence != null)
+    val onAirGames = onAirHockeyFixtures(unexpiredMatches, now)
     SideEffect { onHomeMatchday(matchday) }
     Box(Modifier.fillMaxSize()) {
         homeContent({
@@ -547,7 +549,8 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                     gameToMatch?.let { choose(it); homeShortcut = true } ?: open()
                 } }, hero = homeHero,
                 onChooseChannel = gameToMatch?.let { game -> { screen = true; choose(game); homeShortcut = true; picker = true; pickerSelectedId = null; restoreTarget = pickerFocus } },
-                probable = manualChannel == null && localEvidence == null && validBroadcast?.evidence == BroadcastEvidence.PROBABLE_EXTERNAL)
+                probable = manualChannel == null && localEvidence == null && validBroadcast?.evidence == BroadcastEvidence.PROBABLE_EXTERNAL,
+                onAir = gameToMatch in onAirGames, hideScores = selectedTeams.hideScores)
             else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.mpx), verticalAlignment = Alignment.CenterVertically) {
             HomeSportsCard(selectedTeams.teamIds.isNotEmpty(), {
@@ -664,7 +667,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
                                     val epgChannels = epg?.channelIds.orEmpty().filter { (epg?.channelStops?.get(it) ?: 0) > now }.mapNotNull { localChannels[it] }
                                     val direct = if (game == gameToMatch) directChannel else directCards[key].takeIf { cached != null } ?: preferredHockeyChannel(epgChannels, guideChoices).takeIf { epg?.truncated == false }
                                     MatchScorecard(game, now, selectedTeams.hideScores, game.follows(selectedTeams), direct?.name ?: epgChannels.firstOrNull()?.name ?: assignment?.channels?.filter { it.linear }?.joinToString { it.name }, { choose(game) },
-                                        direct?.let { channel -> { play(channel, epgChannels.ifEmpty { cached?.second.orEmpty().ifEmpty { listOf(channel) } }, game) } }, Modifier.fillMaxWidth().focusRequester(focus))
+                                        direct?.let { channel -> { play(channel, epgChannels.ifEmpty { cached?.second.orEmpty().ifEmpty { listOf(channel) } }, game) } }, Modifier.fillMaxWidth().focusRequester(focus), onAir = game in onAirGames)
                                 }
                             }
                         }
@@ -748,23 +751,38 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     }
 }
 
+/**
+ * C1/E3 match card: one fixed layout for upcoming, live and ended, each piece of information in the
+ * same place. Top: competition and the phase mark ([TvType.Label]); middle: the teams ([TvType.Title])
+ * around the faceoff time or score at 36 px; bottom: the channel ([TvType.Meta]). The text changes
+ * only when [now] does (at most once a minute, while Home or the match centre shows); nothing animates.
+ * OK ([onClick]) opens the match; only [onWatch], given for a verified channel, plays.
+ */
 @Composable
-internal fun MatchScorecard(game: SportFixture, now: Long, hideScores: Boolean, favorite: Boolean, broadcaster: String?, onClick: () -> Unit, onWatch: (() -> Unit)?, modifier: Modifier) {
+internal fun MatchScorecard(game: SportFixture, now: Long, hideScores: Boolean, favorite: Boolean, broadcaster: String?, onClick: () -> Unit, onWatch: (() -> Unit)?, modifier: Modifier,
+    onAir: Boolean = false, probable: Boolean = false, cardModifier: Modifier = Modifier) {
+    val state = matchCardState(game, now, onAir, hideScores)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(16.mpx), verticalAlignment = Alignment.CenterVertically) {
-    TvCard(onClick, Modifier.weight(1f), selected = favorite) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            TvText(game.competition.name, size = TvType.Meta, color = MinTvMuted, lines = 1)
-            TvText(fixtureWhen(game, now), size = 20, color = MinTvMuted, lines = 1)
+    TvCard(onClick, Modifier.weight(1f).then(cardModifier), selected = favorite) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 24.mpx), horizontalArrangement = Arrangement.spacedBy(16.mpx), verticalAlignment = Alignment.CenterVertically) {
+            TvText(game.competition.name, Modifier.weight(1f), size = TvType.Label, color = MinTvMuted, lines = 1)
+            when (state.phase) {
+                MatchPhase.LIVE -> tv.own.owntv.features.sports.LiveMark(stringResource(R.string.mintv_match_phase_live), TvType.Label.toFloat())
+                MatchPhase.ENDED -> TvText(stringResource(R.string.mintv_match_phase_ended), size = TvType.Label, color = MinTvMuted, bold = true, lines = 1)
+                MatchPhase.UPCOMING -> TvText(if (state.today) stringResource(R.string.mintv_match_phase_today, state.centre) else fixtureWhen(game, now),
+                    size = TvType.Label, color = MinTvMuted, lines = 1)
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.mpx), verticalAlignment = Alignment.CenterVertically) {
             SportsTeamLabel(game.home, Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                TvText(game.result?.takeUnless { hideScores } ?: stockholmTime(game.faceoff), size = 32, bold = true, lines = 1)
-                if (game.result != null && !hideScores) TvText(stringResource(R.string.mintv_saved_result), size = TvType.Meta, color = MinTvMuted, lines = 1)
+            Box(Modifier.widthIn(min = 120.mpx), contentAlignment = Alignment.Center) {
+                TvText(state.centre, size = 36, bold = true, lines = 1,
+                    color = if (state.phase == MatchPhase.ENDED || state.kind == MatchCentre.HIDDEN) MinTvMuted else Color.White)
             }
             SportsTeamLabel(game.away, Modifier.weight(1f))
         }
-        TvText(broadcaster?.takeIf(String::isNotBlank) ?: stringResource(R.string.mintv_shl_choose), size = TvType.Meta, color = MinTvTeal, lines = 1)
+        TvText(broadcaster?.takeIf(String::isNotBlank)?.let { if (probable) stringResource(R.string.mintv_match_possible_channel, it) else it }
+            ?: stringResource(R.string.mintv_shl_choose), size = TvType.Meta, color = if (probable) MinTvMuted else MinTvTeal, lines = 1)
     }
     onWatch?.let { HomeButton(stringResource(R.string.mintv_watch_match), it, primary = true) }
     }
@@ -777,7 +795,7 @@ private fun SportsTeamLabel(name: String, modifier: Modifier = Modifier) {
         Box(Modifier.size(48.mpx).background(Color(0xFF0D1722), CircleShape), contentAlignment = Alignment.Center) {
             TvText(shortTeam(name).take(2).uppercase(java.util.Locale.ROOT), size = TvType.Meta, color = MinTvTeal, bold = true, lines = 1)
         }
-        TvText(shortTeam(name), Modifier.weight(1f), size = 27, bold = true, lines = 2)
+        TvText(shortTeam(name), Modifier.weight(1f), size = TvType.Title, bold = true, lines = 2)
     }
 }
 
