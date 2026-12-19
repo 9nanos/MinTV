@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.CancellationException
@@ -128,7 +129,7 @@ internal fun NewEpisodesRow(items: List<Pair<DiscoveryCard, NewEpisodePick>>, on
 @Composable
 private fun NewEpisodeBadge(count: Int, modifier: Modifier) {
     val accent = stageAccent
-    val label = if (count == 1) stringResource(R.string.mintv_new_episode_badge) else stringResource(R.string.mintv_new_episodes_badge, count)
+    val label = if (count == 1) stringResource(R.string.mintv_new_episode_badge) else pluralStringResource(R.plurals.mintv_new_episodes_badge, count, count)
     Text(label, modifier.background(accent.accent, RoundedCornerShape(10.mpx)).padding(horizontal = 10.mpx, vertical = 4.mpx),
         style = stageText(18, 800), color = accent.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
