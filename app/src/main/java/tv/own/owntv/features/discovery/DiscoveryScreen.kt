@@ -227,6 +227,7 @@ internal fun DiscoveryPosterRow(row: DiscoveryRow, type: MetadataType, rankedAt:
                     modifier = Modifier.then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
                         .then(if (index == 0) first else Modifier).onFocusChanged { if (it.isFocused) onFocused(key) }) {
                     VodPosterArt(card.poster, if (type == MetadataType.MOVIE) OwnTVIcon.MOVIES else OwnTVIcon.SERIES)
+                    card.badge?.let { PosterBadgeChip(it) }
                 }
             }
             row.folder?.let { folder -> item(key = "all") {

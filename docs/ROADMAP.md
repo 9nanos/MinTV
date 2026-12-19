@@ -195,8 +195,11 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 Idéerna i `docs/vision/mintv-2027.md`, uppdelade i första leverans. Varje punkt
 ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
-- [ ] **F1 (P1)** Levande hyllor, steg 2: kontextmärken på brickan ("Ny",
-  "Nytt avsnitt") och raden "Nytt sedan ditt senaste besök". Bygger på #64.
+- [x] **F1 (P1)** Levande hyllor, steg 2: kontextmärken på brickan ("Ny",
+  "Nytt avsnitt") och raden "Nytt sedan ditt senaste besök". Bygger på #64. Raden kom i #114 (C12).
+  Märkena (`features/discovery/PosterBadge.kt`): högst ett per affisch i övre högra hörnet, 18 px, ingen
+  animation. "Ny" = tillagd sedan förra besöket, högst 7 dagar, inte sedd. "Nytt avsnitt"/"3 nya" = serie
+  i historiken vars stämpel flyttats efter senaste tittningen; antalet från cachade avsnitt som sänts efter det.
 - [ ] **F2 (P1)** En film, en bricka: visa samma verk (TMDB-id + år) som en
   bricka överallt, välj bästa versionen efter profilens språkval, övriga
   versioner på långtryck. Tvätta prefix som "SE|" och "4K|" vid visning.
