@@ -1,4 +1,4 @@
-package tv.own.owntv.backup
+package tv.own.owntv.home
 
 import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
