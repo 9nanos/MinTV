@@ -1,5 +1,6 @@
 package tv.own.owntv.features.subtitles
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -27,6 +28,9 @@ class FolderSubtitleViewModel(
     private val controller: SubtitleController,
     private val settings: SettingsRepository,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("FolderSubtitleViewModel")
+
 
     /** Null while the folder is read; empty when it holds no subtitle files. */
     private val files = MutableStateFlow<List<LocalSubtitleFolder.SubtitleFile>?>(null)
@@ -58,17 +62,17 @@ class FolderSubtitleViewModel(
         files.value = null
         _query.value = ""
         _applying.value = null
-        viewModelScope.launch { files.value = runCatchingCancellable { controller.folderSubtitles() }.getOrNull().orEmpty() }
+        scope.launch { files.value = runCatchingCancellable { controller.folderSubtitles() }.getOrNull().orEmpty() }
     }
 
     fun setQuery(text: String) { _query.value = text }
 
-    fun setAutoLoad(enabled: Boolean) { viewModelScope.launch { settings.setSubtitleFolderAutoLoad(enabled) } }
+    fun setAutoLoad(enabled: Boolean) { scope.launch { settings.setSubtitleFolderAutoLoad(enabled) } }
 
     fun select(file: LocalSubtitleFolder.SubtitleFile) {
         if (_applying.value != null) return
         _applying.value = file.location
-        viewModelScope.launch {
+        scope.launch {
             val ok = runCatchingCancellable { controller.applyFromFolder(file) }.isSuccess
             _applying.value = null
             _picked.tryEmit(ok)

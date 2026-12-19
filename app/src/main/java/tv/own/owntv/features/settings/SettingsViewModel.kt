@@ -23,7 +23,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import tv.own.owntv.core.coroutines.logUncaught
+import tv.own.owntv.core.coroutines.loggingFailures
 import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.player.AudioOutputPolicy
 import tv.own.owntv.core.player.SurroundMode
@@ -103,7 +103,7 @@ class SettingsViewModel(
     // viewModelScope with a logging exception handler: most launches here are one-line DataStore or
     // Room writes, and an I/O failure in one of them must not take the app down. Same job as
     // viewModelScope, so leaving the screen still cancels the work.
-    private val scope = viewModelScope.logUncaught("SettingsViewModel")
+    private val scope = viewModelScope.loggingFailures("SettingsViewModel")
 
     // ---- Remote (companion) add-source: a LAN web form fills the Add Source screen from another device. ----
     /** Server lifecycle (Idle / Starting / Listening with PIN+QR / Failed) for the Remote screen. */
@@ -143,7 +143,7 @@ class SettingsViewModel(
 
     fun syncPendingEpg() {
         val src = pendingEpgSource ?: return
-        viewModelScope.launch { runSemiAutoEpgSync(src, epgRepository, epgSourceStore) { _epgSync.value = it } }
+        scope.launch { runSemiAutoEpgSync(src, epgRepository, epgSourceStore) { _epgSync.value = it } }
     }
 
     /** Skip (from the prompt) or acknowledge (after Done) — either way, close the EPG flow. */

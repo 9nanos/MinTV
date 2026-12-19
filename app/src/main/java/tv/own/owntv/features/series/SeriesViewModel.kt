@@ -2,6 +2,7 @@
 
 package tv.own.owntv.features.series
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import tv.own.owntv.features.metadata.resolveSafeSeries
 import tv.own.owntv.features.metadata.cachedSafeSeriesPosters
 import tv.own.owntv.features.metadata.resolveSafeEpisode
@@ -121,6 +122,9 @@ class SeriesViewModel(
     private val streamUrlResolver: tv.own.owntv.core.stalker.StreamUrlResolver,
     private val subtitleController: tv.own.owntv.core.subtitles.SubtitleController,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("SeriesViewModel")
+
 
     /** The categories' search text, held here so it survives the player (see LiveViewModel). */
     private val _categoryQuery = kotlinx.coroutines.flow.MutableStateFlow("")
@@ -204,7 +208,7 @@ class SeriesViewModel(
 
     /** Creates a custom category — the Move dialog's "＋ New category…" flow. */
     fun createCustomCategory(name: String) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customize.createCustomCategory(pid, MediaType.SERIES, name)
         }
@@ -219,7 +223,7 @@ class SeriesViewModel(
      */
     fun moveToCategory(itemKey: String, itemId: Long, originKey: String, targetId: String, keepInOrigin: Boolean) {
         if (targetId == originKey) return
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customCategoryDao.appendItem(pid, MediaType.SERIES, targetId, itemId)
             if (!keepInOrigin) {
@@ -262,14 +266,14 @@ class SeriesViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.SortMode.ALPHA)
 
     fun setSort(mode: SettingsRepository.SortMode) {
-        viewModelScope.launch { settings.setSortSeries(mode) }
+        scope.launch { settings.setSortSeries(mode) }
     }
 
     val viewMode: StateFlow<SettingsRepository.VodViewMode> = settings.vodViewMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.VodViewMode.GRID)
 
     fun toggleViewMode() {
-        viewModelScope.launch {
+        scope.launch {
             settings.setVodViewMode(
                 if (viewMode.value == SettingsRepository.VodViewMode.GRID) SettingsRepository.VodViewMode.LIST
                 else SettingsRepository.VodViewMode.GRID,
@@ -284,7 +288,7 @@ class SeriesViewModel(
     // it, so the heading fell back to the rail's first row while the titles kept coming from that old
     // category. Back to All whenever the selected folder is not on one of the playlists now shown.
     init {
-        viewModelScope.launch {
+        scope.launch {
             ctx.filter { it.profileId >= 0L }.map { it.sourceIds }.distinctUntilChanged().drop(1).collect { ids ->
                 // The hero shows the focused title until another takes focus: not one the rail no longer has.
                 if (_selectedSeries.value?.sourceId?.let { it !in ids } == true) _selectedSeries.value = null
@@ -390,7 +394,7 @@ class SeriesViewModel(
         // Periodically persist the playing episode's resume position (same cadence as movies).
         // Episodes were previously *read* on play but never saved — resume never actually worked.
         // This is the crash backstop; the real saves are on pause and on leaving the player.
-        viewModelScope.launch {
+        scope.launch {
             while (isActive) {
                 delay(10_000)
                 saveEpisodeProgressNow()
@@ -398,7 +402,7 @@ class SeriesViewModel(
         }
         // Save on pause too — pausing and walking away otherwise loses up to 10s, and everything
         // since the last tick if the app is killed while paused.
-        viewModelScope.launch {
+        scope.launch {
             var wasPlaying = false
             player.isPlaying.collect { playing ->
                 if (wasPlaying && !playing) saveEpisodeProgressNow()
@@ -407,13 +411,13 @@ class SeriesViewModel(
         }
         // Auto-play continuation across seasons: the player advances within a season itself, then signals
         // here when a season's last episode finishes so we can start the next season's first episode.
-        viewModelScope.launch {
+        scope.launch {
             player.queueEnded.collect { continueToNextSeason() }
         }
         // Resolve the poster fallback for what is on screen (mirrors MovieViewModel). Debounced so a
         // fast scroll issues one query when it settles, and re-run on the refresh tick so a
         // "Refetch TMDB details" re-reads the entry it dropped.
-        viewModelScope.launch {
+        scope.launch {
             combine(_posterProbe, _seriesMetaTick) { probe, _ -> probe }
                 .debounce(250)
                 .collectLatest { probe ->
@@ -429,7 +433,7 @@ class SeriesViewModel(
         // In-season advance (auto-next / HUD prev-next) happens inside the player — re-point the
         // subtitle context at the NEW episode, else a subtitle search or replay
         // restore mid-episode-2 would still target episode 1. Index into the queue this VM submitted.
-        viewModelScope.launch {
+        scope.launch {
             player.queueItemChanged.collect { index ->
                 val q = playingQueue ?: return@collect
                 val ep = q.episodes.getOrNull(index) ?: return@collect
@@ -493,7 +497,7 @@ class SeriesViewModel(
         val pos = player.position.value
         val dur = player.duration.value
         if (pos > 0 && dur > 0) {
-            viewModelScope.launch {
+            scope.launch {
                 // The position belongs to the profile that started playback. If the user switched
                 // profiles mid-episode, drop it rather than writing it into the new profile's list.
                 val pid = currentProfileId() ?: return@launch
@@ -677,7 +681,7 @@ class SeriesViewModel(
      *  would make AUTO/ASK resume jump to the credits. Replaces any existing resume position; the fresh
      *  updatedAt also re-orders "next up" past it. Reactive, so the ✓ appears immediately. */
     fun markEpisodeWatched(episode: EpisodeEntity) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             progressDao.save(
                 PlaybackProgressEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = episode.id, positionMs = 1L, durationMs = 1L),
@@ -687,7 +691,7 @@ class SeriesViewModel(
 
     /** Mark an episode as unwatched — clears its resume position (removes the ✓ and any progress bar). */
     fun markEpisodeUnwatched(episode: EpisodeEntity) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             userDataWriter.clearProgress(pid, MediaType.EPISODE, episode.id)
         }
@@ -732,7 +736,7 @@ class SeriesViewModel(
         // here so this one is served next. A no-op for every playlist that was not
         // lazily added, and for a category that is already complete.
         if (key is LiveKey.Folder) {
-            viewModelScope.launch { runCatching { catalogPriority.requestFirst(key.id) } }
+            scope.launch { runCatching { catalogPriority.requestFirst(key.id) } }
         } else {
             catalogPriority.clear()
         }
@@ -745,7 +749,7 @@ class SeriesViewModel(
      * negative cache) and re-trigger [metadata.resolveSeries] for the focused series via the series meta tick.
      */
     fun refetchSeriesMeta(series: SeriesEntity) {
-        viewModelScope.launch {
+        scope.launch {
             runCatching { metadata.clearSeries(series) }
             resolvedMeta.remove(series.id)
             _cachedPosters.value = _cachedPosters.value - series.id
@@ -768,7 +772,7 @@ class SeriesViewModel(
 
     /** Save the hand-typed override and force a re-resolve under the new query. */
     fun setSeriesTmdbName(series: SeriesEntity, title: String, year: Int?) {
-        viewModelScope.launch {
+        scope.launch {
             runCatching { metadata.setSeriesOverride(series, title, year) }
             resolvedMeta.remove(series.id)
             _seriesMetaTick.value++
@@ -777,7 +781,7 @@ class SeriesViewModel(
 
     /** Remove the override and re-resolve with the cleaned provider title. */
     fun clearSeriesTmdbName(series: SeriesEntity) {
-        viewModelScope.launch {
+        scope.launch {
             runCatching { metadata.clearSeriesOverride(series) }
             resolvedMeta.remove(series.id)
             _seriesMetaTick.value++
@@ -807,7 +811,7 @@ class SeriesViewModel(
     /** Applied immediately from the popup; writes one upserted row for the open series. */
     fun setSeriesOrder(seasonsDescending: Boolean, episodesDescending: Boolean) {
         val show = _openedSeries.value ?: return
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             seriesSortOrderDao.setOrder(pid, show.id, seasonsDescending, episodesDescending)
         }
@@ -826,7 +830,7 @@ class SeriesViewModel(
      * focused episode via the episode meta tick.
      */
     fun refetchEpisodeMeta(series: SeriesEntity, episode: EpisodeEntity) {
-        viewModelScope.launch {
+        scope.launch {
             runCatching { metadata.clearEpisode(series, episode) }
             _episodeMetaTick.value++
         }
@@ -856,7 +860,7 @@ class SeriesViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.VodViewMode.LIST)
 
     fun setEpisodeViewMode(mode: SettingsRepository.VodViewMode) {
-        viewModelScope.launch { settings.setEpisodeViewMode(mode) }
+        scope.launch { settings.setEpisodeViewMode(mode) }
     }
 
     /**
@@ -920,7 +924,7 @@ class SeriesViewModel(
         _selectedSeason.value = 1 // reset season when opening a different show
         _lastPlayedEpisodeId.value = null
         Log.d(TAG, "openSeries seriesId=${s.id} profile=${ctx.value.profileId}")
-        viewModelScope.launch {
+        scope.launch {
             _episodesLoading.value = true
             _episodesFailure.value = null
             val failure = (seriesRepository.loadEpisodes(s) as? EpisodeLoad.Failed)?.reason
@@ -941,7 +945,7 @@ class SeriesViewModel(
     }
 
     fun openSeriesById(seriesId: Long) {
-        viewModelScope.launch {
+        scope.launch {
             val show = seriesDao.getSeriesById(seriesId) ?: return@launch
             openSeries(show)
         }
@@ -995,7 +999,7 @@ class SeriesViewModel(
 
     fun playEpisodeExternal(episode: EpisodeEntity) {
         _lastPlayedEpisodeId.value = episode.id
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId()
             val show = seriesDao.getSeriesById(episode.seriesId) ?: return@launch
             if (pid != null && (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, show.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, show.categoryId))) return@launch
@@ -1033,7 +1037,7 @@ class SeriesViewModel(
         _openedSeries.value = show
         _playingSeries.value = show
         _lastPlayedEpisodeId.value = episode.id
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId()
             if (pid != null && (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, show.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, show.categoryId))) return@launch
             // External player (global toggle): launch only the selected episode (external players are
@@ -1140,7 +1144,7 @@ class SeriesViewModel(
     }
 
     fun deleteSubtitle(cacheId: Long) {
-        viewModelScope.launch { subtitleController.deleteCached(cacheId) }
+        scope.launch { subtitleController.deleteCached(cacheId) }
     }
 
     private suspend fun currentProfileId(): Long? {
@@ -1158,7 +1162,7 @@ class SeriesViewModel(
         val show = _openedSeries.value
         val showDir = StorageAccess.sanitize(show?.name ?: "Series")
         val ext = episode.containerExt ?: StorageAccess.extOf(episode.streamUrl)
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             val actualShow = show ?: seriesDao.getSeriesById(episode.seriesId)
             if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, actualShow?.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, actualShow?.categoryId)) return@launch
@@ -1190,7 +1194,7 @@ class SeriesViewModel(
      * first, saying how many, because one press queues every file of the show and can fill the box.
      */
     fun askBulkDownload(series: SeriesEntity, season: Int?) {
-        viewModelScope.launch {
+        scope.launch {
             val episodes = seriesDao.episodesBySeries(series.id).first().count { season == null || it.seasonNumber == season }
             if (episodes > 0) _bulkDownloadAsk.value = BulkDownloadAsk(series, season, episodes)
         }
@@ -1204,7 +1208,7 @@ class SeriesViewModel(
 
     private fun downloadEpisodes(series: SeriesEntity, season: Int?) {
         val showDir = StorageAccess.sanitize(series.name)
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, series.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, series.categoryId)) return@launch
             seriesDao.episodesBySeries(series.id).first().filter { season == null || it.seasonNumber == season }.forEach { ep ->
@@ -1224,7 +1228,7 @@ class SeriesViewModel(
     }
 
     fun toggleFavorite(s: SeriesEntity) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             if (favoriteIds.value.contains(s.id)) userDataWriter.removeFavorite(pid, MediaType.SERIES, s.id)
             else favoriteDao.add(FavoriteEntity(profileId = pid, mediaType = MediaType.SERIES, itemId = s.id))
@@ -1234,7 +1238,7 @@ class SeriesViewModel(
 
     /** Hide a category by its rail key (undo via Settings → Customize). */
     fun hideCategory(key: LiveKey) {
-        viewModelScope.launch {
+        scope.launch {
             categoryEditor.hide(currentProfileId() ?: return@launch, MediaType.SERIES, key)
         }
     }
@@ -1262,7 +1266,7 @@ class SeriesViewModel(
     /** Back to the playlist's order and contents (see [restoreCategoryToDefault]). */
     fun restoreCategory(key: LiveKey) {
         val contextKey = categoryContextKey(key) ?: return
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             restoreCategoryToDefault(customize, contentOrderDao, pid, MediaType.SERIES, contextKey, categoryRestorePlan(key))
         }
@@ -1270,7 +1274,7 @@ class SeriesViewModel(
 
     fun enterCategoryMoveMode(key: LiveKey) {
         if (key !is LiveKey.Folder && key !is LiveKey.Custom) return
-        viewModelScope.launch {
+        scope.launch {
             val c = ctx.first { it.profileId >= 0 }
             _categoryMoveState.value = categoryEditor.beginMove(
                 profileId = c.profileId,
@@ -1292,7 +1296,7 @@ class SeriesViewModel(
     fun commitCategoryMove() {
         val s = _categoryMoveState.value ?: return
         _categoryMoveState.value = null
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customize.saveCategoryMove(pid, MediaType.SERIES, s.keys, s.carried)
         }
@@ -1303,7 +1307,7 @@ class SeriesViewModel(
     }
 
     fun enterMoveMode(series: SeriesEntity, key: LiveKey) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             val contextKey = when (key) {
                 is LiveKey.Folder -> folderContextKeys.value[key.id] ?: return@launch
@@ -1336,7 +1340,7 @@ class SeriesViewModel(
     fun commitMove() {
         val s = _moveState.value ?: return
         _moveState.value = null
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             contentOrderDao.saveMove(pid, MediaType.SERIES, s.contextKey, s.items.map { it.id }, s.carried)
         }
@@ -1349,14 +1353,14 @@ class SeriesViewModel(
     /** Hide the series from all lists (undo via Settings → Customize → Hidden items). */
     fun hideSeries(series: SeriesEntity) {
         if (_selectedSeries.value?.id == series.id) _selectedSeries.value = null
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             customize.setItemHidden(pid, MediaType.SERIES, CustomizeKeys.series(series), series.name, true)
         }
     }
 
     fun removeFromHistory(seriesId: Long) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             // A show is watched one episode at a time, so its trace lives in the EPISODE rows too:
             // the resume positions Home's Continue watching row is built from, and the episode
@@ -1419,7 +1423,7 @@ class SeriesViewModel(
     }
 
     init {
-        viewModelScope.launch {
+        scope.launch {
             ctx.filter { it.profileId >= 0 }
                 .distinctUntilChanged { a, b -> a.profileId == b.profileId && a.sourceIds == b.sourceIds }
                 .collect {
