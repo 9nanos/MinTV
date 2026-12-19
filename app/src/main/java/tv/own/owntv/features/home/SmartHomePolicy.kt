@@ -86,11 +86,12 @@ internal fun smartHomeFavorite(channel: tv.own.owntv.core.database.entity.Channe
 /** Home shows one card per broadcaster: "svt1", "svt1varmland" and "svt1:<regional epg>" are one family. */
 internal fun homeChannelFamily(identity: String): String = identity.substringBefore(':').removeSuffix("varmland")
 
-/** A failed local read cannot invent a channel or progress: an empty, source-backed snapshot keeps TV reachable. */
 /** How long Home waits before reading its local data again after [failures] failed reads; null: no more tries. */
 internal fun homeReadRetryDelay(failures: Int): Long? = listOf(5_000L, 15_000L, 45_000L).getOrNull(failures)
 
-internal fun smartHomeReadFailed(profile: Long) = SmartHomeSnapshot(profile, true, emptyList(), null, null, null, emptyList())
+/** A failed local read cannot invent a channel or progress: an empty, source-backed snapshot keeps TV reachable. */
+internal fun smartHomeReadFailed(profile: Long) =
+    SmartHomeSnapshot(profile, true, emptyList(), null, null, null, emptyList(), readFailed = true)
 
 /** What the hero's primary button does: real progress, then the actual channel, then the source/TV fallbacks. */
 internal enum class SmartHeroAction { RESUME, WATCH_CHANNEL, ADD_SOURCE, OPEN_TV }
@@ -120,5 +121,6 @@ internal fun smartHeroFallbackTitle(snapshot: SmartHomeSnapshot?): Int = when {
 }
 /** Only a published snapshot with nothing to play explains itself; loading stays quiet. */
 internal fun smartHeroHint(snapshot: SmartHomeSnapshot?): Int? =
-    if (snapshot == null || snapshot.live != null || snapshot.heroResume != null) null
+    if (snapshot?.readFailed == true) tv.own.owntv.R.string.mintv_smart_read_failed
+    else if (snapshot == null || snapshot.live != null || snapshot.heroResume != null) null
     else if (snapshot.hasSources) tv.own.owntv.R.string.mintv_smart_browse_hint else tv.own.owntv.R.string.mintv_smart_source_hint

@@ -117,9 +117,12 @@ internal class TeamOnChannels(
             // before it (only to tell replays). One week-long window filled its limit with the past.
             val window = stems.flatMap { search(it, t - LOOKBACK_MS, t + days * DAY_MS) }
                 .distinctBy { it.id }.filter { it.stopMs > t && it.stopMs - it.startMs <= MAX_GAME_MS }
-            val coming = window.games().ifEmpty { if (team.swedishHockey) described.of(team.id) else emptyList() }
+            // A Swedish club's games named only in the description ("Hockeylördag") count alongside the
+            // titled ones: a titled game or replay must not hide Saturday's game (roadmap C10).
+            val coming = window.games() + if (team.swedishHockey) described.of(team.id) else emptyList()
             if (coming.isEmpty()) {
                 past += stems.flatMap { search(it, t - REPLAY_LOOKBACK_MS, t) }.games().filter { it.stopMs <= t }
+                if (team.swedishHockey) past += described.pastOf(team.id)
                 return@flatMap emptyList()
             }
             val earlier = stems.flatMap { search(it, t - REPLAY_LOOKBACK_MS, t) }.games()
@@ -152,13 +155,27 @@ internal class TeamOnChannels(
         return (real.sortedBy { it.startMs } + replays.sortedBy { it.startMs }.take(MAX_REPLAYS)).take(MAX)
     }
 
-    /** The sports channels' coming programmes whose description names exactly two clubs, read once per [read]. */
+    /**
+     * The sports channels' programmes whose description names exactly two clubs, read and parsed once per
+     * [read] for every followed team: what is on or to come, and (only when no team has a game to come,
+     * for "Senaste match") the past two days. Tokenizing each description once keeps the cost to one pass
+     * over at most 12 channels × 600 rows, however many clubs are followed.
+     */
     private inner class DescribedGames(private val t: Long, private val days: Int) {
-        private var rows: List<EpgProgrammeEntity>? = null
+        private var coming: List<Pair<String, EpgProgrammeEntity>>? = null
+        private var past: List<Pair<String, EpgProgrammeEntity>>? = null
         suspend fun of(teamId: String): List<EpgProgrammeEntity> {
-            val all = rows ?: runCatching { sportsGuide(t - LOOKBACK_MS, t + days * DAY_MS) }.getOrDefault(emptyList()).also { rows = it }
-            return all.distinctBy { it.id }.mapNotNull { p -> describedGame(teamId, p, t) }
+            val all = coming ?: parse(t - LOOKBACK_MS, t + days * DAY_MS).filter { it.second.stopMs > t }.also { coming = it }
+            return all.filter { it.first == teamId }.map { it.second }
         }
+        suspend fun pastOf(teamId: String): List<EpgProgrammeEntity> {
+            val all = past ?: parse(t - REPLAY_LOOKBACK_MS, t).filter { it.second.stopMs <= t }.also { past = it }
+            return all.filter { it.first == teamId }.map { it.second }
+        }
+        private suspend fun parse(from: Long, to: Long): List<Pair<String, EpgProgrammeEntity>> =
+            runCatching { sportsGuide(from, to) }.getOrDefault(emptyList()).distinctBy { it.id }
+                .filter { it.stopMs - it.startMs <= MAX_GAME_MS }
+                .flatMap { p -> describedSides(p).let { sides -> titledGame(p, sides)?.let { g -> sides.map { it to g } }.orEmpty() } }
     }
 
     private class Broadcast(val teamId: String, val p: EpgProgrammeEntity, val channels: List<ChannelEntity>, val replay: Boolean)
@@ -268,14 +285,24 @@ internal class TeamOnChannels(
          */
         internal fun describedGame(teamId: String, p: EpgProgrammeEntity, now: Long): EpgProgrammeEntity? {
             if (p.stopMs <= now) return null
-            val titleTokens = TeamNames.tokens(p.title)
-            if (titleTokens.any { it in NOT_A_GAME } || clubsIn(titleTokens).isNotEmpty()) return null
-            val sides = clubsIn(TeamNames.tokens(p.description ?: return null))
-            if (sides.size != 2 || teamId !in sides) return null
+            val sides = describedSides(p)
+            return if (teamId in sides) titledGame(p, sides) else null
+        }
+
+        /** [p] titled "Show: Home – Away" with the clubs [sides]; null for a club not in the catalog. */
+        private fun titledGame(p: EpgProgrammeEntity, sides: List<String>): EpgProgrammeEntity? {
             val names = sides.map { id -> SportsCatalog.teams.firstOrNull { it.id == id }?.name ?: return null }
             // The show's own "ᴸᶦᵛᵉ" mark (modifier letters) belongs after the whole title, not before the clubs.
             val show = p.title.trimEnd { it.isWhitespace() || Character.getType(it) == Character.MODIFIER_LETTER.toInt() }
             return p.copy(title = show + ": " + names.joinToString(" – "))
+        }
+
+        /** The two clubs [p]'s description names when its title names none and is no studio show; else none. */
+        private fun describedSides(p: EpgProgrammeEntity): List<String> {
+            val description = p.description ?: return emptyList()
+            val titleTokens = TeamNames.tokens(p.title)
+            if (titleTokens.any { it in NOT_A_GAME } || clubsIn(titleTokens).isNotEmpty()) return emptyList()
+            return clubsIn(TeamNames.tokens(description)).takeIf { it.size == 2 }.orEmpty()
         }
 
         /** The known clubs [ordered] names, in the order it names them; a club inside another's name is not one. */
