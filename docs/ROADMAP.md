@@ -52,15 +52,20 @@ med PR-nummer.
   mät TTFD utöver TTID.
 - [ ] **A5 (P1)** Granska Compose-rekompositioner på Hem och i TV-rutnätet
   (stabila klasser, `remember`, `key`) och åtgärda de dyraste.
-- [ ] **A6 (P1)** Förhandsladda bilder i Hem och TV-guiden (fortsättning på
-  #44 och #46).
+- [ ] **A6b (P1)** Förhandsladda bilder på Hem (rälsernas affischer och
+  logotyper) med `PrefetchListImages`/`PrefetchGridImages` som i guiden (#104).
+  Hem är första skärmen: starta förhandsladdningen först efter `main-idle` och
+  A/B-mät kallstarten.
 - [ ] **A7 (P2)** Mät och minska APK-storlek och antal klasser som laddas vid
   start (oanvända resurser, R8-regler).
 - [ ] **A8 (P2)** Starttidsbudget i CI: varna i PR:en om kallstarten ökar mer
   än 5 %.
 
-- [ ] **A9 (P1)** Flytta de vanligaste huvudtrådsanropen som StrictMode-artefakten
-  (#72) visar till bakgrundstråd. A/B-mät före och efter.
+- [ ] **A9b (P2)** Resten av StrictMode-fynden på huvudtråden (artefakten
+  `mintv-strictmode-violations`, main 2026-12-19): `FfmpegAudioSetting.load` i
+  `OwnTVApp.onCreate` (en liten SharedPreferences-fil, ~1 ms), `TvImeWatcher` i
+  `TvImeMetrics.kt:48` och `LocaleStore` (avsiktlig, språket måste låsas upp i
+  `attachBaseContext`). Små, så A/B-mät innan något flyttas.
 
 ## Spår B – Stabilitet
 
@@ -153,10 +158,39 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
 - [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
 
+## Spår F – Vision 2027
+
+Idéerna i `docs/vision/mintv-2027.md`, uppdelade i första leverans. Varje punkt
+ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
+
+- [ ] **F1 (P1)** Levande hyllor, steg 2: kontextmärken på brickan ("Ny",
+  "Nytt avsnitt") och raden "Nytt sedan ditt senaste besök". Bygger på #64.
+- [ ] **F2 (P1)** En film, en bricka: visa samma verk (TMDB-id + år) som en
+  bricka överallt, välj bästa versionen efter profilens språkval, övriga
+  versioner på långtryck. Tvätta prefix som "SE|" och "4K|" vid visning.
+  Osäkra matchningar slås aldrig ihop.
+- [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
+  (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
+  med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
+  Bygger på B23 (frysdetektering).
+- [ ] **F4 (P2)** Matchen hittar dig: koppla eventkanaler som "PPV 3:
+  Färjestad – Frölunda 19:00" till matchkalendern vid import, så att matchkortet
+  visar "Se på PPV 3". Bygger på Mina lag på TV.
+- [ ] **F5 (P2)** Kvällens kanal: egna linjära kanaler ur VOD-biblioteket
+  ("Skräck", "Svenskt", "Ikväll för dig") med uträknad tablå och "Se från början".
+- [ ] **F6 (P1)** Serier som följer dig: raden "Nya avsnitt" för serier i
+  historiken, och avsnittstext och stillbild från TMDB när leverantören saknar
+  dem (hänger ihop med E2).
+- [ ] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
+  "svensk thriller" med lokala regler över metadata, utan moln-AI.
+
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **A6 del 1 (P1)** TV-guiden förhandsladdar kanallogor sex rader fram
+  (samma storlek, Fit och bitmapp som radens `LivePlate`). Hem kvar som A6b.
+  PR #104, 2026-12-19.
 - [x] **A1 (P0)** Startup A/B som `workflow_dispatch` på `main`
   (`tools/performance/build-ab.sh`, `profile-ab.sh`, `summarize-ab.py`). PR #69,
   2026-12-18.
@@ -207,6 +241,11 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   läser en matchkväll för Färjestad ur XMLTV (två kanaler, förmatch, J20,
   sammandrag, dokumentär, repris, "Hockeylördag") och prövar raden före, under
   och efter matchen. Checklistan för tv finns sedan #84. PR #89, 2026-12-18.
+- [x] **A9 del 1 (P1)** Koins `createdAtStart`-singletons (inspelningar,
+  påminnelser, backfill, nedladdningsvakten) byggs nu på IO efter `startKoin`
+  i stället för inuti den. De drog in den delade OkHttpClienten, vars
+  trust-root-index läste systemets CA-lager från disk på huvudtråden (största
+  StrictMode-fyndet, `ExtraTrustAnchors`). Startup A/B-siffror i PR:en. PR #108, 2026-12-19.
 - [x] **D7b del 1 (P0)** Signeringen kräver redan grön `check-and-build` och
   `home-device-regressions` på exakt release-SHA (`release_guard.py`), och den
   senare kräver att `MinTvSportRowsTest` kördes. Nu kräver `check-and-build`

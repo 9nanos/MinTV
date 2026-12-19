@@ -138,10 +138,24 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
         // Four of the five subtitle faces are this app's own res/font files, so the engine asks us for
         // the id rather than owning the assets (see SubtitleFontAssets).
         tv.own.owntv.player.SubtitleFontAssets.resourceOf = { it.subtitleFontResource }
-        startKoin {
+        val appKoin = startKoin {
             androidLogger(if (BuildConfig.DEBUG) Level.ERROR else Level.NONE)
             androidContext(this@OwnTVApp)
-            modules(coreModule, appModule, databaseModule, dataModule, playerModule, tv.own.owntv.di.minTvMetadataModule)
+        }.koin
+        // Roadmap A9: the modules' createdAtStart singletons (recording and reminder re-arming, backfill
+        // resume, the download/watch guard) are built off the main thread. Built inside startKoin they
+        // pulled in the shared OkHttpClient, whose trust-root index reads the system CA store from disk
+        // on the main thread (StrictMode DiskReadViolation in ExtraTrustAnchors). Each only launches its
+        // own background work, and Koin's singletons are thread-safe, so a main-thread get() of the same
+        // instance simply waits for, or reuses, the one being built here.
+        appKoin.loadModules(
+            listOf(coreModule, appModule, databaseModule, dataModule, playerModule, tv.own.owntv.di.minTvMetadataModule),
+            createEagerInstances = false,
+        )
+        appScope.launch {
+            // No runCatching: a failing eager singleton still crashes the process, as it did in startKoin.
+            appKoin.createEagerInstances()
+            Perf.stamp("koin-eager-created")
         }
         Perf.stamp("koin-started")
         // Roadmap A2b: read the launch decision's inputs now, off the main thread, so MainActivity's

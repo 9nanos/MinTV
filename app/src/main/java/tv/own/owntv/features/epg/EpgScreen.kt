@@ -65,6 +65,7 @@ import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
+import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.model.RecordingStatus
 import tv.own.owntv.core.settings.SettingsRepository
@@ -732,6 +733,13 @@ fun EpgScreen(
                     GuideRuler(
                         windowStart = state.windowStart, windowEnd = state.windowEnd, now = liveNow, scrollPx = readScrollPx,
                         modifier = Modifier.padding(start = gx).width(timelineW).height(40.mpx),
+                    )
+                    // Channel logos six rows ahead: same size, Fit and software bitmap as the label's
+                    // LivePlate (58×40), so a row stepped into draws its logo from the memory cache.
+                    val guideChannels = state.channels
+                    tv.own.owntv.ui.components.PrefetchListImages(
+                        rowListState, 58.mpx, 40.mpx, { guideChannels.size }, { i -> guideChannels.getOrNull(i)?.displayLogoUrl },
+                        rowsAhead = 6, scale = coil3.size.Scale.FIT, allowHardware = false,
                     )
                     CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides edgeScrollSpec) {
                         LazyColumn(
