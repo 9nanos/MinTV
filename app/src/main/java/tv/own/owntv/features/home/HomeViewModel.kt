@@ -419,6 +419,39 @@ class HomeViewModel(
     }
 
     /**
+     * "Remove from Continue watching" (long-press OK on a card or the chip). The card leaves the rows
+     * at once ([stableKey]); the deletion runs through Core's [tv.own.owntv.core.backup.UserDataWriter]
+     * on the IO dispatcher, then the rows reload and the chip follows its history flow by itself.
+     * [onDone] runs on the main thread once the data is gone, for screens holding their own snapshot.
+     */
+    /** A Core launcher card: Movies' and Series' resume rows. */
+    fun removeFromContinue(item: tv.own.owntv.core.launcher.LauncherContinuationItem) {
+        ContinueRemoval.target(item)?.let { removeFromContinue(it, item.stableKey) }
+    }
+
+    internal fun removeFromContinue(target: ContinueRemovalTarget, stableKey: String? = null, onDone: () -> Unit = {}) {
+        if (stableKey != null) _uiState.value = ContinueRemoval.without(_uiState.value, stableKey)
+        viewModelScope.launch {
+            val pid = currentProfileId() ?: return@launch
+            withContext(Dispatchers.IO) {
+                when (target) {
+                    is ContinueRemovalTarget.Movie -> {
+                        userDataWriter.removeHistory(pid, MediaType.MOVIE, target.movieId)
+                        userDataWriter.clearProgress(pid, MediaType.MOVIE, target.movieId)
+                    }
+                    is ContinueRemovalTarget.Series -> {
+                        val seriesId = target.seriesId ?: seriesDao.getEpisodeById(target.episodeId)?.seriesId
+                        if (seriesId != null) userDataWriter.removeSeriesHistory(pid, seriesId)
+                        else userDataWriter.clearProgress(pid, MediaType.EPISODE, target.episodeId)
+                    }
+                }
+            }
+            reloadRequests.emit(pid)
+            onDone()
+        }
+    }
+
+    /**
      * The rails themselves are core's — the phone app builds the same feed from the same reader. What
      * stays here is what only a television does with it: the caches keyed to the previous pass, and the
      * hero carousel's position.

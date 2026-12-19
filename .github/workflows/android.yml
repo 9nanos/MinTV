@@ -45,6 +45,10 @@ jobs:
         run: |
           python3 -m unittest discover -s tools/tests -v
           ./gradlew :app:testStandardDebugUnitTest :app:testQaDebugUnitTest :OwnTV_Core:core:testDebugUnitTest :OwnTV_Core:player-core:testDebugUnitTest --stacktrace
+      # Signing requires a green check-and-build on the exact commit. This makes that green also
+      # mean the Lagsidan release gate actually ran in full: not skipped, @Ignore'd or deleted.
+      - name: Require the Lagsidan release gate to execute
+        run: python3 tools/release/require_release_gate.py app/build/test-results/testStandardDebugUnitTest app/build/test-results/testQaDebugUnitTest
       - name: Lint
         if: always()
         run: ./gradlew :app:lintStandardDebug :app:lintQaDebug --stacktrace

@@ -663,7 +663,7 @@ private fun SeriesGrid(
         val screenW = maxWidth
         fun fx(px: Int) = screenW * (px / 1920f)
         if (cinematic && !completeLibrary && searchQuery.isBlank()) {
-            DiscoveryScreen(MetadataType.TV, resumeItems,
+            DiscoveryScreen(MetadataType.TV, resumeItems, onRemoveContinue = resumeVm::removeFromContinue,
                 onContinue = { item -> scope.launch { if (vm.playFromHomeAsync(0L, item.targetItemId, item.positionMs) && !vm.externalPlayerOn.value) onFullscreen() } },
                 onSelect = { card -> vm.openSeriesById(card.id) }, onLibrary = { vm.select(LiveKey.All); completeLibrary = true },
                 restoreFocus = restoreShowId != null, onRestored = onRestoredSelected, onEntryHook = onEntryHook, modifier = Modifier, onFolder = { folder -> vm.select(LiveKey.Folder(folder.id)); completeLibrary = true })
@@ -700,7 +700,7 @@ private fun SeriesGrid(
                     }
                     if (resumeItems.isNotEmpty() && searchQuery.isBlank() && selectedKey == LiveKey.All) {
                         Box(Modifier.padding(start = fx(84), end = fx(64), top = 12.mpx, bottom = 12.mpx)) {
-                            HomeContinuationRow(resumeItems, Modifier.focusRequester(resumeFocus)) { item -> scope.launch { if (vm.playFromHomeAsync(0L, item.targetItemId, item.positionMs) && !vm.externalPlayerOn.value) onFullscreen() } }
+                            HomeContinuationRow(resumeItems, Modifier.focusRequester(resumeFocus), onRemove = resumeVm::removeFromContinue, onEmptied = { focusCurrentTitle() }) { item -> scope.launch { if (vm.playFromHomeAsync(0L, item.targetItemId, item.positionMs) && !vm.externalPlayerOn.value) onFullscreen() } }
                         }
                     }
                     if (series.itemCount == 0) {

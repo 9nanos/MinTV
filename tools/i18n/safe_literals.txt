@@ -33,11 +33,14 @@
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	engines-reset
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	first-composition
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	fully-drawn
+1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	main-idle
 2	technical	app/src/main/java/tv/own/owntv/MainActivity.kt	none
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	onCreate deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	onNewIntent deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profile-id-loaded
+1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profile-id-read-io
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profiles-loaded
+1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profiles-read-io
 1	compiler	app/src/main/java/tv/own/owntv/MainActivityColours.kt	UNUSED_PARAMETER
 1	log	app/src/main/java/tv/own/owntv/OwnTVApp.kt	--- sports context ---
 1	url	app/src/main/java/tv/own/owntv/OwnTVApp.kt	9nanos/MinTV
@@ -130,7 +133,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	$it:info
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	$key:info
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:${card.stableKey}
-1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:${it.stableKey}
+2	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:${it.stableKey}
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:all
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	all
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	categories
@@ -227,6 +230,7 @@
 1	empty	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	\0
 1	log	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Response exceeds source budget
 2	protocol	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Retry-After
+1	protocol	app/src/main/java/tv/own/owntv/features/home/ContinueRemoveMenu.kt	continue-remove
 1	empty	app/src/main/java/tv/own/owntv/features/home/ExperimentalBroadcastReader.kt	\0
 4	uri	app/src/main/java/tv/own/owntv/features/home/ExperimentalBroadcastReader.kt	/ishockey/shl
 1	url	app/src/main/java/tv/own/owntv/features/home/ExperimentalBroadcastReader.kt	/match/
@@ -1221,11 +1225,20 @@
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	[\\[(](19[0-9]{2}|20[0-9]{2})[\\])]\\s*$
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	\\s+
 2	protocol	app/src/main/java/tv/own/owntv/features/metadata/MetadataResponseLimit.kt	Metadata response budget
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	---
+2	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	Caused by:
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	^Crashed (\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}) on thread
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	at
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	at $OWN_PACKAGE
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	tv.own.owntv.
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	yyyy-MM-dd HH:mm:ss
 1	log	app/src/main/java/tv/own/owntv/features/more/MoreCountsViewModel.kt	MoreCountsViewModel
 2	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	$it
 1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	%d:%02d
-1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	dMMM
+2	protocol	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	dMMM
+1	protocol	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	last-crash
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	DEV
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	Developer
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	profile-content-${selected.name}

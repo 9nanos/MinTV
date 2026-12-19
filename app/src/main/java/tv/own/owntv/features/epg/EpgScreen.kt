@@ -628,7 +628,8 @@ fun EpgScreen(
                 onClick = { returnTo = { runCatching { dayTool.requestFocus() } }; dayOpen = true },
                 modifier = Modifier.focusRequester(dayTool),
             )
-            StageTool(text = stringResource(R.string.content_epg_now_short), icon = OwnTVIcon.NOW, onClick = {
+            // Boxed (the tool's filled style) only while the guide is parked away from now; always focusable.
+            StageTool(text = stringResource(R.string.content_epg_now_short), icon = OwnTVIcon.NOW, boxed = !guideTime.followsNow, onClick = {
                 val now = System.currentTimeMillis()
                 guideTime = guideTime.now(now, android.os.SystemClock.elapsedRealtime())
                 showTime(now)

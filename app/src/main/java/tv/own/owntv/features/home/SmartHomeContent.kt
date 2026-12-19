@@ -51,7 +51,8 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
     onSource: ((ChannelEntity, Long) -> Unit)? = null,
     restoreSourceFocus: Boolean = false, onSourceRestored: () -> Unit = {},
     matchday: (@Composable (Modifier) -> Unit)? = null, companion: @Composable () -> Unit = {},
-    showTwitch: Boolean = true, showApps: Boolean = true) {
+    showTwitch: Boolean = true, showApps: Boolean = true,
+    onRemoveResume: ((SmartResume) -> Unit)? = null) {
     val current = snapshot?.takeIf { it.profile == profile }
     val channels = current?.channels.orEmpty()
     val resumes = smartHomeResumeRows(current?.heroResume, current?.resumes.orEmpty(), matchday != null)
@@ -129,6 +130,25 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
         return true
     }
     DisposableEffect(firstFocus, profile) { onEntry { enter() }; onDispose { onEntry(null) } }
+    // Hold OK on a resume card: "Remove from Continue watching". Focus then lands on the neighbouring
+    // card, or on the next row (below, else above) when this was the last one.
+    var resumeMenu by remember(profile) { mutableStateOf<SmartResume?>(null) }
+    var refocusAfterRemoval by remember(profile) { mutableStateOf(false) }
+    LaunchedEffect(refocusAfterRemoval) {
+        if (!refocusAfterRemoval) return@LaunchedEffect
+        repeat(2) { withFrameNanos { } }
+        enter(); refocusAfterRemoval = false
+    }
+    resumeMenu?.let { item ->
+        ContinueRemoveMenu(item.seriesTitle ?: item.title, onDismiss = { resumeMenu = null }, onRemove = {
+            val next = ContinueRemoval.focusAfter(item.key, resumeKeys)
+            resumeMenu = null
+            if (next != null) { resumeKey = next; nav.selected = 3 }
+            else nav.selected = nextHomeSection(3, 1, indices) ?: nextHomeSection(3, -1, indices) ?: 0
+            onRemoveResume?.invoke(item)
+            refocusAfterRemoval = true
+        })
+    }
     LaunchedEffect(restore, current) { if (restore && current != null) { enter(); onRestored() } }
     LaunchedEffect(restoreSourceFocus, current) {
         if (restoreSourceFocus && current != null) {
@@ -215,7 +235,8 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
                     TvText(stringResource(R.string.search_continue), size = 27, bold = true, lines = 1)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                         resumes.take(3).forEach { item ->
-                            SmartResumeCard(item, { onResume(item) }, Modifier.weight(1f)
+                            SmartResumeCard(item, { onResume(item) }, onLongClick = holdAction(onRemoveResume != null && ContinueRemoval.target(item) != null, item) { resumeMenu = it },
+                                modifier = Modifier.weight(1f)
                                 .then(if (item.key == entryResume) nav.section(3) else Modifier)
                                 .testTag("smart-resume-${item.key}").onFocusChanged { if (it.isFocused) resumeKey = item.key })
                         }
@@ -325,8 +346,8 @@ private fun SmartChannelCard(item: SmartChannel, info: SwedishRowInfo?, at: Long
 }
 
 @Composable
-internal fun SmartResumeCard(item: SmartResume, play: () -> Unit, modifier: Modifier) {
-    SmartCard(play, modifier.heightIn(min = 100.mpx)) {
+internal fun SmartResumeCard(item: SmartResume, play: () -> Unit, modifier: Modifier, onLongClick: (() -> Unit)? = null) {
+    SmartCard(play, modifier.heightIn(min = 100.mpx), onLongClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.mpx)) {
             SmartResumeIdentity(item, 96.mpx)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.mpx)) {
@@ -348,8 +369,8 @@ private fun SmartResumeLine(item: SmartResume) {
 }
 
 @Composable
-private fun SmartCard(play: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Button(play, modifier, contentPadding = PaddingValues(16.mpx),
+private fun SmartCard(play: () -> Unit, modifier: Modifier, onLongClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Button(play, modifier, onLongClick = onLongClick, contentPadding = PaddingValues(16.mpx),
         shape = ButtonDefaults.shape(RoundedCornerShape(16.mpx)),
         colors = ButtonDefaults.colors(containerColor = Color(0xFF14242E), focusedContainerColor = Color(0xFF29454D)),
         border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
