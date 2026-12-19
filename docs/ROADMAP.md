@@ -216,4 +216,4 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **D7c (P1)** Signeringen kräver att Lagsidans checklista är körd på tv:
   `mintv-sign.yml` har fältet `lagsidan_tv_check` (datum, högst 14 dagar
   gammalt) och `release_guard.py` stoppar utan det. Godkänt av ägaren.
-  PR #PR, 2026-12-19.
+  PR #94, 2026-12-19.
