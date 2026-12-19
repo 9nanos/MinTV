@@ -208,7 +208,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   (`decodeSwedishChoices`/`encodeSwedishChoices`) och Hem-sektionernas dolda
   och ordning (`decodeHomeHidden`/`decodeHomeOrder`) bröts ut till rena
   funktioner; trasig, för stor eller annan profils JSON ger standardvärden.
-  PR #PRNUM, 2026-12-19.
+  PR #117, 2026-12-19.
 - [x] **A6 del 1 (P1)** TV-guiden förhandsladdar kanallogor sex rader fram
   (samma storlek, Fit och bitmapp som radens `LivePlate`). Hem kvar som A6b.
   PR #104, 2026-12-19.
