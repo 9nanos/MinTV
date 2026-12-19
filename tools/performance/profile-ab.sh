@@ -50,3 +50,5 @@ for i in 1 2 3; do
   sleep 8
   adb logcat -d -s OwnTVMain:D OwnTVPerf:D | grep -E 'OwnTV' | sed -E 's/^.*(OwnTV[A-Za-z]+)/\1/' | tee -a ab/maintrace.txt
 done
+# A2d: one Perfetto-traced cold start of B, summarised in the log (ab/trace-summary.txt).
+bash tools/performance/trace-start.sh || true
