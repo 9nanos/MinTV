@@ -149,7 +149,12 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   kvar: trösklarna 2 min påbörjat / 3 min kvar = färdigt.
 - [ ] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
   (hänger ihop med C1).
-- [ ] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`.
+- [x] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`. Del 1:
+  Stage-komponenterna och guidens celler utan glöd/skugga vid fokus, ringen följer inställningen
+  Fokusmarkering (standard 3 px), lyft 1,02 (knappar) och 1,05 (affischer, avsnitt).
+- [ ] **E4b (P2)** Min TV-komponenterna på Hem (`DashboardAction`, `SmartHomeContent`-knappar,
+  lagkortet i `MinTvCompanions`) följer accent och `LocalFocusBorderWidth` i stället för `MinTvTeal`;
+  railens kantglöd (`StageRail.RailEdgeGlow`). Rör Hem: A/B-mät.
 - [x] **E5 (P2)** TV-guiden: visa Till nu bara när man scrollat bort, plus
   minuter kvar (hänger ihop med C3). Nu markeras när guiden lämnat nu, och
   "X min kvar" visas på pågående program (våg 2 av spår C, 2026-12-18).
