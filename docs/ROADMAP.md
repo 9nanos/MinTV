@@ -106,11 +106,12 @@ med PR-nummer.
 
 ## Spår D – Tester och kvalitet
 
-- [ ] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
-  samma fokus. Ett första test (`HomeChannelBackFocusTest`) togs ur #66: i CI
-  nådde ned-trycken aldrig kanalraden i testets skal (SaveableStateProvider runt
-  `SmartHomeContent`), trots att `SmartHomeDeviceTest` gör samma väg. Felsök med
-  emulator eller testa via riktiga `OwnTVShell`.
+- [x] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
+  samma fokus. `HomeChannelBackFocusTest` (#62): testets skal gav toppraden en tom
+  `onEnterContent`, så ▼ fastnade på fliken; skalet går nu in via Hems ingångskrok.
+  Grön i home-device-regressions. #62 lägger också till
+  `ProductionStartupTest#remoteOnlyJourneyKeepsFocusOnEveryMainTab` (alla sex flikar,
+  bara D-pad och Tillbaka, i riktiga appen).
 - [ ] **D9 (P2)** Enhetstester för påminnelser från TV-guiden
   (`EpgViewModel.toggleReminder`/`reminderFor`); i dag testas bara Sports
   påminnelser.
