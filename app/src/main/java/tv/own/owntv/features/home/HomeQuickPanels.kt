@@ -21,7 +21,18 @@ import androidx.compose.ui.platform.LocalConfiguration
 @Composable
 internal fun HockeyQuickCard(game: SportFixture?, now: Long, channel: String?, watch: Boolean,
     teams: String, onOpen: () -> Unit, modifier: Modifier = Modifier, cachedAt: Long? = null, manual: Boolean = false, epgTime: Boolean = false, onDetails: () -> Unit = onOpen, hero: Boolean = false,
-    onChooseChannel: (() -> Unit)? = null, probable: Boolean = false) {
+    onChooseChannel: (() -> Unit)? = null, probable: Boolean = false, onAir: Boolean = false, hideScores: Boolean = false) {
+    if (hero && game != null) {
+        // C1: the matchday hero is the match card itself. OK opens the match; only a verified
+        // channel ([watch]) gets the separate watch button, so an uncertain channel never plays.
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.mpx)) {
+            MatchScorecard(game, now, hideScores, favorite = false, broadcaster = channel, onClick = onDetails, onWatch = onOpen.takeIf { watch },
+                modifier = Modifier.fillMaxWidth(), onAir = onAir, probable = probable,
+                cardModifier = modifier.then(if (onChooseChannel != null) Modifier.logicalChannelKeys(onDetails, { onChooseChannel() }) else Modifier))
+            if (onChooseChannel != null) TvText(stringResource(R.string.v016_sport_hold_channel), size = TvType.Meta, color = MinTvMuted, lines = 1)
+        }
+        return
+    }
     if (hero) {
         Column(Modifier.fillMaxWidth().heightIn(min = 252.mpx)
             .background(Brush.horizontalGradient(listOf(Color(0xFF17352E), Color(0xFF15282C))), RoundedCornerShape(20.mpx)).padding(24.mpx),
