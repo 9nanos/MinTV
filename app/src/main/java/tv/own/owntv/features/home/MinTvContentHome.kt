@@ -1,5 +1,6 @@
 package tv.own.owntv.features.home
 
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -146,6 +147,11 @@ internal fun MinTvContentHome(
         }
     }
     val current = snapshot?.takeIf { it.profile == activeProfileId && context.first == activeProfileId }
+    // TTFD: Home counts as fully drawn once its snapshot exists — real rows, or the legitimate empty
+    // start (no sources), never the loading placeholder. Playback over Home (a deep link) skips the
+    // snapshot, so that counts too; leaving Home releases the lock as well.
+    val homeDrawn = current != null || !previewEnabled
+    ReportDrawnWhen { homeDrawn }
     val keys = (listOfNotNull(current?.live) + visible + current?.favorites.orEmpty().map { it.channel }).map { it.homeEpgKey() }.distinct().take(SWEDISH_EPG_WINDOW)
     val guide = rememberHomeDashboardGuide(liveVm, activeProfileId, active, keys, current?.live)
     val profile = activeProfileId ?: -1L

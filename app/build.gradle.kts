@@ -294,6 +294,19 @@ androidComponents {
             com.android.build.api.variant.BuildConfigField("boolean", strictMode.toString(), null),
         )
     }
+    // Release-only Java-resource excludes: none of these is ever read by the shipped app, only by
+    // JVM/IDE tooling. Debug keeps them, so Studio's inspectors still see library versions.
+    //  - DebugProbesKt.bin: the kotlinx-coroutines-debug JVM agent's class blob (no agent on Android).
+    //  - META-INF/*.version: AndroidX version stamps read only by Studio's App/Layout Inspector.
+    //  - kotlin/**.kotlin_builtins: metadata read only by kotlin-reflect, which is not in the APK.
+    // META-INF/services (ServiceLoader) and the library LICENSE files are deliberately kept.
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.resources.excludes.addAll(
+            "DebugProbesKt.bin",
+            "META-INF/*.version",
+            "kotlin/**.kotlin_builtins",
+        )
+    }
 }
 
 // The profile is a list of code paths, not machine code, so one recording serves every ABI flavor.

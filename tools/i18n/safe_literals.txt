@@ -32,6 +32,7 @@
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	destination-ready
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	engines-reset
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	first-composition
+1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	fully-drawn
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	main-idle
 2	technical	app/src/main/java/tv/own/owntv/MainActivity.kt	none
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	onCreate deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}
@@ -44,6 +45,7 @@
 1	log	app/src/main/java/tv/own/owntv/OwnTVApp.kt	--- sports context ---
 1	url	app/src/main/java/tv/own/owntv/OwnTVApp.kt	9nanos/MinTV
 1	compiler	app/src/main/java/tv/own/owntv/OwnTVApp.kt	DEPRECATION
+1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	after-first-frame
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	app-oncreate-end
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	autostart-registered
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	crash-recorder-installed
