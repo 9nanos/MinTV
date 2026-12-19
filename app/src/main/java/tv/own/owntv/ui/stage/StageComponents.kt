@@ -797,9 +797,9 @@ fun StagePoster(
     modifier: Modifier = Modifier,
     rating: String? = null,
     onLongClick: (() -> Unit)? = null,
-    /** The Separate grid's smaller posters: 15.5 px title, the 66×28 chip. */
+    /** The Separate grid's smaller posters: 18 px title (the 10-foot floor), the 66×28 chip. */
     compact: Boolean = false,
-    /** More › Favourites: a muted line under the title ("Movie"); the title is then 18/700 white. */
+    /** More › Favourites: a muted 18 px line under the title ("Movie"); the title is then 20/700 white. */
     line: String? = null,
     /** How far the title has been watched: the 6 px accent bar along the artwork's bottom, as on `.ep`. */
     progress: Float? = null,
@@ -854,12 +854,12 @@ fun StagePoster(
         Spacer(Modifier.height(12.mpx))
         Text(
             title,
-            style = if (line != null) stageText(18, 700) else stageText(if (compact) 15.5f else 17f, if (focused) 700 else 600),
+            style = if (line != null) stageText(20, 700) else stageText(if (compact) 18 else 20, if (focused) 700 else 600),
             color = if (focused || line != null) stageTone(Color.White, StageColors.Text) else StageColors.Muted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (line != null) Text(line, style = stageText(15, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (line != null) Text(line, style = stageText(18, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
