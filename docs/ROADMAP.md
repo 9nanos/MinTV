@@ -205,7 +205,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **F2 del 1 (P1)** Affischerna i Film, Serier, Upptäck, VOD-hyllorna och
   Mer › Favoriter visar titeln utan leverantörens prefix ("SE|", "4K|", "EN:")
   och kvalitetstaggar ("[4K]", "(FHD)", "4K" sist). Året och lagrade namn
-  ändras inte. `VodTitles.display`, test `VodTitlesTest`. PR #PRNR, 2026-12-19.
+  ändras inte. `VodTitles.display`, test `VodTitlesTest`. PR #119, 2026-12-19.
 - [x] **A6 del 1 (P1)** TV-guiden förhandsladdar kanallogor sex rader fram
   (samma storlek, Fit och bitmapp som radens `LivePlate`). Hem kvar som A6b.
   PR #104, 2026-12-19.
