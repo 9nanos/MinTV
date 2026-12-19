@@ -7,3 +7,5 @@ HSPLtv/own/owntv/features/home/SmartHomeContentKt**;->**(**)**
 HSPLtv/own/owntv/features/home/MinTvContentHomeKt**;->**(**)**
 # OwnTVApp.onCreate (A9 2026-12-19): nya lambdor i onCreate byter de syntetiska namnen.
 HSPLtv/own/owntv/OwnTVApp**;->**(**)**
+# A6b 2026-12-19: Hem förhandsladdar rälsernas logotyper efter första lediga huvudtråden.
+HSPLtv/own/owntv/ui/components/ImagePrefetchKt**;->**(**)**

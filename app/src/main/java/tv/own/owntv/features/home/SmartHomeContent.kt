@@ -166,6 +166,22 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
     BoxWithConstraints(modifier.fillMaxSize().background(DesignLabBackground)) {
         // DESIGNLABB 04: five visible native channels, with the rest available by horizontal D-pad scroll.
         val width = ((maxWidth - contentStart - 64.mpx - 10.mpx - 16.mpx * 4) / 5).coerceAtLeast(140.mpx)
+        // Roadmap A6b: the logos of the next five cards in each rail, so stepping right draws them from the
+        // memory cache. Same size as the card's ChannelLogoTile (65 % of the 16:7 art box, at most 92 high),
+        // Fit and software bitmaps. Home is the first screen, so this waits for the first idle main thread.
+        val logoBox = width - 12.mpx
+        val logoWidth = logoBox * .65f
+        val logoHeight = minOf(92.mpx, logoBox * 7f / 16f)
+        val railLogo = { list: List<SmartChannel>, i: Int ->
+            list.getOrNull(i)?.channel?.let { channel ->
+                val row = guide.rows[channel.homeEpgKey()]
+                if (row != null) row.logo else channel.displayLogoUrl
+            }
+        }
+        tv.own.owntv.ui.components.PrefetchListImages(rail, logoWidth, logoHeight, { channels.size }, { i -> railLogo(channels, i) },
+            rowsAhead = 5, scale = coil3.size.Scale.FIT, allowHardware = false, afterIdle = true)
+        tv.own.owntv.ui.components.PrefetchListImages(favoritesRail, logoWidth, logoHeight, { favorites.size }, { i -> railLogo(favorites, i) },
+            rowsAhead = 5, scale = coil3.size.Scale.FIT, allowHardware = false, afterIdle = true)
         LazyColumn(state = list, contentPadding = PaddingValues(start = contentStart, end = 64.mpx, bottom = 36.mpx),
             verticalArrangement = Arrangement.spacedBy(16.mpx),
             modifier = Modifier.fillMaxSize().padding(top = reservedTop).clip(androidx.compose.ui.graphics.RectangleShape)
