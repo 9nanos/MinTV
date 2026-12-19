@@ -197,7 +197,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   gång redan i steg 1 ("Tab 'Home' selected=false"): toppmenyns flikar hade
   `selected` utan `Role.Tab`, och då rapporterar Compose valet som `checked`
   till tillgänglighetsträdet. Flikarna har nu `Role.Tab`, så både skriptet och
-  TalkBack ser vald flik. Blockerande kvar som B19b. PR #PRNR, 2026-12-19.
+  TalkBack ser vald flik. Blockerande kvar som B19b. PR #118, 2026-12-19.
 - [x] **A6 del 1 (P1)** TV-guiden förhandsladdar kanallogor sex rader fram
   (samma storlek, Fit och bitmapp som radens `LivePlate`). Hem kvar som A6b.
   PR #104, 2026-12-19.
