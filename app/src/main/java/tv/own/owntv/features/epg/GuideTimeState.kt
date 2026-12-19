@@ -54,3 +54,10 @@ internal fun guideProgrammeDetails(
 ): tv.own.owntv.core.database.entity.EpgProgrammeEntity? = summary?.let { row ->
     full?.takeIf { it.id == row.id }?.copy(startMs = row.startMs, stopMs = row.stopMs) ?: row
 }
+
+/**
+ * Whole minutes left of a programme that is on air at [nowMs], rounded up so the last seconds still
+ * read "1 min". Null when it has not begun or has already ended — only a running programme counts down.
+ */
+internal fun guideMinutesLeft(startMs: Long, stopMs: Long, nowMs: Long): Long? =
+    if (nowMs in startMs until stopMs) (stopMs - nowMs + 59_999L) / 60_000L else null

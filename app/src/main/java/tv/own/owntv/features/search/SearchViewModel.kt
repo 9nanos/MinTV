@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -87,10 +89,15 @@ class SearchViewModel(
 
     // --- Empty-state launcher (recent search terms + Continue / Unwatched / Channels) ---
 
+    /** Terms a Clear hides at once, so the list empties on OK and not when DataStore has written. */
+    private val hiddenRecent = MutableStateFlow<Set<String>>(emptySet())
+
     /** Persisted recent search terms (most-recent first, per profile), cleaned and capped by [RecentSearchHistory].
      *  Read only while Search is on screen (WhileSubscribed), never at app start. */
-    val recentSearches: StateFlow<List<String>> = settings.recentSearches
-        .map { RecentSearchHistory.trim(it) }
+    val recentSearches: StateFlow<List<String>> = combine(
+        settings.recentSearches.onEach { stored -> hiddenRecent.update { RecentSearchHistory.settle(stored, it) } },
+        hiddenRecent,
+    ) { stored, hidden -> RecentSearchHistory.shown(stored, hidden) }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -107,7 +114,11 @@ class SearchViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun clearRecentSearches() { viewModelScope.launch { settings.clearRecentSearches() } }
+    /** Empties the active profile's recents (core removes that profile's key). */
+    fun clearRecentSearches() {
+        hiddenRecent.value = RecentSearchHistory.hideAll(recentSearches.value)
+        viewModelScope.launch { settings.clearRecentSearches() }
+    }
 
     /** Save the current query into recents — called when the user actually opens a result. */
     fun rememberCurrentQuery() {

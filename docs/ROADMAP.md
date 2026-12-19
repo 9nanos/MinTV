@@ -20,6 +20,8 @@ med PR-nummer.
 - Hårdkodade strängar fäller `verifyI18nLiterals`; använd strängresurser.
 - Punkter som kräver ett annat repo (t.ex. OwnTV_Core) eller en fysisk
   Chromecast hoppas över tills de är möjliga och markeras ⏸ med orsak.
+- Kolla först om punkten redan finns i appen (sök i koden och testerna). Finns
+  den: bocka av den med belägg i stället för att bygga den igen.
 - Hittas en ny bugg eller idé under arbetet: lägg den som en ny punkt i rätt
   spår i stället för att utöka den pågående PR:en.
 
@@ -35,13 +37,15 @@ med PR-nummer.
 
 ## Spår A – Prestanda och starttid
 
-- [ ] **A2b (P0)** Korta väntan på profil-id (~150 ms efter första
-  kompositionen enligt `docs/performance/startup-map.md`), t.ex. genom att läsa
-  senaste profil cachat eller förhämta den i `onCreate`. A/B-mät.
-- [ ] **A2c (P1)** Hitta de ~1 000 ms som ligger utanför appens tidslinje
-  (processstart till `onCreate`, ContentProviders, första ritningen): stämpel i
-  `attachBaseContext` och `Process.getStartElapsedRealtime()`. Därefter
-  `startKoin` (~65 ms).
+- [ ] **A2e (P1)** Även med förhämtade värden kommer stämpeln
+  `profile-id-loaded` först efter första ritningen (~390 ms, ~220 ms efter
+  `first-composition`). Ta reda på vad första kompositionen och ritningen gör
+  innan splashen släpps (Compose-klassladdning, tema, bakgrundsbild) och korta
+  det. A/B-mät.
+- [ ] **A2d (P1)** Huvudtråden blir ledig först efter ~2 450 ms (stämpeln
+  `main-idle`). Ta reda på vad som håller den efter att skalet är komponerat
+  (Hem-data, bilder, EPG-förladdning vid ~1 650 ms) och skjut upp det som inte
+  syns på första skärmen.
 - [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
   visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
 - [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
@@ -55,53 +59,85 @@ med PR-nummer.
 - [ ] **A8 (P2)** Starttidsbudget i CI: varna i PR:en om kallstarten ökar mer
   än 5 %.
 
+- [ ] **A9 (P1)** Flytta de vanligaste huvudtrådsanropen som StrictMode-artefakten
+  (#72) visar till bakgrundstråd. A/B-mät före och efter.
+
 ## Spår B – Stabilitet
 
-- [ ] **B1 (P0)** Sammanställ alla kända kraschvägar (från #45 och
-  kraschjakten) i `docs/stability.md` med status per punkt.
-- [ ] **B2 (P0)** Gå igenom `!!`, osäkra `as`-casts och `lateinit` i `player/`
-  och `home/`, och ersätt dem där en krasch är möjlig.
-- [ ] **B3 (P1)** Coroutines: inga jobb i `GlobalScope`, och nätverksfel
-  fångas i alla `viewModelScope`-anrop.
-- [ ] **B4 (P1)** Robust EPG-tolkning: trasig eller avbruten XMLTV ska ge en tom
-  guide, inte en krasch. Tester med trasiga indata.
-- [ ] **B5 (P1)** Processdöd: appen ska komma tillbaka till rätt flik och fokus
-  efter att systemet dödat den. Testa sparat tillstånd.
-- [ ] **B6 (P2)** StrictMode i debug-bygget för att hitta disk- och
-  nätverksanrop på huvudtråden, och åtgärda fynden.
-- [ ] **B7 (P0, pågår i annan tråd)** Krasch i OwnTV_Core: ett trasigt anrop
-  från hemnätverket kraschar appen före PIN-kontrollen. Fixas i
-  `9nanos/owntv_core`; följ upp med en Core-bump i MinTV när fixen är mergad.
+- [ ] **B16 (P1)** Slå ihop `logUncaught` (#60) och `loggingFailures` (#77) till
+  en gemensam hjälpare för felhantering i coroutines.
+- [ ] **B17 (P1)** Samma felhantering i SearchViewModel, ShellViewModel,
+  EpgSourcesViewModel, LocalAutoSyncViewModel, FolderSubtitleViewModel,
+  SubtitleSearchViewModel, SetupViewModel samt Live, Serier och Hem.
+- [ ] **B18 (P1)** Tidsgräns för uppdaterarens Confirmation-läge.
+- [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
+  varit stabilt en tid.
+- [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
+- [ ] **B21b (P1)** Kraschlogg, del 2: efter en krasch, visa en diskret rad vid
+  nästa start ("Appen stängdes oväntat – se Fellogg") som går att avfärda, utan
+  att röra startvägen (läs filen på IO efter första ritningen, A/B-mät). Kräver
+  också `CrashRecorder.clear()` i Core (`core/v5.2`) så att Rensa tar bort
+  kraschen och raden inte visas om och om igen.
+- [ ] **B22 (P1)** Nätverksmedvetenhet: lyssna på `ConnectivityManager`, visa en
+  diskret "Ingen anslutning"-rad och starta om ström och EPG automatiskt när
+  nätet kommer tillbaka, i stället för att fastna i fel- eller laddläge.
+- [ ] **B23 (P1)** Frysdetektering i huvudspelaren: står bilden still eller
+  buffrar mer än några sekunder, återanslut tyst till samma kanal (som redan
+  görs i multiview). Test med simulerad stall.
+- [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
+  Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
+  "Försök igen" som har fokus, aldrig en tom svart yta.
 
 ## Spår C – Funktioner
 
 - [ ] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
   (efter #43).
-- [ ] **C2 (P1)** Live TV: hoppa tillbaka till förra kanalen med en knapp, om
-  det inte redan finns, med test.
-- [ ] **C3 (P1)** TV-guiden: hoppa till "nu" och till kvällen (20:00) med en knapp.
-- [ ] **C4 (P1)** Fortsätt titta: dölj färdigsedda avsnitt och visa nästa
-  avsnitt i serier.
-- [ ] **C5 (P2)** Sök: visa senaste sökningar och populära kanaler när
-  sökfältet är tomt.
-- [ ] **C6 (P2)** Påminnelser även för vanliga TV-program från guiden (bygger
-  på #43).
-- [ ] **C7 (P2)** Inställningar: samla diagnostik (version, Core-version,
-  EPG-ålder, källstatus) på ett ställe.
+- [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
+  originalljud eller svensk text), så att valet inte måste göras om varje gång.
+- [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
+  favorit, dölj, påminn, spela in, på ett ställe.
+
+- [ ] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
+  ("Hockeylördag", lagen i beskrivningen) söks bara när ingen titel namnger
+  laget. Har Färjestad en match eller repris med lagnamnet i titeln saknas
+  därför lördagens match i raden så länge den titeln finns kvar. "Senaste match" minns inte
+  heller sådana matcher. Belägg: `LagsidanReleaseGateTest`. Tänk på kostnaden
+  (beskrivningssökningen läser upp till 12 kanaler × 600 rader).
 
 ## Spår D – Tester och kvalitet
 
-- [ ] **D1 (P0)** Mät testtäckning (Kover eller JaCoCo) i CI och visa siffran i
-  PR-sammanfattningen, utan att göra den blockerande än.
-- [ ] **D2 (P1)** Enhetstester för Hem: tomt läge, cachat läge, nätverksfel.
-- [ ] **D3 (P1)** Enhetstester för Sport-matchning (lagalias, kanal-EPG,
-  tidszoner, midnatt).
 - [ ] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
-  samma fokus.
+  samma fokus. Ett första test (`HomeChannelBackFocusTest`) togs ur #66: i CI
+  nådde ned-trycken aldrig kanalraden i testets skal (SaveableStateProvider runt
+  `SmartHomeContent`), trots att `SmartHomeDeviceTest` gör samma väg. Felsök med
+  emulator eller testa via riktiga `OwnTVShell`.
+- [ ] **D9 (P2)** Enhetstester för påminnelser från TV-guiden
+  (`EpgViewModel.toggleReminder`/`reminderFor`); i dag testas bara Sports
+  påminnelser.
 - [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
-  1080p och 720p.
-- [ ] **D6 (P2)** Gör långsamma eller fladdriga CI-jobb stabilare och snabbare
-  (cache, parallellisering) utan att sänka kraven.
+  1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
+  Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
+  att vanliga enhetstester inte beror på Robolectric.
+- [ ] **D7c (P1) ⏸ ägaren** Releasegrind för Lagsidan, del 3: låt
+  signeringens förkontroll (`tools/signing/release_guard.py`) kräva att
+  release-texten bekräftar att `docs/sport/lagsidan-release-checklista.md` är
+  körd på tv när releasen rör Sport. Ändrar signeringsflödet, så ägaren ska
+  godkänna det först.
+- [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).
+- [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
+  och dialoger som larmar när fokus försvinner eller fastnar.
+- [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
+  inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
+  ligger i OwnTV_Core.
+- [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
+  och källval/reservkällor i spelaren.
+- [ ] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
+  sommartidsbytet visas morgondagen som "Idag" (`guideDayOffset`, test med
+  `@Ignore` i `GuideDaysTest`).
+- [ ] **D13 (P2)** Bugg: `catchupDays = 0` ger 1 dags arkiv i guiden men 7 dagar
+  på dagsidan och i Live TV (test med `@Ignore` i `GuideWindowTest`).
+- [ ] **D14 (P1)** Bugg: när Hem inte kan läsa lokal data ser det ut som ett tomt
+  bibliotek, utan felindikation och utan nytt försök (`smartHomeReadFailed`).
 
 ## Spår E – UI
 
@@ -110,12 +146,14 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [ ] **E1 (P1)** Gemensamt tomt läge, felläge och offlineläge (en `StatePanel`)
   som används på alla skärmar.
 - [ ] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
-  på långtryck (hänger ihop med C4).
+  på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
+  kvar: trösklarna 2 min påbörjat / 3 min kvar = färdigt.
 - [ ] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
   (hänger ihop med C1).
 - [ ] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`.
-- [ ] **E5 (P2)** TV-guiden: visa Till nu bara när man scrollat bort, plus
-  minuter kvar (hänger ihop med C3).
+- [x] **E5 (P2)** TV-guiden: visa Till nu bara när man scrollat bort, plus
+  minuter kvar (hänger ihop med C3). Nu markeras när guiden lämnat nu, och
+  "X min kvar" visas på pågående program (våg 2 av spår C, 2026-12-18).
 - [ ] **E6 (P2)** Platshållare utan shimmer.
 - [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
 - [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
@@ -130,3 +168,55 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **A2 del 1 (P0)** Kartlägg uppstarten: OwnTVPerf-stämplar i
   `Application.onCreate` och `MainActivity`, och Startup A/B skriver medianen per
   stämpel. Karta i `docs/performance/startup-map.md`. PR #70, 2026-12-18.
+- [x] **A2c (P1)** Tiden före `onCreate` mätt: processbegäran → `onCreate` är
+  bara ~156 ms (`attachBaseContext` och ContentProviders ~2 ms vardera). De ~900 ms
+  som saknas ligger alltså **efter** `shell-composed`: första ritningen av Hem när
+  splashen släpps (se A2e). `startKoin` ~50 ms kvar att granska. PR #85, 2026-12-18.
+- [x] **A2b2 (P0)** Profil-id och profillistan förhämtas på IO i
+  `Application.onCreate` och blir startvärde i `ShellViewModel` och
+  `ProfilesViewModel`. Startup A/B: `destination-ready` 497 → 390 ms (−107 ms),
+  kallstart 1916 → 1878 ms (−38 ms). PR #83, 2026-12-18.
+- [x] **C2–C7 (P1/P2)** Fanns redan i appen, kontrollerat 2026-12-18 utan
+  kodändring (PR #86):
+  - C2 förra kanalen: `LiveViewModel.previousChannel()` på fjärrens
+    sista-kanal-knapp och i spelarens HUD; profilskyddet ligger i
+    `requestLivePlayback`. Tester: Core `ChannelRecallTest`,
+    `RemoteShortcutBindingsTest`.
+  - C3 TV-guiden: verktygen Nu och Kväll (`guideEveningTarget`, 20:00, nästa
+    dag efter 20:00). Test: `GuideEveningTargetTest`.
+  - C4 Fortsätt titta: `ContinueSelection` döljer färdigsett och ger nästa
+    avsnitt. Test: `ContinueSelectionTest`.
+  - C5 Sök: senaste sökningar och populära kanaler när fältet är tomt
+    (`RecentSearchHistory`, `popularChannels`). Test: `RecentSearchHistoryTest`.
+  - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
+    klockan i guiden. Saknar tester, se D9.
+  - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **B21 del 1 (P0)** Senaste kraschen syns nu överst i Mer › Fellogg (typ,
+  meddelande, tid och första rad i appens egen kod), inte bara i exporten.
+  Core sparade redan stackspåret (`CrashRecorder`). PR #88, 2026-12-18.
+- [x] **D1** Kover-täckning i CI-sammanfattningen, ej blockerande (#66, 2026-12-18)
+- [x] **D2** Hem: tomt läge, cachat läge, fel – `HomeStatesTest` (#66, 2026-12-18)
+- [x] **D3** Sport-matchning: alias, kanal-EPG, sommartid, midnatt – `SportMatchingTest` (#66, 2026-12-18)
+- [x] **D6** Release-APK:erna byggs i ett parallellt jobb, `check-and-build` som grind (#66, 2026-12-18)
+- [x] **B1** Sammanställ alla kända kraschvägar (från #45 och kraschjakten) i `docs/stability.md` med status per punkt. — #48, 2026-12-18.
+- [x] **B2** Gå igenom `!!`, osäkra `as`-casts och `lateinit` i `player/` och `home/`, och ersätt dem där en krasch är möjlig. — ingen ändring behövdes, 2026-12-18.
+- [x] **B3** Coroutines: inga jobb i `GlobalScope`, och nätverksfel fångas i alla `viewModelScope`-anrop. — #54, 2026-12-18.
+- [x] **B4** Robust EPG-tolkning: trasig eller avbruten XMLTV ska ge en tom guide, inte en krasch. Tester med trasiga indata. — #53, 2026-12-18.
+- [x] **B5** Processdöd: appen ska komma tillbaka till rätt flik och fokus efter att systemet dödat den. Testa sparat tillstånd. — #52, 2026-12-18.
+- [x] **B6** StrictMode i debug-bygget för att hitta disk- och nätverksanrop på huvudtråden, och åtgärda fynden. — #58, 2026-12-18.
+- [x] **B7** Krasch i OwnTV_Core: ett trasigt anrop från hemnätverket kraschar appen före PIN-kontrollen. Fixad i Core. — OwnTV_Core #3, #49, 2026-12-18.
+- [x] **A2b del 1 (P0)** Mät varför profil-id dröjer: stämplar för läsning från
+  IO och första lediga huvudtråd. Svar: inte I/O utan en upptagen huvudtråd.
+  PR #81, 2026-12-18.
+- [x] **D7 del 1 (P0)** Releasegrind för Lagsidan: `LagsidanReleaseGateTest`
+  läser en matchkväll för Färjestad ur XMLTV (två kanaler, förmatch, J20,
+  sammandrag, dokumentär, repris, "Hockeylördag") och prövar raden före, under
+  och efter matchen. Checklistan för tv finns sedan #84. PR #89, 2026-12-18.
+- [x] **D7b del 1 (P0)** Signeringen kräver redan grön `check-and-build` och
+  `home-device-regressions` på exakt release-SHA (`release_guard.py`), och den
+  senare kräver att `MinTvSportRowsTest` kördes. Nu kräver `check-and-build`
+  också att alla `LagsidanReleaseGateTest` kördes och var gröna, inte hoppades
+  över eller togs bort (`tools/release/require_release_gate.py`). Resten: D7c,
+  D7d. PR #92, 2026-12-18.
+- [x] **A2b (P0)** Klar genom A2b del 1 (#81, mätning) och A2b2 (#83,
+  förhämtning: `destination-ready` −107 ms). Resten följs i A2e och A2d.

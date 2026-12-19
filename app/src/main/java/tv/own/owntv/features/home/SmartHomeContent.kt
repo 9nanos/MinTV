@@ -51,7 +51,8 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
     onSource: ((ChannelEntity, Long) -> Unit)? = null,
     restoreSourceFocus: Boolean = false, onSourceRestored: () -> Unit = {},
     matchday: (@Composable (Modifier) -> Unit)? = null, companion: @Composable () -> Unit = {},
-    showTwitch: Boolean = true, showApps: Boolean = true) {
+    showTwitch: Boolean = true, showApps: Boolean = true,
+    onRemoveResume: ((SmartResume) -> Unit)? = null) {
     val current = snapshot?.takeIf { it.profile == profile }
     val channels = current?.channels.orEmpty()
     val resumes = smartHomeResumeRows(current?.heroResume, current?.resumes.orEmpty(), matchday != null)
@@ -129,6 +130,25 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
         return true
     }
     DisposableEffect(firstFocus, profile) { onEntry { enter() }; onDispose { onEntry(null) } }
+    // Hold OK on a resume card: "Remove from Continue watching". Focus then lands on the neighbouring
+    // card, or on the next row (below, else above) when this was the last one.
+    var resumeMenu by remember(profile) { mutableStateOf<SmartResume?>(null) }
+    var refocusAfterRemoval by remember(profile) { mutableStateOf(false) }
+    LaunchedEffect(refocusAfterRemoval) {
+        if (!refocusAfterRemoval) return@LaunchedEffect
+        repeat(2) { withFrameNanos { } }
+        enter(); refocusAfterRemoval = false
+    }
+    resumeMenu?.let { item ->
+        ContinueRemoveMenu(item.seriesTitle ?: item.title, onDismiss = { resumeMenu = null }, onRemove = {
+            val next = ContinueRemoval.focusAfter(item.key, resumeKeys)
+            resumeMenu = null
+            if (next != null) { resumeKey = next; nav.selected = 3 }
+            else nav.selected = nextHomeSection(3, 1, indices) ?: nextHomeSection(3, -1, indices) ?: 0
+            onRemoveResume?.invoke(item)
+            refocusAfterRemoval = true
+        })
+    }
     LaunchedEffect(restore, current) { if (restore && current != null) { enter(); onRestored() } }
     LaunchedEffect(restoreSourceFocus, current) {
         if (restoreSourceFocus && current != null) {
@@ -215,7 +235,8 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
                     TvText(stringResource(R.string.search_continue), size = 27, bold = true, lines = 1)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                         resumes.take(3).forEach { item ->
-                            SmartResumeCard(item, { onResume(item) }, Modifier.weight(1f)
+                            SmartResumeCard(item, { onResume(item) }, onLongClick = holdAction(onRemoveResume != null && ContinueRemoval.target(item) != null, item) { resumeMenu = it },
+                                modifier = Modifier.weight(1f)
                                 .then(if (item.key == entryResume) nav.section(3) else Modifier)
                                 .testTag("smart-resume-${item.key}").onFocusChanged { if (it.isFocused) resumeKey = item.key })
                         }
@@ -276,12 +297,7 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
             }
         }
         else Column(Modifier.onFocusChanged { if (it.hasFocus) onHeroFocus() }.weight(3.8f).heightIn(min = 274.mpx * scale).background(Color(0xFF162E27), RoundedCornerShape(24.mpx)).clip(RoundedCornerShape(24.mpx)).neutralArtwork().padding(26.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
-            TvText(stringResource(when {
-                resume?.kind == SmartResumeKind.EPISODE -> R.string.mintv_smart_continue_series
-                resume != null -> R.string.search_continue
-                snapshot?.liveWatchedAt != null -> R.string.mintv_smart_back_channel
-                else -> R.string.mintv_smart_evening
-            }), size = TvType.Meta, color = MinTvTeal, bold = true, lines = 1)
+            TvText(stringResource(smartHeroEyebrow(snapshot)), size = TvType.Meta, color = MinTvTeal, bold = true, lines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.mpx)) {
                 if (resume == null && live != null) HomeChannelLogo(live.name, info?.logo ?: live.displayLogoUrl, Modifier.size(64.mpx))
                 if (resume != null) SmartResumeIdentity(resume, 64.mpx)
@@ -290,13 +306,11 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
                         info?.now?.let { TvText(live.name + stringResource(R.string.mintv_v08_separator) +
                             stringResource(R.string.mintv_v08_time_range, time(it.startMs), time(it.stopMs)), size = 21, color = MinTvMuted, lines = 1) }
                     } else resume?.seriesTitle?.let { TvText(it, size = 21, color = MinTvMuted, lines = 1) }
-                    TvText(resume?.title ?: info?.now?.title ?: live?.name ?: stringResource(if (live != null) R.string.mintv_v08_empty_now
-                        else if (snapshot == null) R.string.mintv_smart_loading else R.string.mintv_smart_start), size = 36, bold = true, lines = if (resume == null && live != null) 1 else 2)
+                    TvText(resume?.title ?: info?.now?.title ?: live?.name ?: stringResource(smartHeroFallbackTitle(snapshot)), size = 36, bold = true, lines = if (resume == null && live != null) 1 else 2)
                 }
             }
-            if (live == null && resume == null && snapshot != null) {
-                TvText(stringResource(if (snapshot.hasSources) R.string.mintv_smart_browse_hint else R.string.mintv_smart_source_hint),
-                    size = 22, color = MinTvMuted, lines = 2)
+            smartHeroHint(snapshot)?.let { hint ->
+                TvText(stringResource(hint), size = 22, color = MinTvMuted, lines = 2)
             }
             if (resume != null) {
                 SmartResumeLine(resume)
@@ -309,9 +323,10 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
                     ?: stringResource(if (info?.now == null) R.string.mintv_live_no_programme else R.string.mintv_next_not_available),
                 size = TvType.Meta, color = MinTvMuted, lines = 1)
             Row(horizontalArrangement = Arrangement.spacedBy(14.mpx)) {
-                SmartAction(stringResource(when { resume != null -> R.string.content_action_resume; live != null -> R.string.mintv_watch_channel
-                    snapshot?.hasSources == false -> R.string.mintv_smart_add_source; else -> R.string.mintv_home_live }),
-                    { when { resume != null -> onResume(resume); live != null -> onLive(live); snapshot?.hasSources == false -> onSources(); else -> onTv() } },
+                val action = smartHeroAction(snapshot)
+                SmartAction(stringResource(smartHeroActionLabel(action)),
+                    { when (action) { SmartHeroAction.RESUME -> resume?.let(onResume); SmartHeroAction.WATCH_CHANNEL -> live?.let(onLive)
+                        SmartHeroAction.ADD_SOURCE -> onSources(); SmartHeroAction.OPEN_TV -> onTv() } },
                     first.testTag("smart-hero-play").then(if (resume == null && live != null && onSource != null)
                         Modifier.logicalChannelKeys({ onLive(live) }, { onSource(live, it, false) }, pendingSourcePress) else Modifier), primary = true)
                 if (resume?.seriesId != null) SmartAction(stringResource(R.string.mintv_smart_episodes), { onEpisodes(resume.seriesId) })
@@ -331,8 +346,8 @@ private fun SmartChannelCard(item: SmartChannel, info: SwedishRowInfo?, at: Long
 }
 
 @Composable
-internal fun SmartResumeCard(item: SmartResume, play: () -> Unit, modifier: Modifier) {
-    SmartCard(play, modifier.heightIn(min = 100.mpx)) {
+internal fun SmartResumeCard(item: SmartResume, play: () -> Unit, modifier: Modifier, onLongClick: (() -> Unit)? = null) {
+    SmartCard(play, modifier.heightIn(min = 100.mpx), onLongClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.mpx)) {
             SmartResumeIdentity(item, 96.mpx)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.mpx)) {
@@ -354,8 +369,8 @@ private fun SmartResumeLine(item: SmartResume) {
 }
 
 @Composable
-private fun SmartCard(play: () -> Unit, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Button(play, modifier, contentPadding = PaddingValues(16.mpx),
+private fun SmartCard(play: () -> Unit, modifier: Modifier, onLongClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Button(play, modifier, onLongClick = onLongClick, contentPadding = PaddingValues(16.mpx),
         shape = ButtonDefaults.shape(RoundedCornerShape(16.mpx)),
         colors = ButtonDefaults.colors(containerColor = Color(0xFF14242E), focusedContainerColor = Color(0xFF29454D)),
         border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),

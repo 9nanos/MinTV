@@ -306,11 +306,13 @@ fun StagePill(
     highlighted: Boolean = false,
     /** Idle text in the dim colour: a choice that is currently off. */
     dimmed: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val a = stageAccent
     val r = StageRadii.Pill
     StageSurface(
         onClick = onClick,
+        onLongClick = onLongClick,
         radius = r,
         modifier = modifier.height(50.mpx).widthIn(max = 470.mpx),
         idle = Modifier.stageGlass(r),
@@ -878,6 +880,8 @@ fun StageStill(
     lineSize: Int,
     modifier: Modifier = Modifier,
     progress: Float? = null,
+    /** Hold OK: a card's menu ("Remove from Continue watching"). */
+    onLongClick: (() -> Unit)? = null,
     artwork: @Composable BoxScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -888,7 +892,7 @@ fun StageStill(
         modifier
             .width(width)
             .stageLift(focused, StageFocus.POSTER)
-            .stageClickable(interaction, true, onClick, null),
+            .stageClickable(interaction, true, onClick, onLongClick),
     ) {
         Box(
             Modifier

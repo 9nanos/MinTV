@@ -180,6 +180,9 @@ fun OwnTVShell(
     var showAvatarPicker by remember { mutableStateOf(false) }
     var showAvatarChooser by remember { mutableStateOf(false) }
     var showPlaylistPicker by remember { mutableStateOf(false) }
+    // Hold OK on the Continue chip: "Remove from Continue watching".
+    var continueChipMenu by remember { mutableStateOf<tv.own.owntv.features.home.ContinueTarget?>(null) }
+    val openContinueChipMenu: (tv.own.owntv.features.home.ContinueTarget) -> Unit = remember { { continueChipMenu = it } }
     // Held by the Activity-scoped ShellViewModel, so a recreation (a script-family language switch)
     // does not close a film that is playing.
     val shellVm = org.koin.androidx.compose.koinViewModel<ShellViewModel>()
@@ -1491,6 +1494,7 @@ fun OwnTVShell(
                         ),
                         title = target.name,
                         onClick = continueLastWatched,
+                        onLongClick = tv.own.owntv.features.home.holdAction(tv.own.owntv.features.home.ContinueRemoval.target(target) != null, target, openContinueChipMenu),
                     )
                 },
                 audioBar = audioBarContent,
@@ -2095,6 +2099,16 @@ fun OwnTVShell(
                 onDismiss = { showAvatarChooser = false },
             )
     }
+    continueChipMenu?.let { target ->
+        // The chip itself may vanish or retitle, so focus moves on to the page beneath it.
+        val refocus = { scope.launch { withFrameNanos { }
+            runCatching { (if (selectedSection == MainSection.HOME) homeFirstRowFocus else shellContentFocus).requestFocus() } } }
+        tv.own.owntv.features.home.ContinueRemoveMenu(target.name, onDismiss = { continueChipMenu = null }, onRemove = {
+            continueChipMenu = null
+            tv.own.owntv.features.home.ContinueRemoval.target(target)?.let { homeVm.removeFromContinue(it) }
+            refocus()
+        })
+    }
     if (showPlaylistPicker) {
         tv.own.owntv.ui.components.OwnTVPopup(onDismissRequest = { showPlaylistPicker = false }, stageLayout = true) {
             tv.own.owntv.features.shell.components.StagePlaylistMenu(
@@ -2192,3 +2206,4 @@ private const val RAIL_KEY_WINDOW_MS = 400L
 
 /** Screens drawn for Stage own the whole canvas (Min TV keeps this upstream 5.1 list; Sports too). */
 private val StageSections = setOf(MainSection.SEARCH, MainSection.HOME, MainSection.LIVE_TV, MainSection.EPG, MainSection.MOVIES, MainSection.SERIES, MainSection.DOWNLOADS, MainSection.MORE, MainSection.SETTINGS, MainSection.SPORTS)
+

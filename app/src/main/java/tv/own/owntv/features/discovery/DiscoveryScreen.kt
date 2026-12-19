@@ -100,7 +100,8 @@ internal fun rememberDiscovery(type: MetadataType, visible: Boolean = true, enab
 internal fun DiscoveryScreen(type: MetadataType, continuation: List<LauncherContinuationItem>,
     onContinue: (LauncherContinuationItem) -> Unit, onSelect: (DiscoveryCard) -> Unit, onLibrary: () -> Unit,
     restoreFocus: Boolean, onRestored: () -> Unit, onEntryHook: (((() -> Boolean)?) -> Unit)?, modifier: Modifier,
-    onFolder: (ProviderFolder) -> Unit = { onLibrary() }, onPlay: (DiscoveryCard) -> Unit = onSelect) {
+    onFolder: (ProviderFolder) -> Unit = { onLibrary() }, onPlay: (DiscoveryCard) -> Unit = onSelect,
+    onRemoveContinue: ((LauncherContinuationItem) -> Unit)? = null) {
     val shelf = rememberDiscovery(type)
     val selection: DiscoveryRepository = koinInject()
     val scope = rememberCoroutineScope()
@@ -115,6 +116,12 @@ internal fun DiscoveryScreen(type: MetadataType, continuation: List<LauncherCont
     val heroKey = shelf.hero?.card?.stableKey?.let { "hero:$it" }
     val entry by rememberUpdatedState({ selectedKey?.let { targets[it]?.requestSafely() } == true ||
         heroKey?.let { targets[it]?.requestSafely() } == true || header.requestSafely() })
+    // A Continue row emptied by "Remove": focus moves on to the next row (the first shelf row), else up.
+    fun afterContinueEmptied() {
+        val row = shelf.rows.firstOrNull()
+        val below = row?.cards?.firstOrNull()?.let { targets["${row.key}:${it.stableKey}"] }
+        if (below?.requestSafely() != true && heroKey?.let { targets[it]?.requestSafely() } != true) header.requestSafely()
+    }
     DisposableEffect(onEntryHook) { onEntryHook?.invoke { entry() }; onDispose { onEntryHook?.invoke(null) } }
     LaunchedEffect(restoreFocus) { if (restoreFocus) { withFrameNanos { }; entry(); onRestored() } }
     DisposableEffect(shelf.rows, heroKey) {
@@ -150,9 +157,9 @@ internal fun DiscoveryScreen(type: MetadataType, continuation: List<LauncherCont
                     primaryModifier = Modifier.focusRequester(first).onFocusChanged { if (it.isFocused) selectedKey = key },
                     informationModifier = Modifier.focusRequester(info).onFocusChanged { if (it.isFocused) selectedKey = "$key:info" })
             } }
-            if (continuation.isNotEmpty()) item(key = "continue") { HomeContinuationRow(continuation.filter { type != MetadataType.TV || it.watchNextType != tv.own.owntv.core.launcher.LauncherWatchNextType.NEXT }, Modifier, onPlay = onContinue) }
+            if (continuation.isNotEmpty()) item(key = "continue") { HomeContinuationRow(continuation.filter { type != MetadataType.TV || it.watchNextType != tv.own.owntv.core.launcher.LauncherWatchNextType.NEXT }, Modifier, onRemove = onRemoveContinue, onEmptied = { afterContinueEmptied() }, onPlay = onContinue) }
             val next = continuation.filter { type == MetadataType.TV && it.watchNextType == tv.own.owntv.core.launcher.LauncherWatchNextType.NEXT }
-            if (next.isNotEmpty()) item(key = "next-episode") { HomeContinuationRow(next, Modifier, stringResource(R.string.mintv_next_episode_row), onContinue) }
+            if (next.isNotEmpty()) item(key = "next-episode") { HomeContinuationRow(next, Modifier, stringResource(R.string.mintv_next_episode_row), onRemoveContinue, { afterContinueEmptied() }, onContinue) }
             if (shelf.rows.isEmpty()) item(key = "empty") { TvText(stringResource(R.string.mintv_discovery_empty), color = MinTvMuted, lines = 3) }
             items(shelf.rows, key = { it.key }) { row ->
                 DiscoveryPosterRow(row, type, shelf.rankedAt, { card ->

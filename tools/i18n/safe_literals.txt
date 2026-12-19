@@ -32,11 +32,14 @@
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	destination-ready
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	engines-reset
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	first-composition
+1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	main-idle
 2	technical	app/src/main/java/tv/own/owntv/MainActivity.kt	none
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	onCreate deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	onNewIntent deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profile-id-loaded
+1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profile-id-read-io
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profiles-loaded
+1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profiles-read-io
 1	compiler	app/src/main/java/tv/own/owntv/MainActivityColours.kt	UNUSED_PARAMETER
 1	log	app/src/main/java/tv/own/owntv/OwnTVApp.kt	--- sports context ---
 1	url	app/src/main/java/tv/own/owntv/OwnTVApp.kt	9nanos/MinTV
@@ -47,9 +50,12 @@
 1	file-path	app/src/main/java/tv/own/owntv/OwnTVApp.kt	image_cache
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	koin-started
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	playback-startup-done
+1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	profile-prefetched
+1	log	app/src/main/java/tv/own/owntv/core/coroutines/LoggingExceptionHandler.kt	Uncaught failure in background work
 1	log	app/src/main/java/tv/own/owntv/core/coroutines/SafeCoroutines.kt	Background work failed
 1	log	app/src/main/java/tv/own/owntv/core/coroutines/SafeCoroutines.kt	Uncaught failure in screen work
 3	empty	app/src/main/java/tv/own/owntv/core/i18n/LocalizedContent.kt	\0
+1	log	app/src/main/java/tv/own/owntv/di/AppModule.kt	AppScope
 1	empty	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	\0
 1	file-path	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	/proc/self/cmdline
 1	technical	app/src/main/java/tv/own/owntv/features/autostart/AutoStart.kt	:autostart
@@ -125,7 +131,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	$it:info
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	$key:info
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:${card.stableKey}
-1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:${it.stableKey}
+2	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:${it.stableKey}
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:all
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	all
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	categories
@@ -222,6 +228,7 @@
 1	empty	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	\0
 1	log	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Response exceeds source budget
 2	protocol	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Retry-After
+1	protocol	app/src/main/java/tv/own/owntv/features/home/ContinueRemoveMenu.kt	continue-remove
 1	empty	app/src/main/java/tv/own/owntv/features/home/ExperimentalBroadcastReader.kt	\0
 4	uri	app/src/main/java/tv/own/owntv/features/home/ExperimentalBroadcastReader.kt	/ishockey/shl
 1	url	app/src/main/java/tv/own/owntv/features/home/ExperimentalBroadcastReader.kt	/match/
@@ -1216,11 +1223,20 @@
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	[\\[(](19[0-9]{2}|20[0-9]{2})[\\])]\\s*$
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	\\s+
 2	protocol	app/src/main/java/tv/own/owntv/features/metadata/MetadataResponseLimit.kt	Metadata response budget
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	---
+2	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	Caused by:
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	^Crashed (\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}) on thread
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	at
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	at $OWN_PACKAGE
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	tv.own.owntv.
+1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	yyyy-MM-dd HH:mm:ss
 1	log	app/src/main/java/tv/own/owntv/features/more/MoreCountsViewModel.kt	MoreCountsViewModel
 2	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	$it
 1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	%d:%02d
-1	technical	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	dMMM
+2	protocol	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	dMMM
+1	protocol	app/src/main/java/tv/own/owntv/features/more/MorePages.kt	last-crash
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	DEV
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	Developer
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	profile-content-${selected.name}
@@ -1608,7 +1624,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	Network is unreachable
 1	log	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	OwnTVHome
 2	technical	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	Proxy-Authorization
-1	log	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	SettingsViewModel
+2	log	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	SettingsViewModel
 1	log	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	delete sourceId=${source.id}
 1	url	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	https://www.gstatic.com/generate_204
 1	technical	app/src/main/java/tv/own/owntv/features/settings/SettingsViewModel.kt	manual_clean_resync
@@ -2107,7 +2123,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	r:${it.rank}:${it.team.id}
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	s:${it.key}
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	t:${g.name}:${it.team.id}
-1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	w:$heading
+1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	w:$i
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	–
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	• – •
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsLeaguesScreen.kt	›
@@ -2120,6 +2136,7 @@
 6	empty	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	${h.value}–${a.value}
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	${scoreText(m.sport, home?.score)} – ${scoreText(m.sport, away?.score)}
+1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	${sportEmoji(m.sport)} ${it.players.firstOrNull().orEmpty().substringAfterLast(' ')} ${it.minute}
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	(${names.joinToString(", ")})
 3	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	,
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	4K
@@ -2132,7 +2149,6 @@
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	– : –
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	▲▼
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	⚽
-1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	⚽ ${it.players.firstOrNull().orEmpty().substringAfterLast(' ')} ${it.minute}
 2	technical	app/src/main/java/tv/own/owntv/features/sports/SportsParts.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsParts.kt	EEE
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsParts.kt	EEEd
@@ -2230,6 +2246,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	.so
 1	technical	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	DEPRECATION
 1	protocol	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	MinTV-update.apk
+1	log	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	MinTvUpdater
 1	assertion	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	No signer
 2	protocol	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	SHA-256
 2	assertion	app/src/main/java/tv/own/owntv/features/update/MinTvUpdater.kt	Unreadable APK
@@ -2351,12 +2368,19 @@
 1	uri	app/src/main/java/tv/own/owntv/home/MinTvIntents.kt	live
 1	uri	app/src/main/java/tv/own/owntv/home/MinTvIntents.kt	open
 2	uri	app/src/main/java/tv/own/owntv/home/MinTvIntents.kt	owntv
+1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	$label @${at - onCreateAt}ms
+1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	OwnTVPerf
+1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	attach-base-context
+1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	process-requested
+1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	process-start
+1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	providers-start
 2	empty	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	eq
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	eqBar$i
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	liveDot
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	liveDotAlpha
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	tnum
+1	empty	app/src/main/java/tv/own/owntv/player/DirectTune.kt	\0
 1	log	app/src/main/java/tv/own/owntv/player/FrameRateController.kt	AFR apply failed: ${it.message}
 1	log	app/src/main/java/tv/own/owntv/player/FrameRateController.kt	AFR reset failed: ${it.message}
 1	log	app/src/main/java/tv/own/owntv/player/FrameRateController.kt	AFR: ${fps}fps -> mode $targetId deferred ${waitMs}ms (cooldown)
@@ -2379,7 +2403,7 @@
 1	empty	app/src/main/java/tv/own/owntv/player/MiniPlayer.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/MiniPlayer.kt	miniControls
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerClock.kt	EEEdMMM
-9	empty	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	\0
+8	empty	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	$k: $v
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	/ $it
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	?

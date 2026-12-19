@@ -599,7 +599,7 @@ fun MoviesScreen(
         fun fx(px: Int) = screenW * (px / 1920f)
         if (cinematic && !completeLibrary && discoveryReveal == null && searchQuery.isBlank()) {
             val catalog: tv.own.owntv.core.database.dao.MovieDao = koinInject()
-            DiscoveryScreen(MetadataType.MOVIE, resumeItems,
+            DiscoveryScreen(MetadataType.MOVIE, resumeItems, onRemoveContinue = resumeVm::removeFromContinue,
                 onContinue = { item -> scope.launch { if (vm.playByIdAsync(item.sourceItemId, item.positionMs)) goFullscreen() } },
                 onSelect = { card -> scope.launch { catalog.getById(card.id)?.let { movie ->
                     vm.onMovieFocused(movie); contextMovieId = movie.id; detailsMovie = movie
@@ -639,7 +639,7 @@ fun MoviesScreen(
                     }
                     if (resumeItems.isNotEmpty() && searchQuery.isBlank() && selectedKey == LiveKey.All) {
                         Box(Modifier.padding(start = fx(84), end = fx(64), top = 12.mpx, bottom = 12.mpx)) {
-                            HomeContinuationRow(resumeItems, Modifier.focusRequester(resumeFocus)) { item -> scope.launch { if (vm.playByIdAsync(item.sourceItemId, item.positionMs)) goFullscreen() } }
+                            HomeContinuationRow(resumeItems, Modifier.focusRequester(resumeFocus), onRemove = resumeVm::removeFromContinue, onEmptied = { focusCurrentTitle() }) { item -> scope.launch { if (vm.playByIdAsync(item.sourceItemId, item.positionMs)) goFullscreen() } }
                         }
                     }
                     if (movies.itemCount == 0) {

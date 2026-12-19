@@ -16,7 +16,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check-and-build:
+  # check-and-build is the required check. The work runs in two parallel jobs and this job only
+  # passes when both passed, so the gate is unchanged while the optimized release builds (R8, the
+  # slowest step) no longer wait behind unit tests, lint and the debug builds.
+  debug-build:
     runs-on: ubuntu-latest
     env:
       VERSION_CODE: ${{ github.run_number }}
@@ -42,16 +45,44 @@ jobs:
         run: |
           python3 -m unittest discover -s tools/tests -v
           ./gradlew :app:testStandardDebugUnitTest :app:testQaDebugUnitTest :OwnTV_Core:core:testDebugUnitTest :OwnTV_Core:player-core:testDebugUnitTest --stacktrace
+      # Signing requires a green check-and-build on the exact commit. This makes that green also
+      # mean the Lagsidan release gate actually ran in full: not skipped, @Ignore'd or deleted.
+      - name: Require the Lagsidan release gate to execute
+        run: python3 tools/release/require_release_gate.py app/build/test-results/testStandardDebugUnitTest app/build/test-results/testQaDebugUnitTest
       - name: Lint
         if: always()
         run: ./gradlew :app:lintStandardDebug :app:lintQaDebug --stacktrace
+      # Coverage of the standardDebug unit tests, reported in the job summary only. Not a gate yet:
+      # the step may fail without failing the job. It runs only after the tests passed, so Gradle
+      # reuses their up-to-date results instead of running the suite again.
+      - name: Unit test coverage (report only)
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew :app:koverXmlReportStandardDebug --stacktrace
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+          root = ET.parse("app/build/reports/kover/reportStandardDebug.xml").getroot()
+          line = next(c for c in root.findall("counter") if c.get("type") == "LINE")
+          missed, covered = int(line.get("missed")), int(line.get("covered"))
+          total = missed + covered
+          pct = 100.0 * covered / total if total else 0.0
+          print("### Unit test coverage (:app standardDebug, Kover)")
+          print()
+          print(f"Line coverage: **{pct:.1f}%** ({covered} of {total} lines). Report only, not enforced.")
+          PY
+      - name: Upload coverage report
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: mintv-coverage-standardDebug
+          path: app/build/reports/kover/reportStandardDebug.xml
+          if-no-files-found: warn
+          retention-days: 7
       - name: Assemble ARM debug APK and device tests
         run: ./gradlew :app:assembleStandardDebug :app:assembleQaDebug :app:assembleStandardDebugAndroidTest :app:assembleQaDebugAndroidTest --stacktrace
-      - name: Verify public Twitch configuration in optimized ARM release APKs
-        run: |
-          ./gradlew :app:assembleQaRelease :app:assembleStandardRelease --max-workers=4 --stacktrace
-          python3 tools/verify-twitch-apk.py --apk app/build/outputs/apk/qa/release/app-qa-release-unsigned.apk
-          python3 tools/verify-twitch-apk.py --apk app/build/outputs/apk/standard/release/app-standard-release-unsigned.apk
       - name: Verify and stage Min TV APK
         shell: bash
         run: |
@@ -104,6 +135,45 @@ jobs:
           include-hidden-files: true
           if-no-files-found: warn
           retention-days: 3
+
+  release-apks:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      # Legitimate registered PUBLIC client identifier; never a secret or token. Empty is supported.
+      MINTV_TWITCH_CLIENT_ID: ${{ vars.MINTV_TWITCH_CLIENT_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Prepare pinned Core source
+        run: bash tools/prepare-core.sh
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Verify public Twitch configuration in optimized ARM release APKs
+        run: |
+          ./gradlew :app:assembleQaRelease :app:assembleStandardRelease --max-workers=4 --stacktrace
+          python3 tools/verify-twitch-apk.py --apk app/build/outputs/apk/qa/release/app-qa-release-unsigned.apk
+          python3 tools/verify-twitch-apk.py --apk app/build/outputs/apk/standard/release/app-standard-release-unsigned.apk
+
+  check-and-build:
+    needs: [debug-build, release-apks]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require debug build and release APK verification
+        run: |
+          echo "debug-build: ${{ needs.debug-build.result }}, release-apks: ${{ needs.release-apks.result }}"
+          test "${{ needs.debug-build.result }}" = success
+          test "${{ needs.release-apks.result }}" = success
 
   production-startup-regressions:
     runs-on: ubuntu-latest

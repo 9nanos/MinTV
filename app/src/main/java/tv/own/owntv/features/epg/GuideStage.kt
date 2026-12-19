@@ -64,6 +64,7 @@ import tv.own.owntv.core.database.entity.EpgProgrammeEntity
 import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.features.home.durationText
+import tv.own.owntv.features.home.timeLeftText
 import tv.own.owntv.features.live.LivePlate
 import tv.own.owntv.ui.components.ChannelLogoTile
 import tv.own.owntv.ui.components.OwnTVIcon
@@ -149,7 +150,7 @@ internal fun GuideVideo(
     }
 }
 
-/** "Starts in 58 min · 20:05 – 21:40 · 95 min · Sky Cinema Family" — or "Live now · …", or just the times once it has been on. */
+/** "Starts in 58 min · 20:05 – 21:40 · 95 min · Sky Cinema Family" — or "Live now · 31 min left · …", or just the times once it has been on. */
 @Composable
 internal fun programmeEyebrow(p: EpgProgrammeEntity, channelName: String, now: Long): String {
     val formatTime = rememberSystemTimeFormatter()
@@ -159,8 +160,9 @@ internal fun programmeEyebrow(p: EpgProgrammeEntity, channelName: String, now: L
         p.stopMs > now -> stringResource(R.string.content_live_now)
         else -> null
     }
+    val left = guideMinutesLeft(p.startMs, p.stopMs, now)?.let { timeLeftText(it) }
     val length = ((p.stopMs - p.startMs) / 60_000L).toInt().takeIf { it > 0 }?.let { stringResource(R.string.player_duration_minutes, it) }
-    return listOfNotNull(lead, range, length, channelName).joinToString(" · ")
+    return listOfNotNull(lead, left, range, length, channelName).joinToString(" · ")
 }
 
 /** The details line: "Animation · Family · 2023 · FSK 0 · 95 min" — only what the feed provides. */
@@ -630,7 +632,7 @@ internal fun GuideDayMenu(days: List<Long>, currentDay: Long, onPick: (Long) -> 
 internal fun guideDayLabel(day: Long): String {
     val today = localMidnight(System.currentTimeMillis())
     val formatDay = tv.own.owntv.ui.format.rememberBestDateFormatter("EEEdMMM")
-    return when ((day - today) / DAY_MS_APPROX) {
+    return when (guideDayOffset(day, today)) {
         0L -> stringResource(R.string.content_epg_today)
         1L -> stringResource(R.string.content_epg_tomorrow)
         -1L -> stringResource(R.string.content_epg_yesterday)
@@ -639,6 +641,9 @@ internal fun guideDayLabel(day: Long): String {
 }
 
 private const val DAY_MS_APPROX = 24L * 60 * 60 * 1000
+
+/** Whole days from local midnight [today] to local midnight [day], as [guideDayLabel] counts them. */
+internal fun guideDayOffset(day: Long, today: Long): Long = (day - today) / DAY_MS_APPROX
 
 /** Local midnight of [ms], so days are counted as the viewer lives them (DST included). */
 internal fun localMidnight(ms: Long): Long = java.util.Calendar.getInstance().apply {

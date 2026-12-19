@@ -28,4 +28,6 @@
         <item quantity="one">och %1$d källa till</item>
         <item quantity="other">och %1$d källor till</item>
     </plurals>
+    <string name="mintv_last_crash_kind">Krasch</string>
+    <string name="mintv_last_crash_line">Appen stängdes oväntat. Exportera för att skicka hela rapporten.</string>
 </resources>

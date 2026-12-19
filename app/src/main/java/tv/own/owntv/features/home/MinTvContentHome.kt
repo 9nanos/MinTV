@@ -139,7 +139,7 @@ internal fun MinTvContentHome(
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) {
             // A failed local read cannot invent a channel or progress. Existing TV remains reachable.
-            if (liveVm.swedishContextCurrent(expected)) snapshot = SmartHomeSnapshot(profile, true, emptyList(), null, null, null, emptyList())
+            if (liveVm.swedishContextCurrent(expected)) snapshot = smartHomeReadFailed(profile)
         }
     }
     val current = snapshot?.takeIf { it.profile == activeProfileId && context.first == activeProfileId }
@@ -211,7 +211,12 @@ internal fun MinTvContentHome(
         matchday = if (matchdayHero) { focus -> Box(focus) { hockey() } } else null,
         companion = { TwitchCompanion(!details, active && !details, compact = true,
             onOpenSettings = { onOpenSettings(MinTvSettingsDestination.TWITCH) }) },
-        showTwitch = HomeSection.TWITCH !in hiddenSections, showApps = HomeSection.APPS !in hiddenSections)
+        showTwitch = HomeSection.TWITCH !in hiddenSections, showApps = HomeSection.APPS !in hiddenSections,
+        onRemoveResume = { item ->
+            // Gone from the row at once; Core's deletion runs off the main thread in the view model.
+            snapshot = snapshot?.let { ContinueRemoval.without(it, item.key) }
+            ContinueRemoval.target(item)?.let { vm.removeFromContinue(it) }
+        })
     }
 }
 

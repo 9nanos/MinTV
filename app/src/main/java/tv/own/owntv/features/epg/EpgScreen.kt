@@ -154,7 +154,7 @@ internal fun guideRowFocusArgs(
 }
 
 /** Where ◀ ([dir] -1) or ▶ (+1) takes the cursor: programme by programme, half an hour at a time across gaps. */
-private fun cursorStep(progs: List<EpgProgrammeEntity>, cursor: Long, dir: Int, windowStart: Long, windowEnd: Long): Long {
+internal fun cursorStep(progs: List<EpgProgrammeEntity>, cursor: Long, dir: Int, windowStart: Long, windowEnd: Long): Long {
     val cur = programmeAt(progs, cursor)
     val target = if (dir > 0) {
         val from = cur?.stopMs ?: cursor
@@ -624,7 +624,8 @@ fun EpgScreen(
                 onClick = { returnTo = { runCatching { dayTool.requestFocus() } }; dayOpen = true },
                 modifier = Modifier.focusRequester(dayTool),
             )
-            StageTool(text = stringResource(R.string.content_epg_now_short), icon = OwnTVIcon.NOW, onClick = {
+            // Boxed (the tool's filled style) only while the guide is parked away from now; always focusable.
+            StageTool(text = stringResource(R.string.content_epg_now_short), icon = OwnTVIcon.NOW, boxed = !guideTime.followsNow, onClick = {
                 val now = System.currentTimeMillis()
                 guideTime = guideTime.now(now, android.os.SystemClock.elapsedRealtime())
                 showTime(now)

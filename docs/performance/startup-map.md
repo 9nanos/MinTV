@@ -37,3 +37,54 @@ att splashen släpps.
    manifestet.
 4. Små block (AutoStart, ikonbyte, DB-sond) är under 15 ms; att flytta dem ger
    inget mätbart (bekräftat tidigare: ingen vinst).
+
+## A2b del 1: I/O eller huvudtråd? (2026-12-18)
+
+Startup A/B körning 50258858308 (n=16). Kallstart A 1626 ms, B 1632 ms (+6 ms,
+inom bruset), så stämplarna kostar inget mätbart.
+
+| Stämpel | ms (B) |
+|---|---:|
+| engines-reset | 146 |
+| profile-id-read-io | 148 |
+| profiles-read-io | 148 |
+| first-composition | 161 |
+| profile-id-loaded | 318 |
+| profiles-loaded / destination-ready | 358 |
+| main-idle | 2456 |
+
+Profil-id och profillistan går att läsa från disk på ~2 ms, redan innan första
+kompositionen. De ~200 ms fram till `destination-ready` är alltså väntan på
+huvudtråden, inte på databasen eller DataStore. Nästa steg (A2b2) är att ge
+första kompositionen värdena direkt. Huvudtråden är inte ledig förrän efter
+~2,5 s (A2d).
+
+## Före `onCreate` (A2c, 2026-12-18)
+
+Startup A/B-körning 50307162326, n=16, ms relativt `OwnTVApp.onCreate`:
+
+| Stämpel | ms |
+|---|---:|
+| process-requested (`Process.getStartRequestedElapsedRealtime`) | −156 |
+| process-start (`Process.getStartElapsedRealtime`) | −48 |
+| attach-base-context | −5 |
+| providers-start (ContentProviders/androidx.startup till `onCreate`) | −3 |
+
+Processbegäran → `shell-composed` är alltså ~440 ms, men `am start -W` TotalTime
+är ~1 200–1 400 ms. Resten (~800–900 ms) ligger efter att splashen släppts: första
+mätningen/ritningen av skalet och Hem på huvudtråden. Det är nästa mål (A2d/A2e).
+
+## A2b2: förhämtat profil-id och profillista (2026-12-18)
+
+Startup A/B körning 50307051338 (n=16, main mot PR #83). `profile-prefetched`
+(IO, efter `startKoin`) är klar vid 98 ms, före första kompositionen.
+
+| Stämpel | A (main) | B (#83) |
+|---|---:|---:|
+| first-composition | 174 | 167 |
+| profiles-loaded / destination-ready | 497 | 390 |
+| startup-settled | 498 | 396 |
+| Kallstart (TotalTime, median) | 1916 | 1878 |
+
+Splashen släpps ~100 ms tidigare. Resten fram till `destination-ready` är
+första kompositionen och ritningen (A2e).
