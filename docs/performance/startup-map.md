@@ -31,7 +31,8 @@ att splashen släpps.
 
 1. Största kända blocket: profil-id (~150 ms från första komposition). Se om
    senaste profil kan läsas synkront/cachat eller förhämtas i `onCreate`.
-2. `startKoin` ~65 ms: se om tunga moduler kan laddas lat.
+2. `startKoin` ~65 ms: se om tunga moduler kan laddas lat. (A9 del 1,
+   2026-12-19: eager-singletons skapas nu på IO, stämpel `koin-eager-created`.)
 3. Mät det okända: stämpel i `attachBaseContext` och process-starttid
    (`Process.getStartElapsedRealtime()`), och lista ContentProviders i
    manifestet.
