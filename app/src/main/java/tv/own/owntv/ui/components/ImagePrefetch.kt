@@ -10,12 +10,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import android.os.Looper
+import android.os.MessageQueue
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.size.Scale
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 /*
  * Poster prefetch for the paged Movies/Series catalogues.
@@ -83,6 +87,7 @@ fun PrefetchListImages(
     rowsAhead: Int = 4,
     scale: Scale = Scale.FILL,
     allowHardware: Boolean = true,
+    afterIdle: Boolean = false,
 ) {
     PrefetchImages(
         visible = {
@@ -90,7 +95,7 @@ fun PrefetchListImages(
             if (items.isEmpty()) null else items.first().index..items.last().index
         },
         skip = 1, ahead = rowsAhead, width = width, height = height, count = count, urlAt = urlAt,
-        scale = scale, allowHardware = allowHardware,
+        scale = scale, allowHardware = allowHardware, afterIdle = afterIdle,
     )
 }
 
@@ -105,6 +110,7 @@ private fun PrefetchImages(
     urlAt: (Int) -> String?,
     scale: Scale = Scale.FILL,
     allowHardware: Boolean = true,
+    afterIdle: Boolean = false,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -115,8 +121,11 @@ private fun PrefetchImages(
     val latestVisible by rememberUpdatedState(visible)
     val latestCount by rememberUpdatedState(count)
     val latestUrlAt by rememberUpdatedState(urlAt)
-    LaunchedEffect(skip, ahead, w, h, scale, allowHardware) {
+    LaunchedEffect(skip, ahead, w, h, scale, allowHardware, afterIdle) {
         if (ahead <= 0 || w <= 0 || h <= 0) return@LaunchedEffect
+        // On the first screen the main thread is still busy with startup until it first goes idle
+        // (the `main-idle` stamp): nothing off screen is worth a decode or a callback before that.
+        if (afterIdle) awaitMainIdle()
         val loader = SingletonImageLoader.get(context)
         val sent = RecentUrls(256)
         var previous: IntRange? = null
@@ -135,4 +144,15 @@ private fun PrefetchImages(
             previous = range
         }
     }
+}
+
+/** Suspends until the main looper next runs out of messages; must be called on the main thread. */
+private suspend fun awaitMainIdle() = suspendCancellableCoroutine { continuation ->
+    val queue = Looper.myQueue()
+    val handler = MessageQueue.IdleHandler {
+        if (continuation.isActive) continuation.resume(Unit)
+        false
+    }
+    queue.addIdleHandler(handler)
+    continuation.invokeOnCancellation { queue.removeIdleHandler(handler) }
 }
