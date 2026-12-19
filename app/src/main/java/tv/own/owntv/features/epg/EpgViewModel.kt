@@ -2,6 +2,8 @@
 
 package tv.own.owntv.features.epg
 
+import tv.own.owntv.core.live.DEFAULT_CATCHUP_DAYS
+import tv.own.owntv.core.live.MAX_CATCHUP_DAYS
 import tv.own.owntv.core.epg.displayLogoUrl
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -1062,7 +1064,10 @@ class EpgViewModel(
         }
 
         val now = System.currentTimeMillis()
-        val (windowStart, windowEnd) = guideWindow(now, channelDao.maxCatchupDays(playlistIds), settings.guideDaysToKeep.first())
+        // Catch-up channels with no stated depth have the day page's and Live TV's default archive (D13).
+        val maxCatchup = channelDao.maxCatchupDays(playlistIds)
+            .let { if (it == 0 && channelDao.countCatchup(playlistIds) > 0) DEFAULT_CATCHUP_DAYS else it }
+        val (windowStart, windowEnd) = guideWindow(now, maxCatchup, settings.guideDaysToKeep.first())
         val lookbackMs = (now - (now % HALF_HOUR_MS)) - windowStart
 
         // Respect customizations: hidden channels stay out of the guide, renames show.
@@ -1304,9 +1309,14 @@ class EpgViewModel(
  *  still inside the channel's archive window. */
 internal fun programmeInArchive(channel: ChannelEntity, programme: EpgProgrammeEntity, now: Long): Boolean {
     if (!channel.catchup || programme.startMs > now) return false
-    val windowMs = channel.catchupDays.coerceAtLeast(1) * 24L * 60 * 60 * 1000
+    // The same depth as the day page and Live TV: an unknown depth (0) is the default week, not one day (D13).
+    val windowMs = archiveDays(channel) * 24L * 60 * 60 * 1000
     return now - programme.startMs <= windowMs
 }
+
+/** A catch-up channel's archive depth in days: its own, else [DEFAULT_CATCHUP_DAYS], capped at [MAX_CATCHUP_DAYS]. */
+internal fun archiveDays(channel: ChannelEntity): Int =
+    (channel.catchupDays.takeIf { it > 0 } ?: DEFAULT_CATCHUP_DAYS).coerceAtMost(MAX_CATCHUP_DAYS)
 
 /** Record can be offered: still to come, or already been on and within the archive. */
 internal fun programmeRecordable(channel: ChannelEntity, programme: EpgProgrammeEntity, now: Long): Boolean =

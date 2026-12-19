@@ -101,12 +101,13 @@ med PR-nummer.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
   favorit, dölj, påminn, spela in, på ett ställe.
 
-- [ ] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
+- [x] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
   ("Hockeylördag", lagen i beskrivningen) söks bara när ingen titel namnger
   laget. Har Färjestad en match eller repris med lagnamnet i titeln saknas
   därför lördagens match i raden så länge den titeln finns kvar. "Senaste match" minns inte
   heller sådana matcher. Belägg: `LagsidanReleaseGateTest`. Tänk på kostnaden
   (beskrivningssökningen läser upp till 12 kanaler × 600 rader).
+  Klart 2026-12-19: beskrivna matcher söks alltid, en gång per läsning för alla lag.
 
 - [ ] **C11 (P1)** Titeln äger tittandet: koppla favorit, historik och framsteg
   till TMDB-id (plus säsong/avsnitt) vid säker matchning, med leverantörens rad
@@ -142,12 +143,12 @@ med PR-nummer.
   ligger i OwnTV_Core.
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
-- [ ] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
+- [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
   sommartidsbytet visas morgondagen som "Idag" (`guideDayOffset`, test med
   `@Ignore` i `GuideDaysTest`).
-- [ ] **D13 (P2)** Bugg: `catchupDays = 0` ger 1 dags arkiv i guiden men 7 dagar
+- [x] **D13 (P2)** Bugg: `catchupDays = 0` ger 1 dags arkiv i guiden men 7 dagar
   på dagsidan och i Live TV (test med `@Ignore` i `GuideWindowTest`).
-- [ ] **D14 (P1)** Bugg: när Hem inte kan läsa lokal data ser det ut som ett tomt
+- [x] **D14 (P1)** Bugg: när Hem inte kan läsa lokal data ser det ut som ett tomt
   bibliotek, utan felindikation och utan nytt försök (`smartHomeReadFailed`).
 
 ## Spår E – UI

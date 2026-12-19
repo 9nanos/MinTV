@@ -642,8 +642,12 @@ internal fun guideDayLabel(day: Long): String {
 
 private const val DAY_MS_APPROX = 24L * 60 * 60 * 1000
 
-/** Whole days from local midnight [today] to local midnight [day], as [guideDayLabel] counts them. */
-internal fun guideDayOffset(day: Long, today: Long): Long = (day - today) / DAY_MS_APPROX
+/**
+ * Whole days from local midnight [today] to local midnight [day], as [guideDayLabel] counts them. Rounded
+ * to the nearest day: a DST change makes a day 23 or 25 hours, so dividing by 24 h made the spring
+ * change's tomorrow "Today" (roadmap D12).
+ */
+internal fun guideDayOffset(day: Long, today: Long): Long = Math.floorDiv(day - today + DAY_MS_APPROX / 2, DAY_MS_APPROX)
 
 /** Local midnight of [ms], so days are counted as the viewer lives them (DST included). */
 internal fun localMidnight(ms: Long): Long = java.util.Calendar.getInstance().apply {

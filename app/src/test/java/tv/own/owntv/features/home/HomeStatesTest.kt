@@ -93,7 +93,14 @@ class HomeStatesTest {
         assertNull(failed.live); assertNull(failed.heroResume); assertNull(failed.liveWatchedAt)
         assertEquals(SmartHeroAction.OPEN_TV, smartHeroAction(failed))
         assertEquals(R.string.mintv_smart_start, smartHeroFallbackTitle(failed))
-        assertEquals(R.string.mintv_smart_browse_hint, smartHeroHint(failed))
+    }
+
+    @Test fun failedLocalReadSaysSoInsteadOfLookingLikeAnEmptyLibrary() {
+        // D14: an empty but readable library gets the browse hint; a failed read says it failed.
+        val failed = smartHomeReadFailed(7)
+        assertTrue(failed.readFailed)
+        assertEquals(R.string.mintv_smart_read_failed, smartHeroHint(failed))
+        assertEquals(R.string.mintv_smart_browse_hint, smartHeroHint(failed.copy(readFailed = false)))
     }
 
     @Test fun networkLikeFailuresShowFetchFailedEvenWhenCacheExists() {
