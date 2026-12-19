@@ -13,6 +13,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import tv.own.owntv.R
@@ -59,11 +61,13 @@ internal fun SettingsCategoryMenu(selected: Int, choose: (Int) -> Unit, enter: (
                 modifier = Modifier.fillMaxWidth().heightIn(min = 60.mpx)
                     .then(if (active) Modifier.focusRequester(target) else Modifier)
                     .onFocusChanged { if (it.isFocused) focused = index }
-                    .semantics { this.selected = active }.testTag("settings-section-${section.name}")) { hasFocus ->
+                    // Role.Tab: without a role Compose reports `selected` as checked, so TalkBack read the open
+                    // category as a ticked checkbox (E10, as the top menu in B19).
+                    .semantics { role = Role.Tab; this.selected = active }.testTag("settings-section-${section.name}")) { hasFocus ->
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.mpx, vertical = 12.mpx),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.mpx)) {
                     TvText(title, Modifier.weight(1f), size = 22, bold = active || hasFocus, lines = 2)
-                    if (active) TvText(stringResource(R.string.v016_category_active), size = 16, color = accent, bold = true, lines = 1)
+                    if (active) TvText(stringResource(R.string.v016_category_active), size = tv.own.owntv.features.home.TvType.Label, color = accent, bold = true, lines = 1)
                 }
             }
         }

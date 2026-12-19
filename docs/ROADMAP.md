@@ -182,6 +182,8 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
 - [x] **E9 (P2)** Programsidan för en dag (`ProgrammeDayPage`) på typskalan: 13–17 px upp till 18/20,
   listtitel 22, öppnat program 26, sidrubrik 36, beskrivning 22; markerad rad har ram i `stageAccent.focus`.
+- [x] **E10 (P2)** Inställningarnas kategorimeny (`SettingsCategoryMenu`) har `Role.Tab`, så
+  TalkBack läser vald kategori som vald flik i stället för markerad kryssruta. "Aktiv" 16 → 18 px.
 - [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
 
 ## Spår F – Vision 2027
