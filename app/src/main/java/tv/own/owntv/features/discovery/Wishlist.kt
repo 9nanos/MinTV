@@ -11,7 +11,7 @@ import tv.own.owntv.core.metadata.TrendingCandidate
  * read and moves a title to "Bevakat – finns nu" the moment the provider adds it. Device-local; never leaves the TV.
  */
 internal data class WishItem(val type: MetadataType, val tmdbId: Int, val title: String, val originalTitle: String?,
-    val year: Int?, val posterPath: String?, val addedAt: Long) {
+    val year: Int?, val posterPath: String?, val addedAt: Long, val foundAt: Long? = null) {
     /** The same conservative identity rule as trending: TMDB id, or exact title plus year. */
     fun asCandidate(rank: Int) = TrendingCandidate(tmdbId, type, title, originalTitle, year, null, posterPath, null, null, 0.0, rank)
 }
@@ -21,7 +21,8 @@ internal object WishlistCodec {
     private val posterPath = Regex("/[A-Za-z0-9_./-]{1,200}")
     fun encode(items: List<WishItem>): String = JSONArray().apply {
         items.take(MAX).forEach { put(JSONObject().put("type", it.type.name).put("id", it.tmdbId).put("title", it.title.take(200))
-            .put("original", it.originalTitle?.take(200)).put("year", it.year ?: 0).put("poster", it.posterPath).put("at", it.addedAt)) }
+            .put("original", it.originalTitle?.take(200)).put("year", it.year ?: 0).put("poster", it.posterPath).put("at", it.addedAt)
+            .apply { it.foundAt?.let { found -> put("found", found) } }) }
     }.toString()
     fun decode(raw: String?): List<WishItem> = runCatching {
         if (raw.isNullOrBlank() || raw.length > 200_000) return emptyList()
@@ -34,13 +35,17 @@ internal object WishlistCodec {
             val title = row.optString("title").takeIf { it.isNotBlank() } ?: return@mapNotNull null
             WishItem(type, id, title, row.optString("original").takeIf { it.isNotBlank() && !row.isNull("original") },
                 row.optInt("year", 0).takeIf { it in 1888..2100 }, row.optString("poster").takeIf { !row.isNull("poster") && it.matches(posterPath) && !it.contains("..") },
-                row.optLong("at", 0L))
+                row.optLong("at", 0L), row.optLong("found", 0L).takeIf { it > 0 })
         }.distinctBy { it.type to it.tmdbId }
     }.getOrDefault(emptyList())
     /** Newest first; a second press on the same title removes it. */
     fun toggle(items: List<WishItem>, item: WishItem): List<WishItem> =
         if (items.any { it.type == item.type && it.tmdbId == item.tmdbId }) items.filterNot { it.type == item.type && it.tmdbId == item.tmdbId }
         else (listOf(item) + items).take(MAX)
+    /** The first time the provider had a wish; the "Nu i ditt bibliotek" row lets it go [FOUND_FOR_MS] later. */
+    fun markFound(items: List<WishItem>, found: Set<Int>, now: Long): List<WishItem> =
+        items.map { if (it.tmdbId in found && it.foundAt == null) it.copy(foundAt = now) else it }
+    const val FOUND_FOR_MS = 14L * 24 * 60 * 60_000
 }
 
 internal class WishlistStore(context: Context) {
@@ -51,5 +56,12 @@ internal class WishlistStore(context: Context) {
         val next = WishlistCodec.toggle(read(profile), item)
         prefs.edit().putString(key(profile), WishlistCodec.encode(next)).apply()
         return next.any { it.type == item.type && it.tmdbId == item.tmdbId }
+    }
+    fun markFound(profile: Long, type: MetadataType, found: Set<Int>, now: Long) {
+        if (found.isEmpty()) return
+        val current = read(profile)
+        val next = WishlistCodec.markFound(current.filter { it.type == type }, found, now).associateBy { it.tmdbId }
+        val merged = current.map { if (it.type == type) next.getValue(it.tmdbId) else it }
+        if (merged != current) prefs.edit().putString(key(profile), WishlistCodec.encode(merged)).apply()
     }
 }

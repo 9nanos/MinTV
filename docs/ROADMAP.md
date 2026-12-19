@@ -1,6 +1,6 @@
 # Min TV – långsiktig roadmap
 
-Senast uppdaterad: 2026-12-18. Underhålls av Claude.
+Senast uppdaterad: 2026-12-19. Underhålls av Claude.
 
 Den här filen är arbetskön för det schemalagda arbetet. Var tredje timme tas
 **den första ogjorda punkten** (P0 före P1 före P2, uppifrån och ned) och görs
@@ -52,19 +52,23 @@ med PR-nummer.
   mät TTFD utöver TTID.
 - [ ] **A5 (P1)** Granska Compose-rekompositioner på Hem och i TV-rutnätet
   (stabila klasser, `remember`, `key`) och åtgärda de dyraste.
-- [ ] **A6 (P1)** Förhandsladda bilder i Hem och TV-guiden (fortsättning på
-  #44 och #46).
+- [ ] **A6b (P1)** Förhandsladda bilder på Hem (rälsernas affischer och
+  logotyper) med `PrefetchListImages`/`PrefetchGridImages` som i guiden (#104).
+  Hem är första skärmen: starta förhandsladdningen först efter `main-idle` och
+  A/B-mät kallstarten.
 - [ ] **A7 (P2)** Mät och minska APK-storlek och antal klasser som laddas vid
   start (oanvända resurser, R8-regler).
 - [ ] **A8 (P2)** Starttidsbudget i CI: varna i PR:en om kallstarten ökar mer
   än 5 %.
 
-- [ ] **A9 (P1)** Flytta de vanligaste huvudtrådsanropen som StrictMode-artefakten
-  (#72) visar till bakgrundstråd. A/B-mät före och efter.
+- [ ] **A9b (P2)** Resten av StrictMode-fynden på huvudtråden (artefakten
+  `mintv-strictmode-violations`, main 2026-12-19): `FfmpegAudioSetting.load` i
+  `OwnTVApp.onCreate` (en liten SharedPreferences-fil, ~1 ms), `TvImeWatcher` i
+  `TvImeMetrics.kt:48` och `LocaleStore` (avsiktlig, språket måste låsas upp i
+  `attachBaseContext`). Små, så A/B-mät innan något flyttas.
 
 ## Spår B – Stabilitet
 
-- [ ] **B18 (P1)** Tidsgräns för uppdaterarens Confirmation-läge.
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
 - [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
@@ -92,12 +96,25 @@ med PR-nummer.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
   favorit, dölj, påminn, spela in, på ett ställe.
 
-- [ ] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
+- [x] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
   ("Hockeylördag", lagen i beskrivningen) söks bara när ingen titel namnger
   laget. Har Färjestad en match eller repris med lagnamnet i titeln saknas
   därför lördagens match i raden så länge den titeln finns kvar. "Senaste match" minns inte
   heller sådana matcher. Belägg: `LagsidanReleaseGateTest`. Tänk på kostnaden
   (beskrivningssökningen läser upp till 12 kanaler × 600 rader).
+  Klart 2026-12-19: beskrivna matcher söks alltid, en gång per läsning för alla lag.
+
+- [ ] **C11 (P1)** Titeln äger tittandet: koppla favorit, historik och framsteg
+  till TMDB-id (plus säsong/avsnitt) vid säker matchning, med leverantörens rad
+  som reserv, så att inget försvinner när leverantören byter URL eller id.
+  Underlag: `docs/vision/katalogen-del2.md`. Kräver troligen Core (tabellerna).
+- [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
+  nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
+- [ ] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
+  med TMDB, och bevaka saknad säsong.
+- [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
+  bästa kopian per titel; dolda kategorier döljs även i sökningen.
+- [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet
 
@@ -113,11 +130,6 @@ med PR-nummer.
   1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
   Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
   att vanliga enhetstester inte beror på Robolectric.
-- [ ] **D7c (P1) ⏸ ägaren** Releasegrind för Lagsidan, del 3: låt
-  signeringens förkontroll (`tools/signing/release_guard.py`) kräva att
-  release-texten bekräftar att `docs/sport/lagsidan-release-checklista.md` är
-  körd på tv när releasen rör Sport. Ändrar signeringsflödet, så ägaren ska
-  godkänna det först.
 - [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
@@ -126,12 +138,12 @@ med PR-nummer.
   ligger i OwnTV_Core.
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
-- [ ] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
+- [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
   sommartidsbytet visas morgondagen som "Idag" (`guideDayOffset`, test med
   `@Ignore` i `GuideDaysTest`).
-- [ ] **D13 (P2)** Bugg: `catchupDays = 0` ger 1 dags arkiv i guiden men 7 dagar
+- [x] **D13 (P2)** Bugg: `catchupDays = 0` ger 1 dags arkiv i guiden men 7 dagar
   på dagsidan och i Live TV (test med `@Ignore` i `GuideWindowTest`).
-- [ ] **D14 (P1)** Bugg: när Hem inte kan läsa lokal data ser det ut som ett tomt
+- [x] **D14 (P1)** Bugg: när Hem inte kan läsa lokal data ser det ut som ett tomt
   bibliotek, utan felindikation och utan nytt försök (`smartHomeReadFailed`).
 
 ## Spår E – UI
@@ -153,10 +165,39 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [ ] **E7 (P2)** Profil och inställningar som meny plus panel.
 - [ ] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4).
 
+## Spår F – Vision 2027
+
+Idéerna i `docs/vision/mintv-2027.md`, uppdelade i första leverans. Varje punkt
+ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
+
+- [ ] **F1 (P1)** Levande hyllor, steg 2: kontextmärken på brickan ("Ny",
+  "Nytt avsnitt") och raden "Nytt sedan ditt senaste besök". Bygger på #64.
+- [ ] **F2 (P1)** En film, en bricka: visa samma verk (TMDB-id + år) som en
+  bricka överallt, välj bästa versionen efter profilens språkval, övriga
+  versioner på långtryck. Tvätta prefix som "SE|" och "4K|" vid visning.
+  Osäkra matchningar slås aldrig ihop.
+- [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
+  (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
+  med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
+  Bygger på B23 (frysdetektering).
+- [ ] **F4 (P2)** Matchen hittar dig: koppla eventkanaler som "PPV 3:
+  Färjestad – Frölunda 19:00" till matchkalendern vid import, så att matchkortet
+  visar "Se på PPV 3". Bygger på Mina lag på TV.
+- [ ] **F5 (P2)** Kvällens kanal: egna linjära kanaler ur VOD-biblioteket
+  ("Skräck", "Svenskt", "Ikväll för dig") med uträknad tablå och "Se från början".
+- [ ] **F6 (P1)** Serier som följer dig: raden "Nya avsnitt" för serier i
+  historiken, och avsnittstext och stillbild från TMDB när leverantören saknar
+  dem (hänger ihop med E2).
+- [ ] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
+  "svensk thriller" med lokala regler över metadata, utan moln-AI.
+
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **A6 del 1 (P1)** TV-guiden förhandsladdar kanallogor sex rader fram
+  (samma storlek, Fit och bitmapp som radens `LivePlate`). Hem kvar som A6b.
+  PR #104, 2026-12-19.
 - [x] **A1 (P0)** Startup A/B som `workflow_dispatch` på `main`
   (`tools/performance/build-ab.sh`, `profile-ab.sh`, `summarize-ab.py`). PR #69,
   2026-12-18.
@@ -193,6 +234,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   Backup m.fl.), så ett okänt fel loggas i stället för att krascha appen.
   `ViewModelLaunchGuardTest` fäller bygget om en ny `viewModelScope.launch` dyker upp.
   2026-12-19.
+- [x] **B18** Uppdateraren: en installationsbekräftelse som ingen svarat på slutar
+  gälla efter en timme, eller direkt om systemet har släppt sessionen. Då ges
+  sessionen upp och dialogen erbjuder en ny installation i stället för en död
+  knapp. Test i `UpdateRecoveryTest`. 2026-12-19.
 - [x] **B21 del 1 (P0)** Senaste kraschen syns nu överst i Mer › Fellogg (typ,
   meddelande, tid och första rad i appens egen kod), inte bara i exporten.
   Core sparade redan stackspåret (`CrashRecorder`). PR #88, 2026-12-18.
@@ -214,6 +259,11 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   läser en matchkväll för Färjestad ur XMLTV (två kanaler, förmatch, J20,
   sammandrag, dokumentär, repris, "Hockeylördag") och prövar raden före, under
   och efter matchen. Checklistan för tv finns sedan #84. PR #89, 2026-12-18.
+- [x] **A9 del 1 (P1)** Koins `createdAtStart`-singletons (inspelningar,
+  påminnelser, backfill, nedladdningsvakten) byggs nu på IO efter `startKoin`
+  i stället för inuti den. De drog in den delade OkHttpClienten, vars
+  trust-root-index läste systemets CA-lager från disk på huvudtråden (största
+  StrictMode-fyndet, `ExtraTrustAnchors`). Startup A/B-siffror i PR:en. PR #108, 2026-12-19.
 - [x] **D7b del 1 (P0)** Signeringen kräver redan grön `check-and-build` och
   `home-device-regressions` på exakt release-SHA (`release_guard.py`), och den
   senare kräver att `MinTvSportRowsTest` kördes. Nu kräver `check-and-build`
@@ -222,3 +272,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   D7d. PR #92, 2026-12-18.
 - [x] **A2b (P0)** Klar genom A2b del 1 (#81, mätning) och A2b2 (#83,
   förhämtning: `destination-ready` −107 ms). Resten följs i A2e och A2d.
+- [x] **D7c (P1)** Stable-signeringen kräver att Lagsidans checklista är körd
+  på tv med testversionen (QA) av samma commit: fältet `lagsidan_tv_check`
+  (datum, högst 14 dagar gammalt) och en lyckad QA-signering av samma SHA.
+  QA-signering har ingen spärr. Godkänt av ägaren. PR #94, 2026-12-19.

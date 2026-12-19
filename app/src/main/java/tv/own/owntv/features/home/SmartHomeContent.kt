@@ -37,7 +37,9 @@ internal val DesignLabBackground = Color(0xFF071312)
 internal data class SmartChannel(val key: String, val label: String, val channel: ChannelEntity)
 internal data class SmartHomeSnapshot(val profile: Long, val hasSources: Boolean,
     val channels: List<SmartChannel>, val live: ChannelEntity?, val liveWatchedAt: Long?,
-    val heroResume: SmartResume?, val resumes: List<SmartResume>, val favorites: List<SmartChannel> = emptyList())
+    val heroResume: SmartResume?, val resumes: List<SmartResume>, val favorites: List<SmartChannel> = emptyList(),
+    /** The local read failed: Home says so and tries again instead of looking like an empty library (D14). */
+    val readFailed: Boolean = false)
 
 /** Native Din kväll composition; only metadata updates during a visit, never membership/order. */
 @Composable

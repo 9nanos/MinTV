@@ -175,11 +175,17 @@ class TeamOnChannelsTest {
         assertEquals(listOf("TV4 Hockey HD"), found.single().channels.map { it.name })
     }
 
-    @Test fun `a title naming the team wins over descriptions`() = runBlocking {
+    @Test fun `a described game is shown next to games titled with the team, reading the sports guide once`() = runBlocking {
+        // Roadmap C10: a titled game or replay used to hide Saturday's "Hockeylördag" altogether.
+        var reads = 0
+        val saturday = programme("Hockeylördag", "tv4hockey.se", at(29, 15)).copy(id = 999, description = "Rögle BK – Färjestad BK.")
         val withGuide = TeamOnChannels({ q, _, _ -> guide.filter { it.title.lowercase().contains(q) } },
             { keys -> channels.filterKeys { it in keys } }, { now },
-            sportsGuide = { _, _ -> error("not read when a title names the team") })
-        assertEquals(2, withGuide.read(listOf(GuideTeam.swedish(fbk))).size)
+            sportsGuide = { _, _ -> reads++; listOf(saturday) })
+        val found = withGuide.read(listOf(GuideTeam.swedish(fbk), GuideTeam.swedish(SportsCatalog.teams.first { it.name == "Rögle BK" })))
+        assertEquals(3, found.size)
+        assertEquals(1, found.count { it.title == "Hockeylördag: Rögle BK – Färjestad BK" })
+        assertEquals(1, reads)
     }
 
     @Test fun `the show's Live mark does not split the described title`() {
@@ -337,5 +343,19 @@ class TeamOnChannelsTest {
         assertEquals(listOf("SHL: VÄXJÖ - RÖGLE"), likeTitles("Växjö Lakers HC", "SHL: VÄXJÖ - RÖGLE"))
         assertEquals(listOf("SHL: HV 71 - Frölunda"), likeTitles("HV 71", "SHL: HV 71 - Frölunda"))
         assertEquals(listOf("SHL: HV71 - Frölunda"), likeTitles("HV 71", "SHL: HV71 - Frölunda"))
+    }
+
+    @Test fun `a football club followed in Min TV is found on sports channels, never in a hockey game`() = runBlocking {
+        val mff = GuideTeam.swedishFootball(SportsCatalog.teams.first { it.sport == Sport.FOOTBALL && it.name == "Malmö FF" })
+        val aik = GuideTeam.swedishFootball(SportsCatalog.teams.first { it.sport == Sport.FOOTBALL && it.name == "AIK" })
+        fun found(team: GuideTeam, title: String, epg: String = "tv4sportlive1.se") = runBlocking {
+            readerOf(later(title, epg, 7.0)).read(listOf(team)).map { it.title } }
+        assertEquals(listOf("Allsvenskan: Malmö FF - IFK Göteborg"), found(mff, "Allsvenskan: Malmö FF - IFK Göteborg"))
+        assertEquals(listOf("Fotboll: AIK - Djurgården"), found(aik, "Fotboll: AIK - Djurgården"))
+        assertEquals(emptyList<String>(), found(mff, "Malmö Redhawks - Frölunda"))
+        assertEquals(emptyList<String>(), found(aik, "Hockeyallsvenskan: AIK - Mora IK"))
+        assertEquals(emptyList<String>(), found(aik, "AIK - Mora IK", epg = "tv4hockey.se"))
+        // Not on a channel that is not a sports channel.
+        assertEquals(emptyList<String>(), found(mff, "Malmö FF - IFK Göteborg", epg = "svt1.se"))
     }
 }

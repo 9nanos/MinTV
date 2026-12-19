@@ -50,8 +50,6 @@ import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
 import tv.own.owntv.core.epg.displayLogoUrl
 import tv.own.owntv.core.live.CatchupJumps
-import tv.own.owntv.core.live.DEFAULT_CATCHUP_DAYS
-import tv.own.owntv.core.live.MAX_CATCHUP_DAYS
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.parser.EpgDetails
 import tv.own.owntv.features.live.LivePlate
@@ -114,7 +112,7 @@ private const val NEWEST_DAY = 1
  */
 internal fun oldestDay(channel: ChannelEntity): Int {
     if (!channel.catchup) return -1
-    val windowSec = (channel.catchupDays.takeIf { it > 0 } ?: DEFAULT_CATCHUP_DAYS).coerceAtMost(MAX_CATCHUP_DAYS) * 24 * 3600
+    val windowSec = archiveDays(channel) * 24 * 3600
     return -(CatchupJumps.selectableDays(windowSec) - 1)
 }
 

@@ -208,7 +208,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     val liveIds = channels.map { it.id }
     LaunchedEffect(profileId, minTvTeams, upstream.teams, active, liveIds, custom) {
         if (!active) return@LaunchedEffect
-        val teams = (minTvTeams.mapNotNull(SportsCatalog::team).filter { it.sport == Sport.ICE_HOCKEY }.map(GuideTeam::swedish) +
+        val teams = (minTvTeams.mapNotNull(SportsCatalog::team).map { if (it.sport == Sport.ICE_HOCKEY) GuideTeam.swedish(it) else GuideTeam.swedishFootball(it) } +
             upstream.teams.map { followed ->
                 SportsCatalog.team(followed.id)?.takeIf { it.sport == Sport.ICE_HOCKEY }?.let(GuideTeam::swedish)
                     ?: GuideTeam(followed.key, followed.name, listOf(followed.abbreviation).filter { it.length >= 3 }, swedishHockey = false)
