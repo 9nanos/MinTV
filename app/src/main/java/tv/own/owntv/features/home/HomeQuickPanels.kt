@@ -28,7 +28,7 @@ internal fun HockeyQuickCard(game: SportFixture?, now: Long, channel: String?, w
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.mpx)) {
             MatchScorecard(game, now, hideScores, favorite = false, broadcaster = channel, onClick = onDetails, onWatch = onOpen.takeIf { watch },
                 modifier = Modifier.fillMaxWidth(), onAir = onAir, probable = probable,
-                cardModifier = modifier.then(if (onChooseChannel != null) Modifier.logicalChannelKeys(onDetails, { onChooseChannel() }) else Modifier))
+                cardModifier = modifier.testTag("smart-hero-match").then(if (onChooseChannel != null) Modifier.logicalChannelKeys(onDetails, { onChooseChannel() }) else Modifier))
             if (onChooseChannel != null) TvText(stringResource(R.string.v016_sport_hold_channel), size = TvType.Meta, color = MinTvMuted, lines = 1)
         }
         return
