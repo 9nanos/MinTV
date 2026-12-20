@@ -5,6 +5,8 @@
   <string name="mintv_season_watch">Bevaka säsong %1$d</string>
   <string name="mintv_season_watching">Bevakar säsong %1$d</string>
   <string name="mintv_reserve_switched">Bytte till reservström</string>
+  <string name="mintv_source_holds">Brukar hålla</string>
+  <string name="mintv_source_troubled">Brukar strula</string>
   <string name="mintv_series_health_line">Saknas hos leverantören: %1$s</string>
   <plurals name="mintv_series_health_seasons">
     <item quantity="one">säsong %1$s</item>
