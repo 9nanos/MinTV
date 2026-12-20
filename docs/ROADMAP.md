@@ -260,7 +260,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   serier, decennier, personnamn) och nya `RevealPositionTest` för Gå till-positionen
   (sidor, saknad rad, läsfel, `maxRows`). Buggfix: genrestammen "war" matchade
   början av ord, så "Star Wars" och "Warcraft" tolkades som en önskan om krigsfilm
-  och fick krigsfilmer i träffarna; nu måste "war" vara hela ordet. PR #PRNR, 2026-12-20.
+  och fick krigsfilmer i träffarna; nu måste "war" vara hela ordet. PR #154, 2026-12-20.
 - [x] **B23b del 1 (P1)** Frysbevakningens regel (positionen stilla i 10 s medan uppspelningen
   inte är pausad; paus eller rörelse nollställer) är en ren klass, `StallClock`, med tester
   (`StallClockTest`), i stället för inbakad i `OwnTVPlayer.watchArchiveStall`. Samma beteende för
