@@ -728,7 +728,7 @@ private fun SeriesGrid(
                                 items(count = series.itemCount, key = series.itemKey { it.id }, contentType = series.itemContentType { "series" }) { index ->
                                     val show = series[index] ?: return@items
                                     StagePoster(
-                                        title = show.name,
+                                        title = tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                         rating = show.rating?.takeIf { it > 0 }?.let(::vodRating),
                                         line = listOfNotNull(show.year?.toString(), show.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
                                         width = 196.mpx, height = 294.mpx,
@@ -899,7 +899,7 @@ private fun SeriesGrid(
                             items(count = series.itemCount, key = series.itemKey { it.id }, contentType = series.itemContentType { "series" }) { index ->
                                 val show = series[index] ?: return@items
                                 StagePoster(
-                                    title = show.name,
+                                    title = tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                     rating = show.rating?.takeIf { it > 0 }?.let(::vodRating),
                                     line = listOfNotNull(show.year?.toString(), show.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
                                     width = posterW, height = posterW * 1.5f,

@@ -192,8 +192,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   i historiken vars stämpel flyttats efter senaste tittningen; antalet från cachade avsnitt som sänts efter det.
 - [ ] **F2 (P1)** En film, en bricka: visa samma verk (TMDB-id + år) som en
   bricka överallt, välj bästa versionen efter profilens språkval, övriga
-  versioner på långtryck. Tvätta prefix som "SE|" och "4K|" vid visning.
-  Osäkra matchningar slås aldrig ihop.
+  versioner på långtryck. Osäkra matchningar slås aldrig ihop. (Tvättade
+  titlar på affischerna är klart, F2 del 1.)
+- [ ] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
+  sökträffarna och i spelarens titelrad (`VodTitles.display`).
 - [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
   (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
   med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
@@ -213,6 +215,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **F2 del 1 (P1)** Affischerna i Film, Serier, Upptäck, VOD-hyllorna och
+  Mer › Favoriter visar titeln utan leverantörens prefix ("SE|", "4K|", "EN:")
+  och kvalitetstaggar ("[4K]", "(FHD)", "4K" sist). Året och lagrade namn
+  ändras inte. `VodTitles.display`, test `VodTitlesTest`. PR #119, 2026-12-19.
 - [x] **E1b del 1 (P2)** Upptäck (Film och Serier utan rader) och Svenska kanaler (inga
   matchande kanaler) visar tomläget i `StatePanel` med rubrik och förklaring i stället för en
   grå textrad. Resten som E1c. PR #125, 2026-12-19.
