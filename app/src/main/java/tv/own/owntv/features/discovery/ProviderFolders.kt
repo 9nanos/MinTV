@@ -19,9 +19,11 @@ internal object ProviderFolderOrder {
 }
 
 /** Bounded previews only. All original rows and omitted variants stay in the complete category. */
-internal class ProviderFolderCollector(private val folders: Map<Long, ProviderFolder>) {
+internal class ProviderFolderCollector(private val folders: Map<Long, ProviderFolder>, lens: CopyLens = CopyLens.NONE) {
     private val groups = linkedMapOf<Long, MutableList<DiscoveryCard>>()
     private val order = compareBy<DiscoveryCard> { it.providerOrder }.thenBy { it.name }.thenBy { it.id }
+    /** Among one title's copies, the profile's best copy leads (C14); the row itself keeps the provider's order. */
+    private val copyOrder = lens.order(order)
     private fun identity(card: DiscoveryCard): String = if (card.tmdbId != null && card.tmdbId > 0 && card.year != null && card.year in 1888..2100)
         "${card.type}:${card.tmdbId}:${card.year}" else card.stableKey
 
@@ -42,8 +44,9 @@ internal class ProviderFolderCollector(private val folders: Map<Long, ProviderFo
         if (index >= 0) {
             val previous = rows[index]
             val variants = (listOf(previous.copy(variants = emptyList())) + previous.variants + card)
-                .distinctBy { it.stableKey }.sortedWith(order).take(4)
-            rows[index] = variants.first().copy(variants = variants.drop(1))
+                .distinctBy { it.stableKey }.sortedWith(copyOrder).take(4)
+            // The lead copy keeps the title's place in the row: the earliest provider position of its copies.
+            rows[index] = variants.first().copy(providerOrder = variants.minOf { it.providerOrder }, variants = variants.drop(1))
         } else rows += card
         rows.sortWith(order)
         if (rows.size > 12) rows.removeAt(rows.lastIndex)

@@ -149,7 +149,18 @@ fun SportsHubScreen(
     val chipFocus = remember { FocusRequester() }
     val topFocus = remember { FocusRequester() }
     val hasTop = top?.hasRows == true
-    val entry by rememberUpdatedState(if (hasTop) topFocus else if (live.isNotEmpty()) featuredFocus else chipFocus)
+    val retryFocus = remember { FocusRequester() }
+    val empty = if (config.followedLeagues().isEmpty()) ScoresEmpty.NONE
+    else scoresEmpty(state.board, nothing = live.isEmpty() && soon.isEmpty() && onNow.isEmpty(), rebuilding = state.rebuilding)
+    // "Try again" takes focus when the scores could not be fetched (roadmap B24b).
+    val entry by rememberUpdatedState(
+        when {
+            hasTop -> topFocus
+            live.isNotEmpty() -> featuredFocus
+            empty == ScoresEmpty.UNREACHABLE -> retryFocus
+            else -> chipFocus
+        },
+    )
     DisposableEffect(onEntryHook) {
         // Falls back to the chips, then the tabs (always composed), when the entry's row is not there.
         onEntryHook?.invoke { listOf(entry, chipFocus, tabFocus).any { runCatching { it.requestFocus() }.getOrDefault(false) } }
@@ -178,15 +189,22 @@ fun SportsHubScreen(
                 }
             }
 
-            val nothing = live.isEmpty() && soon.isEmpty() && onNow.isEmpty()
             if (config.followedLeagues().isEmpty()) {
                 item(key = "none") { NothingFollowedNote(Modifier.padding(start = contentStart, top = 80.mpx, end = 360.mpx)) }
-            } else if (nothing && !state.rebuilding) {
+            } else if (empty == ScoresEmpty.UNREACHABLE) {
                 item(key = "empty") {
-                    val unreachable = state.board.failing.isNotEmpty() && state.board.today.isEmpty()
-                    Text(
-                        stringResource(if (unreachable) R.string.sports_empty_unreachable else R.string.sports_empty_nothing),
-                        style = stageText(22, 600), color = StageColors.Muted,
+                    tv.own.owntv.ui.components.StatePanel(
+                        stringResource(R.string.sports_empty_unreachable),
+                        kind = tv.own.owntv.ui.components.StateKind.ERROR,
+                        action = tv.own.owntv.ui.components.StateAction(stringResource(R.string.common_retry), { vm.rebuild() }),
+                        actionFocus = retryFocus,
+                        modifier = Modifier.padding(start = contentStart, top = 80.mpx),
+                    )
+                }
+            } else if (empty == ScoresEmpty.NOTHING) {
+                item(key = "empty") {
+                    tv.own.owntv.ui.components.StatePanel(
+                        stringResource(R.string.sports_empty_nothing),
                         modifier = Modifier.padding(start = contentStart, top = 80.mpx),
                     )
                 }

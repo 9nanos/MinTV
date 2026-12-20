@@ -1899,6 +1899,12 @@ fun OwnTVShell(
                 goalToast?.let { a ->
                     tv.own.owntv.features.sports.GoalToast(a, Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(top = 45.mpx, end = 60.mpx))
                 }
+                // Osynlig reservström (prototype, QA build): a failed stream moves to the channel's twin.
+                tv.own.owntv.features.live.ReserveStreamSwitcher(
+                    player = player, channel = previewChannel, tunedLive = isTunedLive,
+                    versions = { ch -> channelVersions.of(ch).map { it.channel } }, tune = liveVm::ensurePlaying,
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(top = 45.mpx, start = 60.mpx),
+                )
                 archiveFor?.let { ch ->
                     tv.own.owntv.features.epg.ProgrammeDayPage(
                         vm = epgVm,
