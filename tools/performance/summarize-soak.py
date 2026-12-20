@@ -73,14 +73,24 @@ def main(path, device=False):
         growth = edge(browse, "pss_kib", True) - edge(browse, "pss_kib", False)
         if growth > LEAK_GROWTH_MB and slope_per_10min(browse, "pss_kib") > LEAK_SLOPE_MB_PER_10MIN:
             problems.append(f"browsing PSS grew {growth:.0f} MB and is still rising: likely a leak")
+        parts = []
+        for key, label in (("java_heap_kib", "java"), ("native_heap_kib", "native"), ("graphics_kib", "graphics")):
+            rows = [r for r in browse if r.get(key, -1) >= 0]
+            if rows:
+                parts.append(f"{label} {edge(rows, key, False):.0f}->{edge(rows, key, True):.0f}")
+        if parts:
+            lines.append("browsing parts (MB, start->end): " + ", ".join(parts))
         threads = [r["threads"] for r in browse if r.get("threads", -1) >= 0]
         if threads:
             lines.append(f"Threads: start {threads[0]}, end {threads[-1]}, max {max(threads)}")
-            if threads[-1] - threads[0] > LEAK_THREADS:
+            binder = sum(v for n, v in (data.get("threads_end") or {}).items() if n.startswith("binder:")) - \
+                sum(v for n, v in (data.get("threads_cycle2") or {}).items() if n.startswith("binder:"))
+            if threads[-1] - threads[0] - max(binder, 0) > LEAK_THREADS:
                 problems.append(f"thread count grew by {threads[-1] - threads[0]}: likely a thread leak")
     start_names, end_names = data.get("threads_cycle2") or {}, data.get("threads_end") or {}
     grown = sorted(((end_names.get(n, 0) - start_names.get(n, 0), n) for n in set(start_names) | set(end_names)), reverse=True)
-    grown = [f"{n} {d:+d}" for d, n in grown if d > 0]
+    # Binder threads are the system's own pool (max 16 per process): growth up to that cap is not a leak.
+    grown = [f"{n} {d:+d}" for d, n in grown if d > 0 and not n.startswith("binder:")]
     if grown:
         lines.append("Thread groups that grew since cycle 2: " + ", ".join(grown[:10]))
     if len(failures) >= 3:
