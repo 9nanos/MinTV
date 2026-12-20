@@ -26,7 +26,7 @@ private val reserveMemory = ReserveMemory()
 
 /**
  * Watches the tuned live channel and, when its stream fails, tunes another version of it
- * ([ReserveStream] has the rules). Shows "Bytte till reservström" for a few seconds after a switch.
+ * ([ReserveStream] has the rules), and one that keeps buffering ([StallWatch]). Shows "Bytte till reservström" for a few seconds after a switch.
  * Draws nothing at all otherwise, so it costs no frames while the picture plays.
  */
 @Composable
@@ -40,6 +40,7 @@ internal fun ReserveStreamSwitcher(
     enabled: Boolean = ReserveStream.enabledByDefault(BuildConfig.FLAVOR),
 ) {
     if (!enabled) return
+    val connectivity: tv.own.owntv.core.network.ConnectivityObserver = org.koin.compose.koinInject()
     var session by remember { mutableStateOf<ReserveStream.Session?>(null) }
     var label by remember { mutableStateOf(false) }
     val id = channel?.id
@@ -55,6 +56,16 @@ internal fun ReserveStreamSwitcher(
         if (player.error.value == null) reserveMemory.remember(run.originId, id)
     }
 
+    /** Tunes the next version of [playing], if this run has one left. */
+    suspend fun switchFrom(playing: ChannelEntity) {
+        val run = session?.takeIf { it.owns(playing.id) } ?: ReserveStream.start(playing.id)
+        val all = try { versions(playing) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
+        val target = ReserveStream.next(run, all.map { it.id }, reserveMemory.held(run.originId)) ?: return
+        session = ReserveStream.advance(run, target)
+        tune(all.first { it.id == target })
+        label = true
+    }
+
     LaunchedEffect(id, tunedLive) {
         val playing = channel ?: return@LaunchedEffect
         if (!tunedLive) return@LaunchedEffect
@@ -62,12 +73,28 @@ internal fun ReserveStreamSwitcher(
             if (!ReserveStream.switches(failure)) return@collectLatest
             delay(ReserveStream.SETTLE_MS)
             if (player.error.value != failure) return@collectLatest
-            val run = session?.takeIf { it.owns(playing.id) } ?: ReserveStream.start(playing.id)
-            val all = try { versions(playing) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
-            val target = ReserveStream.next(run, all.map { it.id }, reserveMemory.held(run.originId)) ?: return@collectLatest
-            session = ReserveStream.advance(run, target)
-            tune(all.first { it.id == target })
-            label = true
+            switchFrom(playing)
+        }
+    }
+
+    // F3b: a stream that keeps buffering moves too — one long stall, or repeated short ones.
+    LaunchedEffect(id, tunedLive) {
+        val playing = channel ?: return@LaunchedEffect
+        if (!tunedLive) return@LaunchedEffect
+        val watch = StallWatch(android.os.SystemClock.elapsedRealtime())
+        var stallStart: Long? = null
+        player.buffering.collectLatest { buffering ->
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (buffering) {
+                val start = stallStart ?: now.also { stallStart = it }
+                delay((watch.longStallMs(start) - (now - start)).coerceAtLeast(0L))
+                // An error has its own path above; a lost connection is not the stream's fault.
+                if (player.buffering.value && player.error.value == null && connectivity.isOnlineNow()) switchFrom(playing)
+            } else {
+                val start = stallStart ?: return@collectLatest
+                stallStart = null
+                if (watch.ended(start, now) && player.error.value == null && connectivity.isOnlineNow()) switchFrom(playing)
+            }
         }
     }
 
