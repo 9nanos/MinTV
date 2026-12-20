@@ -902,9 +902,10 @@ class MovieViewModel(
         _categoryMoveState.value = null
     }
 
-    /** ≥95% of duration watched = completed (mirrors SeriesViewModel.isEpisodeCompleted). */
+    /** Finished by the Watch Next rules (under ~3 min left, or ≥95%) — same as SeriesViewModel.isEpisodeCompleted,
+     *  the Continue chip and Home's continue rows. */
     fun isMovieCompleted(p: PlaybackProgressEntity): Boolean =
-        p.durationMs > 0 && p.positionMs >= (p.durationMs * 0.95f).toLong()
+        tv.own.owntv.features.home.WatchNextRules.isFinished(p.positionMs, p.durationMs)
 
     /** Mark a movie as watched (shows ✓) without playing it — same synthetic 1ms/1ms sentinel trick used
      *  for episodes (satisfies the ≥95% completed rule while keeping Play restarting from ~0). */

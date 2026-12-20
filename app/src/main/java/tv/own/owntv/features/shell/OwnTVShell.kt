@@ -288,6 +288,18 @@ fun OwnTVShell(
             localSubToast.show(budgetNotice)
         }
     }
+    // After a crash: say so once at the next start, well after the first frame and off the main
+    // thread, so it never touches the startup path (B21b).
+    val crashNotice = androidx.compose.ui.res.stringResource(tv.own.owntv.R.string.mintv_crash_notice)
+    val crashNoticeContext = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        kotlinx.coroutines.delay(tv.own.owntv.features.more.CrashNotice.DELAY_AFTER_FIRST_FRAME_MS)
+        val unseen = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { tv.own.owntv.features.more.CrashNotice.takeUnseen(crashNoticeContext) }.getOrDefault(false)
+        }
+        if (unseen) localSubToast.show(crashNotice, tv.own.owntv.features.more.CrashNotice.SHOW_MS)
+    }
     val mpvEngine = remember(player) { tv.own.owntv.player.MpvPlaybackEngine(player) }
     // Audio focus + MediaSession. This is the only place that knows which engine currently owns
     // the speaker, so it hands that engine over and takes it back when the player closes.

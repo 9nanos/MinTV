@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mintv_match_phase_live">LIVE</string>
+    <string name="mintv_match_phase_ended">Final</string>
+    <string name="mintv_match_phase_today">Today %1$s</string>
+    <string name="mintv_match_possible_channel">Possible channel: %1$s</string>
+</resources>
