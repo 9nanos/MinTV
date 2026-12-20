@@ -43,7 +43,7 @@ fun StageTitleArt(
 ) {
     val light = LocalStagePalette.current.isLight
     val ink = StageColors.Text.toArgb()
-    var inked by remember(url, light) { mutableStateOf(if (light) LightArt.cache[url] else null) }
+    var inked by remember(url, light) { mutableStateOf(if (light) LightArt.cache.get(url) else null) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     // Pixels can only be read from a software bitmap, so light asks for one; dark keeps the default.
@@ -68,7 +68,7 @@ fun StageTitleArt(
                     scope.launch {
                         val result = withContext(Dispatchers.Default) { LightArt.inkOnClear(source, ink) }
                         if (result != null) {
-                            LightArt.cache[url] = result
+                            LightArt.cache.put(url, result)
                             inked = result
                         }
                     }
@@ -81,8 +81,14 @@ fun StageTitleArt(
 }
 
 private object LightArt {
-    /** Per logo URL, so a logo is only redrawn once per run (a few logos; each a few hundred KB at most). */
-    val cache = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+    /**
+     * Per logo URL, so a logo is not redrawn every time it comes back. Bounded by bytes: the app stays on
+     * for hours and every title browsed in the light theme added a full ARGB copy of its logo, which
+     * never left memory on a 2 GB device (long-run stability; docs/performance/chromecast-budget.md).
+     */
+    val cache = object : android.util.LruCache<String, ImageBitmap>(TITLE_ART_CACHE_KIB) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int = argbKib(value.width, value.height)
+    }
 
     /**
      * Null when the art has its own background (under a quarter of it transparent) or nothing to change;
@@ -117,3 +123,10 @@ private object LightArt {
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
     }
 }
+
+/** At most this many KiB of recoloured title art stay in memory (a few dozen logos). */
+internal const val TITLE_ART_CACHE_KIB = 8 * 1024
+
+/** What an ARGB_8888 bitmap of [width] × [height] costs, in KiB, at least 1 so every entry counts. */
+internal fun argbKib(width: Int, height: Int): Int =
+    ((width.toLong() * height * 4 + 1023) / 1024).coerceIn(1, Int.MAX_VALUE.toLong()).toInt()
