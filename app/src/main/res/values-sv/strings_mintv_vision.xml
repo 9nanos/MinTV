@@ -19,4 +19,7 @@
   <string name="mintv_wish_missing_hint">Finns inte i ditt bibliotek än. Tryck OK för att bevaka, så säger MinTV till när den kommer.</string>
   <string name="mintv_wish_watching">Bevakas</string>
   <string name="mintv_new_since_row">Nytt sedan ditt senaste besök</string>
+  <string name="mintv_wish_search_title">Inte här än? Bevaka, så säger MinTV till när leverantören lägger till den.</string>
+  <string name="mintv_wish_search_action">Bevaka %1$s</string>
+  <string name="mintv_wish_search_watching">Bevakas: %1$s ✓</string>
 </resources>
