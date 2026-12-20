@@ -37,10 +37,16 @@ med PR-nummer.
 
 ## Spår A – Prestanda och starttid
 
-- [ ] **A2g (P2)** Efter A2f återstår ~600 ms COMMAND_ISSUE i första
-  bildrutan på emulatorn (`FillRectOp` ×242, `CircularRRectOp` ×108: kortens
-  ytor och rundade hörn). Mät på riktig Chromecast innan mer görs: emulatorns
-  mjukvaru-GPU överdriver fyllnadskostnaden.
+- [ ] **A2g (P2)** Första bildrutans ~600 ms på RenderThread är nästan bara
+  shaderkompilering (`shader_compile`/`cache_miss` för ~9 program: FillRect,
+  AtlasText, Texture, CircularRRect, FillRRect, AAConvexPath, DrawAtlasPath,
+  PathStencilCover). Emulatorn sparar inte Skias shadercache mellan starter,
+  så där betalas den varje gång. På en riktig enhet betalas den bara vid första
+  starten efter installation eller uppdatering, men det är just då QA-versionen
+  testas. Möjlig vinst: färre olika program i första bildrutan, till exempel
+  att stigarna (vektorikoner och egna former: AAConvexPath, DrawAtlasPath,
+  PathStencilCover, ~130 ms) ritas som rundade rektanglar eller bitmappar.
+  Bekräfta med en Perfetto-spårning på Chromecast först.
 - [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
   `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
   läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
@@ -74,9 +80,14 @@ med PR-nummer.
 
 - [x] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
   (efter #43). Matchkortet på Hem visar kommande/pågår/slut; live-ställning och
-  period saknas i datan (bara sparat slutresultat), se C11.
-- [ ] **C11 (P2)** Live-ställning och period i matchkortet kräver en datakälla
-  för pågående matcher (i dag finns bara sparat slutresultat).
+  period saknas i datan (bara sparat slutresultat), se C16.
+- [ ] **C16 (P2)** Live-ställning och period i matchkortet. Utrett 2026-12-20:
+  ingen befintlig källa ger det för SHL/HA. swehockey-schemat har bara
+  slutresultat (och all ställning tolkas som slut), kvoten är 12 anrop/2 h, och
+  ESPN (live, period) täcker bara NHL/OS. Kräver en ny live-källa för SHL/HA
+  (t.ex. swehockeys Live/GameSummary-sida, villkor och anropstakt att godkänna),
+  ett pågår-läge med ställning i `SportFixture`, och hämtning bara när Hem syns
+  och en bevakad match pågår (högst 1/min).
 - [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
   originalljud eller svensk text), så att valet inte måste göras om varje gång.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
@@ -108,6 +119,8 @@ med PR-nummer.
   Serier-raderna. C14b del 1: i sökträffarna står en titels kopior ihop med
   profilens bästa kopia först. Kvar: rutnätet, och att läsa Cores
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
+  Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
+  även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
 - [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet

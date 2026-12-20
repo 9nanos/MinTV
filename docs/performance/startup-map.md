@@ -130,3 +130,14 @@ och fönsterbakgrunden släpps efter första ritningen. Körning 50568671677
 janky-bildrutor vid D-pad 55 → 44. Perfetto: `FillRectOp` 660 → 300 ms,
 andra bildrutan COMMAND_ISSUE ~550 → ~130 ms. Kvar: första bildrutan ~600 ms
 COMMAND_ISSUE (kortytor och rundade hörn), A2g.
+
+### Vad som återstår i första bildrutan (Perfetto, körning 50568671677)
+
+Huvudtråden gör nu bara ~150 ms eget arbete i första bildrutan
+(`Compose:recompose` 34 ms, `measure` 29 ms, `Record View#draw` 14 ms) och
+sover resten (`postAndWait`, 773 ms i tillstånd S). RenderThread lägger ~550
+av sina ~710 ms på `shader_compile` med `cache_miss`, ett program per ny
+ritoperation (FillRect 106 + 41 + 68, AAConvexPath 91, Texture 76, FillRRect
+56, CircularRRect 41, DrawAtlasPath 39, AtlasText 38 ms). Emulatorn får cachemiss
+vid varje kallstart, så den sparar inte shadercachen. En riktig enhet betalar
+det bara vid första starten efter installation eller uppdatering. Se A2g.

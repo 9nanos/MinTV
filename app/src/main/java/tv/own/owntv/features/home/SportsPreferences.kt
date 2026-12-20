@@ -34,22 +34,25 @@ internal object SportPreferencesCodec {
     fun decode(value: String?): SportPreferences = runCatching {
         require(value != null && value.length <= 32_768)
         val root = JSONObject(value); val ids = root.getJSONArray("teams"); require(ids.length() <= 256)
-        val legacy = SportPreferences((0 until ids.length()).map { ids.getString(it).also { id ->
-            require(id.matches(Regex("(?:hockey|football):[a-z0-9-]{1,100}")))
-        } }.distinct(), root.optBoolean("prominent", true), root.optBoolean("hideScores", false))
+        // One id this version does not know (a new sport, a hand-edited backup) is skipped on its own;
+        // it must not take every followed team with it (B26).
+        val teamId = Regex("(?:hockey|football):[a-z0-9-]{1,100}")
+        val legacy = SportPreferences((0 until ids.length()).mapNotNull { i ->
+            ids.optString(i).takeIf { it.matches(teamId) }
+        }.distinct(), root.optBoolean("prominent", true), root.optBoolean("hideScores", false))
         // Unknown/corrupt optional data must never erase the owner's established Färjestad IDs.
         val teams = runCatching {
             val rows = root.optJSONArray("hubTeams") ?: JSONArray(); require(rows.length() <= 64)
-            (0 until rows.length()).map { i -> rows.getJSONObject(i).let {
+            (0 until rows.length()).mapNotNull { i -> runCatching { rows.getJSONObject(i).let {
                 HubFollow(it.getString("id"), it.getString("name"), it.getString("league"), HubSport.valueOf(it.getString("sport")))
                     .also { follow -> require(follow.valid()) }
-            } }.distinctBy { it.id }
+            } }.getOrNull() }.distinctBy { it.id }
         }.getOrDefault(emptyList())
         val providers = runCatching {
             val rows = root.optJSONArray("hubProviders") ?: JSONArray(); require(rows.length() <= 2)
-            (0 until rows.length()).map { HubProvider.valueOf(rows.getString(it)).also { p ->
-                require(p in setOf(HubProvider.OPENLIGA, HubProvider.EVENTS24))
-            } }.toSet()
+            (0 until rows.length()).mapNotNull { i ->
+                HubProvider.entries.firstOrNull { it.name == rows.optString(i) }?.takeIf { it in setOf(HubProvider.OPENLIGA, HubProvider.EVENTS24) }
+            }.toSet()
         }.getOrDefault(emptySet())
         legacy.copy(hubTeams = teams, hubProviders = providers, remindGames = root.optBoolean("remindGames", false))
     }.getOrDefault(SportPreferences())
