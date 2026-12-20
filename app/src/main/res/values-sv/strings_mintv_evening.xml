@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="mintv_evening_tab">Kvällens kanaler</string>
+  <string name="mintv_evening_tonight">Ikväll för dig</string>
+  <string name="mintv_evening_horror">Skräck</string>
+  <string name="mintv_evening_swedish">Svenskt</string>
+  <string name="mintv_evening_now">Nu: %1$s</string>
+  <plurals name="mintv_evening_minutes_left">
+    <item quantity="one">· %d min kvar</item>
+    <item quantity="other">· %d min kvar</item>
+  </plurals>
+  <string name="mintv_evening_next">Sedan: %1$s</string>
+  <string name="mintv_evening_from_start">Se från början</string>
+  <string name="mintv_evening_empty_title">Inga kvällskanaler än</string>
+  <string name="mintv_evening_empty_body">Kvällskanalerna görs av dina filmer: skräck, svenskt och nyligen tillagt. De dyker upp när biblioteket har tillräckligt av dem.</string>
+  <string name="mintv_evening_failed_title">Kunde inte läsa dina filmer</string>
+  <string name="mintv_evening_failed_body">Kvällskanalerna görs av ditt filmbibliotek, som inte gick att läsa just nu.</string>
+</resources>
