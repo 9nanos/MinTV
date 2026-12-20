@@ -499,4 +499,57 @@ class PerformanceJourneyTest {
         assertEquals(profile, settings.activeProfileIdNow())
         assertEquals(12000, db.channelDao().countForSourceOnce(profile))
     }
+
+    /**
+     * Channel-change time on a disposable emulator: fullscreen live on the synthetic SVT1, then
+     * isolated CH+ presses (3 s apart, so the zap burst delay does not apply) over local loopback
+     * video. Per press: key to the new channel's engine PLAYING, from the app's own state. The engine's
+     * "zap key press to first frame" lines (OwnTV-LivePreviewEngine) are read by the caller's logcat.
+     */
+    @Test fun zapTiming(): Unit = runBlocking {
+        val video = tv.own.owntv.home.LoopbackVideoFixture(instrumentation.context.assets.open("live-entry-bars.mp4").use { it.readBytes() })
+        val ids = (0L until 11L).map { 9900000L + it }
+        val originals = ids.mapNotNull { db.channelDao().getById(it) }
+        db.channelDao().updateAll(originals.mapIndexed { index, channel -> channel.copy(streamUrl = video.url(index)) })
+        val times = JSONArray()
+        try {
+            settings.setActiveProfile(profile)
+            ActivityScenario.launch<MainActivity>(app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!).use { scenario ->
+                chooseSyntheticProfile(); waitTag("top-HOME")
+                lateinit var vm: tv.own.owntv.features.live.LiveViewModel
+                scenario.onActivity { activity ->
+                    vm = androidx.lifecycle.ViewModelProvider(activity, object : androidx.lifecycle.ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST") override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                            GlobalContext.get().get<tv.own.owntv.features.live.LiveViewModel>() as T
+                    })[tv.own.owntv.features.live.LiveViewModel::class.java]
+                }
+                focus("top-TV"); press(KeyEvent.KEYCODE_DPAD_CENTER); ready("TV")
+                focus("swedish-channel-svt1"); press(KeyEvent.KEYCODE_DPAD_CENTER)
+                fun playing() = vm.previewEngine.state.value == tv.own.owntv.player.LivePreviewEngine.State.PLAYING
+                compose.waitUntil(20_000) { compose.onAllNodesWithTag("navigation-global").fetchSemanticsNodes().isEmpty() && playing() }
+                Thread.sleep(3_000)
+                repeat(8) { step ->
+                    val before = vm.previewChannel.value?.id
+                    val pressed = SystemClock.elapsedRealtime()
+                    press(KeyEvent.KEYCODE_CHANNEL_UP)
+                    var changedAt = 0L
+                    compose.waitUntil(15_000) {
+                        if (changedAt == 0L && vm.previewChannel.value?.id != before) changedAt = SystemClock.elapsedRealtime()
+                        // The engine's URL moves with the new tune; until then PLAYING is the old channel's.
+                        changedAt != 0L && vm.previewEngine.currentUrl == vm.previewChannel.value?.streamUrl && playing()
+                    }
+                    val done = SystemClock.elapsedRealtime()
+                    times.put(JSONObject().put("step", step).put("channelMs", changedAt - pressed).put("playingMs", done - pressed))
+                    instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream", "ZAP step=$step channelMs=${changedAt - pressed} playingMs=${done - pressed}\n") })
+                    Thread.sleep(3_000)
+                }
+            }
+        } finally {
+            db.channelDao().updateAll(originals)
+            video.close()
+        }
+        val dir = File(app.getExternalFilesDir(null), "performance").apply { mkdirs() }
+        File(dir, "zap.json").writeText(JSONObject().put("zaps", times).toString(2))
+    }
+
 }
