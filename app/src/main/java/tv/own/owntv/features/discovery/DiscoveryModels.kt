@@ -11,6 +11,8 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     val genres: Set<String>, val tmdbId: Int?, val completed: Boolean = false,
     val categoryId: Long? = null, val providerOrder: Int = 0, val variants: List<DiscoveryCard> = emptyList(),
     val folderKey: String? = null, val external: Boolean = false, val wished: Boolean = false,
+    /** The poster's one context mark ("Ny", "Nytt avsnitt", "3 nya"); null for none. */
+    val badge: PosterBadge? = null,
     /** A watched season that the provider has added since (C13b): the card says so. */
     val arrivedSeason: Int? = null)
 internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE }

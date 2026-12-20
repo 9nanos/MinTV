@@ -474,8 +474,10 @@ class HomeViewModel(
             trendingExtras = previous.trendingExtras.filterKeys { key -> data.trendingItems.any { it.stableKey == key } },
             heroItems = data.heroItems,
             activeHeroIndex = 0,
-            continueMovies = data.continueMovies,
-            continueSeries = data.continueSeries,
+            // Core's rows follow its own 10 s / 95 % rule; narrow them to the app's Watch Next rules so the
+            // rows, the Continue chip and the ✓ marks agree. A no-op (same list) unless a card is affected.
+            continueMovies = WatchNextRules.reconcile(data.continueMovies) { null },
+            continueSeries = WatchNextRules.reconcile(data.continueSeries, ::nextEpisodeCard),
             heroMetadata = previous.heroMetadata.filterKeys { key -> data.heroItems.any { it.homeKey == key } },
             recentLive = data.recentLive,
             favoriteLive = data.favoriteLive,
@@ -489,6 +491,35 @@ class HomeViewModel(
         tv.own.owntv.core.util.Perf.stamp("home-data")
         // Content Home uses provider continuation stills. Hidden legacy hero/trending rows
         // must not trigger metadata HTTP on every refresh. Explicit navigation resolves on demand.
+    }
+
+    /** The hand-over card for the episode after [item]'s (Core still shows it as a resume card), or null
+     *  after the finale. Only reached for the rare card between "under 3 minutes left" and Core's 95 %. */
+    private suspend fun nextEpisodeCard(item: LauncherContinuationItem): LauncherContinuationItem? = withContext(Dispatchers.IO) {
+        val current = seriesDao.getEpisodeById(item.sourceItemId) ?: return@withContext null
+        val show = seriesDao.getSeriesById(current.seriesId) ?: return@withContext null
+        val ordered = seriesDao.episodesBySeriesOnce(current.seriesId).sortedWith(tv.own.owntv.core.content.EpisodeOrder.episodes)
+        val index = ordered.indexOfFirst { it.id == current.id }
+        val next = (if (index >= 0) ordered.getOrNull(index + 1) else null) ?: return@withContext null
+        item.copy(
+            targetItemId = next.id,
+            title = next.name.ifBlank { item.containerTitle ?: show.name },
+            playbackUri = tv.own.owntv.core.launcher.LauncherDeepLink.Episode(
+                seriesSourceId = show.sourceId,
+                seriesRemoteId = show.remoteId,
+                seriesName = show.name,
+                episodeRemoteId = next.remoteId,
+                season = next.seasonNumber,
+                episode = next.episodeNumber,
+                seriesItemId = show.id,
+                episodeItemId = next.id,
+            ).toUri(),
+            durationMs = next.durationSecs?.times(1000L) ?: 0L,
+            positionMs = 0L,
+            watchNextType = tv.own.owntv.core.launcher.LauncherWatchNextType.NEXT,
+            seasonNumber = next.seasonNumber,
+            episodeNumber = next.episodeNumber,
+        )
     }
 
     private fun resolveHeroMetadata(index: Int) {
