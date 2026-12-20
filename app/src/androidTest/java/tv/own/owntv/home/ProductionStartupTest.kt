@@ -827,8 +827,12 @@ class ProductionStartupTest {
             press(KeyEvent.KEYCODE_DPAD_DOWN, "TV")
             press(KeyEvent.KEYCODE_DPAD_RIGHT, "TV")
             press(KeyEvent.KEYCODE_DPAD_LEFT, "TV")
-            press(KeyEvent.KEYCODE_BACK, "TV")
-            if (!inHeader("TV")) fail("Tillbaka från guiden landar inte på TV-fliken")
+            // ▶ in the guide enters the programme cells; the first Back leaves them for the channel column
+            // (the guide's own level, kept), the next one reaches the tab.
+            var guideBacks = 0
+            while (!inHeader("TV") && guideBacks < 2) { press(KeyEvent.KEYCODE_BACK, "TV"); guideBacks++ }
+            if (!inHeader("TV")) fail("Tillbaka från guiden landar inte på TV-fliken på två tryck")
+            trace.append("GUIDE: Back ×$guideBacks till fliken\n")
             press(KeyEvent.KEYCODE_BACK, "HOME")
             if (!inHeader("HOME")) fail("Tillbaka från TV-fliken går inte till Hem")
 
