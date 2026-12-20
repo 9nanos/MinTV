@@ -836,6 +836,23 @@ class ProductionStartupTest {
             press(KeyEvent.KEYCODE_BACK, "HOME")
             if (!inHeader("HOME")) fail("Tillbaka från TV-fliken går inte till Hem")
 
+            // 2b'. Search from the top row: OK opens it without taking focus, ▼ enters the field, Back leaves.
+            trace.append("— SÖK —\n")
+            headerTo("PROFILE", "HOME")
+            repeat(3) { press(KeyEvent.KEYCODE_DPAD_RIGHT, "HOME") }
+            if (focusedTag() != "header-search") fail("▶▶▶ från Profil når inte Sök-knappen")
+            press(KeyEvent.KEYCODE_DPAD_CENTER, null)
+            if (focusedTag() != "header-search") fail("OK på Sök tog fokus från knappen")
+            press(KeyEvent.KEYCODE_DPAD_DOWN, null)
+            await("▼ in i Sök landar i sökfältet") { focusedTag() == "search-field" }
+            press(KeyEvent.KEYCODE_DPAD_DOWN, null)
+            var searchBacks = 0
+            while (tabs.none { inHeader(it) } && searchBacks < 2) { press(KeyEvent.KEYCODE_BACK, null); searchBacks++ }
+            if (tabs.none { inHeader(it) }) fail("Tillbaka från Sök når inte toppraden på två tryck")
+            trace.append("SÖK: Back ×$searchBacks till toppraden\n")
+            repeat(2) { if (!inHeader("HOME")) press(KeyEvent.KEYCODE_BACK, null) }
+            if (!inHeader("HOME")) fail("Tillbaka från Sök går inte till Hem")
+
             // 2c. A settings page: OK opens it from its row, Back returns to that row, then the menu, the tab.
             trace.append("— INSTÄLLNINGSSIDA —\n")
             headerTo("PROFILE", "HOME")

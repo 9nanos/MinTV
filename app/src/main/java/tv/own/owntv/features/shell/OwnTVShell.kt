@@ -1134,6 +1134,9 @@ fun OwnTVShell(
                   MainSection.MOVIES, MainSection.SERIES -> vodEntry
                   MainSection.DOWNLOADS -> downloadsEntry
                   MainSection.MORE -> moreEntry
+                  // Search registers its field as the way in; without it ▼ from the Search button landed
+                  // on whatever control the content area restored, not the field.
+                  MainSection.SEARCH -> searchEntry
                   else -> null
               }
               runCatching { hook?.invoke() == true || contentAreaFocus.requestFocus() }.getOrDefault(false)
