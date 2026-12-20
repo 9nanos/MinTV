@@ -41,7 +41,7 @@ internal object AskMinTv {
 
         KIND_WORDS.entries.firstOrNull { (word, _) -> word in words }?.let { query = query.copy(kind = it.value) }
 
-        val genres = GENRES.filter { (keys, _) -> keys.any { key -> words.any { it.startsWith(key) } } }.flatMap { it.second }.toSet()
+        val genres = GENRES.filter { (keys, _) -> keys.any { key -> words.any { stemMatches(it, key) } } }.flatMap { it.second }.toSet()
         if (genres.isNotEmpty()) query = query.copy(genres = genres)
         if (words.any { it in FUNNY }) query = query.copy(genres = query.genres + COMEDY)
 
@@ -57,6 +57,13 @@ internal object AskMinTv {
 
         return query.takeIf { it.signals > 0 }
     }
+
+    /**
+     * A genre key is a word stem ("komedi" matches "komedin"), except the short English stems in
+     * [WHOLE_WORD_GENRES], which must be the whole word: "war" is no stem of "Star Wars" or "Warcraft".
+     */
+    private fun stemMatches(word: String, key: String): Boolean =
+        if (key in WHOLE_WORD_GENRES) word == key else word.startsWith(key)
 
     /** "90-talet", "1990-talet", "nittiotalet", "90s", "the 1990s" → 1990..1999. */
     private fun decade(text: String): Pair<Int, Int>? {
@@ -95,6 +102,8 @@ internal object AskMinTv {
     private val DECADE_WORDS = linkedMapOf(
         "sextiotalet" to 1960, "sjuttiotalet" to 1970, "åttiotalet" to 1980, "nittiotalet" to 1990,
     )
+
+    private val WHOLE_WORD_GENRES = setOf("war")
 
     /** Word stems (Swedish and English) → the genre names TMDB uses in both languages. */
     private val GENRES: List<Pair<List<String>, Set<String>>> = listOf(
