@@ -80,7 +80,7 @@ class SearchViewModel(
             if (q.length < 2) {
                 flowOf(SearchResults())
             } else {
-                flowOf(search(q))
+                flowOf(searchRead("results", SearchResults()) { search(q) })
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults())
@@ -110,11 +110,13 @@ class SearchViewModel(
     val popularChannels: StateFlow<List<ChannelEntity>> = ctx
         .mapLatest { c ->
             if (c.profileId < 0) emptyList()
-            else popularOf(
-                searchReader.curated(c.profileId, c, SearchIntent.CONTINUE, POPULAR_CHANNELS).channels.map { it.channel },
-                searchReader.curated(c.profileId, c, SearchIntent.CHANNELS, POPULAR_CHANNELS).channels.map { it.channel },
-                POPULAR_CHANNELS,
-            ) { it.id }
+            else searchRead("popular", emptyList()) {
+                popularOf(
+                    searchReader.curated(c.profileId, c, SearchIntent.CONTINUE, POPULAR_CHANNELS).channels.map { it.channel },
+                    searchReader.curated(c.profileId, c, SearchIntent.CHANNELS, POPULAR_CHANNELS).channels.map { it.channel },
+                    POPULAR_CHANNELS,
+                ) { it.id }
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -143,7 +145,7 @@ class SearchViewModel(
     val curatedResults: StateFlow<SearchResults> = combine(_intent, ctx) { i, c -> i to c }
         .flatMapLatest { (i, c) ->
             if (i == null) flowOf(SearchResults())
-            else flowOf(searchReader.curated(c.profileId, c, i))
+            else flowOf(searchRead("curated", SearchResults()) { searchReader.curated(c.profileId, c, i) })
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults())
 
@@ -175,7 +177,7 @@ class SearchViewModel(
             b.movies.mapNotNull { it.categoryId } + b.series.mapNotNull { it.categoryId }).toSet()
     }
         .distinctUntilChanged()
-        .mapLatest { ids -> ids.mapNotNull { id -> categoryDao.getById(id)?.let { id to it.name } }.toMap() }
+        .mapLatest { ids -> searchRead("categories", emptyMap()) { ids.mapNotNull { id -> categoryDao.getById(id)?.let { id to it.name } }.toMap() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val metadataMode: StateFlow<tv.own.owntv.core.metadata.MetadataMode> = settings.metadataMode
