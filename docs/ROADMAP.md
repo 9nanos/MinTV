@@ -41,16 +41,13 @@ med PR-nummer.
   bildrutan på emulatorn (`FillRectOp` ×242, `CircularRRectOp` ×108: kortens
   ytor och rundade hörn). Mät på riktig Chromecast innan mer görs: emulatorns
   mjukvaru-GPU överdriver fyllnadskostnaden.
-- [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
-  visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
-- [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
-  mät TTFD utöver TTID.
-- [ ] **A5 (P1)** Granska Compose-rekompositioner på Hem och i TV-rutnätet
-  (stabila klasser, `remember`, `key`) och åtgärda de dyraste.
-- [ ] **A7 (P2)** Mät och minska APK-storlek och antal klasser som laddas vid
-  start (oanvända resurser, R8-regler).
-- [ ] **A8 (P2)** Starttidsbudget i CI: varna i PR:en om kallstarten ökar mer
-  än 5 %.
+- [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
+  `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
+  läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
+- [ ] **A6b (P1)** Förhandsladda bilder på Hem (rälsernas affischer och
+  logotyper) med `PrefetchListImages`/`PrefetchGridImages` som i guiden (#104).
+  Hem är första skärmen: starta förhandsladdningen först efter `main-idle` och
+  A/B-mät kallstarten.
 
 - [ ] **A9b (P2)** Resten av StrictMode-fynden på huvudtråden (artefakten
   `mintv-strictmode-violations`, main 2026-12-19): `FfmpegAudioSetting.load` i
@@ -339,6 +336,18 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   D7d. PR #92, 2026-12-18.
 - [x] **A2b (P0)** Klar genom A2b del 1 (#81, mätning) och A2b2 (#83,
   förhämtning: `destination-ready` −107 ms). Resten följs i A2e och A2d.
+- [x] **A2 del 2 (P0)** Lokal auto-sync (sync-graf, WorkManager, nätverkscallback)
+  startar efter första ritade frame. PR #82, 2026-12-18.
+- [x] **A3 (P0)** Ingen ändring behövdes: Hem ritar första skärmen enbart från
+  lokal data (Room, DataStore, lagrad EPG, cachad sport). PR #82, 2026-12-18.
+- [x] **A4 (P1)** `ReportDrawnWhen` i `MainActivity` och Hem; TTFD i logcat och
+  stämpeln `fully-drawn`. PR #82, 2026-12-18.
+- [x] **A5 (P1)** Hem rekomponeras inte längre var 5:e sekund, och TV-guiden inte
+  vid varje knapptryck. PR #82, 2026-12-18.
+- [x] **A7 (P2)** −32 kB (verktygsfiler bort ur release). Native-bibliotek lämnas
+  okomprimerade med flit (lagring och laddtid på TV:n). PR #82, 2026-12-18.
+- [x] **A8 (P2)** Startup A/B körs på app-PR:er och varnar vid mer än +5 %.
+  PR #82, 2026-12-18.
 - [x] **D7c (P1)** Stable-signeringen kräver att Lagsidans checklista är körd
   på tv med testversionen (QA) av samma commit: fältet `lagsidan_tv_check`
   (datum, högst 14 dagar gammalt) och en lyckad QA-signering av samma SHA.
