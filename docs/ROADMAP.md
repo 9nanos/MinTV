@@ -98,7 +98,13 @@ med PR-nummer.
   på seriesidan, `SeriesHealth`) klar; kvar som C13b: bevaka en saknad säsong
   och säg till när leverantören lägger in den.
 - [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
-  bästa kopian per titel; dolda kategorier döljs även i sökningen.
+  bästa kopian per titel; dolda kategorier döljs även i sökningen. Sökningen
+  döljer redan dolda kategorier (Cores `SearchReader`). Del 1 klar: `CopyLens`
+  läser språk- och kvalitetstaggar ("SE|", "4K|", [MULTI]) och låter kopian på
+  profilens språk (spelarens ljud- och textspråk, sedan appens) leda i Film- och
+  Serier-raderna. C14b del 1: i sökträffarna står en titels kopior ihop med
+  profilens bästa kopia först. Kvar: rutnätet, och att läsa Cores
+  `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
 - [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet

@@ -99,7 +99,10 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             .mapIndexed { index, cat -> cat.id to ProviderFolder(cat.id, cat.sourceId, CustomizeKeys.category(cat),
                 cust.categoryNames[CustomizeKeys.category(cat)] ?: cat.name, sourceNames[cat.sourceId].orEmpty(), index,
                 pinned = CustomizeKeys.category(cat) in explicitOrder) }.toMap()
-        val folderCollector = ProviderFolderCollector(folders)
+        // C14 Profilens lins: the copy in this profile's languages leads its title's variants.
+        val lens = runCatching { CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first()) }
+            .getOrDefault(CopyLens.NONE)
+        val folderCollector = ProviderFolderCollector(folders, lens)
         // Min TV 0.21: the profile's own Favourites and Recently watched as the first rows of the Film/Serier
         // tabs. Ids only here (both tables are small and indexed); the cards come from the same scan below, so
         // hidden items, locked and adult categories are filtered exactly like every other row.
@@ -128,7 +131,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         val wishes = if (metadataEnabled && !owner.isKids) wishlist.read(profile).filter { it.type == type } else emptyList()
         val since = visits.visit(profile, type, System.currentTimeMillis()).since
         val collector = DiscoveryAccumulator(candidates, seedGenres.take(8).toSet(), wishes, showMissing = metadataEnabled && !owner.isKids,
-            seen = historyRank.keys, since = since)
+            seen = historyRank.keys, since = since, lens = lens)
         var last = 0L; var scanned = 0; var ended = false
         while (scanned < 100_000) {
             currentCoroutineContext().ensureActive()
