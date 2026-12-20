@@ -104,7 +104,9 @@ med PR-nummer.
 - [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
   nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
 - [ ] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
-  med TMDB, och bevaka saknad säsong.
+  med TMDB, och bevaka saknad säsong. Del 1 (raden "Saknas hos leverantören"
+  på seriesidan, `SeriesHealth`) klar; kvar som C13b: bevaka en saknad säsong
+  och säg till när leverantören lägger in den.
 - [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
   bästa kopian per titel; dolda kategorier döljs även i sökningen.
 - [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.

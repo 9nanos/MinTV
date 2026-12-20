@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="mintv_series_health_line">Not at your provider: %1$s</string>
+  <plurals name="mintv_series_health_seasons">
+    <item quantity="one">season %1$s</item>
+    <item quantity="other">seasons %1$s</item>
+  </plurals>
+  <plurals name="mintv_series_health_episodes">
+    <item quantity="one">season %1$d, episode %2$s</item>
+    <item quantity="other">season %1$d, episodes %2$s</item>
+  </plurals>
+  <string name="mintv_series_health_range">%1$d–%2$d</string>
+  <string name="mintv_series_health_more">+%1$d more</string>
   <string name="mintv_wish_found_row">Now in your library</string>
   <string name="mintv_wish_missing_row">Not in your library</string>
   <string name="mintv_wish_missing_hint">Not in your library yet. Press OK to watch for it, and MinTV tells you when it arrives.</string>
