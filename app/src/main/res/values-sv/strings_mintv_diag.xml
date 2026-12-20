@@ -30,4 +30,5 @@
     </plurals>
     <string name="mintv_last_crash_kind">Krasch</string>
     <string name="mintv_last_crash_line">Appen stängdes oväntat. Exportera för att skicka hela rapporten.</string>
+    <string name="mintv_crash_notice">Appen stängdes oväntat förra gången. Se Mer › Fellogg.</string>
 </resources>

@@ -64,26 +64,21 @@ med PR-nummer.
 
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
-- [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
-- [ ] **B21b (P1)** Kraschlogg, del 2: efter en krasch, visa en diskret rad vid
-  nästa start ("Appen stängdes oväntat – se Fellogg") som går att avfärda, utan
-  att röra startvägen (läs filen på IO efter första ritningen, A/B-mät). Kräver
-  också `CrashRecorder.clear()` i Core (`core/v5.2`) så att Rensa tar bort
-  kraschen och raden inte visas om och om igen.
-- [ ] **B22 (P1)** Nätverksmedvetenhet: lyssna på `ConnectivityManager`, visa en
-  diskret "Ingen anslutning"-rad och starta om ström och EPG automatiskt när
-  nätet kommer tillbaka, i stället för att fastna i fel- eller laddläge.
-- [ ] **B23 (P1)** Frysdetektering i huvudspelaren: står bilden still eller
-  buffrar mer än några sekunder, återanslut tyst till samma kanal (som redan
-  görs i multiview). Test med simulerad stall.
+- [ ] **B23 (P1)** Frysdetektering i huvudspelaren. Finns redan i Core för live
+  (`FrozenPictureLadder`: återanslut, ny avkodare, annan motor; `NoFrameWatchdog`,
+  `LiveExoWatchdog`). Kvar: kontrollera att film/serier (VOD) har motsvarande
+  skydd, och att stegen har tester.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
   "Försök igen" som har fokus, aldrig en tom svart yta.
 
 ## Spår C – Funktioner
 
-- [ ] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
-  (efter #43).
+- [x] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
+  (efter #43). Matchkortet på Hem visar kommande/pågår/slut; live-ställning och
+  period saknas i datan (bara sparat slutresultat), se C11.
+- [ ] **C11 (P2)** Live-ställning och period i matchkortet kräver en datakälla
+  för pågående matcher (i dag finns bara sparat slutresultat).
 - [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
   originalljud eller svensk text), så att valet inte måste göras om varje gång.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
@@ -150,10 +145,10 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: kanalsökningen i Kanaler
   (`LiveScreen`, "Inga kanaler för …" och arkivets tomläge i programlistan), undertextpopuperna
   (`Message`) och kategoritomläget i Film & serier (bara efter ägarens ord).
-- [ ] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
+- [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
-  kvar: trösklarna 2 min påbörjat / 3 min kvar = färdigt.
-- [ ] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
+  trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
+- [x] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
   (hänger ihop med C1).
 - [x] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`. Del 1:
   Stage-komponenterna och guidens celler utan glöd/skugga vid fokus, ringen följer inställningen
@@ -268,6 +263,17 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
     klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **B20** En kanal per kanalfamilj på Hem fanns redan
+  (`distinctBy { homeChannelFamily(...) }` i `MinTvContentHome`). 2026-12-19.
+- [x] **B22** Nätverksmedvetenhet fanns redan (kollat 2026-12-19): `OfflineBanner`
+  i skalet; livespelaren återupptar kanalen när nätet kommer tillbaka
+  (`OwnTVPlayer.resumeLiveOnNetworkBack`); EPG- och katalogsynk kräver nät i
+  WorkManager och gör om transienta fel; Hem läser om med backoff
+  (`homeReadRetryDelay`).
+- [x] **B21b** Kraschlogg, del 2: efter en krasch säger en toast en gång vid nästa
+  start "Appen stängdes oväntat förra gången. Se Mer › Fellogg." (4 s efter
+  första ritningen, läsning på IO, tar aldrig fokus). Rensa i Felloggen tar nu
+  bort kraschen också (`CrashRecorder.clear`, Core #98). 2026-12-19.
 - [x] **B16** `logUncaught` borttagen; `loggingFailures` är den enda hjälparen för
   ViewModels och bygger på `loggingExceptionHandler`. 2026-12-19.
 - [x] **B17** Alla ViewModels startar jobb via `viewModelScope.loggingFailures(tag)`

@@ -115,6 +115,9 @@ internal fun DiscoveryScreen(type: MetadataType, continuation: List<LauncherCont
     var variants by remember(profileId, type) { mutableStateOf<Pair<DiscoveryRow, DiscoveryCard>?>(null) }
     var playVariant by remember(profileId, type) { mutableStateOf(false) }
     val heroKey = shelf.hero?.card?.stableKey?.let { "hero:$it" }
+    // Vision 6: shows from the tab's own history with episodes after the last one seen (Serier only).
+    val newEpisodes = tv.own.owntv.features.series.rememberNewEpisodes(type == MetadataType.TV, profileId,
+        shelf.rows.firstOrNull { it.kind == DiscoveryKind.HISTORY }?.cards.orEmpty(), continuation)
     val entry by rememberUpdatedState({ selectedKey?.let { targets[it]?.requestSafely() } == true ||
         heroKey?.let { targets[it]?.requestSafely() } == true || header.requestSafely() })
     // A Continue row emptied by "Remove": focus moves on to the next row (the first shelf row), else up.
@@ -125,8 +128,9 @@ internal fun DiscoveryScreen(type: MetadataType, continuation: List<LauncherCont
     }
     DisposableEffect(onEntryHook) { onEntryHook?.invoke { entry() }; onDispose { onEntryHook?.invoke(null) } }
     LaunchedEffect(restoreFocus) { if (restoreFocus) { withFrameNanos { }; entry(); onRestored() } }
-    DisposableEffect(shelf.rows, heroKey) {
-        val keys = shelf.rows.flatMap { row -> row.cards.map { "${row.key}:${it.stableKey}" } + "${row.key}:all" }.toSet() + listOfNotNull(heroKey, heroKey?.let { "$it:info" })
+    DisposableEffect(shelf.rows, heroKey, newEpisodes) {
+        val keys = shelf.rows.flatMap { row -> row.cards.map { "${row.key}:${it.stableKey}" } + "${row.key}:all" }.toSet() + listOfNotNull(heroKey, heroKey?.let { "$it:info" }) +
+            newEpisodes.orEmpty().map { "${tv.own.owntv.features.series.NEW_EPISODES_KEY}:${it.first.stableKey}" }
         targets.keys.retainAll(keys)
         onDispose { }
     }
@@ -161,6 +165,13 @@ internal fun DiscoveryScreen(type: MetadataType, continuation: List<LauncherCont
             if (continuation.isNotEmpty()) item(key = "continue") { HomeContinuationRow(continuation.filter { type != MetadataType.TV || it.watchNextType != tv.own.owntv.core.launcher.LauncherWatchNextType.NEXT }, Modifier, onRemove = onRemoveContinue, onEmptied = { afterContinueEmptied() }, onPlay = onContinue) }
             val next = continuation.filter { type == MetadataType.TV && it.watchNextType == tv.own.owntv.core.launcher.LauncherWatchNextType.NEXT }
             if (next.isNotEmpty()) item(key = "next-episode") { HomeContinuationRow(next, Modifier, stringResource(R.string.mintv_next_episode_row), onRemoveContinue, { afterContinueEmptied() }, onContinue) }
+            // Vision 6: after Continue watching / Next episode; a placeholder in final size while it reads, hidden when empty.
+            if (newEpisodes == null) item(key = "new-episodes-loading") { tv.own.owntv.features.series.NewEpisodesPlaceholder() }
+            else if (newEpisodes.isNotEmpty()) item(key = "new-episodes") {
+                tv.own.owntv.features.series.NewEpisodesRow(newEpisodes, { card ->
+                    scope.launch { if (selection.available(card, profileId)) onSelect(card) }
+                }, { key -> selectedKey = key }, targets)
+            }
             if (shelf.rows.isEmpty()) item(key = "empty") {
                 // The shared empty panel (E1b): a title, then why the rows are missing.
                 StatePanel(stringResource(R.string.state_discovery_empty_title), body = stringResource(R.string.mintv_discovery_empty))
