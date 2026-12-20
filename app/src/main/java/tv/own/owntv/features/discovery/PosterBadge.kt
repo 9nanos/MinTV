@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.Text
 import tv.own.owntv.R
 import tv.own.owntv.core.metadata.MetadataType
@@ -67,6 +68,7 @@ internal fun BoxScope.PosterBadgeChip(badge: PosterBadge) {
         style = stageText(TvType.Label, 800),
         color = ink,
         maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.align(Alignment.TopEnd).padding(12.mpx)
             .background(fill, RoundedCornerShape(6.mpx)).padding(horizontal = 8.mpx, vertical = 2.mpx),
     )
