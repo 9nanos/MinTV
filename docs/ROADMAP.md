@@ -253,13 +253,13 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
 - [x] **B27 (P2)** TMDB-genrerna lästes med fyra kopior av samma kod (två på Hem, Film, Serier)
   som på Android visade en JSON-`null` som genren "null". Nu en funktion, `MetadataStrings.list`,
-  som hoppar över poster som inte är text; test `MetadataStringsTest`. PR #PRNR, 2026-12-20.
+  som hoppar över poster som inte är text; test `MetadataStringsTest`. PR #163, 2026-12-20.
 - [x] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och inställnings-codecs.
   Appdelen klar i del 1–4 (Hems rader, Bevaka, kanalval, SHL-kanalval, Sök). Profiler och
   PIN/kategorilås har redan tester i Core (`core/v5.2`): `PinTest`, `ProfileProtectionTest`,
   `SettingsPinLockTest`, `CustomizePinStoreTest`, `PinAttemptLimiterTest`, `CategoryLockRulesTest`,
   `CategoryUnlockSessionTest`, `RelockProfileTest`, `ProfilePositionsTest` (56 fall). Bockad vid
-  granskning i PR #PRNR, 2026-12-20.
+  granskning i PR #163, 2026-12-20.
 - [x] **D10 del 4 (P1)** Sök: fler tester för `AskMinTv` (böjda svenska ord,
   serier, decennier, personnamn) och nya `RevealPositionTest` för Gå till-positionen
   (sidor, saknad rad, läsfel, `maxRows`). Buggfix: genrestammen "war" matchade
