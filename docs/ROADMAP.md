@@ -1,6 +1,6 @@
 # Min TV – långsiktig roadmap
 
-Senast uppdaterad: 2026-12-19. Underhålls av Claude.
+Senast uppdaterad: 2026-12-20. Underhålls av Claude.
 
 Den här filen är arbetskön för det schemalagda arbetet. Var tredje timme tas
 **den första ogjorda punkten** (P0 före P1 före P2, uppifrån och ned) och görs
@@ -41,31 +41,30 @@ med PR-nummer.
   bildrutan på emulatorn (`FillRectOp` ×242, `CircularRRectOp` ×108: kortens
   ytor och rundade hörn). Mät på riktig Chromecast innan mer görs: emulatorns
   mjukvaru-GPU överdriver fyllnadskostnaden.
-- [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
-  visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
-- [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
-  mät TTFD utöver TTID.
-- [ ] **A5 (P1)** Granska Compose-rekompositioner på Hem och i TV-rutnätet
-  (stabila klasser, `remember`, `key`) och åtgärda de dyraste.
-- [ ] **A7 (P2)** Mät och minska APK-storlek och antal klasser som laddas vid
-  start (oanvända resurser, R8-regler).
-- [ ] **A8 (P2)** Starttidsbudget i CI: varna i PR:en om kallstarten ökar mer
-  än 5 %.
-
-- [ ] **A9b (P2)** Resten av StrictMode-fynden på huvudtråden (artefakten
-  `mintv-strictmode-violations`, main 2026-12-19): `FfmpegAudioSetting.load` i
-  `OwnTVApp.onCreate` (en liten SharedPreferences-fil, ~1 ms), `TvImeWatcher` i
-  `TvImeMetrics.kt:48` och `LocaleStore` (avsiktlig, språket måste låsas upp i
-  `attachBaseContext`). Små, så A/B-mät innan något flyttas.
+- [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
+  `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
+  läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
+- [ ] **A6b (P1)** Förhandsladda bilder på Hem (rälsernas affischer och
+  logotyper) med `PrefetchListImages`/`PrefetchGridImages` som i guiden (#104).
+  Hem är första skärmen: starta förhandsladdningen först efter `main-idle` och
+  A/B-mät kallstarten.
 
 ## Spår B – Stabilitet
 
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
-- [ ] **B23 (P1)** Frysdetektering i huvudspelaren. Finns redan i Core för live
-  (`FrozenPictureLadder`: återanslut, ny avkodare, annan motor; `NoFrameWatchdog`,
-  `LiveExoWatchdog`). Kvar: kontrollera att film/serier (VOD) har motsvarande
-  skydd, och att stegen har tester.
+- [ ] **B23 (P1)** ⏸ Frysdetektering i huvudspelaren (kräver riktig enhet och ström för att
+  verifiera ett nytt ingrepp mitt i en film). Granskat 2026-12-20 (Core-pin `ad5b990`): live har
+  `FrozenPictureLadder` (återanslut, ny avkodare, annan motor), `NoFrameWatchdog` och
+  `LiveExoWatchdog`. Film/serier på mpv har `FilmWatchdog` för starten (aldrig öppnad, ingen
+  metadata, ingen bild, fryst första bild), testad i `FilmWatchdogTest` (9 fall). Efter att bilden
+  rört sig bevakas bara arkiv (`watchArchiveStall`: klocka stilla 10 s eller tappade bildrutor).
+  Luckan är B23b.
+- [ ] **B23b (P1)** Film/serier saknar bevakning efter starten: en film vars klocka står still
+  medan den "spelar" (inte buffrar, inte pausad) ligger kvar på fryst bild utan åtgärd. Förslag i
+  Core (`core/v5.2`): bryt ut `watchArchiveStall`s beslut till en ren klass med tester och låt den
+  gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
+  på riktig enhet innan pinnen bumpas.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
   "Försök igen" som har fokus, aldrig en tom svart yta.
@@ -106,18 +105,25 @@ med PR-nummer.
   på seriesidan, `SeriesHealth`) klar; kvar som C13b: bevaka en saknad säsong
   och säg till när leverantören lägger in den.
 - [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
-  bästa kopian per titel; dolda kategorier döljs även i sökningen.
-  Del 1 klar 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
+  bästa kopian per titel; dolda kategorier döljs även i sökningen. Sökningen
+  döljer redan dolda kategorier (Cores `SearchReader`). Del 1 klar: `CopyLens`
+  läser språk- och kvalitetstaggar ("SE|", "4K|", [MULTI]) och låter kopian på
+  profilens språk (spelarens ljud- och textspråk, sedan appens) leda i Film- och
+  Serier-raderna. C14b del 1: i sökträffarna står en titels kopior ihop med
+  profilens bästa kopia först. Kvar: rutnätet, och att läsa Cores
+  `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
+  Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
   även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
 - [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet
 
-- [ ] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
-  samma fokus. Ett första test (`HomeChannelBackFocusTest`) togs ur #66: i CI
-  nådde ned-trycken aldrig kanalraden i testets skal (SaveableStateProvider runt
-  `SmartHomeContent`), trots att `SmartHomeDeviceTest` gör samma väg. Felsök med
-  emulator eller testa via riktiga `OwnTVShell`.
+- [x] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
+  samma fokus. `HomeChannelBackFocusTest` (#62): testets skal gav toppraden en tom
+  `onEnterContent`, så ▼ fastnade på fliken; skalet går nu in via Hems ingångskrok.
+  Grön i home-device-regressions. #62 lägger också till
+  `ProductionStartupTest#remoteOnlyJourneyKeepsFocusOnEveryMainTab` (alla sex flikar,
+  bara D-pad och Tillbaka, i riktiga appen).
 - [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
   1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
   Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
@@ -125,6 +131,9 @@ med PR-nummer.
 - [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
+  Del 1 (#62): `remoteOnlyJourneyKeepsFocusOnEveryMainTab` går igenom alla sex
+  flikar med bara D-pad och Tillbaka och larmar om fokus försvinner, hamnar på fel
+  flik eller om Tillbaka kräver mer än ett tryck. Kvar: dialoger och undersidor.
 - [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
   inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
   ligger i OwnTV_Core.
@@ -206,7 +215,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 - [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
   (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
   med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
-  Bygger på B23 (frysdetektering).
+  Bygger på B23 (frysdetektering). Del 1 (prototyp, bara QA-bygget): när
+  strömmen fallerar (Channel/StreamLink/NotStreaming, stående i 2 s) byter
+  `ReserveStreamSwitcher` till en annan version ur `ChannelVersions`, högst två
+  byten per vald kanal, och minns vilken version som höll. Kvar som F3b: byte
+  vid frusen bild (efter `FrozenPictureLadder`), och på i Stable efter QA-test.
 - [ ] **F4 (P2)** Matchen hittar dig: koppla eventkanaler som "PPV 3:
   Färjestad – Frölunda 19:00" till matchkalendern vid import, så att matchkortet
   visar "Se på PPV 3". Bygger på Mina lag på TV.
@@ -222,6 +235,16 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **A9b (P2)** StrictMode-resterna på huvudtråden: `TvImeWatcher` öppnar sin
+  kalibreringsfil först när den behövs (inte när en popup skapas) och skriver bara när höjden
+  ändrats. `FfmpegAudioSetting.load` ligger kvar i `OwnTVApp.onCreate` med avsikt: valet måste
+  vara fast innan någon spelare finns (en liten fil, ~1 ms). `LocaleStore` är avsiktlig (språket
+  låses i `attachBaseContext`). A/B i PR:en. PR #134, 2026-12-20.
+- [x] **D10 del 2 (P1)** Codec för kanalvalen per profil (`SwedishChannelStore`:
+  ordning, dolda, UHD, föredragen källa) utbruten till
+  `decodeSwedishChoices`/`encodeSwedishChoices` och testad: trasig, för stor
+  eller annan profils JSON ger standardval. #117, 2026-12-19. Del 1 (Hem-rader,
+  Bevaka-listan) är #116.
 - [x] **F2 del 1 (P1)** Affischerna i Film, Serier, Upptäck, VOD-hyllorna och
   Mer › Favoriter visar titeln utan leverantörens prefix ("SE|", "4K|", "EN:")
   och kvalitetstaggar ("[4K]", "(FHD)", "4K" sist). Året och lagrade namn
@@ -229,6 +252,14 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **E1b del 1 (P2)** Upptäck (Film och Serier utan rader) och Svenska kanaler (inga
   matchande kanaler) visar tomläget i `StatePanel` med rubrik och förklaring i stället för en
   grå textrad. Resten som E1c. PR #125, 2026-12-19.
+- [x] **B24b del 1 (P1)** Sport: Resultat-fliken och Kalendern visar felpanelen
+  (`StatePanel`, ERROR) med "Försök igen" när resultaten inte gick att hämta och
+  inget finns sparat. Knappen får fokus när man kommer in på Resultat (▶ eller OK
+  från dagen i Kalendern når den). Resultat bygger om tavlan, Kalendern frågar
+  efter månaden igen. Tomläget "Inga matcher" blir också en `StatePanel`.
+  `scoresEmpty`, test `SportsEmptyStatesTest`. Kvar i B24b: TV/Kanaler, Film,
+  Serier. Idé: Core visar `Failed` även medan ett nytt försök pågår; låt status
+  bli `Loading` under omförsöket. PR #138, 2026-12-20.
 - [x] **D9 (P2)** Fanns redan: TV-guidens påminnelser bröts ut till `GuideReminders`
   (`find`/`toggle`) och testas i `GuideRemindersTest` (lägg till, ta bort, ingen profil,
   misslyckad bokning). Bockad 2026-12-19 i PR #125.
@@ -341,6 +372,18 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   D7d. PR #92, 2026-12-18.
 - [x] **A2b (P0)** Klar genom A2b del 1 (#81, mätning) och A2b2 (#83,
   förhämtning: `destination-ready` −107 ms). Resten följs i A2e och A2d.
+- [x] **A2 del 2 (P0)** Lokal auto-sync (sync-graf, WorkManager, nätverkscallback)
+  startar efter första ritade frame. PR #82, 2026-12-18.
+- [x] **A3 (P0)** Ingen ändring behövdes: Hem ritar första skärmen enbart från
+  lokal data (Room, DataStore, lagrad EPG, cachad sport). PR #82, 2026-12-18.
+- [x] **A4 (P1)** `ReportDrawnWhen` i `MainActivity` och Hem; TTFD i logcat och
+  stämpeln `fully-drawn`. PR #82, 2026-12-18.
+- [x] **A5 (P1)** Hem rekomponeras inte längre var 5:e sekund, och TV-guiden inte
+  vid varje knapptryck. PR #82, 2026-12-18.
+- [x] **A7 (P2)** −32 kB (verktygsfiler bort ur release). Native-bibliotek lämnas
+  okomprimerade med flit (lagring och laddtid på TV:n). PR #82, 2026-12-18.
+- [x] **A8 (P2)** Startup A/B körs på app-PR:er och varnar vid mer än +5 %.
+  PR #82, 2026-12-18.
 - [x] **D7c (P1)** Stable-signeringen kräver att Lagsidans checklista är körd
   på tv med testversionen (QA) av samma commit: fältet `lagsidan_tv_check`
   (datum, högst 14 dagar gammalt) och en lyckad QA-signering av samma SHA.
