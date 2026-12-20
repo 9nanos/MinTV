@@ -345,7 +345,7 @@ internal fun ZoomDialog(current: ZoomMode, onSelect: (ZoomMode) -> Unit, onDismi
  */
 @Composable
 internal fun SourcesDialog(sources: HudSources, onDismiss: () -> Unit) {
-    val loaded by produceState<Pair<List<tv.own.owntv.core.live.ChannelVersion>, Map<Long, Int>>?>(null) {
+    val loaded by produceState<Pair<List<tv.own.owntv.core.live.ChannelVersion>, Map<Long, HudSourceNote>>?>(null) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             val all = sources.load()
             all to all.mapNotNull { v -> sources.noteFor(v.channel)?.let { v.channel.id to it } }.toMap()
@@ -364,7 +364,10 @@ internal fun SourcesDialog(sources: HudSources, onDismiss: () -> Unit) {
             tv.own.owntv.ui.stage.StagePopupOption(
                 title = v.name,
                 subtitle = listOfNotNull(v.categoryName, v.playlistName).filter { it.isNotBlank() }.distinct().joinToString(separator).ifEmpty { null },
-                value = (v.tags + listOfNotNull(notes[v.channel.id]?.let { stringResource(it) })).joinToString(" ").ifEmpty { null },
+                value = v.tags.joinToString(" ").ifEmpty { null },
+                status = notes[v.channel.id]?.let { stringResource(it.text) },
+                statusColor = notes[v.channel.id]?.let { if (it.steady) tv.own.owntv.ui.theme.StageColors.Ok else tv.own.owntv.ui.theme.StageColors.Warn }
+                    ?: androidx.compose.ui.graphics.Color.Unspecified,
                 chosen = playing,
                 modifier = if (index == focusIndex) Modifier.focusRequester(focus) else Modifier,
                 leading = { f -> tv.own.owntv.ui.stage.StagePopupRadio(playing, f) },

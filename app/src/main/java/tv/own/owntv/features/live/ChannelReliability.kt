@@ -127,8 +127,8 @@ internal fun reliableSources(
         onPick = sources.onPick,
         noteFor = { ch ->
             when (store.verdict(ch)) {
-                ChannelReliability.Verdict.HOLDS -> tv.own.owntv.R.string.mintv_source_holds
-                ChannelReliability.Verdict.TROUBLED -> tv.own.owntv.R.string.mintv_source_troubled
+                ChannelReliability.Verdict.HOLDS -> tv.own.owntv.player.HudSourceNote(tv.own.owntv.R.string.mintv_source_holds, steady = true)
+                ChannelReliability.Verdict.TROUBLED -> tv.own.owntv.player.HudSourceNote(tv.own.owntv.R.string.mintv_source_troubled, steady = false)
                 null -> null
             }
         },
