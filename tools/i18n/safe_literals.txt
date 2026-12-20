@@ -32,8 +32,8 @@
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	destination-ready
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	engines-reset
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	first-composition
-1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	fully-drawn
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	first-layout
+1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	fully-drawn
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	main-idle
 2	technical	app/src/main/java/tv/own/owntv/MainActivity.kt	none
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	onCreate deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}
@@ -1400,6 +1400,159 @@
 1	technical	app/src/main/java/tv/own/owntv/features/recordings/RecordingsScreen.kt	rs_${it.rule.id}
 1	log	app/src/main/java/tv/own/owntv/features/recordings/RecordingsViewModel.kt	RecordingsVM
 1	protocol	app/src/main/java/tv/own/owntv/features/recordings/RecordingsViewModel.kt	RecordingsViewModel
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	(?:\\bmed\\b|\\bwith\\b|\\bstarring\\b)\\s+(\\p{Lu}[\\p{L}'-]+(?:\\s+\\p{Lu}[\\p{L}'-]+){1,3})
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Action
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Action & Adventure
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Adventure
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Animation
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Animerat
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Comedy
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Crime
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Documentary
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Dokumentär
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Drama
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Familj
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Family
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Fantasy
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Horror
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Komedi
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Krig
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Krimi
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Kriminal
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Music
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Musik
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Mysterium
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Mystery
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Romance
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Romantik
+2	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Sci-Fi & Fantasy
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Science Fiction
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Skräck
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Thriller
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	War
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	War & Politics
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Western
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	[^\\p{L}\\d-]+
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	\\b((?:19|20)?\\d0)(?:-talet|-tal|s|'s)\\b
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	\\b(?:från|from|år|in)\\s+((?:19|20)\\d\\d)\\b
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	action
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	adventure
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	animat
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	animerad
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	barnfilm
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	best
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	bra
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	bästa
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	comed
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	crime
+2	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	da
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	dansk
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	danska
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	deckare
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	documentar
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	dokumentär
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	drama
+3	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	en
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	engelsk
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	engelska
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	english
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	familj
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	family
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	fantasy
+2	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	fi
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	film
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	filmer
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	finsk
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	finska
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	funny
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	good
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	high rated
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	horror
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	högt betyg
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	komedi
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	kort
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	korta
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	krig
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	krigsfilm
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	krim
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	kul
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	läskig
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	movie
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	movies
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	musical
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	musikal
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	mysteri
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	mysterium
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	mystery
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	nittiotalet
+2	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	no
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	norsk
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	norska
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	rolig
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	roliga
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	roligt
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	romance
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	romantic
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	romantik
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	romantisk
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	rymd
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	rysare
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	sci-fi
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	science
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	serie
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	serier
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	series
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	sextiotalet
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	short
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	show
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	sjuttiotalet
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	skräck
+4	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	sv
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	svensk
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	svenska
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	svenskt
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	swedish
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	tecknad
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	thriller
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	toppbetyg
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	war
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	western
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Äventyr
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	äventyr
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	åttiotalet
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	$it|%
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	${section.metadataType}:
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	${section.metadataType}:$lang:
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	%"$it"%
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	%$it%
+2	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	(
+2	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	)
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	,
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	:kids
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	?
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	AND
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	COALESCE(c.year, c.parsedYear, mc.year) BETWEEN ? AND ?
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	COALESCE(mc.rating, c.rating, 0) * 10 >= ?
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	LEFT JOIN metadata_cache mc ON mc.key = (? || m.tmdbId)
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	LEFT JOIN metadata_match m ON m.localKey = ('${section.metadataType}:' || c.sourceId || ':' || COALESCE(c.remoteId,c.name) || '$tail') AND m.type = ? AND m.confidence >= 0.92
+2	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	OR
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	ORDER BY COALESCE(mc.rating, c.rating, 0) DESC, c.id DESC LIMIT $SCAN_LIMIT
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	SELECT c.id FROM ${section.table} c
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	UPPER(COALESCE(c.providerLanguage, '')) = ?
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	WHERE
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	c.durationSecs > 0 AND c.durationSecs <= ?
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	c.name LIKE ?
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	c.sourceId IN (${sourceIds.joinToString(",") { "?" }})
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	mc.castJson LIKE ?
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	mc.genresJson LIKE ?
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	movie
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	movies
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	se
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	series
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	sv
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	swe
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	tv
 1	technical	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	Search read failed: $what

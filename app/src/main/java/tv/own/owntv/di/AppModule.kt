@@ -176,6 +176,7 @@ val appModule = module {
             get(),
         )
     }
+    single { tv.own.owntv.features.search.AskReader(get(), get(), get()) }
     viewModelOf(::SearchViewModel)
     viewModelOf(::ProfilesViewModel)
     // Activity-scoped session state for the profile gate (configuration-only retention, no saved
