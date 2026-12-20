@@ -68,7 +68,8 @@ med PR-nummer.
   medan den "spelar" (inte buffrar, inte pausad) ligger kvar på fryst bild utan åtgärd. Förslag i
   Core (`core/v5.2`): bryt ut `watchArchiveStall`s beslut till en ren klass med tester och låt den
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
-  på riktig enhet innan pinnen bumpas.
+  på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
+  för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
 - [ ] **B26 (P2)** Granska fler lokala JSON-lagringar som läser allt-eller-inget i en
   `runCatching` (som SHL-kanalvalen gjorde före D10 del 3): en trasig rad ska inte tömma hela
   listan. Börja med `HockeyDiagnostics.events` och sportens sparade val.
@@ -125,7 +126,6 @@ med PR-nummer.
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
   Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
   även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
-- [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet
 
@@ -230,8 +230,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   Bygger på B23 (frysdetektering). Del 1 (prototyp, bara QA-bygget): när
   strömmen fallerar (Channel/StreamLink/NotStreaming, stående i 2 s) byter
   `ReserveStreamSwitcher` till en annan version ur `ChannelVersions`, högst två
-  byten per vald kanal, och minns vilken version som höll. Kvar som F3b: byte
-  vid frusen bild (efter `FrozenPictureLadder`), och på i Stable efter QA-test.
+  byten per vald kanal, och minns vilken version som höll. F3b: byte även
+  vid buffring (`StallWatch`: en stopp på 15 s, eller 3 stopp på minst 2 s inom
+  90 s; öppningen räknas inte, aldrig utan uppkoppling). Kvar som F3c: byte vid
+  frusen bild med rullande klocka (kräver signal från Core:s
+  `FrozenPictureLadder`), och på i Stable efter QA-test.
 - [ ] **F4 (P2)** Matchen hittar dig: koppla eventkanaler som "PPV 3:
   Färjestad – Frölunda 19:00" till matchkalendern vid import, så att matchkortet
   visar "Se på PPV 3". Bygger på Mina lag på TV.
@@ -251,6 +254,13 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B23b del 1 (P1)** Frysbevakningens regel (positionen stilla i 10 s medan uppspelningen
+  inte är pausad; paus eller rörelse nollställer) är en ren klass, `StallClock`, med tester
+  (`StallClockTest`), i stället för inbakad i `OwnTVPlayer.watchArchiveStall`. Samma beteende för
+  arkiv. Core #142 (`core/v5.2`, merge `7a2f9b2`), pinnen bumpad i #143, 2026-12-20.
+- [x] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen. PR #123, 2026-12-20.
+- [x] **B24b, TV/Kanaler (P1)** TV-fliken visar felpanelen med "Försök igen" när kanalerna inte
+  går att läsa (`channelsPanel`). PR #131, 2026-12-20. Kvar i B24b: Film och Serier (efter ägarens ord).
 - [x] **B19 del 1 (P1)** Process-death-jobbet var inte stabilt utan föll varje
   gång redan i steg 1 ("Tab 'Home' selected=false"): toppmenyns flikar hade
   `selected` utan `Role.Tab`, och då rapporterar Compose valet som `checked`

@@ -47,3 +47,12 @@ echo "PASS actual native Sport hub routes and exact Back focus"
 run visibleRowsUseRealFrameClock real-focus tv.own.owntv.performance.NativeRemoteLatencyTest
 adb -s "$serial" pull "/sdcard/Android/data/$qa/files/performance/real-focus.json" "$out/real-focus.json" >/dev/null
 echo "PASS real-clock visible remote focus probe"
+
+# Channel-change time over local loopback video (isolated CH+ presses). The engine's own first-frame
+# lines carry "zap key press to first frame"; keep them next to the app-side numbers.
+adb -s "$serial" logcat -c
+if ! run zapTiming zap; then echo "zap timing failed (non-blocking)"; exit 0; fi
+adb -s "$serial" pull "/sdcard/Android/data/$qa/files/performance/zap.json" "$out/zap.json" >/dev/null
+grep -h "ZAP step" "$out/zap.txt" | sed 's/^INSTRUMENTATION_STATUS: stream=//' || true
+adb -s "$serial" logcat -d -s OwnTV-LivePreviewEngine:I | grep -E "first frame|first position" | sed 's/^.*OwnTV-LivePreviewEngine: //' | tee "$out/zap-engine.txt" || true
+echo "PASS zap timing"
