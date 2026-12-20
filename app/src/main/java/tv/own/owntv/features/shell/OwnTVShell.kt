@@ -1428,7 +1428,7 @@ fun OwnTVShell(
                             onEntryHook = { guideEntry = it },
                             onCategoryEntryHook = { tvCategoryEntry = it },
                             onFullscreen = { openFullscreen() },
-                            onFullscreenMovie = if (tv.own.owntv.BuildConfig.EVENING_CHANNELS) {{ openFullscreen(MainSection.MOVIES) }} else null,
+                            onFullscreenMovie = { openFullscreen(MainSection.MOVIES) },
                             onOpenGuide = { selectFromNav(MainSection.EPG) },
                             onChildFocused = { focusedLayer = ShellLayer.CONTENT },
                             previewEnabled = playerMode == PlayerMode.NONE,
