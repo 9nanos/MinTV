@@ -52,3 +52,6 @@ for i in 1 2 3; do
 done
 # A2d: one Perfetto-traced cold start of B, summarised in the log (ab/trace-summary.txt).
 bash tools/performance/trace-start.sh || true
+# D-pad scrolling on TV, Movies and Series under Perfetto, B (installed now) then A (UI-thread time per frame).
+bash tools/performance/trace-scroll.sh B || true
+prep A >/dev/null 2>&1 && bash tools/performance/trace-scroll.sh A || true

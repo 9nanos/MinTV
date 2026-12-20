@@ -25,6 +25,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
+import tv.own.owntv.core.customize.CustomizationStore
+import tv.own.owntv.core.customize.SectionCustomizations
+import kotlinx.coroutines.flow.Flow
+import tv.own.owntv.core.database.entity.CategoryEntity
+import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.database.dao.CategoryDao
 import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.core.database.entity.ChannelEntity
@@ -50,6 +58,10 @@ import tv.own.owntv.core.settings.SettingsRepository
  * categories, the kids filter and the Customize renames are the same rules on a phone as on a
  * television, so they are not written twice. What stays here is the screen's own behaviour —
  * debouncing and the recents list. A result is never played here: OK goes to it.
+ *
+ * Every list on the page (typed results, programmes, the curated intents and the popular channels,
+ * spoken queries included) also passes [SearchCategoryFilter] with the profile's [hiddenCategories], so
+ * a category hidden or locked on the tabs never surfaces here either (C14).
  */
 class SearchViewModel internal constructor(
     private val profileDao: ProfileDao,
@@ -60,6 +72,7 @@ class SearchViewModel internal constructor(
     private val metadata: MetadataRepository,
     private val metadataProvider: tv.own.owntv.core.metadata.MetadataProvider,
     private val wishlist: tv.own.owntv.features.discovery.WishlistStore,
+    private val customize: CustomizationStore,
     private val askReader: AskReader,
 ) : ViewModel() {
     /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
@@ -73,6 +86,39 @@ class SearchViewModel internal constructor(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, ActiveProfileSources(-1L, emptyList()))
 
+    /**
+     * The category ids this profile may not see, per section — one set, rebuilt only when the profile,
+     * its playlists, categories, Customize hides, locks or kids flag change. Null until first read, and
+     * every list waits for it, so nothing hidden flashes up before the filter is ready.
+     */
+    private val hiddenCategories: StateFlow<HiddenSearchCategories?> = ctx
+        .flatMapLatest { c ->
+            if (c.profileId < 0) flowOf(HiddenSearchCategories.NONE)
+            else combine(
+                profileDao.observeById(c.profileId).map { it?.isKids == true }.distinctUntilChanged(),
+                sectionOf(c.profileId, c.liveSourceIds, MediaType.LIVE),
+                sectionOf(c.profileId, c.movieSourceIds, MediaType.MOVIE),
+                sectionOf(c.profileId, c.seriesSourceIds, MediaType.SERIES),
+            ) { kids, live, movie, series ->
+                HiddenSearchCategories.of(kids, live.first, live.second, movie.first, movie.second, series.first, series.second)
+            }
+        }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.IO)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** One section's categories (from the profile's playlists) with its visible customizations. */
+    private fun sectionOf(profileId: Long, sourceIds: List<Long>, type: MediaType): Flow<Pair<List<CategoryEntity>, SectionCustomizations>> =
+        combine(
+            if (sourceIds.isEmpty()) flowOf(emptyList()) else categoryDao.observe(sourceIds, type),
+            customize.observeVisible(profileId, type),
+        ) { cats, cust -> cats to cust }
+
+    /** [results] with the profile's hidden and locked categories taken out, on IO; empty until the set is known. */
+    private fun kept(results: Flow<SearchResults>) =
+        combine(results, hiddenCategories.filterNotNull()) { r, hidden -> SearchCategoryFilter.apply(r, hidden) }
+            .flowOn(Dispatchers.IO)
+
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
     val results: StateFlow<SearchResults> = _query
@@ -83,7 +129,7 @@ class SearchViewModel internal constructor(
             if (q.length < 2) {
                 flowOf(SearchResults())
             } else {
-                flowOf(search(q))
+                kept(flowOf(search(q)))
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults())
@@ -134,19 +180,22 @@ class SearchViewModel internal constructor(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Channels for the empty page: recently watched, then favourites (both already respect locked
-     *  categories and the profile's playlists). Loaded only while Search is on screen. */
+    /** Channels for the empty page: recently watched, then favourites, from the profile's playlists and
+     *  never from a hidden, locked or (kids) adult category. Loaded only while Search is on screen. */
     val popularChannels: StateFlow<List<ChannelEntity>> = ctx
-        .mapLatest { c ->
-            if (c.profileId < 0) emptyList()
-            else searchRead("popular", emptyList()) {
-                popularOf(
-                    searchReader.curated(c.profileId, c, SearchIntent.CONTINUE, POPULAR_CHANNELS).channels.map { it.channel },
-                    searchReader.curated(c.profileId, c, SearchIntent.CHANNELS, POPULAR_CHANNELS).channels.map { it.channel },
-                    POPULAR_CHANNELS,
-                ) { it.id }
+        .flatMapLatest { c ->
+            if (c.profileId < 0) flowOf(emptyList())
+            else hiddenCategories.filterNotNull().mapLatest { hidden ->
+                searchRead("popular", emptyList()) {
+                    // Read past the cap so hidden rows dropped here still leave POPULAR_CHANNELS to show.
+                    suspend fun visible(i: SearchIntent) = SearchCategoryFilter.apply(
+                        searchReader.curated(c.profileId, c, i, POPULAR_CHANNELS + POPULAR_SLACK), hidden,
+                    ).channels.map { it.channel }
+                    popularOf(visible(SearchIntent.CONTINUE), visible(SearchIntent.CHANNELS), POPULAR_CHANNELS) { it.id }
+                }
             }
         }
+        .flowOn(Dispatchers.IO)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Empties the active profile's recents (core removes that profile's key). */
@@ -174,7 +223,7 @@ class SearchViewModel internal constructor(
     val curatedResults: StateFlow<SearchResults> = combine(_intent, ctx) { i, c -> i to c }
         .flatMapLatest { (i, c) ->
             if (i == null) flowOf(SearchResults())
-            else flowOf(searchReader.curated(c.profileId, c, i))
+            else kept(flowOf(searchReader.curated(c.profileId, c, i)))
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults())
 
@@ -257,6 +306,8 @@ class SearchViewModel internal constructor(
 
     private companion object {
         const val POPULAR_CHANNELS = 5
+        /** Extra rows read for the popular row, so a few hidden ones do not leave it short. */
+        const val POPULAR_SLACK = 15
     }
 
     private suspend fun currentProfileId(): Long? {

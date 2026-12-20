@@ -63,4 +63,12 @@ class HockeyDiagnosticsTest {
         assertEquals(HockeyOutcome.CACHE_WRITE_FAILED, diagnostic.events(SportsCatalog.shl).last().outcome)
         assertFalse(diagnostic.report().contains("Private"))
     }
+    @Test fun oneUnreadableRowDoesNotEraseTheJournal() {
+        // B26: an outcome a later version added must not empty the whole journal.
+        val store = Store()
+        store.texts["hockey-trace:" + SportsCatalog.shl.id] =
+            """[{"stage":"SCHEDULE","outcome":"FROM_THE_FUTURE","at":1},{"stage":"SCHEDULE","outcome":"VALID_SUCCESS","at":2,"count":12}]"""
+        val events = HockeyDiagnostics(store).events(SportsCatalog.shl)
+        assertEquals(listOf(HockeyOutcome.VALID_SUCCESS), events.map { it.outcome })
+    }
 }
