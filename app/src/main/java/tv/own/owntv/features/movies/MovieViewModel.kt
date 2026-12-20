@@ -685,7 +685,7 @@ class MovieViewModel(
             val source = sourceDao.getById(movie.sourceId)
             externalPlayerLauncher.launch(
                 url = url,
-                title = movie.name,
+                title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                 userAgent = source?.userAgent,
                 httpHeaders = SourceOverrides.headersWithReferer(movie.httpHeaders, source),
                 startPositionMs = savedPositionMs(movie),
@@ -715,7 +715,7 @@ class MovieViewModel(
                 val source = sourceDao.getById(movie.sourceId)
                 externalPlayerLauncher.launch(
                     url = url,
-                    title = movie.name,
+                    title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                     userAgent = source?.userAgent,
                     httpHeaders = SourceOverrides.headersWithReferer(movie.httpHeaders, source),
                     startPositionMs = startPositionMs, // the screen's Resume / Start over answer
@@ -745,7 +745,7 @@ class MovieViewModel(
             val pinKey = tv.own.owntv.core.player.enginePinKey(movie.sourceId, "MOVIE", movie.remoteId)
             player.play(
                 playUrl,
-                title = movie.name,
+                title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                 year = movie.year?.toString(),
                 isLive = false,
                 startPositionMs = startPositionMs,
