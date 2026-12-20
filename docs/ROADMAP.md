@@ -70,9 +70,10 @@ med PR-nummer.
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
   på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
   för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
-- [ ] **B26 (P2)** Granska fler lokala JSON-lagringar som läser allt-eller-inget i en
-  `runCatching` (som SHL-kanalvalen gjorde före D10 del 3): en trasig rad ska inte tömma hela
-  listan. Börja med `HockeyDiagnostics.events` och sportens sparade val.
+- [ ] **B26b (P2)** TVmatchens sändningscache (`TvmatchenBroadcastSource.createReader`) läses
+  allt-eller-inget: en trasig tilldelning nollställer även robots- och villkorsstämplarna, så nästa
+  läsning hämtar om robots.txt och villkoren i onödan. Läs tilldelningarna en och en och behåll
+  stämplarna när bara en rad är trasig.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
   "Försök igen" som har fokus, aldrig en tom svart yta. Klart: TV (#131),
@@ -259,6 +260,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B26 (P2)** Lokala JSON-lagringar som läste allt-eller-inget: en trasig rad tömmer inte
+  längre hela listan. Sportvalen (`SportPreferencesCodec`) och hockeyjournalen
+  (`HockeyDiagnostics.events`) i PR #136; kanalvalen per profil (`decodeSwedishChoices`: ordning,
+  dolda kanaler och föredragen källa) i PR #NNN, 2026-12-20. Granskade utan ändring: Bevaka-listan,
+  favoritskuggan, säsongsbevakningen (läser redan rad för rad) och genrelistorna. Rest: B26b.
 - [x] **D10 del 4 (P1)** Sök: fler tester för `AskMinTv` (böjda svenska ord,
   serier, decennier, personnamn) och nya `RevealPositionTest` för Gå till-positionen
   (sidor, saknad rad, läsfel, `maxRows`). Buggfix: genrestammen "war" matchade
