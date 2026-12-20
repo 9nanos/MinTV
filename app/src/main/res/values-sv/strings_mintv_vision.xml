@@ -13,7 +13,10 @@
     <item quantity="other">säsong %1$d, avsnitt %2$s</item>
   </plurals>
   <string name="mintv_series_health_range">%1$d–%2$d</string>
-  <string name="mintv_series_health_more">+%1$d till</string>
+  <plurals name="mintv_series_health_more">
+    <item quantity="one">+%1$d till</item>
+    <item quantity="other">+%1$d till</item>
+  </plurals>
   <string name="mintv_wish_found_row">Nu i ditt bibliotek</string>
   <string name="mintv_wish_missing_row">Saknas hos dig</string>
   <string name="mintv_wish_missing_hint">Finns inte i ditt bibliotek än. Tryck OK för att bevaka, så säger MinTV till när den kommer.</string>

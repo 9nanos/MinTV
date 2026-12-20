@@ -2092,7 +2092,7 @@ private fun seriesHealthLine(gaps: List<SeriesHealth.SeasonGap>): String? {
         parts += androidx.compose.ui.res.pluralStringResource(R.plurals.mintv_series_health_episodes, count, gap.season, episodes)
     }
     val shown = parts.take(MAX_HEALTH_PARTS).toMutableList()
-    if (parts.size > MAX_HEALTH_PARTS) shown += stringResource(R.string.mintv_series_health_more, parts.size - MAX_HEALTH_PARTS)
+    if (parts.size > MAX_HEALTH_PARTS) (parts.size - MAX_HEALTH_PARTS).let { shown += androidx.compose.ui.res.pluralStringResource(R.plurals.mintv_series_health_more, it, it) }
     return stringResource(R.string.mintv_series_health_line, shown.joinToString(dotSeparator()))
 }
 
