@@ -106,7 +106,11 @@ med PR-nummer.
 - [ ] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
   med TMDB, och bevaka saknad säsong.
 - [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
-  bästa kopian per titel; dolda kategorier döljs även i sökningen.
+  bästa kopian per titel; dolda kategorier döljs även i sökningen. Sökningen
+  döljer redan dolda kategorier (Cores `SearchReader`). Del 1 klar: `CopyLens`
+  läser språk- och kvalitetstaggar ("SE|", "4K|", [MULTI]) och låter kopian på
+  profilens språk (spelarens ljud- och textspråk, sedan appens) leda i Film- och
+  Serier-raderna. Kvar som C14b: samma lins i sökträffar och Film/Serier-rutnätet.
 - [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet
