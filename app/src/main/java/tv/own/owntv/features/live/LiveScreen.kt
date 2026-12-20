@@ -161,6 +161,8 @@ fun LiveScreen(
     val previewOnOk by vm.livePreviewOnOk.collectAsStateWithLifecycle()
     val paneChannel by vm.paneChannel.collectAsStateWithLifecycle()
     val channels = vm.channels.collectAsLazyPagingItems()
+    // A channel list that could not be read shows the error panel with Try again, not "no channels" (B24b).
+    val readFailed = tv.own.owntv.features.categorylock.catalogReadFailed(channels.loadState.refresh, channels.itemCount)
     val moveState by vm.moveState.collectAsStateWithLifecycle()
     val categoryMoveState by vm.categoryMoveState.collectAsStateWithLifecycle()
 
@@ -798,6 +800,7 @@ fun LiveScreen(
                             sealed = selectedItem?.sealed == true, pinFocus = firstItemFocus, horizontalAlignment = Alignment.CenterHorizontally,
                             onEnterPin = { selectedItem?.let { listPin.askedFromList(); lockVm.open(tv.own.owntv.core.model.MediaType.LIVE, it.key) } },
                             onNavigateLeft = { openCategories() }.takeIf { lockedKey == null },
+                            onRetry = { channels.retry() }.takeIf { readFailed },
                         )
                     }
                 } else {
