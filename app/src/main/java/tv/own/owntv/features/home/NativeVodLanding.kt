@@ -83,7 +83,7 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                         items(row.cards, key = { it.stableKey }, contentType = { "poster" }) { card ->
                             val key = vodCardKey(row, card)
                             StagePoster(title = card.name, rating = card.rating?.takeIf { it > 0 }?.let(::vodRating),
-                                line = card.year?.toString(), width = 176.mpx, height = 264.mpx, onClick = { onTitle(card) },
+                                line = if (card.lost) stringResource(R.string.mintv_wish_lost) else card.year?.toString(), width = 176.mpx, height = 264.mpx, onClick = { onTitle(card) },
                                 modifier = nav.item(key).testTag(key)) {
                                 VodPosterArt(card.poster, if (movie) OwnTVIcon.MOVIES else OwnTVIcon.SERIES)
                                 // One badge at most: only watched titles outside the library carry it, still and in the accent.

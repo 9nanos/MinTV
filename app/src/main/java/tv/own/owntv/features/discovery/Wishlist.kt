@@ -11,7 +11,7 @@ import tv.own.owntv.core.metadata.TrendingCandidate
  * read and moves a title to "Bevakat – finns nu" the moment the provider adds it. Device-local; never leaves the TV.
  */
 internal data class WishItem(val type: MetadataType, val tmdbId: Int, val title: String, val originalTitle: String?,
-    val year: Int?, val posterPath: String?, val addedAt: Long, val foundAt: Long? = null) {
+    val year: Int?, val posterPath: String?, val addedAt: Long, val foundAt: Long? = null, val lostAt: Long? = null) {
     /** The same conservative identity rule as trending: TMDB id, or exact title plus year. */
     fun asCandidate(rank: Int) = TrendingCandidate(tmdbId, type, title, originalTitle, year, null, posterPath, null, null, 0.0, rank)
 }
@@ -22,7 +22,7 @@ internal object WishlistCodec {
     fun encode(items: List<WishItem>): String = JSONArray().apply {
         items.take(MAX).forEach { put(JSONObject().put("type", it.type.name).put("id", it.tmdbId).put("title", it.title.take(200))
             .put("original", it.originalTitle?.take(200)).put("year", it.year ?: 0).put("poster", it.posterPath).put("at", it.addedAt)
-            .apply { it.foundAt?.let { found -> put("found", found) } }) }
+            .apply { it.foundAt?.let { found -> put("found", found) }; it.lostAt?.let { lost -> put("lost", lost) } }) }
     }.toString()
     fun decode(raw: String?): List<WishItem> = runCatching {
         if (raw.isNullOrBlank() || raw.length > 200_000) return emptyList()
@@ -35,7 +35,7 @@ internal object WishlistCodec {
             val title = row.optString("title").takeIf { it.isNotBlank() } ?: return@mapNotNull null
             WishItem(type, id, title, row.optString("original").takeIf { it.isNotBlank() && !row.isNull("original") },
                 row.optInt("year", 0).takeIf { it in 1888..2100 }, row.optString("poster").takeIf { !row.isNull("poster") && it.matches(posterPath) && !it.contains("..") },
-                row.optLong("at", 0L), row.optLong("found", 0L).takeIf { it > 0 })
+                row.optLong("at", 0L), row.optLong("found", 0L).takeIf { it > 0 }, row.optLong("lost", 0L).takeIf { it > 0 })
         }.distinctBy { it.type to it.tmdbId }
     }.getOrDefault(emptyList())
     /** Newest first; a second press on the same title removes it. */
@@ -49,6 +49,13 @@ internal object WishlistCodec {
 }
 
 internal class WishlistStore(context: Context) {
+    /** Adds wishes that are not already there, newest first; used when favorites vanish from the provider. */
+    fun addAll(profile: Long, items: List<WishItem>) {
+        if (items.isEmpty()) return
+        val current = read(profile)
+        val fresh = items.filter { item -> current.none { it.type == item.type && it.tmdbId == item.tmdbId } }
+        if (fresh.isNotEmpty()) prefs.edit().putString(key(profile), WishlistCodec.encode((fresh + current).take(WishlistCodec.MAX))).apply()
+    }
     private val prefs = context.applicationContext.getSharedPreferences("mintv_wishlist", Context.MODE_PRIVATE)
     private fun key(profile: Long) = "profile_$profile"
     fun read(profile: Long): List<WishItem> = WishlistCodec.decode(prefs.getString(key(profile), null))
