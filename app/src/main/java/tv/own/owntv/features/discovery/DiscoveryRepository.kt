@@ -26,7 +26,8 @@ import tv.own.owntv.core.trending.TrendingScheduleStore
 /** Shared existing candidate cache and Room metadata/catalog index. No history leaves the device. */
 internal class DiscoveryRepository(private val db: OwnTVDatabase, private val settings: SettingsRepository,
     private val customize: CustomizationStore, private val provider: MetadataProvider, private val schedule: TrendingScheduleStore,
-    private val wishlist: WishlistStore, private val visits: VisitStore, private val shadows: FavoriteShadowStore) {
+    private val wishlist: WishlistStore, private val visits: VisitStore, private val shadows: FavoriteShadowStore,
+    private val seasonWatches: tv.own.owntv.features.series.SeasonWatchStore) {
     private val mutex = Mutex()
     private var retryAt = 0L
     private val revision = MutableStateFlow(0L)
@@ -131,7 +132,9 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         val wishes = if (metadataEnabled && !owner.isKids) wishlist.read(profile).filter { it.type == type } else emptyList()
         val since = visits.visit(profile, type, System.currentTimeMillis()).since
         val collector = DiscoveryAccumulator(candidates, seedGenres.take(8).toSet(), wishes, showMissing = metadataEnabled && !owner.isKids,
-            seen = historyRank.keys, since = since, lens = lens)
+            seen = historyRank.keys, since = since, lens = lens,
+            arrivals = if (type == MetadataType.TV && !owner.isKids)
+                tv.own.owntv.features.series.SeasonWatchCodec.arrivals(seasonWatches.read(profile), System.currentTimeMillis()) else emptyMap())
         var last = 0L; var scanned = 0; var ended = false
         val presentWorks = HashSet<Int>()
         while (scanned < 100_000) {

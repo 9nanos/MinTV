@@ -285,6 +285,8 @@ private fun SeriesGrid(
     val context = androidx.compose.ui.platform.LocalContext.current
     val toast = rememberInAppToast()
     val series = vm.series.collectAsLazyPagingItems()
+    // A list that could not be read shows the error panel with Try again, not "empty" (B24b).
+    val readFailed = tv.own.owntv.features.categorylock.catalogReadFailed(series.loadState.refresh, series.itemCount)
     val moveState by vm.moveState.collectAsStateWithLifecycle()
     val categoryMoveState by vm.categoryMoveState.collectAsStateWithLifecycle()
     var contextCategory by remember { mutableStateOf<LiveRailItem?>(null) }
@@ -705,7 +707,7 @@ private fun SeriesGrid(
                         }
                     }
                     if (series.itemCount == 0) {
-                        tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, Modifier.padding(start = fx(84), top = 60.mpx), onNavigateLeft = { openCategories() })
+                        tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, Modifier.padding(start = fx(84), top = 60.mpx), onNavigateLeft = { openCategories() }, onRetry = { series.retry() }.takeIf { readFailed })
                     } else {
                         // The 196 × 294 posters, 26 apart, as many across as fit; the grid grows downwards
                         // (a grid, not a single row). Glow room on every side.
@@ -833,7 +835,7 @@ private fun SeriesGrid(
                 }
                 if (series.itemCount == 0) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, horizontalAlignment = Alignment.CenterHorizontally, onNavigateLeft = { openCategories() }.takeIf { lockedKey == null })
+                        tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, horizontalAlignment = Alignment.CenterHorizontally, onNavigateLeft = { openCategories() }.takeIf { lockedKey == null }, onRetry = { series.retry() }.takeIf { readFailed })
                     }
                 } else if (viewMode == SettingsRepository.VodViewMode.LIST) {
                     tv.own.owntv.ui.components.PrefetchListImages(effectiveListState, 66.mpx, 99.mpx, { series.itemCount }, { i -> series.peek(i)?.let(posterOf) })
@@ -1320,6 +1322,7 @@ private fun EpisodeView(
     val epGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val seasonMeta by vm.seasonEpisodeMeta.collectAsStateWithLifecycle()
     val healthGaps by vm.seriesHealth.collectAsStateWithLifecycle()
+    val seasonWatches by vm.seasonWatches.collectAsStateWithLifecycle()
     // Long-running shows have more seasons than fit on one line (12+): the tabs scroll.
     val seasonRowState = androidx.compose.foundation.lazy.rememberLazyListState()
     val selFocus = remember { FocusRequester() }
@@ -1557,6 +1560,15 @@ private fun EpisodeView(
                     onClick = { vm.toggleFavorite(series) },
                     icon = OwnTVIcon.FAVORITE, iconFilled = favourite, height = 60.mpx, textSize = 20,
                 )
+                // C13b: the newest season TMDB has and the provider lacks can be watched for.
+                healthGaps.lastOrNull { it.wholeSeason }?.season?.let { missingSeason ->
+                    val watching = SeasonWatchCodec.watching(seasonWatches, series.id, missingSeason)
+                    StageButton(
+                        text = stringResource(if (watching) R.string.mintv_season_watching else R.string.mintv_season_watch, missingSeason),
+                        onClick = { vm.toggleSeasonWatch(series, missingSeason) },
+                        icon = OwnTVIcon.BELL, iconFilled = watching, height = 60.mpx, textSize = 20,
+                    )
+                }
                 if (downloadsAllowed && (visibleEpisodes.isNotEmpty() || seasonEpisodes.isNotEmpty())) {
                     StageButton(
                         text = stringResource(R.string.content_download_season),

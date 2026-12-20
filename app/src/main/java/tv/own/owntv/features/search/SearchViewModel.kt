@@ -75,6 +75,7 @@ class SearchViewModel internal constructor(
     private val metadataProvider: tv.own.owntv.core.metadata.MetadataProvider,
     private val wishlist: tv.own.owntv.features.discovery.WishlistStore,
     private val customize: CustomizationStore,
+    private val askReader: AskReader,
 ) : ViewModel() {
     /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
     private val scope = viewModelScope.loggingFailures("SearchViewModel")
@@ -239,9 +240,26 @@ class SearchViewModel internal constructor(
         Log.w("SearchViewModel", "Search could not read the library", e)
     }
 
+    /**
+     * Fråga MinTV: a wish such as "svensk komedi från 90-talet" also searches by genre, year, language,
+     * rating, length and cast. Two or more wishes lead the list; a single one follows the title hits.
+     */
+    private suspend fun withAsked(found: SearchResults, pid: Long, q: String): SearchResults {
+        val ask = AskMinTv.parse(q) ?: return found
+        val answer = try { askReader.ask(pid, ctx.value, ask) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { return found }
+        val lead = ask.signals >= 2
+        return found.copy(
+            movies = (if (lead) answer.movies + found.movies else found.movies + answer.movies).distinctBy { it.id },
+            series = (if (lead) answer.series + found.series else found.series + answer.series).distinctBy { it.id },
+        )
+    }
+
     private suspend fun search(q: String): SearchResults {
         val pid = currentProfileId() ?: return SearchResults()
-        val results = searchReader.search(pid, ctx.value, q)
+        val found = searchReader.search(pid, ctx.value, q)
+        val results = withAsked(found, pid, q)
         // C14b Profilens lins: each title's copy in the profile's languages comes first.
         val lens = runCatching {
             tv.own.owntv.features.discovery.CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first())
