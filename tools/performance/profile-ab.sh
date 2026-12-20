@@ -41,3 +41,14 @@ measure() {
 }
 for round in $(seq 1 "$rounds"); do for v in A B; do prep $v; measure $v $round; done; done
 python3 tools/performance/summarize-ab.py $results ab/timeline.txt | tee ab/summary.txt
+# A2d: what the main thread runs during a cold start, for the last installed variant (B). The app
+# logs main-thread messages of 16 ms or more under OwnTVMain when launched with owntv.traceMain.
+echo "Main-thread trace, B, 3 cold starts (ms since process start):" | tee ab/maintrace.txt
+for i in 1 2 3; do
+  adb shell am force-stop $qa; sleep 2; adb logcat -c
+  adb shell am start -W --ez owntv.traceMain true -n $comp | grep TotalTime | tee -a ab/maintrace.txt
+  sleep 8
+  adb logcat -d -s OwnTVMain:D OwnTVPerf:D | grep -E 'OwnTV' | sed -E 's/^.*(OwnTV[A-Za-z]+)/\1/' | tee -a ab/maintrace.txt
+done
+# A2d: one Perfetto-traced cold start of B, summarised in the log (ab/trace-summary.txt).
+bash tools/performance/trace-start.sh || true
