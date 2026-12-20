@@ -807,6 +807,57 @@ class ProductionStartupTest {
                 }
             }
 
+            fun inside(tag: String) = focused().singleOrNull()?.let { node -> generateSequence(node) { it.parent }
+                .any { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == tag } } == true
+            fun await(what: String, condition: () -> Boolean) {
+                if (runCatching { compose.waitUntil(5_000, condition) }.isFailure) fail("Väntade förgäves: $what")
+            }
+            fun focusedTag() = focused().singleOrNull()?.let { node -> generateSequence(node) { it.parent }
+                .firstNotNullOfOrNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) } }
+
+            // 2b. The guide from the top row's utility: OK opens it, ▼ enters it, Back is one press to the tab.
+            trace.append("— GUIDE —\n")
+            headerTo("PROFILE", "HOME")
+            repeat(2) { press(KeyEvent.KEYCODE_DPAD_RIGHT, "HOME") }
+            if (focusedTag() != "header-guide") fail("▶▶ från Profil når inte Guide-knappen")
+            press(KeyEvent.KEYCODE_DPAD_CENTER, "TV")
+            press(KeyEvent.KEYCODE_DPAD_DOWN, "TV")
+            await("▼ in i guiden") { focused().singleOrNull() != null && !inside("navigation-global") }
+            trace.append("in: ${describe()}\n")
+            press(KeyEvent.KEYCODE_DPAD_DOWN, "TV")
+            press(KeyEvent.KEYCODE_DPAD_RIGHT, "TV")
+            press(KeyEvent.KEYCODE_DPAD_LEFT, "TV")
+            press(KeyEvent.KEYCODE_BACK, "TV")
+            if (!inHeader("TV")) fail("Tillbaka från guiden landar inte på TV-fliken")
+            press(KeyEvent.KEYCODE_BACK, "HOME")
+            if (!inHeader("HOME")) fail("Tillbaka från TV-fliken går inte till Hem")
+
+            // 2c. A settings page: OK opens it from its row, Back returns to that row, then the menu, the tab.
+            trace.append("— INSTÄLLNINGSSIDA —\n")
+            headerTo("PROFILE", "HOME")
+            press(KeyEvent.KEYCODE_DPAD_DOWN, "PROFILE")
+            await("▼ in i Profil-menyn") { inside("settings-categories") }
+            var steps = 0
+            while (focusedTag() != "settings-section-SYSTEM" && steps < 8) { press(KeyEvent.KEYCODE_DPAD_DOWN, "PROFILE"); steps++ }
+            if (focusedTag() != "settings-section-SYSTEM") fail("Når inte kategorin Sport & system med ▼")
+            press(KeyEvent.KEYCODE_DPAD_RIGHT, "PROFILE")
+            if (inside("settings-categories")) fail("▶ från kategorin går inte till raderna")
+            steps = 0
+            while (focusedTag() != "settings-row-tab_ABOUT" && steps < 30) { press(KeyEvent.KEYCODE_DPAD_DOWN, "PROFILE"); steps++ }
+            if (focusedTag() != "settings-row-tab_ABOUT") fail("Når inte raden Om appen med ▼")
+            press(KeyEvent.KEYCODE_DPAD_CENTER, "PROFILE")
+            await("sidan Om appen öppnas") { compose.onAllNodesWithTag("settings-categories").fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty() }
+            trace.append("sida: ${describe()}\n")
+            press(KeyEvent.KEYCODE_DPAD_DOWN, "PROFILE")
+            press(KeyEvent.KEYCODE_BACK, "PROFILE")
+            await("Tillbaka landar på raden Om appen") { focusedTag() == "settings-row-tab_ABOUT" }
+            press(KeyEvent.KEYCODE_BACK, "PROFILE")
+            if (focusedTag() != "settings-section-SYSTEM") fail("Tillbaka från raderna landar inte på kategorin")
+            press(KeyEvent.KEYCODE_BACK, "PROFILE")
+            if (!inHeader("PROFILE")) fail("Tillbaka från kategorin landar inte på Profil-fliken")
+            press(KeyEvent.KEYCODE_BACK, "HOME")
+            if (!inHeader("HOME")) fail("Tillbaka från Profil går inte till Hem")
+
             // 3. Back on Home asks before leaving; Back again closes the question and keeps the Home tab.
             var exitLabel = ""
             scenario.onActivity { exitLabel = it.getString(R.string.content_exit_owntv) }
