@@ -263,7 +263,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **B26 (P2)** Lokala JSON-lagringar som läste allt-eller-inget: en trasig rad tömmer inte
   längre hela listan. Sportvalen (`SportPreferencesCodec`) och hockeyjournalen
   (`HockeyDiagnostics.events`) i PR #136; kanalvalen per profil (`decodeSwedishChoices`: ordning,
-  dolda kanaler och föredragen källa) i PR #NNN, 2026-12-20. Granskade utan ändring: Bevaka-listan,
+  dolda kanaler och föredragen källa) i PR #161, 2026-12-20. Granskade utan ändring: Bevaka-listan,
   favoritskuggan, säsongsbevakningen (läser redan rad för rad) och genrelistorna. Rest: B26b.
 - [x] **D10 del 4 (P1)** Sök: fler tester för `AskMinTv` (böjda svenska ord,
   serier, decennier, personnamn) och nya `RevealPositionTest` för Gå till-positionen
