@@ -221,7 +221,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   kalibreringsfil först när den behövs (inte när en popup skapas) och skriver bara när höjden
   ändrats. `FfmpegAudioSetting.load` ligger kvar i `OwnTVApp.onCreate` med avsikt: valet måste
   vara fast innan någon spelare finns (en liten fil, ~1 ms). `LocaleStore` är avsiktlig (språket
-  låses i `attachBaseContext`). A/B i PR:en. PR #PRNR, 2026-12-20.
+  låses i `attachBaseContext`). A/B i PR:en. PR #134, 2026-12-20.
 - [x] **F2 del 1 (P1)** Affischerna i Film, Serier, Upptäck, VOD-hyllorna och
   Mer › Favoriter visar titeln utan leverantörens prefix ("SE|", "4K|", "EN:")
   och kvalitetstaggar ("[4K]", "(FHD)", "4K" sist). Året och lagrade namn
