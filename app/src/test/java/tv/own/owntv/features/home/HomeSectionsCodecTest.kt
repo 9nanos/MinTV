@@ -37,4 +37,12 @@ class HomeSectionsCodecTest {
         assertEquals(order.distinct(), order)
         assertEquals(HomeSection.entries.size, order.size)
     }
+
+    @Test fun `an unknown name first does not push out a valid section last (B25)`() {
+        val all = HomeSection.entries.map { "\"${it.name}\"" }
+        val raw = """{"owner":$owner,"hidden":["BORTTAGEN",${all.joinToString(",")}],"order":["BORTTAGEN",${all.reversed().joinToString(",")}]}"""
+        assertEquals(HomeSection.entries.toSet(), decodeHidden(raw, owner))
+        val fixed = listOf(HomeSection.LIVE, HomeSection.SPORT, HomeSection.TWITCH)
+        assertEquals(fixed + HomeSection.entries.reversed().filter { it !in fixed }, decodeOrder(raw, owner))
+    }
 }
