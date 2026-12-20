@@ -80,6 +80,7 @@ val appModule = module {
     singleOf(::HomeSections)
     single { tv.own.owntv.features.discovery.WishlistStore(get()) }
     single { tv.own.owntv.features.discovery.VisitStore(get()) }
+    single { tv.own.owntv.features.discovery.FavoriteShadowStore(get()) }
     singleOf(::DiscoveryRepository)
     singleOf(::SwedishChannelStore)
     singleOf(::ShlRepository)

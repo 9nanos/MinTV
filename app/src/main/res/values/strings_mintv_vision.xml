@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="mintv_reserve_switched">Switched to a backup stream</string>
   <string name="mintv_series_health_line">Not at your provider: %1$s</string>
   <plurals name="mintv_series_health_seasons">
     <item quantity="one">season %1$s</item>
@@ -19,6 +20,7 @@
   <string name="mintv_wish_missing_hint">Not in your library yet. Press OK to watch for it, and MinTV tells you when it arrives.</string>
   <string name="mintv_wish_watching">Watching</string>
   <string name="mintv_new_since_row">New since your last visit</string>
+  <string name="mintv_wish_lost">Not at your provider right now</string>
   <string name="mintv_wish_search_title">Not here yet? Watch for it and MinTV tells you when your provider adds it.</string>
   <string name="mintv_wish_search_action">Watch for %1$s</string>
   <string name="mintv_wish_search_watching">Watching %1$s ✓</string>

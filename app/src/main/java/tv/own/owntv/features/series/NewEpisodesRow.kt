@@ -81,12 +81,14 @@ internal suspend fun loadNewEpisodes(db: OwnTVDatabase, profileId: Long, history
 
 /**
  * Lazy: reads only while the Serier discovery page is composed, never on Home or at start-up.
- * Null while the first read runs (the row then shows its placeholder); empty when nothing is new.
+ * Null while the first read runs; empty when nothing is new. A finished read updates the profile's
+ * [NewEpisodesMemory] flag, which decides whether the next visit shows a placeholder while reading.
  */
 @Composable
 internal fun rememberNewEpisodes(enabled: Boolean, profileId: Long, history: List<DiscoveryCard>,
     continuation: List<LauncherContinuationItem>): List<Pair<DiscoveryCard, NewEpisodePick>>? {
     val db: OwnTVDatabase = koinInject()
+    val memory = rememberNewEpisodesMemory()
     val skip = remember(continuation) {
         continuation.filter { it.kind == LauncherContinuationKind.EPISODE }.flatMap { listOf(it.sourceItemId, it.targetItemId) }.toSet()
     }
@@ -94,7 +96,7 @@ internal fun rememberNewEpisodes(enabled: Boolean, profileId: Long, history: Lis
     var result by remember(profileId, enabled) { mutableStateOf<List<Pair<DiscoveryCard, NewEpisodePick>>?>(null) }
     LaunchedEffect(active, profileId, history, skip) {
         if (!active) { result = emptyList(); return@LaunchedEffect }
-        result = try { loadNewEpisodes(db, profileId, history, skip) }
+        result = try { loadNewEpisodes(db, profileId, history, skip).also { memory.remember(profileId, it.isNotEmpty()) } }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { emptyList() }
     }
@@ -134,7 +136,7 @@ private fun NewEpisodeBadge(count: Int, modifier: Modifier) {
         style = stageText(18, 800), color = accent.onAccent, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
-/** The row while its first read runs: the heading and posters in their final size, no shimmer. */
+/** The row while its first read runs, when it had content last time: the heading and posters in their final size, no shimmer. */
 @Composable
 internal fun NewEpisodesPlaceholder(count: Int = 6) {
     Column(verticalArrangement = Arrangement.spacedBy(10.mpx)) {

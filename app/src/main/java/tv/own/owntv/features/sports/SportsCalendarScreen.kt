@@ -149,6 +149,8 @@ internal fun SportsCalendarScreen(
     LaunchedEffect(menuFor) { menuChannels = menuFor?.let { vm.channelsFound(it) }.orEmpty() }
     val gridFocus = remember { FocusRequester() }
     val listFocus = remember { FocusRequester() }
+    val retryFocus = remember { FocusRequester() }
+    val failed = cal?.status == CalendarStatus.Failed
     val rowFocus = remember { HashMap<String, FocusRequester>() }
     fun focusOf(key: String) = rowFocus.getOrPut(key) { FocusRequester() }
     // Back from a match lands on the row it was opened from.
@@ -212,7 +214,7 @@ internal fun SportsCalendarScreen(
                     focused = gridFocused, columnOf = ::columnOf,
                     modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.mpx)
                         .focusRequester(gridFocus)
-                        .focusProperties { right = if (dayMatches.isNotEmpty()) listFocus else FocusRequester.Cancel }
+                        .focusProperties { right = if (dayMatches.isNotEmpty()) listFocus else if (failed) retryFocus else FocusRequester.Cancel }
                         .onFocusChanged { gridFocused = it.isFocused; if (it.isFocused) focusAt = CalendarFocus.GRID else if (focusAt == CalendarFocus.GRID) focusAt = CalendarFocus.ELSEWHERE }
                         .onPreviewKeyEvent { e ->
                             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -225,6 +227,7 @@ internal fun SportsCalendarScreen(
                                 Key.DirectionDown -> { go(day.plusDays(7)); true }
                                 Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
                                     if (dayMatches.isNotEmpty()) runCatching { listFocus.requestFocus() }
+                                    else if (failed) runCatching { retryFocus.requestFocus() }
                                     true
                                 }
                                 else -> false
@@ -239,6 +242,7 @@ internal fun SportsCalendarScreen(
                 day = day, matches = dayMatches, cal = cal, filter = filter, locale = locale,
                 nextAfter = days.filterKeys { it > day }.toSortedMap().values.firstOrNull()?.firstOrNull(),
                 onOpenLeague = onOpenLeague, gridFocus = gridFocus,
+                retryFocus = retryFocus, onRetry = vm::retryMonth,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             ) { i, m ->
                 val requester = focusOf(m.key)
@@ -438,6 +442,8 @@ private fun DayPanel(
     nextAfter: Match?,
     onOpenLeague: (String) -> Unit,
     gridFocus: FocusRequester,
+    retryFocus: FocusRequester,
+    onRetry: () -> Unit,
     modifier: Modifier,
     row: @Composable (Int, Match) -> Unit,
 ) {
@@ -473,6 +479,8 @@ private fun DayPanel(
                 tv.own.owntv.ui.components.StatePanel(
                     stringResource(R.string.sports_empty_unreachable),
                     kind = tv.own.owntv.ui.components.StateKind.ERROR,
+                    action = tv.own.owntv.ui.components.StateAction(stringResource(R.string.common_retry), onRetry),
+                    actionFocus = retryFocus,
                     centered = true,
                 )
             }
