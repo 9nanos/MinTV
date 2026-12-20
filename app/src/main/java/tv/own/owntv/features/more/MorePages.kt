@@ -544,7 +544,7 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
         value = withContext(Dispatchers.IO) { PlaybackErrorLog.read(context) }
     }
     // The last crash survives the process (Core's CrashRecorder); show it above the playback log.
-    val crash by produceState<LastCrash?>(initialValue = null) {
+    val crash by produceState<LastCrash?>(initialValue = null, refresh) {
         value = withContext(Dispatchers.IO) { parseLastCrash(tv.own.owntv.core.util.CrashRecorder.read(context)) }
     }
     val exportFocus = remember { FocusRequester() }
@@ -563,13 +563,17 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
                     exportFailed = path == null
                 }
             })
-            if (!entries.isNullOrEmpty()) StageTool(stringResource(R.string.settings_clear_log), icon = OwnTVIcon.TRASH, danger = true, onClick = {
+            // Clear takes the recorded crash with it, so the row and the start-up notice go too (B21b).
+            if (!entries.isNullOrEmpty() || crash != null) StageTool(stringResource(R.string.settings_clear_log), icon = OwnTVIcon.TRASH, danger = true, onClick = {
                 PlaybackErrorLog.clear(context)
                 exportPath = null
                 exportFailed = false
-                refresh++
-                onCountChanged()
                 runCatching { exportFocus.requestFocus() }
+                scope.launch {
+                    withContext(Dispatchers.IO) { tv.own.owntv.core.util.CrashRecorder.clear(context) }
+                    refresh++
+                    onCountChanged()
+                }
             })
         }
         val hasRows = !entries.isNullOrEmpty() || crash != null
