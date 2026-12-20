@@ -1160,12 +1160,16 @@ fun OwnTVShell(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxSize()
-                    // Transparent while Glass is on, so the picture or the Stage page shows through the gaps
-                    // between the panels; the page colour otherwise.
-                    .background(shellBase)
-                    // The Stage page, across the whole width — under a docked rail's reserve too.
-                    // Over a picture it draws only the Accent light; the picture shows through.
-                    .stageBackground(tv.own.owntv.ui.theme.stageAccent.accent),
+                    // Home paints its own opaque page over this whole area, so the page colour and the Stage
+                    // lights under it are never seen: skipping them saves several screen-sized fills in every
+                    // frame Home draws, the first frame at start-up included (roadmap A2f).
+                    .then(if (selectedSection == MainSection.HOME && !homeSetupOpen) Modifier else Modifier
+                        // Transparent while Glass is on, so the picture or the Stage page shows through the gaps
+                        // between the panels; the page colour otherwise.
+                        .background(shellBase)
+                        // The Stage page, across the whole width — under a docked rail's reserve too.
+                        // Over a picture it draws only the Accent light; the picture shows through.
+                        .stageBackground(tv.own.owntv.ui.theme.stageAccent.accent)),
             ) {
                 // Live TV's view (List / Guide), and how a guide — the TV Guide or Live TV's Guide view —
                 // starts a channel or an archive programme: through LiveViewModel, the one live path.

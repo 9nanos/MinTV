@@ -12,3 +12,4 @@ HSPLtv/own/owntv/features/home/HomeDashboardKt**;->**(**)**
 HSPLtv/own/owntv/OwnTVApp**;->**(**)**
 # A6b 2026-12-19: Hem förhandsladdar rälsernas logotyper efter första lediga huvudtråden.
 HSPLtv/own/owntv/ui/components/ImagePrefetchKt**;->**(**)**
+HSPLtv/own/owntv/MainActivity**;->**(**)**
