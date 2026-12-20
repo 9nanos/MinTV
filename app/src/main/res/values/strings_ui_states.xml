@@ -3,4 +3,7 @@
   <!-- Titles for the shared empty/error/offline panel (StatePanel, roadmap E1). -->
   <string name="state_downloads_empty_title">No downloads</string>
   <string name="state_recordings_empty_title">No recordings</string>
+  <string name="state_discovery_empty_title">Nothing to discover yet</string>
+  <string name="state_curated_empty_title">No matching channels</string>
+  <string name="state_curated_empty_body">Open All channels to search your own library.</string>
 </resources>
