@@ -37,10 +37,16 @@ med PR-nummer.
 
 ## Spår A – Prestanda och starttid
 
-- [ ] **A2g (P2)** Efter A2f återstår ~600 ms COMMAND_ISSUE i första
-  bildrutan på emulatorn (`FillRectOp` ×242, `CircularRRectOp` ×108: kortens
-  ytor och rundade hörn). Mät på riktig Chromecast innan mer görs: emulatorns
-  mjukvaru-GPU överdriver fyllnadskostnaden.
+- [ ] **A2g (P2)** Första bildrutans ~600 ms på RenderThread är nästan bara
+  shaderkompilering (`shader_compile`/`cache_miss` för ~9 program: FillRect,
+  AtlasText, Texture, CircularRRect, FillRRect, AAConvexPath, DrawAtlasPath,
+  PathStencilCover). Emulatorn sparar inte Skias shadercache mellan starter,
+  så där betalas den varje gång. På en riktig enhet betalas den bara vid första
+  starten efter installation eller uppdatering, men det är just då QA-versionen
+  testas. Möjlig vinst: färre olika program i första bildrutan, till exempel
+  att stigarna (vektorikoner och egna former: AAConvexPath, DrawAtlasPath,
+  PathStencilCover, ~130 ms) ritas som rundade rektanglar eller bitmappar.
+  Bekräfta med en Perfetto-spårning på Chromecast först.
 - [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
   visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
 - [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
