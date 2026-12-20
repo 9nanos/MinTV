@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="mintv_evening_tab">Tonight\'s channels</string>
+  <string name="mintv_evening_tonight">Tonight for you</string>
+  <string name="mintv_evening_horror">Horror</string>
+  <string name="mintv_evening_swedish">Swedish</string>
+  <string name="mintv_evening_now">Now: %1$s</string>
+  <plurals name="mintv_evening_minutes_left">
+    <item quantity="one">· %d min left</item>
+    <item quantity="other">· %d min left</item>
+  </plurals>
+  <string name="mintv_evening_next">Next: %1$s</string>
+  <string name="mintv_evening_from_start">Watch from the start</string>
+  <string name="mintv_evening_empty_title">No evening channels yet</string>
+  <string name="mintv_evening_empty_body">Evening channels are made from your movies: horror, Swedish and recently added. They appear once your library has enough of them.</string>
+  <string name="mintv_evening_failed_title">Could not read your movies</string>
+  <string name="mintv_evening_failed_body">The evening channels are made from your movie library, which could not be read just now.</string>
+</resources>
