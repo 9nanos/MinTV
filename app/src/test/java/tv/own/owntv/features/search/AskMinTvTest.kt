@@ -49,4 +49,40 @@ class AskMinTvTest {
         // A lower-case "med" without a name is no person.
         assertNull(AskMinTv.parse("en film med"))
     }
+
+    @Test fun shortEnglishGenreStemsMustBeTheWholeWord() {
+        // "Star Wars" and "Warcraft" are titles, not a wish for war films.
+        assertNull(AskMinTv.parse("star wars"))
+        assertNull(AskMinTv.parse("warcraft"))
+        assertTrue("War" in AskMinTv.parse("war movies")!!.genres)
+        assertTrue("Krig" in AskMinTv.parse("krigsfilmer")!!.genres)
+    }
+
+    @Test fun swedishStemsMatchInflectedWords() {
+        assertTrue("Horror" in AskMinTv.parse("läskiga filmer")!!.genres)
+        assertTrue("Documentary" in AskMinTv.parse("dokumentärer om rymden")!!.genres)
+        assertTrue("Science Fiction" in AskMinTv.parse("dokumentärer om rymden")!!.genres)
+    }
+
+    @Test fun seriesKindAndShortness() {
+        val q = AskMinTv.parse("bra serier från 2000-talet")!!
+        assertEquals(AskQuery.Kind.SERIES, q.kind)
+        assertEquals(7.0, q.minRating!!, 0.0)
+        assertEquals(2000, q.yearFrom); assertEquals(2009, q.yearTo)
+        // "kort" asks for a film, but an explicit "serie" is kept.
+        assertEquals(AskQuery.Kind.SERIES, AskMinTv.parse("kort serie")!!.kind)
+    }
+
+    @Test fun twoDigitDecadesAroundTheCentury() {
+        assertEquals(2020, AskMinTv.parse("komedi från 20-talet")!!.yearFrom)
+        assertEquals(1930, AskMinTv.parse("drama 30s")!!.yearFrom)
+        assertEquals(2000, AskMinTv.parse("action 00-talet")!!.yearFrom)
+    }
+
+    @Test fun personNeedsACapitalisedNameOfTwoToFourWords() {
+        assertNull(AskMinTv.parse("komedi med Madonna")!!.person)
+        assertEquals("Meryl Streep", AskMinTv.parse("movies with Meryl Streep")!!.person)
+        // A lower-case name is not read as a person, and alone it carries no wish.
+        assertNull(AskMinTv.parse("med brad pitt"))
+    }
 }
