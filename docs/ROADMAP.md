@@ -102,6 +102,8 @@ med PR-nummer.
   och säg till när leverantören lägger in den.
 - [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
   bästa kopian per titel; dolda kategorier döljs även i sökningen.
+  Del 1 klar 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
+  även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
 - [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet
