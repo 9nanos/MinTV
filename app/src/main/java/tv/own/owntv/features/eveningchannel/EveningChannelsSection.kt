@@ -142,7 +142,7 @@ internal fun ColumnScope.EveningNowLines(kind: EveningChannelKind, on: EveningNo
         maxLines = 1, overflow = TextOverflow.Ellipsis)
     Spacer(Modifier.height(6.mpx))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.mintv_evening_now, on.current.film.title), style = stageText(24, 700),
+        Text(stringResource(R.string.mintv_evening_now, on.current.film.title), style = stageText(22, 700),
             color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Spacer(Modifier.width(10.mpx))
         val minutes = minutesLeft(on.remainingMs)
