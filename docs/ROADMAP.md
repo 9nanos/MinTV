@@ -1,6 +1,6 @@
 # Min TV – långsiktig roadmap
 
-Senast uppdaterad: 2026-12-19. Underhålls av Claude.
+Senast uppdaterad: 2026-12-20. Underhålls av Claude.
 
 Den här filen är arbetskön för det schemalagda arbetet. Var tredje timme tas
 **den första ogjorda punkten** (P0 före P1 före P2, uppifrån och ned) och görs
@@ -49,20 +49,22 @@ med PR-nummer.
   Hem är första skärmen: starta förhandsladdningen först efter `main-idle` och
   A/B-mät kallstarten.
 
-- [ ] **A9b (P2)** Resten av StrictMode-fynden på huvudtråden (artefakten
-  `mintv-strictmode-violations`, main 2026-12-19): `FfmpegAudioSetting.load` i
-  `OwnTVApp.onCreate` (en liten SharedPreferences-fil, ~1 ms), `TvImeWatcher` i
-  `TvImeMetrics.kt:48` och `LocaleStore` (avsiktlig, språket måste låsas upp i
-  `attachBaseContext`). Små, så A/B-mät innan något flyttas.
-
 ## Spår B – Stabilitet
 
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
-- [ ] **B23 (P1)** Frysdetektering i huvudspelaren. Finns redan i Core för live
-  (`FrozenPictureLadder`: återanslut, ny avkodare, annan motor; `NoFrameWatchdog`,
-  `LiveExoWatchdog`). Kvar: kontrollera att film/serier (VOD) har motsvarande
-  skydd, och att stegen har tester.
+- [ ] **B23 (P1)** ⏸ Frysdetektering i huvudspelaren (kräver riktig enhet och ström för att
+  verifiera ett nytt ingrepp mitt i en film). Granskat 2026-12-20 (Core-pin `ad5b990`): live har
+  `FrozenPictureLadder` (återanslut, ny avkodare, annan motor), `NoFrameWatchdog` och
+  `LiveExoWatchdog`. Film/serier på mpv har `FilmWatchdog` för starten (aldrig öppnad, ingen
+  metadata, ingen bild, fryst första bild), testad i `FilmWatchdogTest` (9 fall). Efter att bilden
+  rört sig bevakas bara arkiv (`watchArchiveStall`: klocka stilla 10 s eller tappade bildrutor).
+  Luckan är B23b.
+- [ ] **B23b (P1)** Film/serier saknar bevakning efter starten: en film vars klocka står still
+  medan den "spelar" (inte buffrar, inte pausad) ligger kvar på fryst bild utan åtgärd. Förslag i
+  Core (`core/v5.2`): bryt ut `watchArchiveStall`s beslut till en ren klass med tester och låt den
+  gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
+  på riktig enhet innan pinnen bumpas.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
   "Försök igen" som har fokus, aldrig en tom svart yta.
@@ -226,6 +228,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **A9b (P2)** StrictMode-resterna på huvudtråden: `TvImeWatcher` öppnar sin
+  kalibreringsfil först när den behövs (inte när en popup skapas) och skriver bara när höjden
+  ändrats. `FfmpegAudioSetting.load` ligger kvar i `OwnTVApp.onCreate` med avsikt: valet måste
+  vara fast innan någon spelare finns (en liten fil, ~1 ms). `LocaleStore` är avsiktlig (språket
+  låses i `attachBaseContext`). A/B i PR:en. PR #134, 2026-12-20.
 - [x] **D10 del 2 (P1)** Codec för kanalvalen per profil (`SwedishChannelStore`:
   ordning, dolda, UHD, föredragen källa) utbruten till
   `decodeSwedishChoices`/`encodeSwedishChoices` och testad: trasig, för stor

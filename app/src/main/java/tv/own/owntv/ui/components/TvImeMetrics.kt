@@ -45,13 +45,19 @@ internal class TvImeWatcher(private val hostView: View) {
     var imeRequested by mutableStateOf(false)
         private set
 
-    private val prefs = hostView.context.applicationContext.getSharedPreferences(
-        "owntv_ime_calibration",
-        Context.MODE_PRIVATE,
-    )
+    // Opened on first use: most popups never show the keyboard, and the file read is a disk read on
+    // the main thread (StrictMode, A9b).
+    private val prefs by lazy(LazyThreadSafetyMode.NONE) {
+        hostView.context.applicationContext.getSharedPreferences(
+            "owntv_ime_calibration",
+            Context.MODE_PRIVATE,
+        )
+    }
     private val rect = Rect()
     private var baselineVisibleBottom = -1
     private var attached = false
+    /** Last height written this session, so layout passes with the keyboard up don't rewrite the file. */
+    private var savedHeight = -1
     private val globalLayoutListener = ViewTreeObserver.OnGlobalLayoutListener { recompute("layout") }
 
     fun attach() {
@@ -124,7 +130,8 @@ internal class TvImeWatcher(private val hostView: View) {
             frameObscured >= minKeyboard -> frameObscured to TvImeMetrics.Source.VISIBLE_FRAME
             else -> null
         }
-        if (measured != null) {
+        if (measured != null && measured.first != savedHeight) {
+            savedHeight = measured.first
             prefs.edit { putInt(KEY_CALIBRATED_HEIGHT, measured.first) }
         }
 
