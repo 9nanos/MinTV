@@ -44,10 +44,6 @@ med PR-nummer.
 - [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
   `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
   läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
-- [ ] **A6b (P1)** Förhandsladda bilder på Hem (rälsernas affischer och
-  logotyper) med `PrefetchListImages`/`PrefetchGridImages` som i guiden (#104).
-  Hem är första skärmen: starta förhandsladdningen först efter `main-idle` och
-  A/B-mät kallstarten.
 
 ## Spår B – Stabilitet
 
@@ -64,7 +60,8 @@ med PR-nummer.
   medan den "spelar" (inte buffrar, inte pausad) ligger kvar på fryst bild utan åtgärd. Förslag i
   Core (`core/v5.2`): bryt ut `watchArchiveStall`s beslut till en ren klass med tester och låt den
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
-  på riktig enhet innan pinnen bumpas.
+  på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
+  för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
   "Försök igen" som har fokus, aldrig en tom svart yta.
@@ -107,7 +104,6 @@ med PR-nummer.
   Serier-raderna. C14b del 1: i sökträffarna står en titels kopior ihop med
   profilens bästa kopia först. Kvar: rutnätet, och att läsa Cores
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
-- [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet
 
@@ -228,6 +224,13 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B23b del 1 (P1)** Frysbevakningens regel (positionen stilla i 10 s medan uppspelningen
+  inte är pausad; paus eller rörelse nollställer) är en ren klass, `StallClock`, med tester
+  (`StallClockTest`), i stället för inbakad i `OwnTVPlayer.watchArchiveStall`. Samma beteende för
+  arkiv. Core #142 (`core/v5.2`), pinnen bumpad i PR:en för denna rad, 2026-12-20.
+- [x] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen. PR #123, 2026-12-20.
+- [x] **B24b, TV/Kanaler (P1)** TV-fliken visar felpanelen med "Försök igen" när kanalerna inte
+  går att läsa (`channelsPanel`). PR #131, 2026-12-20. Kvar i B24b: Film och Serier (efter ägarens ord).
 - [x] **A9b (P2)** StrictMode-resterna på huvudtråden: `TvImeWatcher` öppnar sin
   kalibreringsfil först när den behövs (inte när en popup skapas) och skriver bara när höjden
   ändrats. `FfmpegAudioSetting.load` ligger kvar i `OwnTVApp.onCreate` med avsikt: valet måste
