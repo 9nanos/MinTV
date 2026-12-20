@@ -10,7 +10,7 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     val name: String, val poster: String?, val year: Int?, val addedAt: Long?, val rating: Double?,
     val genres: Set<String>, val tmdbId: Int?, val completed: Boolean = false,
     val categoryId: Long? = null, val providerOrder: Int = 0, val variants: List<DiscoveryCard> = emptyList(),
-    val folderKey: String? = null, val external: Boolean = false, val wished: Boolean = false,
+    val folderKey: String? = null, val external: Boolean = false, val wished: Boolean = false, val lost: Boolean = false,
     /** The poster's one context mark ("Ny", "Nytt avsnitt", "3 nya"); null for none. */
     val badge: PosterBadge? = null)
 internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE }
@@ -103,7 +103,8 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
         val wishedIds = wishes.map { it.tmdbId }.toSet()
         val wanted = wishCandidates.filter { it.tmdbId !in owned }
         val trending = candidates.sortedBy { it.trendingRank }.filter { it.tmdbId !in owned && it.tmdbId !in wishedIds }
-        return (wanted + trending).take(12).map { external(it, it.tmdbId in wishedIds) }
+        val lostIds = wishes.filter { it.lostAt != null }.map { it.tmdbId }.toSet()
+        return (wanted + trending).take(12).map { external(it, it.tmdbId in wishedIds).copy(lost = it.tmdbId in lostIds) }
     }
     private fun external(candidate: TrendingCandidate, wished: Boolean) = DiscoveryCard(-candidate.tmdbId.toLong(), -1,
         "tmdb:${candidate.type}:${candidate.tmdbId}", candidate.type, candidate.localizedTitle,

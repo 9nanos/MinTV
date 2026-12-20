@@ -26,7 +26,7 @@ import tv.own.owntv.core.trending.TrendingScheduleStore
 /** Shared existing candidate cache and Room metadata/catalog index. No history leaves the device. */
 internal class DiscoveryRepository(private val db: OwnTVDatabase, private val settings: SettingsRepository,
     private val customize: CustomizationStore, private val provider: MetadataProvider, private val schedule: TrendingScheduleStore,
-    private val wishlist: WishlistStore, private val visits: VisitStore) {
+    private val wishlist: WishlistStore, private val visits: VisitStore, private val shadows: FavoriteShadowStore) {
     private val mutex = Mutex()
     private var retryAt = 0L
     private val revision = MutableStateFlow(0L)
@@ -133,6 +133,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         val collector = DiscoveryAccumulator(candidates, seedGenres.take(8).toSet(), wishes, showMissing = metadataEnabled && !owner.isKids,
             seen = historyRank.keys, since = since, lens = lens)
         var last = 0L; var scanned = 0; var ended = false
+        val presentWorks = HashSet<Int>()
         while (scanned < 100_000) {
             currentCoroutineContext().ensureActive()
             var count = 0
@@ -143,6 +144,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                     last = cursor.getLong(0); scanned++; count++
                     val name = cursor.getString(3)
                     val key = "${cursor.getLong(1)}:${if (cursor.isNull(2)) name else cursor.getString(2)}"
+                    if (!cursor.isNull(9)) presentWorks += cursor.getInt(9) // hidden rows still exist at the provider
                     if (key in cust.hiddenItems || !cursor.isNull(8) && cursor.getLong(8) in forbidden) continue
                     val providerPoster = if (cursor.isNull(4)) null else cursor.getString(4).takeIf { it.isNotBlank() }
                     val cachedPoster = if (!metadataEnabled || cursor.isNull(12)) null else cursor.getString(12)
@@ -164,6 +166,13 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                 }
             }
             if (count < 400) { ended = true; break }
+        }
+        // C11 del 2: only after a complete scan of a non-empty catalog, never for kids profiles.
+        if (metadataEnabled && !owner.isKids && ended && scanned > 0) {
+            val now = System.currentTimeMillis()
+            val favoriteWorks = favoriteCards.mapNotNull { it.copy(external = true).toWish(now) }
+            val lost = shadows.reconcile(profile, type, favoriteWorks, presentWorks, now)
+            if (lost.isNotEmpty()) { wishlist.addAll(profile, lost); revision.value += 1 }
         }
         if (wishes.isNotEmpty()) wishlist.markFound(profile, type, collector.foundWishes(), System.currentTimeMillis())
         val personal = buildList {
