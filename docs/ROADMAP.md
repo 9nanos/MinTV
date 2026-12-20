@@ -257,10 +257,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   "med <namn>"; `AskReader` gör en avgränsad SQL-fråga per sektion och Sök
   visar svaren (två eller fler önskemål först). Kvar som F7b: egen rubrik
   "Fråga MinTV" i Sök och tolkningen visad som filterknappar.
-- [ ] **F7c (P2)** Fråga MinTV läser "1900-talet" och "2000-talet" som
-  decennierna 1900–1909 och 2000–2009, men på svenska betyder de oftast
-  århundradet. Bestäm tolkning (århundrade, eller decennium bara för
-  "2000-talets första decennium") och testa i `AskMinTvTest`.
+- [x] **F7c (P2)** Fråga MinTV läser "1900-talet" och "2000-talet" som
+  århundradet (1900–1999, 2000–2099); "2000-talets första decennium",
+  "00-talet" och engelska "2000s" är decenniet. Testat i `AskMinTvTest`.
 
 - [ ] **F8 (P1)** Lärd introhoppning: lär sig av dina egna hopp i början av
   avsnitten och hoppar över introt själv från tredje avsnittet
