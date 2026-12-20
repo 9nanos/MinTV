@@ -1557,7 +1557,7 @@
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	Search read failed: $what
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	SearchViewModel
-3	protocol	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	\0
+3	empty	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	,
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	all-channels
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	c${row.channel.id}
