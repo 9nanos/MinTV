@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="mintv_ask_heading">Fråga MinTV</string>
+  <string name="mintv_intro_skipped">Hoppade över introt</string>
   <string name="mintv_season_arrived">Nu finns säsong %1$d</string>
   <string name="mintv_season_watch">Bevaka säsong %1$d</string>
   <string name="mintv_season_watching">Bevakar säsong %1$d</string>
   <string name="mintv_reserve_switched">Bytte till reservström</string>
+  <string name="mintv_guide_clock_suggested">Leverantörens egen tablå tyder på %1$s</string>
   <string name="mintv_series_health_line">Saknas hos leverantören: %1$s</string>
   <plurals name="mintv_series_health_seasons">
     <item quantity="one">säsong %1$s</item>
