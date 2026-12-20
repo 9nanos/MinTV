@@ -30,4 +30,5 @@
     </plurals>
     <string name="mintv_last_crash_kind">Crash</string>
     <string name="mintv_last_crash_line">The app closed unexpectedly. Export to send the full report.</string>
+    <string name="mintv_crash_notice">The app closed unexpectedly last time. See More › Error log.</string>
 </resources>

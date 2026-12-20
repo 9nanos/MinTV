@@ -55,6 +55,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
@@ -174,6 +175,7 @@ fun SearchScreen(
 ) {
     val query by vm.query.collectAsStateWithLifecycle()
     val results by vm.results.collectAsStateWithLifecycle()
+    val wishSuggestions by vm.wishSuggestions.collectAsStateWithLifecycle()
     val curated by vm.curatedResults.collectAsStateWithLifecycle()
     val intent by vm.intent.collectAsStateWithLifecycle()
     val recent by vm.recentSearches.collectAsStateWithLifecycle()
@@ -347,11 +349,13 @@ fun SearchScreen(
                 }
             }
         } else if (shown.isEmpty) {
-            NothingFound(
-                title = if (searching) stringResource(R.string.search_nothing_found, query.trim())
-                else stringResource(R.string.search_nothing_in_list, intent?.displayLabel().orEmpty()),
-                modifier = Modifier.padding(start = fx(84), top = if (searching) 300.mpx else 230.mpx).width(fx(820)),
-            )
+            Column(Modifier.padding(start = fx(84), top = if (searching) 300.mpx else 230.mpx).width(fx(820))) {
+                NothingFound(
+                    title = if (searching) stringResource(R.string.search_nothing_found, query.trim())
+                    else stringResource(R.string.search_nothing_in_list, intent?.displayLabel().orEmpty()),
+                )
+                if (searching) WishFromSearch(wishSuggestions, vm::toggleWish, Modifier.padding(top = 28.mpx))
+            }
         }
 
         if (searching) {
@@ -810,6 +814,20 @@ private fun LauncherCard(modifier: Modifier = Modifier) {
 }
 
 /** No results: "Nothing found for “qwzx”" and what search looks in. */
+@Composable
+private fun WishFromSearch(suggestions: List<tv.own.owntv.features.discovery.WishSuggestion>,
+    onToggle: (tv.own.owntv.features.discovery.WishSuggestion) -> Unit, modifier: Modifier = Modifier) {
+    if (suggestions.isEmpty()) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.mpx)) {
+        Text(stringResource(R.string.mintv_wish_search_title), style = stageText(22, 700), color = StageColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        suggestions.forEach { s ->
+            val label = listOfNotNull(s.item.title, s.item.year?.let { tv.own.owntv.ui.format.localizedInteger(it, grouping = false) }).joinToString(dotSeparator())
+            tv.own.owntv.features.home.HomeButton(stringResource(if (s.wished) R.string.mintv_wish_search_watching else R.string.mintv_wish_search_action, label),
+                { onToggle(s) }, Modifier.testTag("search-wish-${s.item.type}-${s.item.tmdbId}"))
+        }
+    }
+}
+
 @Composable
 private fun NothingFound(title: String, modifier: Modifier = Modifier) {
     Column(modifier) {
