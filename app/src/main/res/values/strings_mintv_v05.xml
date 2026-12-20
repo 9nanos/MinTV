@@ -7,7 +7,6 @@
   <string name="mintv_full_library">All channels / search</string>
   <string name="mintv_collection_settings">Customize collection</string>
   <string name="mintv_curated_partial">The collection is limited or unavailable. All channels remain available in the full library.</string>
-  <string name="mintv_curated_empty">No matching channels. Open All channels to search your own library.</string>
   <string name="mintv_show_uhd">Show 4K and UHD channels</string>
   <string name="mintv_hide_uhd">Hide 4K and UHD channels</string>
   <string name="mintv_show_variants">Toggle all quality/source variants</string>

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -259,6 +260,8 @@ open class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         Perf.stamp("activity-created")
+        tv.own.owntv.perf.FirstFrameTimeline.install(this)
+        tv.own.owntv.perf.MainLooperTrace.startIfRequested(this)
         tv.own.owntv.features.pip.PictureInPictureWindow.attach(this, get())
         // The window only pauses the activity, so onStop's relock never runs while it is open: going into
         // it is leaving the app, and a channel from a category the PIN opened stops there too.
@@ -273,7 +276,9 @@ open class MainActivity : ComponentActivity() {
             if (!contentReady) return@setKeepOnScreenCondition now < splashDeadline
             if (readyAt == 0L) readyAt = now
             // Then until the shell is on the start-up screen, so Home does not flash first.
-            !startupSettled && now < readyAt + STARTUP_SETTLE_TIMEOUT_MS
+            val keep = !startupSettled && now < readyAt + STARTUP_SETTLE_TIMEOUT_MS
+            if (!keep) tv.own.owntv.perf.FirstFrameTimeline.splashReleased()
+            keep
         }
         pendingDeepLink = tv.own.owntv.home.MinTvIntents.parseDeepLink(intent.data)
         Log.d(TAG, "onCreate deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}")
@@ -420,10 +425,12 @@ open class MainActivity : ComponentActivity() {
             }
             val destinationReady = loadedProfileId != null && profilesLoaded
             // A profile or PIN gate is the destination itself; the shell's start-up choice comes after it.
-            LaunchedEffect(destinationReady, shellReady) {
+            // The splash checks these fields before every frame. Setting them while this composition is
+            // applied (SideEffect), not in a LaunchedEffect that only runs after the next frame, lets the
+            // first frame that already holds the destination be drawn instead of vetoed (roadmap A2e).
+            SideEffect {
+                // A profile or PIN gate is the destination itself; the shell's start-up choice comes after it.
                 if (destinationReady && !shellReady) startupSettled = true
-            }
-            LaunchedEffect(destinationReady) {
                 if (destinationReady && !contentReady) {
                     contentReady = true
                     Perf.stamp("destination-ready") // splash hand-off — the number startup work moves
@@ -448,6 +455,8 @@ open class MainActivity : ComponentActivity() {
                 popupFontSizePercent = fontCustomization.popupFontSizePercent,
                 popupSizePercent = fontCustomization.popupSizePercent,
             ) {
+                @Suppress("RememberReturnType")
+                remember { Perf.stamp("theme-entered"); Unit }
                 val base = LocalDensity.current
                 // Root viewport size in px — the area the background image fills and that the blurred
                 // backdrop stands in for. Captured here (top of the tree) so glass panels can map their
@@ -493,6 +502,7 @@ open class MainActivity : ComponentActivity() {
                             // Solid base color first (fallback if no image / image fails to load).
                             .background(tv.own.owntv.ui.theme.LocalStagePalette.current.page)
                             .onGloballyPositioned {
+                                if (rootSizePx == Size.Zero) Perf.stamp("first-layout")
                                 rootSizePx = Size(it.size.width.toFloat(), it.size.height.toFloat())
                             },
                     ) {
@@ -533,7 +543,14 @@ open class MainActivity : ComponentActivity() {
                                 modifier = Modifier.fillMaxSize(),
                             )
                             // Profile owns every shell bookmark and saved UI state, including after process recreation.
-                            shellReady -> androidx.compose.runtime.key(profile) { OwnTVShell(
+                            shellReady -> androidx.compose.runtime.key(profile) {
+                                @Suppress("RememberReturnType")
+                                remember { Perf.stamp("shell-composing"); Unit }
+                                // Min TV opens on Home without autoplay, so the shell's first composition is the
+                                // start-up screen: release the splash with this frame (the shell's own
+                                // onStartupSettled still reports the same, one frame later).
+                                SideEffect { startupSettled = true }
+                                OwnTVShell(
                                 selectedSection = selectedSection,
                                 visibleSections = visibleSections,
                                 onSelectLegacySection = viewModel::selectSection,
