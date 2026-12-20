@@ -815,6 +815,45 @@ class ProductionStartupTest {
             fun focusedTag() = focused().singleOrNull()?.let { node -> generateSequence(node) { it.parent }
                 .firstNotNullOfOrNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) } }
 
+            // 2a. Kvällens kanal in the TV selector (QA): OK opens it, ▼ enters it, Back is one press to the
+            // tab, and ▼ from the tab goes back into it rather than the hidden channel grid.
+            trace.append("— KVÄLLENS KANAL —\n")
+            headerTo("TV", "HOME")
+            press(KeyEvent.KEYCODE_DPAD_DOWN, "TV")
+            await("▼ från TV-fliken till en kanal") { describe().startsWith("swedish-channel-") }
+            press(KeyEvent.KEYCODE_DPAD_UP, "TV")
+            var hops = 0
+            while (focusedTag() != "tv-category-EVENING" && hops < 4) { press(KeyEvent.KEYCODE_DPAD_RIGHT, "TV"); hops++ }
+            if (focusedTag() == "tv-category-EVENING") {
+                press(KeyEvent.KEYCODE_DPAD_CENTER, "TV")
+                await("Kvällens kanal visas") { compose.onAllNodesWithTag("evening-channels").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+                val tiles = SemanticsMatcher("evening tile") {
+                    it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith("evening-channel-") == true
+                }
+                val hasTiles = compose.onAllNodes(tiles).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                trace.append("Kvällens kanal: ${if (hasTiles) "kanaler" else "tom"}\n")
+                press(KeyEvent.KEYCODE_DPAD_DOWN, "TV")
+                // An empty evening has nothing to enter: focus stays on its selector.
+                if (hasTiles) await("▼ in i Kvällens kanal") { inside("evening-channels") }
+                else await("tom Kvällens kanal behåller väljaren") { focusedTag() == "tv-category-EVENING" }
+                if (hasTiles) {
+                    press(KeyEvent.KEYCODE_DPAD_RIGHT, "TV")
+                    press(KeyEvent.KEYCODE_BACK, "TV")
+                    if (!inHeader("TV")) fail("Tillbaka från Kvällens kanal landar inte på TV-fliken")
+                    press(KeyEvent.KEYCODE_DPAD_DOWN, "TV")
+                    await("▼ från TV-fliken tillbaka in i Kvällens kanal") { inside("evening-channels") }
+                    // Leave the selector on Svenska kanaler again for the rest of the journey.
+                    press(KeyEvent.KEYCODE_DPAD_UP, "TV")
+                }
+                hops = 0
+                while (focusedTag() != "tv-category-GENERAL" && hops < 4) { press(KeyEvent.KEYCODE_DPAD_LEFT, "TV"); hops++ }
+                press(KeyEvent.KEYCODE_DPAD_CENTER, "TV")
+            } else trace.append("Kvällens kanal saknas i väljaren (inte QA-bygge)\n")
+            repeat(2) { if (!inHeader("TV")) press(KeyEvent.KEYCODE_BACK, "TV") }
+            if (!inHeader("TV")) fail("Tillbaka från väljaren landar inte på TV-fliken")
+            press(KeyEvent.KEYCODE_BACK, "HOME")
+            if (!inHeader("HOME")) fail("Tillbaka från TV-fliken går inte till Hem")
+
             // 2b. The guide from the top row's utility: OK opens it, ▼ enters it, Back is one press to the tab.
             trace.append("— GUIDE —\n")
             headerTo("PROFILE", "HOME")
