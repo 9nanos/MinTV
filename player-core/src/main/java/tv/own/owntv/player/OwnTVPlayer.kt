@@ -2084,8 +2084,7 @@ class OwnTVPlayer(
      * new load, a stop or an error ends it with the job.
      */
     private suspend fun watchArchiveStall(gen: Int) {
-        var lastPos = _position.value
-        var stillSince = 0L
+        val stall = StallClock(ARCHIVE_STALL_MS, _position.value)
         var dropsAtStart: Long? = null
         var dropsSince = 0L
         while (gen == loadGeneration) {
@@ -2105,15 +2104,8 @@ class OwnTVPlayer(
                 dropsSince = tickAt
             }
             val pos = _position.value
-            if (pos != lastPos || !_isPlaying.value) {
-                lastPos = pos
-                stillSince = 0L
-                continue
-            }
-            val now = android.os.SystemClock.elapsedRealtime()
-            if (stillSince == 0L) stillSince = now
-            if (now - stillSince >= ARCHIVE_STALL_MS) {
-                android.util.Log.w(TAG, "archive stalled for ${now - stillSince}ms at ${pos}ms")
+            if (stall.tick(android.os.SystemClock.elapsedRealtime(), pos, _isPlaying.value)) {
+                android.util.Log.w(TAG, "archive stalled for ${stall.stillForMs}ms at ${pos}ms")
                 _archiveStalled.tryEmit(Unit)
                 return
             }
