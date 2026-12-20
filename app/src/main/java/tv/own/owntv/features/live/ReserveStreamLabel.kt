@@ -1,8 +1,5 @@
 package tv.own.owntv.features.live
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,9 +14,7 @@ import kotlinx.coroutines.flow.collectLatest
 import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
-import tv.own.owntv.features.home.TvText
 import tv.own.owntv.player.OwnTVPlayer
-import tv.own.owntv.ui.theme.mpx
 
 /** Which version held per channel, for as long as the app runs. */
 private val reserveMemory = ReserveMemory()
@@ -101,11 +96,5 @@ internal fun ReserveStreamSwitcher(
     LaunchedEffect(label) {
         if (label) { delay(ReserveStream.LABEL_MS); label = false }
     }
-    if (label) {
-        TvText(
-            stringResource(R.string.mintv_reserve_switched), size = 20, lines = 1,
-            modifier = modifier.background(androidx.compose.ui.graphics.Color(0xCC000000), RoundedCornerShape(8.mpx))
-                .padding(horizontal = 16.mpx, vertical = 8.mpx),
-        )
-    }
+    if (label) tv.own.owntv.ui.components.OsdToast(stringResource(R.string.mintv_reserve_switched), modifier)
 }
