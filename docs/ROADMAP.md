@@ -232,7 +232,7 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   vid buffring (`StallWatch`: en stopp på 15 s, eller 3 stopp på minst 2 s inom
   90 s; öppningen räknas inte, aldrig utan uppkoppling). Kvar som F3c: byte vid
   frusen bild med rullande klocka, och på i Stable efter QA-test. F3c del 1:
-  Core `LivePreviewEngine.frozenPictures` (#166); vid tunens andra frysning
+  Core `LivePreviewEngine.frozenPictures` (#166, mergad); vid tunens andra frysning
   byter `ReserveStreamSwitcher` version (innan motorn ger upp ExoPlayer).
 - [ ] **F4 (P2)** Matchen hittar dig: koppla eventkanaler som "PPV 3:
   Färjestad – Frölunda 19:00" till matchkalendern vid import, så att matchkortet
