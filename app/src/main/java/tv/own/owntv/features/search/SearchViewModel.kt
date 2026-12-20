@@ -105,7 +105,7 @@ class SearchViewModel internal constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     internal fun toggleWish(suggestion: tv.own.owntv.features.discovery.WishSuggestion) {
-        viewModelScope.launch {
+        scope.launch {
             val pid = currentProfileId() ?: return@launch
             if (profileDao.getById(pid)?.isKids != false) return@launch
             wishlist.toggle(pid, suggestion.item)
