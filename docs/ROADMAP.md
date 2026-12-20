@@ -124,6 +124,9 @@ med PR-nummer.
 - [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
+  Del 1 (#62): `remoteOnlyJourneyKeepsFocusOnEveryMainTab` går igenom alla sex
+  flikar med bara D-pad och Tillbaka och larmar om fokus försvinner, hamnar på fel
+  flik eller om Tillbaka kräver mer än ett tryck. Kvar: dialoger och undersidor.
 - [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
   inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
   ligger i OwnTV_Core.
