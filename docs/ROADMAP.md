@@ -227,7 +227,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **B23b del 1 (P1)** Frysbevakningens regel (positionen stilla i 10 s medan uppspelningen
   inte är pausad; paus eller rörelse nollställer) är en ren klass, `StallClock`, med tester
   (`StallClockTest`), i stället för inbakad i `OwnTVPlayer.watchArchiveStall`. Samma beteende för
-  arkiv. Core #142 (`core/v5.2`), pinnen bumpad i PR:en för denna rad, 2026-12-20.
+  arkiv. Core #142 (`core/v5.2`, merge `7a2f9b2`), pinnen bumpad i #143, 2026-12-20.
 - [x] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen. PR #123, 2026-12-20.
 - [x] **B24b, TV/Kanaler (P1)** TV-fliken visar felpanelen med "Försök igen" när kanalerna inte
   går att läsa (`channelsPanel`). PR #131, 2026-12-20. Kvar i B24b: Film och Serier (efter ägarens ord).
