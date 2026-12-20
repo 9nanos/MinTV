@@ -53,3 +53,30 @@ class ReserveStreamTest {
         assertEquals(1100L, memory.held(100))
     }
 }
+
+class StallWatchTest {
+    private val t0 = 1_000_000L
+
+    @Test fun threeShortStallsInNinetySecondsSwitch() {
+        val watch = StallWatch(t0)
+        assertFalse(watch.ended(t0 + 20_000, t0 + 23_000))
+        assertFalse(watch.ended(t0 + 40_000, t0 + 42_500))
+        assertTrue(watch.ended(t0 + 70_000, t0 + 73_000))
+    }
+
+    @Test fun spreadOutOrTinyStallsDoNot() {
+        val watch = StallWatch(t0)
+        assertFalse(watch.ended(t0 + 20_000, t0 + 23_000))
+        assertFalse(watch.ended(t0 + 40_000, t0 + 41_000)) // under 2 s
+        assertFalse(watch.ended(t0 + 150_000, t0 + 153_000)) // the first has left the window
+        assertFalse(watch.ended(t0 + 160_000, t0 + 163_000))
+    }
+
+    @Test fun theOpeningIsNotAStall() {
+        val watch = StallWatch(t0)
+        assertFalse(watch.ended(t0, t0 + 6_000))
+        assertFalse(watch.ended(t0 + 5_000, t0 + 9_000))
+        assertEquals(StallWatch.OPENING_STALL_MS, watch.longStallMs(t0 + 1_000))
+        assertEquals(StallWatch.LONG_STALL_MS, watch.longStallMs(t0 + 30_000))
+    }
+}

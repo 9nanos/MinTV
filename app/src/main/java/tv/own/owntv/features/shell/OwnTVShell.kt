@@ -1904,6 +1904,11 @@ fun OwnTVShell(
                 goalToast?.let { a ->
                     tv.own.owntv.features.sports.GoalToast(a, Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(top = 45.mpx, end = 60.mpx))
                 }
+                // Lärd introhoppning (prototype, QA build): a series' intro, once learned, skips itself.
+                tv.own.owntv.player.IntroSkipper(
+                    player = player,
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(top = 100.mpx, start = 60.mpx),
+                )
                 // Osynlig reservström (prototype, QA build): a failed stream moves to the channel's twin.
                 tv.own.owntv.features.live.ReserveStreamSwitcher(
                     player = player, channel = previewChannel, tunedLive = isTunedLive,
