@@ -533,10 +533,23 @@ class PerformanceJourneyTest {
                     val pressed = SystemClock.elapsedRealtime()
                     press(KeyEvent.KEYCODE_CHANNEL_UP)
                     var changedAt = 0L
-                    compose.waitUntil(15_000) {
+                    val arrived = runCatching { compose.waitUntil(15_000) {
                         if (changedAt == 0L && vm.previewChannel.value?.id != before) changedAt = SystemClock.elapsedRealtime()
                         // The engine's URL moves with the new tune; until then PLAYING is the old channel's.
                         changedAt != 0L && vm.previewEngine.currentUrl == vm.previewChannel.value?.streamUrl && playing()
+                    } }.isSuccess
+                    if (!arrived) {
+                        // Evidence instead of a bare timeout: which half (channel change or playback) never came.
+                        val channel = vm.previewChannel.value
+                        instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream",
+                            "ZAP step=$step timeout before=$before now=${channel?.id} changed=${changedAt != 0L} " +
+                                "loopback=${channel?.streamUrl?.startsWith("http://127.0.0.1") == true} " +
+                                "engineMatches=${vm.previewEngine.currentUrl == channel?.streamUrl} state=${vm.previewEngine.state.value} " +
+                                "onExo=${vm.liveOnExo.value} notice=${vm.liveEntryNotice.value}\n" +
+                                tv.own.owntv.player.LiveEntryDiagnostics.trace.report().lines().takeLast(8).joinToString("\n") + "\n") })
+                        times.put(JSONObject().put("step", step).put("timeout", true).put("changed", changedAt != 0L))
+                        Thread.sleep(3_000)
+                        return@repeat
                     }
                     val done = SystemClock.elapsedRealtime()
                     times.put(JSONObject().put("step", step).put("channelMs", changedAt - pressed).put("playingMs", done - pressed))
