@@ -50,10 +50,6 @@ med PR-nummer.
 - [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
   `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
   läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
-- [ ] **A6b (P1)** Förhandsladda bilder på Hem (rälsernas affischer och
-  logotyper) med `PrefetchListImages`/`PrefetchGridImages` som i guiden (#104).
-  Hem är första skärmen: starta förhandsladdningen först efter `main-idle` och
-  A/B-mät kallstarten.
 
 ## Spår B – Stabilitet
 
@@ -78,7 +74,10 @@ med PR-nummer.
   listan. Börja med `HockeyDiagnostics.events` och sportens sparade val.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
-  "Försök igen" som har fokus, aldrig en tom svart yta.
+  "Försök igen" som har fokus, aldrig en tom svart yta. Klart: TV (#131),
+  Sport (#138), Film och Serier (#141); Sök i #124.
+- [ ] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, toppflikens kanalvy) och
+  avsnittslistan i Serier: felläge med "Försök igen" när de inte går att läsa.
 
 ## Spår C – Funktioner
 
@@ -282,6 +281,13 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   `scoresEmpty`, test `SportsEmptyStatesTest`. Kvar i B24b: TV/Kanaler, Film,
   Serier. Idé: Core visar `Failed` även medan ett nytt försök pågår; låt status
   bli `Loading` under omförsöket. PR #138, 2026-12-20.
+- [x] **B24b del 2 (P1)** Film och Serier: när listans första sida inte går att
+  läsa (Rooms paging-källa ger `LoadState.Error`) visar `CategoryEmptyState`
+  felpanelen med "Försök igen" (samma fokus som första titeln, ◀ till
+  kategorierna) i stället för kategorins tomtext. Låsta kategorier visar Ange PIN
+  som förut. `catalogReadFailed`, test `CatalogReadFailedTest`. TV-fliken fick
+  sin felpanel i #131. Kvar i B24b: Kanaler-rutnätet (`LiveScreen`). PR #141,
+  2026-12-20.
 - [x] **D9 (P2)** Fanns redan: TV-guidens påminnelser bröts ut till `GuideReminders`
   (`find`/`toggle`) och testas i `GuideRemindersTest` (lägg till, ta bort, ingen profil,
   misslyckad bokning). Bockad 2026-12-19 i PR #125.
