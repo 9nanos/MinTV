@@ -127,6 +127,7 @@ internal fun DiscoveryScreen(type: MetadataType, continuation: List<LauncherCont
     // Vision 6: shows from the tab's own history with episodes after the last one seen (Serier only).
     val newEpisodes = tv.own.owntv.features.series.rememberNewEpisodes(type == MetadataType.TV, profileId,
         shelf.rows.firstOrNull { it.kind == DiscoveryKind.HISTORY }?.cards.orEmpty(), continuation)
+    val newEpisodesHadContent = tv.own.owntv.features.series.rememberNewEpisodesHadContent(type == MetadataType.TV, profileId)
     val entry by rememberUpdatedState({ selectedKey?.let { targets[it]?.requestSafely() } == true ||
         heroKey?.let { targets[it]?.requestSafely() } == true || header.requestSafely() })
     // A Continue row emptied by "Remove": focus moves on to the next row (the first shelf row), else up.
@@ -174,9 +175,12 @@ internal fun DiscoveryScreen(type: MetadataType, continuation: List<LauncherCont
             if (continuation.isNotEmpty()) item(key = "continue") { HomeContinuationRow(continuation.filter { type != MetadataType.TV || it.watchNextType != tv.own.owntv.core.launcher.LauncherWatchNextType.NEXT }, Modifier, onRemove = onRemoveContinue, onEmptied = { afterContinueEmptied() }, onPlay = onContinue) }
             val next = continuation.filter { type == MetadataType.TV && it.watchNextType == tv.own.owntv.core.launcher.LauncherWatchNextType.NEXT }
             if (next.isNotEmpty()) item(key = "next-episode") { HomeContinuationRow(next, Modifier, stringResource(R.string.mintv_next_episode_row), onRemoveContinue, { afterContinueEmptied() }, onContinue) }
-            // Vision 6: after Continue watching / Next episode; a placeholder in final size while it reads, hidden when empty.
-            if (newEpisodes == null) item(key = "new-episodes-loading") { tv.own.owntv.features.series.NewEpisodesPlaceholder() }
-            else if (newEpisodes.isNotEmpty()) item(key = "new-episodes") {
+            // Vision 6: after Continue watching / Next episode; while it reads, a placeholder in final size only if the
+            // profile's row had content last time (no jump when it turns out empty); hidden when empty.
+            if (newEpisodes == null) {
+                if (tv.own.owntv.features.series.NewEpisodesPlaceholderRule.show(newEpisodesHadContent, loading = true))
+                    item(key = "new-episodes-loading") { tv.own.owntv.features.series.NewEpisodesPlaceholder() }
+            } else if (newEpisodes.isNotEmpty()) item(key = "new-episodes") {
                 tv.own.owntv.features.series.NewEpisodesRow(newEpisodes, { card ->
                     scope.launch { if (selection.available(card, profileId)) onSelect(card) }
                 }, { key -> selectedKey = key }, targets)
