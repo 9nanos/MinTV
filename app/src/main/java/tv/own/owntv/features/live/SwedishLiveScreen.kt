@@ -148,24 +148,36 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     // scoped; a subsequent navigation key cancels it instead of stealing focus on data arrival.
     LaunchedEffect(categoryEntryRequest, loaded, groups) {
         if (categoryEntryRequest == 0 || !loaded) return@LaunchedEffect
-        if (groups.isNotEmpty()) repeat(30) {
+        // A collection that could not be read hands Down to its "Try again".
+        if (channelsPanel(failed, groups.isNotEmpty()) == StateKind.ERROR) {
+            retryFocus.requestSafely(); categoryEntryRequest = 0; return@LaunchedEffect
+        }
+        // The first load can be empty for a moment (saved choices arrive after the library): keep the
+        // request until channels exist. A genuinely empty collection simply stays on its selector, and
+        // any other key cancels the request there.
+        if (groups.isEmpty()) return@LaunchedEffect
+        repeat(30) {
             if (restoreChannel()) { categoryEntryRequest = 0; return@LaunchedEffect }
             withFrameNanos { }
         }
-        // A collection that could not be read hands Down to its "Try again"; a genuinely empty one
-        // stays safely on its selector.
-        if (channelsPanel(failed, groups.isNotEmpty()) == StateKind.ERROR) retryFocus.requestSafely()
         categoryEntryRequest = 0
     }
     DisposableEffect(profile, collection) { onDispose { movement?.cancel() } }
     LaunchedEffect(loaded, groups) {
         if (loaded && gridHasFocus && groups.none { it.identity == focusId }) restoreChannel()
     }
-    tv.own.owntv.features.shell.NativeContentEntryHook(onCategoryEntryHook, profile) { categoryFocus.requestSafely() }
+    // The shell uses this only when ▼ arrives before the channels have loaded: hold the selector and go
+    // on to the channels once they arrive, the same deferred ▼ the selector itself uses. Any other key
+    // cancels it, so a late arrival never steals focus.
+    tv.own.owntv.features.shell.NativeContentEntryHook(onCategoryEntryHook, profile) {
+        categoryFocus.requestSafely().also { if (it) categoryEntryRequest++ }
+    }
     var categoryHasFocus by remember { mutableStateOf(false) }
     val reportEntry by rememberUpdatedState(onEntryHook)
     DisposableEffect(profile, loaded, groups) {
-        reportEntry?.invoke { if (!loaded) false else { scope.launch { restoreChannel() }; true } }
+        // The grid may not have composed its cards yet when the rows have loaded: then hold the selector
+        // and retry through the deferred ▼, which any other key cancels.
+        reportEntry?.invoke { if (!loaded) false else { scope.launch { if (!restoreChannel()) categoryEntryRequest++ }; true } }
         onDispose { reportEntry?.invoke(null) }
     }
     // This destination has no preview surface. Returning from fullscreen must also silence Exo
@@ -265,7 +277,11 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         onPlay = { channel, identity -> playChannel(channel, identity) }, onClosed = { scope.launch { restoreChannel() } })
     LaunchedEffect(sourceActions.isOpen) { if (sourceActions.isOpen) previewSuppressedFor = focusId }
     fun openSources() { focused?.let { sourceActions.open(it.identity, null) } }
-    androidx.activity.compose.BackHandler(enabled = gridHasFocus && !sourceActions.isOpen) { categoryFocus.requestSafely() }
+    // Back from a channel goes to the TV tab in one press, like every other page; the selector is ▲ away.
+    // Without a header (an embedded grid) it still steps to the selector.
+    androidx.activity.compose.BackHandler(enabled = gridHasFocus && !sourceActions.isOpen) {
+        onHeader?.invoke() ?: categoryFocus.requestSafely()
+    }
     androidx.activity.compose.BackHandler(enabled = categoryHasFocus && !editing && onHeader != null) { onHeader?.invoke() }
     SwedishChannelGridFrame(modifier.onPreviewKeyEvent { event ->
         if (event.type == KeyEventType.KeyDown && event.key != Key.DirectionDown) categoryEntryRequest = 0

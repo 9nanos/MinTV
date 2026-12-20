@@ -18,7 +18,16 @@ import org.koin.compose.koinInject
 import tv.own.owntv.core.database.OwnTVDatabase
 import tv.own.owntv.features.live.*
 
-internal data class HomeGuideState(val at: Long, val rows: Map<SwedishRowKey, SwedishRowInfo>, val synopsis: String? = null)
+/**
+ * The Home guide rows and display clock. [at] is backed by snapshot state and read only where a card
+ * draws its progress, so the 5 s clock tick recomposes those cards instead of the whole Home tree.
+ */
+@Stable
+internal class HomeGuideState(private val clock: LongState, val rows: Map<SwedishRowKey, SwedishRowInfo>, val synopsis: String? = null) {
+    constructor(at: Long, rows: Map<SwedishRowKey, SwedishRowInfo>, synopsis: String? = null) : this(mutableLongStateOf(at), rows, synopsis)
+    val at: Long get() = clock.longValue
+    fun copy(rows: Map<SwedishRowKey, SwedishRowInfo> = this.rows, synopsis: String? = this.synopsis) = HomeGuideState(clock, rows, synopsis)
+}
 
 /** A single on-demand synopsis, never a bulk description projection or a provider request. */
 internal suspend fun homeProgrammeSynopsis(accessible: suspend () -> Boolean, read: suspend () -> String?): String? {
@@ -45,9 +54,9 @@ internal fun rememberHomeDashboardGuide(vm: LiveViewModel, profile: Long?, enabl
     var revision by remember(context) { mutableIntStateOf(0) }
     val cache = remember(context, revision) { SwedishRowCache() }
     var rows by remember(context, revision, keys) { mutableStateOf<Map<SwedishRowKey, SwedishRowInfo>>(emptyMap()) }
-    var at by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val clock = remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(active) {
-        if (active) foregroundHomeClock(System::currentTimeMillis) { at = it }
+        if (active) foregroundHomeClock(System::currentTimeMillis) { clock.longValue = it }
     }
     LaunchedEffect(active, context) {
         if (active) db.invalidationTracker.createFlow("epg_programmes", "channels", "categories", "profiles", "sources")
@@ -67,7 +76,9 @@ internal fun rememberHomeDashboardGuide(vm: LiveViewModel, profile: Long?, enabl
         }
     }
     val heroKey = hero?.homeEpgKey()?.takeIf { it in keys }
-    val programme = heroKey?.let { rows[it]?.at(at)?.now }
+    // Derived, so the clock tick re-reads it without invalidating the caller: only a programme change does.
+    val currentRows = rows
+    val programme = remember(heroKey, currentRows) { derivedStateOf { heroKey?.let { currentRows[it]?.at(clock.longValue)?.now } } }.value
     var synopsis by remember(context, heroKey, programme) { mutableStateOf<String?>(null) }
     LaunchedEffect(active, context, heroKey, programme) {
         if (!active || context == null || heroKey == null || programme == null) return@LaunchedEffect
@@ -80,7 +91,9 @@ internal fun rememberHomeDashboardGuide(vm: LiveViewModel, profile: Long?, enabl
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { null }
     }
-    return HomeGuideState(at, if (active) rows else emptyMap(), synopsis.takeIf { active && programme != null })
+    val shownRows = if (active) rows else emptyMap()
+    val shownSynopsis = synopsis.takeIf { active && programme != null }
+    return remember(shownRows, shownSynopsis) { HomeGuideState(clock, shownRows, shownSynopsis) }
 }
 
 /** Foreground display time must not wait for SQLite, or retain yesterday's EPG after resume. */

@@ -47,16 +47,13 @@ med PR-nummer.
   att stigarna (vektorikoner och egna former: AAConvexPath, DrawAtlasPath,
   PathStencilCover, ~130 ms) ritas som rundade rektanglar eller bitmappar.
   Bekräfta med en Perfetto-spårning på Chromecast först.
-- [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
-  visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
-- [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
-  mät TTFD utöver TTID.
-- [ ] **A5 (P1)** Granska Compose-rekompositioner på Hem och i TV-rutnätet
-  (stabila klasser, `remember`, `key`) och åtgärda de dyraste.
-- [ ] **A7 (P2)** Mät och minska APK-storlek och antal klasser som laddas vid
-  start (oanvända resurser, R8-regler).
-- [ ] **A8 (P2)** Starttidsbudget i CI: varna i PR:en om kallstarten ökar mer
-  än 5 %.
+- [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
+  `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
+  läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
+- [ ] **A6b (P1)** Förhandsladda bilder på Hem (rälsernas affischer och
+  logotyper) med `PrefetchListImages`/`PrefetchGridImages` som i guiden (#104).
+  Hem är första skärmen: starta förhandsladdningen först efter `main-idle` och
+  A/B-mät kallstarten.
 
 - [ ] **A9b (P2)** Resten av StrictMode-fynden på huvudtråden (artefakten
   `mintv-strictmode-violations`, main 2026-12-19): `FfmpegAudioSetting.load` i
@@ -107,16 +104,23 @@ med PR-nummer.
   på seriesidan, `SeriesHealth`) klar; kvar som C13b: bevaka en saknad säsong
   och säg till när leverantören lägger in den.
 - [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
-  bästa kopian per titel; dolda kategorier döljs även i sökningen.
+  bästa kopian per titel; dolda kategorier döljs även i sökningen. Sökningen
+  döljer redan dolda kategorier (Cores `SearchReader`). Del 1 klar: `CopyLens`
+  läser språk- och kvalitetstaggar ("SE|", "4K|", [MULTI]) och låter kopian på
+  profilens språk (spelarens ljud- och textspråk, sedan appens) leda i Film- och
+  Serier-raderna. C14b del 1: i sökträffarna står en titels kopior ihop med
+  profilens bästa kopia först. Kvar: rutnätet, och att läsa Cores
+  `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
 - [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet
 
-- [ ] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
-  samma fokus. Ett första test (`HomeChannelBackFocusTest`) togs ur #66: i CI
-  nådde ned-trycken aldrig kanalraden i testets skal (SaveableStateProvider runt
-  `SmartHomeContent`), trots att `SmartHomeDeviceTest` gör samma väg. Felsök med
-  emulator eller testa via riktiga `OwnTVShell`.
+- [x] **D4 (P1)** Instrumenterade D-pad-tester: Hem → kanal → Tillbaka ger
+  samma fokus. `HomeChannelBackFocusTest` (#62): testets skal gav toppraden en tom
+  `onEnterContent`, så ▼ fastnade på fliken; skalet går nu in via Hems ingångskrok.
+  Grön i home-device-regressions. #62 lägger också till
+  `ProductionStartupTest#remoteOnlyJourneyKeepsFocusOnEveryMainTab` (alla sex flikar,
+  bara D-pad och Tillbaka, i riktiga appen).
 - [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
   1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
   Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
@@ -124,6 +128,9 @@ med PR-nummer.
 - [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
+  Del 1 (#62): `remoteOnlyJourneyKeepsFocusOnEveryMainTab` går igenom alla sex
+  flikar med bara D-pad och Tillbaka och larmar om fokus försvinner, hamnar på fel
+  flik eller om Tillbaka kräver mer än ett tryck. Kvar: dialoger och undersidor.
 - [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
   inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
   ligger i OwnTV_Core.
@@ -221,6 +228,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **D10 del 2 (P1)** Codec för kanalvalen per profil (`SwedishChannelStore`:
+  ordning, dolda, UHD, föredragen källa) utbruten till
+  `decodeSwedishChoices`/`encodeSwedishChoices` och testad: trasig, för stor
+  eller annan profils JSON ger standardval. #117, 2026-12-19. Del 1 (Hem-rader,
+  Bevaka-listan) är #116.
 - [x] **F2 del 1 (P1)** Affischerna i Film, Serier, Upptäck, VOD-hyllorna och
   Mer › Favoriter visar titeln utan leverantörens prefix ("SE|", "4K|", "EN:")
   och kvalitetstaggar ("[4K]", "(FHD)", "4K" sist). Året och lagrade namn
@@ -340,6 +352,18 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   D7d. PR #92, 2026-12-18.
 - [x] **A2b (P0)** Klar genom A2b del 1 (#81, mätning) och A2b2 (#83,
   förhämtning: `destination-ready` −107 ms). Resten följs i A2e och A2d.
+- [x] **A2 del 2 (P0)** Lokal auto-sync (sync-graf, WorkManager, nätverkscallback)
+  startar efter första ritade frame. PR #82, 2026-12-18.
+- [x] **A3 (P0)** Ingen ändring behövdes: Hem ritar första skärmen enbart från
+  lokal data (Room, DataStore, lagrad EPG, cachad sport). PR #82, 2026-12-18.
+- [x] **A4 (P1)** `ReportDrawnWhen` i `MainActivity` och Hem; TTFD i logcat och
+  stämpeln `fully-drawn`. PR #82, 2026-12-18.
+- [x] **A5 (P1)** Hem rekomponeras inte längre var 5:e sekund, och TV-guiden inte
+  vid varje knapptryck. PR #82, 2026-12-18.
+- [x] **A7 (P2)** −32 kB (verktygsfiler bort ur release). Native-bibliotek lämnas
+  okomprimerade med flit (lagring och laddtid på TV:n). PR #82, 2026-12-18.
+- [x] **A8 (P2)** Startup A/B körs på app-PR:er och varnar vid mer än +5 %.
+  PR #82, 2026-12-18.
 - [x] **D7c (P1)** Stable-signeringen kräver att Lagsidans checklista är körd
   på tv med testversionen (QA) av samma commit: fältet `lagsidan_tv_check`
   (datum, högst 14 dagar gammalt) och en lyckad QA-signering av samma SHA.

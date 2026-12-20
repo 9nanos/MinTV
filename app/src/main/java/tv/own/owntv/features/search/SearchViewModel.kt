@@ -179,7 +179,15 @@ class SearchViewModel internal constructor(
 
     private suspend fun search(q: String): SearchResults {
         val pid = currentProfileId() ?: return SearchResults()
-        return searchReader.search(pid, ctx.value, q)
+        val results = searchReader.search(pid, ctx.value, q)
+        // C14b Profilens lins: each title's copy in the profile's languages comes first.
+        val lens = runCatching {
+            tv.own.owntv.features.discovery.CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first())
+        }.getOrDefault(tv.own.owntv.features.discovery.CopyLens.NONE)
+        return results.copy(
+            movies = lens.groupCopies(results.movies, { it.titleSignature.ifBlank { "#" + it.id } }, { it.name }),
+            series = lens.groupCopies(results.series, { it.titleSignature.ifBlank { "#" + it.id } }, { it.name }),
+        )
     }
 
     // --- Stage page ---
