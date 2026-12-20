@@ -49,6 +49,9 @@ open_tab 3; focused movies-before
 trace movies bash -c "$(declare -f burst); burst DPAD_DOWN 15; burst DPAD_RIGHT 12; burst DPAD_DOWN 10"; focused movies-after
 open_tab 4; focused series-before
 trace series bash -c "$(declare -f burst); burst DPAD_DOWN 15; burst DPAD_RIGHT 12; burst DPAD_DOWN 10"; focused series-after
-for s in tv movies series; do
+# The TV guide is a header action: Home, TV, Sport, Movies, Series, Profile, EPG refresh, Guide.
+open_tab 7; focused guide-before
+trace guide bash -c "$(declare -f burst); burst DPAD_DOWN 25; burst DPAD_RIGHT 12; burst DPAD_DOWN 10"; focused guide-after
+for s in tv movies series guide; do
   [ -s "ab/scroll-$label-$s.pftrace" ] && python3 tools/performance/summarize-scroll.py "ab/scroll-$label-$s.pftrace" $qa "$label $s"
 done | tee -a ab/scroll-summary.txt
