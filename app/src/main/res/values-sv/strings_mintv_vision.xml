@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="mintv_reserve_switched">Bytte till reservström</string>
   <string name="mintv_series_health_line">Saknas hos leverantören: %1$s</string>
   <plurals name="mintv_series_health_seasons">
     <item quantity="one">säsong %1$s</item>

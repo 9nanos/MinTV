@@ -206,7 +206,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 - [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
   (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
   med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
-  Bygger på B23 (frysdetektering).
+  Bygger på B23 (frysdetektering). Del 1 (prototyp, bara QA-bygget): när
+  strömmen fallerar (Channel/StreamLink/NotStreaming, stående i 2 s) byter
+  `ReserveStreamSwitcher` till en annan version ur `ChannelVersions`, högst två
+  byten per vald kanal, och minns vilken version som höll. Kvar som F3b: byte
+  vid frusen bild (efter `FrozenPictureLadder`), och på i Stable efter QA-test.
 - [ ] **F4 (P2)** Matchen hittar dig: koppla eventkanaler som "PPV 3:
   Färjestad – Frölunda 19:00" till matchkalendern vid import, så att matchkortet
   visar "Se på PPV 3". Bygger på Mina lag på TV.
