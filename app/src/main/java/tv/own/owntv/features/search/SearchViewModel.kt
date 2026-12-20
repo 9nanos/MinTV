@@ -51,13 +51,15 @@ import tv.own.owntv.core.settings.SettingsRepository
  * television, so they are not written twice. What stays here is the screen's own behaviour —
  * debouncing and the recents list. A result is never played here: OK goes to it.
  */
-class SearchViewModel(
+class SearchViewModel internal constructor(
     private val profileDao: ProfileDao,
     private val sourceDao: SourceDao,
     private val categoryDao: CategoryDao,
     private val settings: SettingsRepository,
     private val searchReader: SearchReader,
     private val metadata: MetadataRepository,
+    private val metadataProvider: tv.own.owntv.core.metadata.MetadataProvider,
+    private val wishlist: tv.own.owntv.features.discovery.WishlistStore,
 ) : ViewModel() {
     /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
     private val scope = viewModelScope.loggingFailures("SearchViewModel")
@@ -86,6 +88,34 @@ class SearchViewModel(
         .mapLatest { q -> if (q.length < 2) SearchOutcome() else searchOutcome(::logReadFailure) { search(q) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchOutcome())
 
+    // C15 Bevaka från sökningen: only when the catalog has no film or series for a typed query, one TMDB
+    // search per settled query, never for kids profiles or with metadata off. Nothing is sent but the query.
+    private val wishRevision = MutableStateFlow(0)
+    internal val wishSuggestions: StateFlow<List<tv.own.owntv.features.discovery.WishSuggestion>> = combine(searchOutcome, wishRevision) { o, rev -> o to rev }
+        .mapLatest { (o, _) ->
+            val q = _query.value.trim()
+            val r = o.results
+            // A failed read is not "nothing found": the error panel shows instead of wish suggestions.
+            if (q.length < 3 || o.failed || r.movies.isNotEmpty() || r.series.isNotEmpty()) return@mapLatest emptyList()
+            val pid = currentProfileId() ?: return@mapLatest emptyList()
+            if (!settings.metadataConfig().enabled || profileDao.getById(pid)?.isKids != false) return@mapLatest emptyList()
+            runCatching {
+                val movies = metadataProvider.searchMovie(q).orEmpty()
+                val series = metadataProvider.searchTv(q).orEmpty()
+                tv.own.owntv.features.discovery.WishSuggestions.pick(movies, series, wishlist.read(pid), System.currentTimeMillis())
+            }.getOrDefault(emptyList())
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    internal fun toggleWish(suggestion: tv.own.owntv.features.discovery.WishSuggestion) {
+        scope.launch {
+            val pid = currentProfileId() ?: return@launch
+            if (profileDao.getById(pid)?.isKids != false) return@launch
+            wishlist.toggle(pid, suggestion.item)
+            wishRevision.update { it + 1 }
+        }
+    }
+
     fun setQuery(q: String) {
         if (q.trim() != _query.value.trim()) lastFocusKey = null
         _query.value = q
@@ -111,11 +141,13 @@ class SearchViewModel(
     val popularChannels: StateFlow<List<ChannelEntity>> = ctx
         .mapLatest { c ->
             if (c.profileId < 0) emptyList()
-            else popularOf(
-                searchReader.curated(c.profileId, c, SearchIntent.CONTINUE, POPULAR_CHANNELS).channels.map { it.channel },
-                searchReader.curated(c.profileId, c, SearchIntent.CHANNELS, POPULAR_CHANNELS).channels.map { it.channel },
-                POPULAR_CHANNELS,
-            ) { it.id }
+            else searchRead("popular", emptyList()) {
+                popularOf(
+                    searchReader.curated(c.profileId, c, SearchIntent.CONTINUE, POPULAR_CHANNELS).channels.map { it.channel },
+                    searchReader.curated(c.profileId, c, SearchIntent.CHANNELS, POPULAR_CHANNELS).channels.map { it.channel },
+                    POPULAR_CHANNELS,
+                ) { it.id }
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

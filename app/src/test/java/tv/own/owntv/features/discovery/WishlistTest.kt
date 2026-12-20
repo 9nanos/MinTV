@@ -66,4 +66,14 @@ class WishlistTest {
         assertEquals(listOf(now - 15 * day, now - day, now, now), stamped.map { it.foundAt })
         assertEquals(stamped, WishlistCodec.decode(WishlistCodec.encode(stamped)))
     }
+    @Test fun searchOffersTwoFilmsAndTwoSeriesInTmdbOrderAndMarksWatched() {
+        fun r(id: Int, type: MetadataType, title: String = "T$id") =
+            tv.own.owntv.core.metadata.MetadataSearchResult(id, type, title, null, 2026, null, "/p.jpg", 1.0)
+        val movies = listOf(r(1, MetadataType.MOVIE), r(1, MetadataType.MOVIE), r(2, MetadataType.MOVIE), r(3, MetadataType.MOVIE), r(0, MetadataType.MOVIE))
+        val series = listOf(r(10, MetadataType.TV, " "), r(11, MetadataType.TV), r(12, MetadataType.TV), r(13, MetadataType.TV))
+        val picked = WishSuggestions.pick(movies, series, listOf(wish(2, "T2")), 5L)
+        assertEquals(listOf(1, 2, 11, 12), picked.map { it.item.tmdbId })
+        assertEquals(listOf(false, true, false, false), picked.map { it.wished })
+        assertEquals(MetadataType.TV, picked[2].item.type)
+    }
 }

@@ -216,9 +216,14 @@ class PerformanceJourneyTest {
                             // change in this process. Identify the focused hero action structurally;
                             // opening the exact match below still verifies the action's meaning.
                             val hero = hasAnyAncestor(hasTestTag("smart-hero"))
-                            val text = compose.onNode(isFocused() and hero).fetchSemanticsNode()
-                                .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") { it.text }
-                            val action = compose.onNode(hasText(text) and isFocusable() and hero)
+                            // The matchday hero is one focusable match card (C1); other heroes focus an action button.
+                            val action = if (compose.onAllNodes(hasTestTag("smart-hero-match")).fetchSemanticsNodes().isNotEmpty()) {
+                                compose.onNode(hasTestTag("smart-hero-match"))
+                            } else {
+                                val text = compose.onNode(isFocused() and hero).fetchSemanticsNode()
+                                    .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString("") { it.text }
+                                compose.onNode(hasText(text) and isFocusable() and hero)
+                            }
                             action.assertIsFocused(); press(KeyEvent.KEYCODE_DPAD_CENTER)
                             waitTag("sport-match-details"); capture(scenario, "HOME_MATCH_DETAILS")
                             press(KeyEvent.KEYCODE_BACK)

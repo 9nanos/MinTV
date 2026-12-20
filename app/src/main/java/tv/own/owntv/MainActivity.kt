@@ -8,6 +8,8 @@ import androidx.room.useWriterConnection
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ReportDrawn
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.compose.foundation.background
@@ -99,10 +101,10 @@ open class MainActivity : ComponentActivity() {
      * Whether the shell has opened where the profile's start-up choice says (the TV Guide, Live TV, the
      * player...). The shell first composes on Home and applies that choice a moment later, so the splash
      * stays up until then and Home never flashes on the way. Owned by this activity, so a relaunch in a
-     * process that is still alive waits again.
+     * process that is still alive waits again. Snapshot state, so the fully-drawn report (TTFD) can
+     * wait on it too.
      */
-    @Volatile
-    private var startupSettled = false
+    private var startupSettled by mutableStateOf(false)
 
     private val player: tv.own.owntv.player.OwnTVPlayer by inject()
     private val previewEngine: tv.own.owntv.player.LivePreviewEngine by inject() // Min TV foreground policy
@@ -254,6 +256,26 @@ open class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * The Compose root fills the window with an opaque page colour, so the window background under it
+     * is a screen-sized fill nobody sees, drawn again in every frame (roadmap A2f). It stays until the
+     * first frame is drawn, so nothing uncovered shows while the splash hands over.
+     */
+    private fun dropWindowBackgroundAfterFirstDraw() {
+        val decor = window.decorView
+        decor.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
+            private var done = false
+            override fun onDraw() {
+                if (done) return
+                done = true
+                decor.post {
+                    window.setBackgroundDrawable(null)
+                    decor.viewTreeObserver.removeOnDrawListener(this)
+                }
+            }
+        })
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Must be installed BEFORE super.onCreate() per the library's contract. It also applies
         // postSplashScreenTheme (Theme.OwnTV), so the activity ends up in the same theme as before.
@@ -289,6 +311,7 @@ open class MainActivity : ComponentActivity() {
             contentReady = true // the recovery screen IS the destination — don't hold the splash over it
             startupSettled = true
             setContent {
+                ReportDrawn() // the recovery screen is the whole destination
                 tv.own.owntv.features.recovery.DatabaseRecoveryScreen(
                     message = dbError,
                     onRetry = { recreate() },
@@ -302,6 +325,7 @@ open class MainActivity : ComponentActivity() {
             }
             return
         }
+        fullyDrawnReporter.addOnReportDrawnListener { Perf.stamp("fully-drawn") }
         Perf.stamp("db-probed") // main thread was blocked here: everything above is pre-composition
         // A new Activity has no retained grid, and must not resurrect a former Activity's engines.
         player.discardBackgroundRestore()
@@ -309,6 +333,7 @@ open class MainActivity : ComponentActivity() {
         get<tv.own.owntv.player.LiveEnginePool>().releaseAll()
         Perf.stamp("engines-reset")
         traceStartupReads()
+        dropWindowBackgroundAfterFirstDraw()
         setContent {
             // First composition pass — splits "process start → Compose is running" from
             // "Compose is running → the destination's data arrived".
@@ -325,6 +350,12 @@ open class MainActivity : ComponentActivity() {
                 tv.own.owntv.features.recovery.DatabaseMigrationScreen()
                 return@setContent
             }
+
+            // Time to full display (TTFD): reported once the start-up destination is settled — a profile
+            // gate, onboarding, or the shell on its start-up section. Home holds its own lock until its
+            // dashboard has real content (MinTvContentHome), so the report waits for that as well.
+            val startupSettledNow = remember { { startupSettled } }
+            ReportDrawnWhen(startupSettledNow)
 
             // Hold the screen on while video is actually playing, so the TV screensaver doesn't
             // start mid-channel/episode; released when paused/stopped (then the screensaver is fine).

@@ -32,6 +32,7 @@
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	destination-ready
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	engines-reset
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	first-composition
+1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	fully-drawn
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	first-layout
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	main-idle
 2	technical	app/src/main/java/tv/own/owntv/MainActivity.kt	none
@@ -47,6 +48,7 @@
 1	log	app/src/main/java/tv/own/owntv/OwnTVApp.kt	--- sports context ---
 1	url	app/src/main/java/tv/own/owntv/OwnTVApp.kt	9nanos/MinTV
 1	compiler	app/src/main/java/tv/own/owntv/OwnTVApp.kt	DEPRECATION
+1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	after-first-frame
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	app-oncreate-end
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	autostart-registered
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	crash-recorder-installed
@@ -122,9 +124,10 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	:kids
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	?
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	LEFT JOIN metadata_match m ON m.localKey = ('$metadataType:' || c.sourceId || ':' || COALESCE(c.remoteId,c.name) || '$matchTail') AND m.type = ? AND m.confidence >= 0.92 LEFT JOIN metadata_cache mc ON mc.key = (? || m.tmdbId)
+1	sql	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	SELECT COUNT(*) FROM episodes WHERE seriesId=? AND airDateMs>? AND airDateMs<=?
 1	sql	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	SELECT c.id,c.sourceId,c.remoteId,c.name,c.posterUrl,c.year,c.addedAt,c.rating,c.categoryId,m.tmdbId,mc.genresJson,EXISTS (SELECT 1 FROM playback_progress p WHERE p.profileId=? AND p.mediaType=? AND p.itemId=c.id AND p.durationMs>0 AND p.positionMs >= p.durationMs * 0.9),mc.posterPath,c.sortOrder FROM $table c$join WHERE c.sourceId IN ($marks) AND c.id > ? ORDER BY c.id LIMIT 400
 1	sql	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	SELECT itemId FROM favorites WHERE profileId=? AND mediaType=? ORDER BY addedAt DESC LIMIT 20
-1	sql	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	SELECT itemId FROM watch_history WHERE profileId=? AND mediaType=? ORDER BY watchedAt DESC LIMIT 20
+1	sql	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	SELECT itemId,watchedAt FROM watch_history WHERE profileId=? AND mediaType=? ORDER BY watchedAt DESC LIMIT 20
 1	sql	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	SELECT mc.genresJson FROM $table c$join WHERE c.sourceId IN ($marks) AND (EXISTS (SELECT 1 FROM watch_history h WHERE h.profileId=? AND h.mediaType=? AND h.itemId=c.id) OR EXISTS (SELECT 1 FROM favorites f WHERE f.profileId=? AND f.mediaType=? AND f.itemId=c.id)) ORDER BY c.id DESC LIMIT 24
 1	sql	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	SELECT overview,backdropPath,rating FROM metadata_cache WHERE key=? AND tmdbId=? AND type=? LIMIT 1
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	https://image.tmdb.org/t/p/w342$it
@@ -137,6 +140,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:${card.stableKey}
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:${it.stableKey}
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:all
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${tv.own.owntv.features.series.NEW_EPISODES_KEY}:${it.first.stableKey}
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	all
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	categories
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	continue
@@ -149,6 +153,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	metadata_cache
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	metadata_match
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	movies
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	new-episodes
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	new-episodes-loading
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	next-episode
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	playback_progress
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	series
@@ -371,6 +377,8 @@
 1	room-schema	app/src/main/java/tv/own/owntv/features/home/HomeDashboardGuide.kt	epg_programmes
 1	room-schema	app/src/main/java/tv/own/owntv/features/home/HomeDashboardGuide.kt	profiles
 1	room-schema	app/src/main/java/tv/own/owntv/features/home/HomeDashboardGuide.kt	sources
+1	technical	app/src/main/java/tv/own/owntv/features/home/HomeMatchPhase.kt	• – •
+1	protocol	app/src/main/java/tv/own/owntv/features/home/HomeQuickPanels.kt	smart-hero-match
 1	protocol	app/src/main/java/tv/own/owntv/features/home/HomeQuickPanels.kt	twitch-app-entry
 1	technical	app/src/main/java/tv/own/owntv/features/home/HomeScreen.kt	%.1f
 1	technical	app/src/main/java/tv/own/owntv/features/home/HomeScreen.kt	,
@@ -1230,12 +1238,18 @@
 1	room-schema	app/src/main/java/tv/own/owntv/features/live/source/ChannelSourceSelection.kt	channels
 1	room-schema	app/src/main/java/tv/own/owntv/features/live/source/ChannelSourceSelection.kt	profiles
 1	room-schema	app/src/main/java/tv/own/owntv/features/live/source/ChannelSourceSelection.kt	sources
-4	empty	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	\0
+9	empty	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	(?i)[\\[(](?:4K|FHD|UHD|HD|SD|HDR|HDR10|HEVC|H264|H265|X264|X265|MULTI-SUB|DUAL-AUDIO|1080p|720p)[\\])]
+1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	(?i)\\s*[\\[(](?:4K|8K|FHD|UHD|HD|SD|HDR|HDR10|DV|HEVC|H264|H265|X264|X265|MULTI-SUB|DUAL-AUDIO|1080p|2160p|720p)[\\])]
+1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	(?i)\\s+[-|]?\\s*(?:4K|8K|UHD|FHD|HDR|HEVC|H265)$
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	(?i)^\\s*(?:SE|EN|SV|NO|DK|FI|DE|FR|4K|FHD|UHD|HD)\\s*[|:]\\s*
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	[\\[(](19[0-9]{2}|20[0-9]{2})[\\])]\\s*$
-1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	\\s+
+2	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	\\s+
+1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	^\\s*(?:SE|SV|EN|UK|US|NO|DK|FI|DE|FR|NL|4K|FHD|UHD|HD)\\s*:\\s*
+1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	^\\s*(?:[A-Z]{2,3}|4K|8K)\\s*\\|\\s*
 2	protocol	app/src/main/java/tv/own/owntv/features/metadata/MetadataResponseLimit.kt	Metadata response budget
+1	file-path	app/src/main/java/tv/own/owntv/features/more/CrashNotice.kt	mintv-crash-notice
+1	protocol	app/src/main/java/tv/own/owntv/features/more/CrashNotice.kt	seen
 1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	---
 2	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	Caused by:
@@ -1304,6 +1318,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/recordings/RecordingsViewModel.kt	RecordingsViewModel
 1	technical	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+
+1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	Search read failed: $what
+1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	SearchViewModel
 2	empty	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	,
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	all-channels
@@ -1315,18 +1331,23 @@
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	m${movie.id}
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	p${found.programme.id}-${found.channel.id}
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	s${series.id}
+1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	search-wish-${s.item.type}-${s.item.tmdbId}
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	▲
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	★
 2	empty	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	\0
 1	log	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	Search could not read the library
 2	log	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	SearchViewModel
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	m${item.id}
+1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	popular
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	s${item.id}
 1	technical	app/src/main/java/tv/own/owntv/features/search/VoiceSearch.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/VoiceSearch.kt	\\s+
 1	preference-key	app/src/main/java/tv/own/owntv/features/search/VoiceSearch.kt	voice_recognition_service
+1	protocol	app/src/main/java/tv/own/owntv/features/series/NewEpisodesRow.kt	$NEW_EPISODES_KEY:${card.stableKey}
+1	protocol	app/src/main/java/tv/own/owntv/features/series/NewEpisodesRow.kt	new-episodes
+1	protocol	app/src/main/java/tv/own/owntv/features/series/NewEpisodesRow.kt	series-new-episodes
 1	empty	app/src/main/java/tv/own/owntv/features/series/SeriesScreen.kt	\0
-1	technical	app/src/main/java/tv/own/owntv/features/series/SeriesScreen.kt	,
+2	protocol	app/src/main/java/tv/own/owntv/features/series/SeriesScreen.kt	,
 2	preference-key	app/src/main/java/tv/own/owntv/features/series/SeriesScreen.kt	delete_subtitles
 4	preference-key	app/src/main/java/tv/own/owntv/features/series/SeriesScreen.kt	download
 2	preference-key	app/src/main/java/tv/own/owntv/features/series/SeriesScreen.kt	favourite

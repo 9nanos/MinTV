@@ -162,6 +162,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import tv.own.owntv.ui.components.gridFocusTarget
 import tv.own.owntv.ui.format.localizedInteger
+import tv.own.owntv.features.settings.dotSeparator
 import tv.own.owntv.ui.format.rememberAirDateFormatter
 import tv.own.owntv.core.live.LiveKey
 
@@ -727,7 +728,7 @@ private fun SeriesGrid(
                                 items(count = series.itemCount, key = series.itemKey { it.id }, contentType = series.itemContentType { "series" }) { index ->
                                     val show = series[index] ?: return@items
                                     StagePoster(
-                                        title = show.name,
+                                        title = tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                         rating = show.rating?.takeIf { it > 0 }?.let(::vodRating),
                                         line = listOfNotNull(show.year?.toString(), show.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
                                         width = 196.mpx, height = 294.mpx,
@@ -898,7 +899,7 @@ private fun SeriesGrid(
                             items(count = series.itemCount, key = series.itemKey { it.id }, contentType = series.itemContentType { "series" }) { index ->
                                 val show = series[index] ?: return@items
                                 StagePoster(
-                                    title = show.name,
+                                    title = tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                     rating = show.rating?.takeIf { it > 0 }?.let(::vodRating),
                                     line = listOfNotNull(show.year?.toString(), show.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
                                     width = posterW, height = posterW * 1.5f,
@@ -1318,6 +1319,7 @@ private fun EpisodeView(
     val epListState = androidx.compose.foundation.lazy.rememberLazyListState()
     val epGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val seasonMeta by vm.seasonEpisodeMeta.collectAsStateWithLifecycle()
+    val healthGaps by vm.seriesHealth.collectAsStateWithLifecycle()
     // Long-running shows have more seasons than fit on one line (12+): the tabs scroll.
     val seasonRowState = androidx.compose.foundation.lazy.rememberLazyListState()
     val selFocus = remember { FocusRequester() }
@@ -1522,6 +1524,13 @@ private fun EpisodeView(
                 rating = info.rating, tags = info.tags, size = 20,
                 modifier = Modifier.padding(top = 18.mpx, bottom = 12.mpx),
             )
+            seriesHealthLine(healthGaps)?.let {
+                Text(
+                    it, style = stageText(18, 500), color = StageColors.Muted,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 1100.mpx).padding(bottom = 10.mpx),
+                )
+            }
             info.plot?.takeIf { it.isNotBlank() }?.let {
                 Text(
                     it, style = stageText(19.5f, 400).copy(lineHeight = (19.5f * 1.55f).mpxSp), color = StageColors.Body,
@@ -2054,3 +2063,27 @@ private fun episodeLine(aired: String?, durationSecs: Int?, secondsLeft: Int?, w
     secondsLeft?.let { stringResource(R.string.home_time_left, vodRuntime(it)) },
     if (watched) stringResource(R.string.content_episode_watched) else null,
 ).joinToString(" · ")
+
+/** Seriehälsa (C13): "Saknas hos leverantören: säsong 6 · säsong 3, avsnitt 4–5". Null when nothing is missing. */
+@Composable
+private fun seriesHealthLine(gaps: List<SeriesHealth.SeasonGap>): String? {
+    if (gaps.isEmpty()) return null
+    val range: @Composable (IntRange) -> String = { r ->
+        if (r.first == r.last) localizedInteger(r.first, grouping = false)
+        else stringResource(R.string.mintv_series_health_range, r.first, r.last)
+    }
+    val parts = mutableListOf<String>()
+    for (r in SeriesHealth.wholeSeasonRanges(gaps)) {
+        parts += androidx.compose.ui.res.pluralStringResource(R.plurals.mintv_series_health_seasons, r.last - r.first + 1, range(r))
+    }
+    for (gap in gaps.filterNot { it.wholeSeason }) {
+        val count = gap.missing.sumOf { it.last - it.first + 1 }
+        val episodes = gap.missing.map { range(it) }.joinToString(", ")
+        parts += androidx.compose.ui.res.pluralStringResource(R.plurals.mintv_series_health_episodes, count, gap.season, episodes)
+    }
+    val shown = parts.take(MAX_HEALTH_PARTS).toMutableList()
+    if (parts.size > MAX_HEALTH_PARTS) (parts.size - MAX_HEALTH_PARTS).let { shown += androidx.compose.ui.res.pluralStringResource(R.plurals.mintv_series_health_more, it, it) }
+    return stringResource(R.string.mintv_series_health_line, shown.joinToString(dotSeparator()))
+}
+
+private const val MAX_HEALTH_PARTS = 3

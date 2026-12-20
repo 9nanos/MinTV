@@ -9,4 +9,6 @@
   <string name="state_discovery_empty_title">Nothing to discover yet</string>
   <string name="state_curated_empty_title">No matching channels</string>
   <string name="state_curated_empty_body">Open All channels to search your own library.</string>
+  <string name="state_channels_failed_title">Channels could not be read</string>
+  <string name="state_channels_failed_body">Your channels are still there. Try again, or restart the app if it happens again.</string>
 </resources>

@@ -8,4 +8,6 @@
   <string name="state_discovery_empty_title">Inget att upptäcka än</string>
   <string name="state_curated_empty_title">Inga matchande kanaler</string>
   <string name="state_curated_empty_body">Öppna Alla kanaler för att söka i ditt bibliotek.</string>
+  <string name="state_channels_failed_title">Kanalerna kunde inte läsas</string>
+  <string name="state_channels_failed_body">Dina kanaler finns kvar. Försök igen, eller starta om appen om det händer igen.</string>
 </resources>

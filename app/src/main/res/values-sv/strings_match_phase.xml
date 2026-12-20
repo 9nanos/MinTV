@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mintv_match_phase_live">PÅGÅR</string>
+    <string name="mintv_match_phase_ended">Slut</string>
+    <string name="mintv_match_phase_today">I dag %1$s</string>
+    <string name="mintv_match_possible_channel">Möjlig kanal: %1$s</string>
+</resources>
