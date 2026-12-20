@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="mintv_season_arrived">Now here: season %1$d</string>
+  <string name="mintv_season_watch">Watch for season %1$d</string>
+  <string name="mintv_season_watching">Watching for season %1$d</string>
   <string name="mintv_reserve_switched">Switched to a backup stream</string>
   <string name="mintv_series_health_line">Not at your provider: %1$s</string>
   <plurals name="mintv_series_health_seasons">
