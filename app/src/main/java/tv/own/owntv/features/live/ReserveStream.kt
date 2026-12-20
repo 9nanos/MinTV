@@ -64,3 +64,34 @@ internal class ReserveMemory {
 
     private companion object { const val MAX = 64 }
 }
+
+/**
+ * F3b: a stream that keeps buffering is as broken as one that fails, and buffering is the complaint that
+ * makes people change apps. Switch after one long stall ([LONG_STALL_MS]) or after [REPEATS] stalls of at
+ * least [SHORT_STALL_MS] within [WINDOW_MS]. The first seconds after a tune are the stream opening, not a
+ * stall, so they never count as a repeat. Pure: the clock is passed in.
+ */
+internal class StallWatch(private val tunedAt: Long) {
+    private val stalls = ArrayDeque<Long>()
+
+    /** A stall that ended at [end] after starting at [start]. True when the stream should be swapped. */
+    fun ended(start: Long, end: Long): Boolean {
+        if (end - start < SHORT_STALL_MS || start - tunedAt < OPENING_MS) return false
+        stalls.addLast(end)
+        while (stalls.isNotEmpty() && end - stalls.first() > WINDOW_MS) stalls.removeFirst()
+        return stalls.size >= REPEATS
+    }
+
+    /** How long a stall that started at [start] may run before it alone means a swap. */
+    fun longStallMs(start: Long): Long = if (start - tunedAt < OPENING_MS) OPENING_STALL_MS else LONG_STALL_MS
+
+    companion object {
+        const val SHORT_STALL_MS = 2_000L
+        const val LONG_STALL_MS = 15_000L
+        /** The stream opening: slower channels take a while; only a much longer wait counts then. */
+        const val OPENING_MS = 10_000L
+        const val OPENING_STALL_MS = 25_000L
+        const val WINDOW_MS = 90_000L
+        const val REPEATS = 3
+    }
+}
