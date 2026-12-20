@@ -337,6 +337,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-channel-${channel.kind.name}
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-channels
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-from-start-${channel.kind.name}
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningHomeRow.kt	evening-home-$kind
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningHomeRow.kt	evening-home-row
 1	empty	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	\0
 1	log	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Response exceeds source budget
 2	protocol	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Retry-After
@@ -814,6 +816,7 @@
 2	technical	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-apps
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-channel-${item.key}
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-channel-row
+1	protocol	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-evening
 1	technical	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-favorite-${favorite.key}
 1	technical	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-favorites
 2	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-hero
