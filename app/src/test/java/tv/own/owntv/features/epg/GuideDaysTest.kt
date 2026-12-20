@@ -7,7 +7,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import tv.own.owntv.core.database.entity.ChannelEntity
 
@@ -56,11 +55,12 @@ class GuideDaysTest {
         assertEquals(-1, guideDayOffset(midnight("2026-10-25"), midnight("2026-10-26")))
     }
 
-    @Ignore("bugg: guideDayOffset delar med 24 h, så över vårens 23-timmarsdygn blir morgondagen \"Idag\" och i övermorgon \"Imorgon\"")
     @Test fun `day offsets over the spring change`() {
         assertEquals(1, guideDayOffset(midnight("2026-03-30"), midnight("2026-03-29")))
         assertEquals(2, guideDayOffset(midnight("2026-03-31"), midnight("2026-03-29")))
         assertEquals(-1, guideDayOffset(midnight("2026-03-29"), midnight("2026-03-30")))
+        assertEquals(-2, guideDayOffset(midnight("2026-03-29"), midnight("2026-03-31")))
+        assertEquals(7, guideDayOffset(midnight("2026-04-02"), midnight("2026-03-26")))
     }
 
     @Test fun `oldest day follows the archive depth, default and cap`() {

@@ -54,8 +54,8 @@ internal fun SwedishChannelRow(label: String, quality: ChannelQuality, info: Swe
     Button(onClick = onPlay, modifier = modifier.fillMaxWidth().heightIn(min = 88.mpx),
         contentPadding = PaddingValues(horizontal = 12.mpx, vertical = 6.mpx),
         shape = ButtonDefaults.shape(shape = RoundedCornerShape(12.mpx)),
-        colors = ButtonDefaults.colors(containerColor = if (selected) Color(0xFF1B3034) else MinTvPanel,
-            contentColor = Color.White, focusedContainerColor = Color(0xFF253542)),
+        colors = ButtonDefaults.colors(containerColor = if (selected) MinTvSelectedSurface else MinTvPanel,
+            contentColor = Color.White, focusedContainerColor = MinTvFocusedSurface),
         border = ButtonDefaults.border(border = Border(BorderStroke(1.mpx, if (selected) MinTvTeal else Color.Transparent)),
             focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) {
@@ -95,8 +95,8 @@ internal fun SwedishChannelRow(label: String, quality: ChannelQuality, info: Swe
 internal fun SwedishLiveAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, selected: Boolean = false) {
     Button(onClick, modifier.height(48.mpx), contentPadding = PaddingValues(horizontal = 16.mpx, vertical = 6.mpx),
         shape = ButtonDefaults.shape(shape = RoundedCornerShape(10.mpx)),
-        colors = ButtonDefaults.colors(containerColor = if (selected) Color(0xFF234C45) else MinTvPanel,
-            contentColor = Color.White, focusedContainerColor = Color(0xFF2B3B47)),
+        colors = ButtonDefaults.colors(containerColor = if (selected) MinTvActionSelected else MinTvPanel,
+            contentColor = Color.White, focusedContainerColor = MinTvActionFocused),
         border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) { TvText(label, size = TvType.Meta, lines = 1, bold = selected) }
 }

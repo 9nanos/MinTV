@@ -188,10 +188,7 @@ internal fun StageActionRow(
 /** What a page says when its list is empty. */
 @Composable
 private fun EmptyNote(title: String, body: String? = null) {
-    Column(Modifier.padding(top = 34.mpx)) {
-        Text(title, style = stageText(24, 800), color = StageColors.Text)
-        if (body != null) Text(body, style = stageText(18, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 8.mpx))
-    }
+    tv.own.owntv.ui.components.StatePanel(title, Modifier.padding(top = 34.mpx), body = body)
 }
 
 /** "Live TV 2" — a segment's name and its count. */

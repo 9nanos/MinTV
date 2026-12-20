@@ -96,16 +96,18 @@ internal fun HomeDashboardHeader(profile: String?, update: MinTvUpdater.State, o
 internal fun DashboardAction(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, compact: Boolean = false, quiet: Boolean = false) {
     // Explicit height overrides Material's larger default minimum; grow with the user's font scale.
     val height = (if (compact) 42 else 50).mpx * maxOf(1f, LocalDensity.current.fontScale)
+    // The user's accent, not a fixed teal (riktlinjer, roadmap E4b).
+    val accent = tv.own.owntv.ui.theme.stageAccent
     androidx.tv.material3.Button(onClick = onClick, modifier = modifier.height(height),
         contentPadding = PaddingValues(horizontal = if (compact) 14.mpx else 18.mpx, vertical = if (compact) 7.mpx else 10.mpx),
         shape = androidx.tv.material3.ButtonDefaults.shape(shape = androidx.compose.foundation.shape.RoundedCornerShape(12.mpx)),
-        colors = androidx.tv.material3.ButtonDefaults.colors(containerColor = if (primary) MinTvTeal else if (quiet) androidx.compose.ui.graphics.Color.Transparent else HomeSurfaceColor,
-            contentColor = if (primary) MinTvNavy else androidx.compose.ui.graphics.Color.White,
-            focusedContainerColor = if (primary) androidx.compose.ui.graphics.Color(0xFFE7FFFF) else androidx.compose.ui.graphics.Color(0xFF274555)),
+        colors = androidx.tv.material3.ButtonDefaults.colors(containerColor = if (primary) accent.accent else if (quiet) androidx.compose.ui.graphics.Color.Transparent else HomeSurfaceColor,
+            contentColor = if (primary) accent.onAccent else androidx.compose.ui.graphics.Color.White,
+            focusedContainerColor = if (primary) accent.accent else androidx.compose.ui.graphics.Color(0xFF274555)),
         border = androidx.tv.material3.ButtonDefaults.border(focusedBorder = androidx.tv.material3.Border(
             androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = androidx.tv.material3.ButtonDefaults.scale(focusedScale = TvFocusScale)) {
-        TvText(label, size = TvType.Meta, lines = 1, bold = primary, color = if (primary) MinTvNavy else androidx.compose.ui.graphics.Color.White)
+        TvText(label, size = TvType.Meta, lines = 1, bold = primary, color = if (primary) accent.onAccent else androidx.compose.ui.graphics.Color.White)
     }
 }
 

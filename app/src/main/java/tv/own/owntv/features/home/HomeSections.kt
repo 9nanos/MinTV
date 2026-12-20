@@ -18,25 +18,11 @@ internal class HomeSections(context: Context, private val profiles: ProfileDao) 
     val changes: kotlinx.coroutines.flow.StateFlow<Int> = revision
     suspend fun hidden(profile: Long): Set<HomeSection> = withContext(Dispatchers.IO) {
         val owner = profiles.getById(profile)?.createdAt ?: return@withContext emptySet()
-        runCatching {
-            val raw = prefs.getString("profile:$profile", null) ?: return@withContext emptySet()
-            require(raw.length <= 4096)
-            val o = JSONObject(raw); require(o.getLong("owner") == owner)
-            val a = o.getJSONArray("hidden")
-            (0 until minOf(a.length(), HomeSection.entries.size)).mapNotNull { i -> HomeSection.entries.firstOrNull { it.name == a.optString(i) } }.toSet()
-        }.getOrDefault(emptySet())
+        decodeHidden(prefs.getString("profile:$profile", null), owner)
     }
     suspend fun order(profile: Long): List<HomeSection> = withContext(Dispatchers.IO) {
         val owner = profiles.getById(profile)?.createdAt ?: return@withContext defaultHomeOrder
-        runCatching {
-            val raw = prefs.getString("profile:$profile", null) ?: return@withContext defaultHomeOrder
-            require(raw.length <= 4096)
-            val o = JSONObject(raw); require(o.getLong("owner") == owner)
-            val a = o.optJSONArray("order")
-            normalizedHomeOrder(a?.let { (0 until minOf(it.length(), HomeSection.entries.size)).mapNotNull { i ->
-                HomeSection.entries.firstOrNull { section -> section.name == a.optString(i) }
-            } }.orEmpty())
-        }.getOrDefault(defaultHomeOrder)
+        decodeOrder(prefs.getString("profile:$profile", null), owner)
     }
     suspend fun saveOrder(profile: Long, order: List<HomeSection>) = withContext(Dispatchers.IO) {
         val owner = profiles.getById(profile)?.createdAt ?: return@withContext
@@ -61,6 +47,34 @@ internal class HomeSections(context: Context, private val profiles: ProfileDao) 
         revision.value++
     }
 }
+
+/**
+ * A profile's stored Home sections, read back defensively: missing, oversized or broken JSON, or JSON
+ * saved by an earlier profile with the same id ([owner] is the profile's creation time), means defaults.
+ */
+internal fun decodeHidden(raw: String?, owner: Long): Set<HomeSection> = ownedSections(raw, owner)?.let { o ->
+    val a = o.optJSONArray("hidden") ?: return@let emptySet()
+    sectionsIn(a).toSet()
+} ?: emptySet()
+
+/** The stored row order, normalized; [defaultHomeOrder] when nothing usable is stored. See [decodeHidden]. */
+internal fun decodeOrder(raw: String?, owner: Long): List<HomeSection> = ownedSections(raw, owner)?.let { o ->
+    val a = o.optJSONArray("order")
+    normalizedHomeOrder(a?.let(::sectionsIn).orEmpty())
+} ?: defaultHomeOrder
+
+/**
+ * The known sections [a] names, in order and once each. Unknown names (a section since removed) are
+ * filtered out rather than counted: capping at the number of sections let one such name first push a
+ * valid section last out of the list (B25). The stored text is at most 4 KB, so the loop is bounded.
+ */
+private fun sectionsIn(a: JSONArray): List<HomeSection> =
+    (0 until a.length()).mapNotNull { i -> HomeSection.entries.firstOrNull { it.name == a.optString(i) } }.distinct()
+
+private fun ownedSections(raw: String?, owner: Long): JSONObject? = runCatching {
+    if (raw == null || raw.length > 4096) return null
+    JSONObject(raw).takeIf { it.optLong("owner", -1) == owner }
+}.getOrNull()
 
 /** Maps stable section IDs to real lazy items as optional rows arrive/disappear. */
 internal fun homeSectionIndices(visible: List<Boolean>): List<Int> {

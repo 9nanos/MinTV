@@ -7,7 +7,9 @@ import tv.own.owntv.R
 
 internal data class SportsLoadState(val loading: Boolean = false, val issue: HockeyIssue? = null, val cached: Boolean = false)
 internal fun sportsIssue(error: Exception, now: Long) = (error as? HockeyDataException)?.issue
-    ?: HockeyIssue(HockeyFailureKind.CACHE, HockeyStage.CACHE, now)
+    // A plain network failure (no connection, reset, DNS) is the network's, not the cache's.
+    ?: if (error is java.io.IOException) HockeyIssue(HockeyFailureKind.NETWORK, HockeyStage.SCHEDULE, now)
+    else HockeyIssue(HockeyFailureKind.CACHE, HockeyStage.CACHE, now)
 internal fun homeSportsCompetition(required: List<Competition>, selected: Competition) =
     required.firstOrNull { it.scheduleAvailable } ?: selected
 internal fun sportsActive(resumed: Boolean, homeDestination: Boolean) = resumed && homeDestination

@@ -36,6 +36,7 @@ import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.features.home.*
 import tv.own.owntv.features.live.source.*
 import tv.own.owntv.ui.theme.mpx
+import tv.own.owntv.ui.components.StatePanel
 
 @OptIn(kotlinx.coroutines.FlowPreview::class)
 /** Native five-column logical channels, bounded stored guides and the existing fullscreen player. */
@@ -310,7 +311,10 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
                         }
                     }
                 }
-                if (groups.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { TvText(stringResource(R.string.mintv_curated_empty), color = MinTvMuted, lines = 3) }
+                if (groups.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                    // The shared empty panel (E1b), as in the guide and Downloads.
+                    StatePanel(stringResource(R.string.state_curated_empty_title), body = stringResource(R.string.state_curated_empty_body))
+                }
                 items(count = groups.size, key = { groups[it].identity }) { groupIndex ->
                     val group = groups[groupIndex]
                     val preferred = group.preferred(choices.preferred[group.identity], choices.showUhd)!!

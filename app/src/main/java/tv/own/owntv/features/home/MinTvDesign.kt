@@ -23,6 +23,12 @@ internal val MinTvNavy = tv.own.owntv.ui.theme.StageSurfaces.Background
 internal val MinTvTeal = tv.own.owntv.ui.theme.StageSurfaces.Cyan
 internal val MinTvMuted = Color(0xFFA6B5CA) // Min TV screens are dark-only; same as the dark Stage palette
 internal val MinTvPanel = tv.own.owntv.ui.theme.StageSurfaces.Panel
+/** Min TV's surface states, named once (values unchanged): a chosen row/card, a focused one, and action buttons. */
+internal val MinTvSelectedSurface = Color(0xFF1B3034)
+internal val MinTvFocusedSurface = Color(0xFF253542)
+internal val MinTvActionSelected = Color(0xFF234C45)
+internal val MinTvActionFocused = Color(0xFF2B3B47)
+internal val MinTvLogoWell = Color(0xFF0D141E)
 
 /**
  * Min TV's type scale in design pixels (1920×1080, see [mpx]). Nothing on a 10-foot screen is drawn
@@ -57,8 +63,8 @@ internal fun TvCard(onClick: () -> Unit, modifier: Modifier = Modifier, selected
     Button(onClick = onClick, modifier = modifier,
         contentPadding = PaddingValues(20.mpx),
         shape = ButtonDefaults.shape(shape = RoundedCornerShape(16.mpx)),
-        colors = ButtonDefaults.colors(containerColor = if (selected) Color(0xFF1B3034) else MinTvPanel,
-            contentColor = Color.White, focusedContainerColor = Color(0xFF253542), focusedContentColor = Color.White),
+        colors = ButtonDefaults.colors(containerColor = if (selected) MinTvSelectedSurface else MinTvPanel,
+            contentColor = Color.White, focusedContainerColor = MinTvFocusedSurface, focusedContentColor = Color.White),
         border = ButtonDefaults.border(border = Border(BorderStroke(1.mpx, if (selected) MinTvTeal else Color.Transparent)),
             focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = TvFocusScale)) {
@@ -71,7 +77,7 @@ internal fun ChannelCard(name: String, logo: String?, detail: String?, onClick: 
     modifier: Modifier = Modifier, selected: Boolean = false, progress: Float? = null) {
     TvCard(onClick, modifier, selected) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
-            Box(Modifier.size(68.mpx).background(Color(0xFF0D141E), RoundedCornerShape(12.mpx)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(68.mpx).background(MinTvLogoWell, RoundedCornerShape(12.mpx)), contentAlignment = Alignment.Center) {
                 if (logo != null) AsyncImage(model = logo, contentDescription = null, contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize().padding(5.mpx))
                 else TvText(name.take(2), size = 22, color = MinTvTeal, lines = 1, bold = true)
@@ -96,7 +102,7 @@ internal fun ProgrammeProgress(progress: Float, modifier: Modifier = Modifier) {
 @Composable
 internal fun FocusPanel(highlighted: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     var focused by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().background(if (highlighted) Color(0xFF1B3034) else MinTvPanel, RoundedCornerShape(12.mpx))
+    Column(Modifier.fillMaxWidth().background(if (highlighted) MinTvSelectedSurface else MinTvPanel, RoundedCornerShape(12.mpx))
         .onFocusChanged { focused = it.isFocused }.border(if (focused) tvFocusWidth else 1.mpx, if (focused) tvFocusColor else Color.Transparent,
             RoundedCornerShape(12.mpx)).focusable().padding(14.mpx), content = content)
 }

@@ -331,9 +331,11 @@ fun DownloadsScreen(
         }
         Box(Modifier.padding(start = contentStart, top = 210.mpx + warnShift).width(fx(1260) - contentStart).fillMaxSize()) {
             if (listIds.isEmpty()) {
-                Text(
-                    stringResource(if (tab == DownloadsTab.RECORDINGS) R.string.recording_empty else R.string.content_downloads_empty),
-                    style = stageText(20, 500), color = StageColors.Muted, modifier = Modifier.padding(start = 20.mpx, top = 26.mpx),
+                val recordings = tab == DownloadsTab.RECORDINGS
+                tv.own.owntv.ui.components.StatePanel(
+                    stringResource(if (recordings) R.string.state_recordings_empty_title else R.string.state_downloads_empty_title),
+                    Modifier.padding(start = 20.mpx, top = 26.mpx),
+                    body = stringResource(if (recordings) R.string.recording_empty else R.string.content_downloads_empty),
                 )
             } else {
                 CompositionLocalProvider(LocalBringIntoViewSpec provides edgeScrollSpec) {

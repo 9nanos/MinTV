@@ -2,6 +2,8 @@
 
 package tv.own.owntv.features.epg
 
+import tv.own.owntv.core.live.DEFAULT_CATCHUP_DAYS
+import tv.own.owntv.core.live.MAX_CATCHUP_DAYS
 import tv.own.owntv.core.epg.displayLogoUrl
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -701,17 +703,17 @@ class EpgViewModel(
         .stateIn(scope, SharingStarted.Eagerly, tv.own.owntv.core.reminder.ReminderSchedule.DEFAULT_LEAD_MINUTES)
 
     fun reminderFor(channel: ChannelEntity, programme: EpgProgrammeEntity): tv.own.owntv.core.database.entity.ReminderEntity? =
-        reminderRows.value.firstOrNull { it.channelId == channel.id && it.startMs == programme.startMs }
+        GuideReminders.find(reminderRows.value, channel, programme)
 
     /** Remind me — or, when this programme already has a reminder, take it away again. */
     fun toggleReminder(channel: ChannelEntity, programme: EpgProgrammeEntity) {
         scope.launch {
-            reminderFor(channel, programme)?.let { reminderManager.dismiss(it.id); return@launch }
-            val pid = currentProfileId() ?: return@launch
-            reminderManager.add(
-                pid, channel.id, channel.name, channel.epgChannelId, programme.title,
-                programme.startMs, programme.stopMs, reminderLeadMinutes.value,
-            )
+            GuideReminders.toggle(reminderFor(channel, programme), { currentProfileId() }, reminderLeadMinutes.value,
+                add = { pid, lead ->
+                    reminderManager.add(pid, channel.id, channel.name, channel.epgChannelId, programme.title,
+                        programme.startMs, programme.stopMs, lead)
+                },
+                dismiss = { reminderManager.dismiss(it) })
         }
     }
 
@@ -1062,7 +1064,10 @@ class EpgViewModel(
         }
 
         val now = System.currentTimeMillis()
-        val (windowStart, windowEnd) = guideWindow(now, channelDao.maxCatchupDays(playlistIds), settings.guideDaysToKeep.first())
+        // Catch-up channels with no stated depth have the day page's and Live TV's default archive (D13).
+        val maxCatchup = channelDao.maxCatchupDays(playlistIds)
+            .let { if (it == 0 && channelDao.countCatchup(playlistIds) > 0) DEFAULT_CATCHUP_DAYS else it }
+        val (windowStart, windowEnd) = guideWindow(now, maxCatchup, settings.guideDaysToKeep.first())
         val lookbackMs = (now - (now % HALF_HOUR_MS)) - windowStart
 
         // Respect customizations: hidden channels stay out of the guide, renames show.
@@ -1304,9 +1309,14 @@ class EpgViewModel(
  *  still inside the channel's archive window. */
 internal fun programmeInArchive(channel: ChannelEntity, programme: EpgProgrammeEntity, now: Long): Boolean {
     if (!channel.catchup || programme.startMs > now) return false
-    val windowMs = channel.catchupDays.coerceAtLeast(1) * 24L * 60 * 60 * 1000
+    // The same depth as the day page and Live TV: an unknown depth (0) is the default week, not one day (D13).
+    val windowMs = archiveDays(channel) * 24L * 60 * 60 * 1000
     return now - programme.startMs <= windowMs
 }
+
+/** A catch-up channel's archive depth in days: its own, else [DEFAULT_CATCHUP_DAYS], capped at [MAX_CATCHUP_DAYS]. */
+internal fun archiveDays(channel: ChannelEntity): Int =
+    (channel.catchupDays.takeIf { it > 0 } ?: DEFAULT_CATCHUP_DAYS).coerceAtMost(MAX_CATCHUP_DAYS)
 
 /** Record can be offered: still to come, or already been on and within the archive. */
 internal fun programmeRecordable(channel: ChannelEntity, programme: EpgProgrammeEntity, now: Long): Boolean =

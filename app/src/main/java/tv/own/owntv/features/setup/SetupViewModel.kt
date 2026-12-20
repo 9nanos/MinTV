@@ -1,5 +1,6 @@
 package tv.own.owntv.features.setup
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +40,9 @@ class SetupViewModel(
     private val profiles: tv.own.owntv.core.profile.ProfileManager,
     private val profileDao: tv.own.owntv.core.database.dao.ProfileDao,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("SetupViewModel")
+
 
     // ---- Remote (companion) add-source: a LAN web form fills the Add Source screen from another device. ----
     /** Server lifecycle (Idle / Starting / Listening with PIN+QR / Failed) for the Remote screen. */
@@ -84,7 +88,7 @@ class SetupViewModel(
                 tv.own.owntv.core.util.classifySyncFailure(it.message, online = true),
             )
         }
-        viewModelScope.launchCatching(TAG, onError = failed) {
+        scope.launchCatching(TAG, onError = failed) {
             tv.own.owntv.features.settings.runSemiAutoEpgSync(src, epgRepository, epgSourceStore) { _epgSync.value = it }
         }
     }
@@ -107,7 +111,7 @@ class SetupViewModel(
      * when one was chosen, is stored once the profile has an id to store it under.
      */
     fun createProfile(name: String, avatarId: Int, isKids: Boolean, pin: String?, picture: File?, onCreated: (Long) -> Unit = {}) {
-        viewModelScope.launchCatching(TAG) {
+        scope.launchCatching(TAG) {
             val id = importer.createProfile(name, avatarId, isKids, pin)
             if (picture != null) profileDao.getById(id)?.let { profiles.setCustomAvatar(it, picture) }
             onCreated(id)
@@ -165,7 +169,7 @@ class SetupViewModel(
     private fun runImport(block: suspend () -> Unit) {
         importJob?.cancel()
         _importReady.value = false
-        val job = viewModelScope.launch {
+        val job = scope.launch {
             block()
             val done = importer.state.value as? SourceImporter.ImportState.Success ?: return@launch
             val source = done.source ?: return@launch
@@ -251,6 +255,6 @@ class SetupViewModel(
 
     /** Completes onboarding → makes the new profile active, routing the app into the shell. */
     fun finish(onDone: (Long?) -> Unit = {}) {
-        viewModelScope.launch { onDone(importer.finish()) }
+        scope.launch { onDone(importer.finish()) }
     }
 }

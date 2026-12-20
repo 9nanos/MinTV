@@ -50,6 +50,7 @@ import tv.own.owntv.features.home.updateLabel
 import tv.own.owntv.ui.stage.StagePoster
 import tv.own.owntv.features.shell.components.VodPosterArt
 import tv.own.owntv.ui.components.OwnTVIcon
+import tv.own.owntv.ui.components.StatePanel
 import tv.own.owntv.ui.theme.mpx
 
 /** Visibility-scoped adapter, no always-on collector or network refresh on focus. */
@@ -160,7 +161,10 @@ internal fun DiscoveryScreen(type: MetadataType, continuation: List<LauncherCont
             if (continuation.isNotEmpty()) item(key = "continue") { HomeContinuationRow(continuation.filter { type != MetadataType.TV || it.watchNextType != tv.own.owntv.core.launcher.LauncherWatchNextType.NEXT }, Modifier, onRemove = onRemoveContinue, onEmptied = { afterContinueEmptied() }, onPlay = onContinue) }
             val next = continuation.filter { type == MetadataType.TV && it.watchNextType == tv.own.owntv.core.launcher.LauncherWatchNextType.NEXT }
             if (next.isNotEmpty()) item(key = "next-episode") { HomeContinuationRow(next, Modifier, stringResource(R.string.mintv_next_episode_row), onRemoveContinue, { afterContinueEmptied() }, onContinue) }
-            if (shelf.rows.isEmpty()) item(key = "empty") { TvText(stringResource(R.string.mintv_discovery_empty), color = MinTvMuted, lines = 3) }
+            if (shelf.rows.isEmpty()) item(key = "empty") {
+                // The shared empty panel (E1b): a title, then why the rows are missing.
+                StatePanel(stringResource(R.string.state_discovery_empty_title), body = stringResource(R.string.mintv_discovery_empty))
+            }
             items(shelf.rows, key = { it.key }) { row ->
                 DiscoveryPosterRow(row, type, shelf.rankedAt, { card ->
                     if (card.external) scope.launch { selection.toggleWish(card, profileId) }
@@ -254,4 +258,5 @@ internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = 
     DiscoveryKind.GENRE -> R.string.mintv_genre_collection
     DiscoveryKind.WISHED -> R.string.mintv_wish_found_row
     DiscoveryKind.MISSING -> R.string.mintv_wish_missing_row
+    DiscoveryKind.NEW_SINCE -> R.string.mintv_new_since_row
 })

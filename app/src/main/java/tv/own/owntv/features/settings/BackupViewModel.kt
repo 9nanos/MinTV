@@ -1,5 +1,6 @@
 package tv.own.owntv.features.settings
 
+import tv.own.owntv.core.coroutines.loggingFailures
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,9 @@ class BackupViewModel(
     private val companion: tv.own.owntv.core.companion.CompanionController,
     private val protection: tv.own.owntv.core.profile.ProfileProtection,
 ) : ViewModel() {
+    /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
+    private val scope = viewModelScope.loggingFailures("BackupViewModel")
+
 
     // ---- Remote restore: another device uploads a backup JSON to the TV over the LAN companion server. ----
     /** Server lifecycle (Idle / Starting / Listening with PIN+QR / Failed) for the remote-restore panel. */
@@ -39,7 +43,7 @@ class BackupViewModel(
     /** Exports to an app-internal cache file, then serves it over the companion server for another device
      *  to download. On failure the base screen shows the error; on success the remote panel shows PIN+QR. */
     fun exportRemote(sections: Set<BackupManager.Section>, backupPassword: String?, profileIds: Set<Long>) {
-        viewModelScope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.EXPORT) }) {
+        scope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.EXPORT) }) {
             _state.value = State.Working
             backup.export(companion.backupExportDir, sections, backupPassword, profileIds).fold(
                 onSuccess = { path ->
@@ -65,7 +69,7 @@ class BackupViewModel(
     val profileChoices: StateFlow<ProfileChoices?> = _profileChoices.asStateFlow()
 
     fun loadProfiles() {
-        viewModelScope.launchCatching(TAG) {
+        scope.launchCatching(TAG) {
             _profileChoices.value = ProfileChoices(
                 profiles = profileDao.getAllOnce(),
                 activeId = settings.activeProfileId.first(),
@@ -151,7 +155,7 @@ class BackupViewModel(
     /** Export with an optional backup passphrase (blank/null = omit secret password fields).
      *  [profileIds] are the PIN-authorized profiles from the picker step. */
     fun export(folder: File, sections: Set<BackupManager.Section>, backupPassword: String?, profileIds: Set<Long>) {
-        viewModelScope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.EXPORT) }) {
+        scope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.EXPORT) }) {
             _state.value = State.Working
             backup.export(folder, sections, backupPassword, profileIds).fold(
                 onSuccess = {
@@ -169,7 +173,7 @@ class BackupViewModel(
      * through [unlock]. Everything else (plain `.own`, legacy `.json`) inspects immediately.
      */
     fun inspect(file: File) {
-        viewModelScope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.READ) }) {
+        scope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.READ) }) {
             _state.value = State.Working
             if (backup.isSealed(file)) {
                 _state.value = State.NeedPassword(file, sections = null)
@@ -184,7 +188,7 @@ class BackupViewModel(
 
     /** Sealed-container step 1b: decrypt with [password], then show the section picker. */
     fun unlock(file: File, password: String) {
-        viewModelScope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.READ) }) {
+        scope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.READ) }) {
             _state.value = State.Working
             backup.sectionsIn(file, password).fold(
                 onSuccess = { _state.value = State.ChooseRestore(file, it.sections, it.encrypted, password, it.fromOtherDevice) },
@@ -210,7 +214,7 @@ class BackupViewModel(
         deviceSettings: Boolean = false,
         choices: Map<Long, BackupManager.ProfileRestoreChoice>? = null,
     ) {
-        viewModelScope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.IMPORT) }) {
+        scope.launchCatching(TAG, onError = { _state.value = State.Error(BackupError.IMPORT) }) {
             _state.value = State.Working
             if (choices == null) {
                 val clashes = backup.sectionsIn(file, backupPassword).getOrNull()?.clashes.orEmpty()

@@ -26,7 +26,7 @@ import tv.own.owntv.core.trending.TrendingScheduleStore
 /** Shared existing candidate cache and Room metadata/catalog index. No history leaves the device. */
 internal class DiscoveryRepository(private val db: OwnTVDatabase, private val settings: SettingsRepository,
     private val customize: CustomizationStore, private val provider: MetadataProvider, private val schedule: TrendingScheduleStore,
-    private val wishlist: WishlistStore) {
+    private val wishlist: WishlistStore, private val visits: VisitStore) {
     private val mutex = Mutex()
     private var retryAt = 0L
     private val revision = MutableStateFlow(0L)
@@ -111,7 +111,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             arrayOf<Any>(profile, media.name)) { cursor -> while (cursor.moveToNext()) historyRank[cursor.getLong(0)] = historyRank.size }
         val favoriteCards = ArrayList<DiscoveryCard>(); val historyCards = ArrayList<DiscoveryCard>()
         val wishes = if (metadataEnabled && !owner.isKids) wishlist.read(profile).filter { it.type == type } else emptyList()
-        val collector = DiscoveryAccumulator(candidates, seedGenres.take(8).toSet(), wishes, showMissing = metadataEnabled && !owner.isKids)
+        val collector = DiscoveryAccumulator(candidates, seedGenres.take(8).toSet(), wishes, showMissing = metadataEnabled && !owner.isKids,
+            seen = historyRank.keys, since = visits.visit(profile, type, System.currentTimeMillis()).since)
         var last = 0L; var scanned = 0; var ended = false
         while (scanned < 100_000) {
             currentCoroutineContext().ensureActive()
@@ -143,6 +144,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             }
             if (count < 400) { ended = true; break }
         }
+        if (wishes.isNotEmpty()) wishlist.markFound(profile, type, collector.foundWishes(), System.currentTimeMillis())
         val personal = buildList {
             if (favoriteCards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.FAVORITES, favoriteCards.sortedBy { favoriteRank.getValue(it.id) }))
             if (historyCards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.HISTORY, historyCards.sortedBy { historyRank.getValue(it.id) }))

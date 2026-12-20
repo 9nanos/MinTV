@@ -93,7 +93,14 @@ class HomeStatesTest {
         assertNull(failed.live); assertNull(failed.heroResume); assertNull(failed.liveWatchedAt)
         assertEquals(SmartHeroAction.OPEN_TV, smartHeroAction(failed))
         assertEquals(R.string.mintv_smart_start, smartHeroFallbackTitle(failed))
-        assertEquals(R.string.mintv_smart_browse_hint, smartHeroHint(failed))
+    }
+
+    @Test fun failedLocalReadSaysSoInsteadOfLookingLikeAnEmptyLibrary() {
+        // D14: an empty but readable library gets the browse hint; a failed read says it failed.
+        val failed = smartHomeReadFailed(7)
+        assertTrue(failed.readFailed)
+        assertEquals(R.string.mintv_smart_read_failed, smartHeroHint(failed))
+        assertEquals(R.string.mintv_smart_browse_hint, smartHeroHint(failed.copy(readFailed = false)))
     }
 
     @Test fun networkLikeFailuresShowFetchFailedEvenWhenCacheExists() {
@@ -109,7 +116,9 @@ class HomeStatesTest {
     @Test fun failingSnapshotIsNeverFreshAndUnknownErrorsBecomeRetryableCacheIssues() {
         val snapshot = SportSnapshot(shl, "2026", emptyList(), fetchedAt = now, sourceUpdatedAt = null)
         assertFalse(sportsSnapshotFresh(snapshot, SportsLoadState(issue = issue(HockeyFailureKind.NETWORK), cached = true), now))
-        val unknown = sportsIssue(java.io.IOException("offline"), now)
+        val offline = sportsIssue(java.io.IOException("offline"), now)
+        assertEquals(HockeyFailureKind.NETWORK, offline.kind); assertTrue(offline.retryable)
+        val unknown = sportsIssue(IllegalStateException("bad state"), now)
         assertEquals(HockeyFailureKind.CACHE, unknown.kind); assertTrue(unknown.retryable)
         val known = issue(HockeyFailureKind.NETWORK)
         assertEquals(known, sportsIssue(HockeyDataException(known), now + 5))
@@ -118,5 +127,9 @@ class HomeStatesTest {
     @Test fun loadingWinsOverAnOldIssueButScheduleUnavailableWinsOverEverything() {
         assertEquals(R.string.mintv_sports_loading, sportsStatusRes(shl, true, SportsLoadState(loading = true, issue = issue(HockeyFailureKind.NETWORK))))
         assertEquals(R.string.mintv_schedule_unavailable, sportsStatusRes(shl.copy(scheduleAvailable = false), false, SportsLoadState(issue = issue(HockeyFailureKind.NETWORK))))
+    }
+
+    @Test fun aFailedHomeReadIsTriedAgainThreeTimesLaterEachTime() {
+        assertEquals(listOf(5_000L, 15_000L, 45_000L, null), (0..3).map { homeReadRetryDelay(it) })
     }
 }

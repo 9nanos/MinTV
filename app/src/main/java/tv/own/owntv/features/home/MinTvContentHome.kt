@@ -47,6 +47,8 @@ internal fun MinTvContentHome(
     firstRowFocusRequester: FocusRequester, onEntryHook: ((() -> Boolean)?) -> Unit, onHeader: () -> Unit,
     contentStart: Dp, reservedTop: Dp = 144.mpx, statusWidth: Dp = 760.mpx, modifier: Modifier = Modifier,
 ) {
+    @Suppress("RememberReturnType")
+    remember { tv.own.owntv.core.util.Perf.stamp("home-composing"); Unit }
     val settings: SettingsRepository = koinInject()
     val db: OwnTVDatabase = koinInject()
     val store: SwedishChannelStore = koinInject()
@@ -91,7 +93,9 @@ internal fun MinTvContentHome(
         vm.setPreviewEnabled(false); vm.stopPreview(); liveVm.homePreview.setActive(false)
         onDispose { onPauseOrDispose(); liveVm.homePreview.setActive(false) }
     }
-    LaunchedEffect(activeProfileId, context, metadata, movieVisibility, seriesVisibility, profileSettings, sourceAccess, active, favoriteIds) {
+    // A failed local read is tried again a few times, later each time, instead of staying empty until a key changes.
+    var readRetry by remember(activeProfileId) { mutableIntStateOf(0) }
+    LaunchedEffect(activeProfileId, context, metadata, movieVisibility, seriesVisibility, profileSettings, sourceAccess, active, favoriteIds, readRetry) {
         if (!active) return@LaunchedEffect
         val profile = activeProfileId ?: return@LaunchedEffect
         if (profileSettings == null || movieVisibility == null || seriesVisibility == null || sourceAccess?.profile != profile) return@LaunchedEffect
@@ -140,6 +144,7 @@ internal fun MinTvContentHome(
         catch (_: Exception) {
             // A failed local read cannot invent a channel or progress. Existing TV remains reachable.
             if (liveVm.swedishContextCurrent(expected)) snapshot = smartHomeReadFailed(profile)
+            homeReadRetryDelay(readRetry)?.let { wait -> kotlinx.coroutines.delay(wait); readRetry++ }
         }
     }
     val current = snapshot?.takeIf { it.profile == activeProfileId && context.first == activeProfileId }
@@ -226,8 +231,8 @@ internal fun HomeButton(label: String, onClick: () -> Unit, modifier: Modifier =
         onClick = onClick, modifier = modifier,
         shape = ButtonDefaults.shape(shape = RoundedCornerShape(10.mpx)),
         contentPadding = PaddingValues(horizontal = 22.mpx, vertical = 15.mpx),
-        colors = ButtonDefaults.colors(containerColor = if (primary) Color(0xFF234C45) else MinTvPanel,
-            contentColor = Color.White, focusedContainerColor = Color(0xFF2B3B47), focusedContentColor = Color.White),
+        colors = ButtonDefaults.colors(containerColor = if (primary) MinTvActionSelected else MinTvPanel,
+            contentColor = Color.White, focusedContainerColor = MinTvActionFocused, focusedContentColor = Color.White),
         border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = TvFocusScale),
     ) {

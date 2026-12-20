@@ -4,7 +4,6 @@ import java.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Ignore
 import org.junit.Test
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
@@ -59,10 +58,12 @@ class GuideWindowTest {
         assertTrue(programmeRecordable(channel(catchup = true, days = 1), prog(now - 2 * hour, now - hour), now))
     }
 
-    @Ignore("bugg: catchupDays=0 ger 1 dags arkiv i guiden, men dagsidan och Live TV använder DEFAULT_CATCHUP_DAYS (7)")
     @Test fun `an unknown archive depth means the same default as the day page and Live TV`() {
         val ch = channel(catchup = true, days = 0)
         assertEquals(-7, oldestDay(ch))
         assertTrue(programmeInArchive(ch, prog(now - 3 * day, now - 3 * day + hour), now))
+        assertFalse(programmeInArchive(ch, prog(now - 8 * day, now - 8 * day + hour), now))
+        assertEquals(7, archiveDays(ch))
+        assertEquals(31, archiveDays(channel(catchup = true, days = 365)))
     }
 }
