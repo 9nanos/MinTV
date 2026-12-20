@@ -8,9 +8,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
+import androidx.paging.LoadState
 import androidx.tv.material3.Text
 import tv.own.owntv.R
 import tv.own.owntv.ui.components.OwnTVIcon
+import tv.own.owntv.ui.components.StateAction
+import tv.own.owntv.ui.components.StateKind
+import tv.own.owntv.ui.components.StatePanel
 import tv.own.owntv.ui.components.onDpadLeft
 import tv.own.owntv.ui.stage.StageButton
 import tv.own.owntv.ui.theme.StageColors
@@ -23,6 +27,10 @@ import tv.own.owntv.ui.theme.stageText
  * the first item would hold, so the ways into the list (the rail's right, the search field's down)
  * land on it as they would on a title. [onNavigateLeft] is the button's ◀, the way out a title's ◀
  * would take (the categories); null leaves ◀ to the focus search.
+ *
+ * [onRetry] is set when the list could not be read at all (see [catalogReadFailed]): the error panel
+ * then says so with a "Try again" button that holds [pinFocus], instead of [text], which would claim
+ * the category is empty (B24b).
  */
 @Composable
 internal fun CategoryEmptyState(
@@ -33,7 +41,21 @@ internal fun CategoryEmptyState(
     modifier: Modifier = Modifier,
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     onNavigateLeft: (() -> Unit)? = null,
+    onRetry: (() -> Unit)? = null,
 ) {
+    if (onRetry != null && !sealed) {
+        StatePanel(
+            stringResource(R.string.state_catalog_failed_title),
+            // ◀ from "Try again" leaves the way a title's ◀ would.
+            modifier = modifier.onDpadLeft({ onNavigateLeft != null }) { onNavigateLeft?.invoke() },
+            kind = StateKind.ERROR,
+            body = stringResource(R.string.state_catalog_failed_body),
+            action = StateAction(stringResource(R.string.common_retry), onRetry),
+            actionFocus = pinFocus,
+            centered = horizontalAlignment == Alignment.CenterHorizontally,
+        )
+        return
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(20.mpx), horizontalAlignment = horizontalAlignment) {
         Text(text, style = stageText(20, 500), color = StageColors.Muted)
         if (sealed) {
@@ -46,3 +68,11 @@ internal fun CategoryEmptyState(
         }
     }
 }
+
+/**
+ * True when a Film or Series list shows nothing because its first page could not be read (the
+ * database threw; Room's paging source turns that into [LoadState.Error]), not because the category
+ * is empty. A list that still has titles keeps them.
+ */
+internal fun catalogReadFailed(refresh: LoadState, itemCount: Int): Boolean =
+    itemCount == 0 && refresh is LoadState.Error
