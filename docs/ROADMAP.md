@@ -50,15 +50,13 @@ med PR-nummer.
 - [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
   `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
   läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
-- [ ] **A6b (P1)** Förhandsladda bilder på Hem (rälsernas affischer och
-  logotyper) med `PrefetchListImages`/`PrefetchGridImages` som i guiden (#104).
-  Hem är första skärmen: starta förhandsladdningen först efter `main-idle` och
-  A/B-mät kallstarten.
 
 ## Spår B – Stabilitet
 
-- [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
-  varit stabilt en tid.
+- [ ] **B19b (P1)** Gör process-death-jobbet blockerande (ta bort
+  `continue-on-error` och lägg checken bland de obligatoriska) när det har gått
+  igenom på main och PR:er i minst ett dygn efter B19 del 1. Räkna med
+  annoteringen "Process-death tab restore (non-blocking)" per jobb.
 - [ ] **B23 (P1)** ⏸ Frysdetektering i huvudspelaren (kräver riktig enhet och ström för att
   verifiera ett nytt ingrepp mitt i en film). Granskat 2026-12-20 (Core-pin `ad5b990`): live har
   `FrozenPictureLadder` (återanslut, ny avkodare, annan motor), `NoFrameWatchdog` och
@@ -70,13 +68,17 @@ med PR-nummer.
   medan den "spelar" (inte buffrar, inte pausad) ligger kvar på fryst bild utan åtgärd. Förslag i
   Core (`core/v5.2`): bryt ut `watchArchiveStall`s beslut till en ren klass med tester och låt den
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
-  på riktig enhet innan pinnen bumpas.
+  på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
+  för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
 - [ ] **B26 (P2)** Granska fler lokala JSON-lagringar som läser allt-eller-inget i en
   `runCatching` (som SHL-kanalvalen gjorde före D10 del 3): en trasig rad ska inte tömma hela
   listan. Börja med `HockeyDiagnostics.events` och sportens sparade val.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
-  "Försök igen" som har fokus, aldrig en tom svart yta.
+  "Försök igen" som har fokus, aldrig en tom svart yta. Klart: TV (#131),
+  Sport (#138), Film och Serier (#141); Sök i #124.
+- [ ] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, toppflikens kanalvy) och
+  avsnittslistan i Serier: felläge med "Försök igen" när de inte går att läsa.
 
 ## Spår C – Funktioner
 
@@ -109,10 +111,11 @@ med PR-nummer.
   Underlag: `docs/vision/katalogen-del2.md`. Kräver troligen Core (tabellerna).
 - [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
   nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
-- [ ] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
-  med TMDB, och bevaka saknad säsong. Del 1 (raden "Saknas hos leverantören"
-  på seriesidan, `SeriesHealth`) klar; kvar som C13b: bevaka en saknad säsong
-  och säg till när leverantören lägger in den.
+- [x] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
+  med TMDB, och bevaka saknad säsong. Del 1: raden "Saknas hos leverantören"
+  på seriesidan (`SeriesHealth`). C13b: knappen "Bevaka säsong N"
+  (`SeasonWatchStore`); Serier tittar efter säsongen högst var 6:e timme via
+  avsnittscachen och visar "Nu finns säsong N" i "Nu i ditt bibliotek".
 - [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
   bästa kopian per titel; dolda kategorier döljs även i sökningen. Sökningen
   döljer redan dolda kategorier (Cores `SearchReader`). Del 1 klar: `CopyLens`
@@ -123,7 +126,6 @@ med PR-nummer.
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
   Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
   även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
-- [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 - [ ] **C17 (P2)** Kvällens kanal (`docs/vision/mintv-2027.md` §5). Prototyp del 1
   (bara QA, `BuildConfig.EVENING_CHANNELS`): fliken "Kvällens kanaler" i TV-skärmen
   visar "Ikväll för dig", "Skräck" och "Svenskt" ur den lokala filmkatalogen med
@@ -249,12 +251,28 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   historiken, och avsnittstext och stillbild från TMDB när leverantören saknar
   dem (hänger ihop med E2).
 - [ ] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
-  "svensk thriller" med lokala regler över metadata, utan moln-AI.
+  "svensk thriller" med lokala regler över metadata, utan moln-AI. Del 1:
+  `AskMinTv` tolkar genre, årtionde/år, språk, betyg ("bra"), "kort" och
+  "med <namn>"; `AskReader` gör en avgränsad SQL-fråga per sektion och Sök
+  visar svaren (två eller fler önskemål först). Kvar som F7b: egen rubrik
+  "Fråga MinTV" i Sök och tolkningen visad som filterknappar.
 
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B23b del 1 (P1)** Frysbevakningens regel (positionen stilla i 10 s medan uppspelningen
+  inte är pausad; paus eller rörelse nollställer) är en ren klass, `StallClock`, med tester
+  (`StallClockTest`), i stället för inbakad i `OwnTVPlayer.watchArchiveStall`. Samma beteende för
+  arkiv. Core #142 (`core/v5.2`, merge `7a2f9b2`), pinnen bumpad i #143, 2026-12-20.
+- [x] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen. PR #123, 2026-12-20.
+- [x] **B24b, TV/Kanaler (P1)** TV-fliken visar felpanelen med "Försök igen" när kanalerna inte
+  går att läsa (`channelsPanel`). PR #131, 2026-12-20. Kvar i B24b: Film och Serier (efter ägarens ord).
+- [x] **B19 del 1 (P1)** Process-death-jobbet var inte stabilt utan föll varje
+  gång redan i steg 1 ("Tab 'Home' selected=false"): toppmenyns flikar hade
+  `selected` utan `Role.Tab`, och då rapporterar Compose valet som `checked`
+  till tillgänglighetsträdet. Flikarna har nu `Role.Tab`, så både skriptet och
+  TalkBack ser vald flik. Blockerande kvar som B19b. PR #118, 2026-12-19.
 - [x] **A9b (P2)** StrictMode-resterna på huvudtråden: `TvImeWatcher` öppnar sin
   kalibreringsfil först när den behövs (inte när en popup skapas) och skriver bara när höjden
   ändrats. `FfmpegAudioSetting.load` ligger kvar i `OwnTVApp.onCreate` med avsikt: valet måste
@@ -285,6 +303,13 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   `scoresEmpty`, test `SportsEmptyStatesTest`. Kvar i B24b: TV/Kanaler, Film,
   Serier. Idé: Core visar `Failed` även medan ett nytt försök pågår; låt status
   bli `Loading` under omförsöket. PR #138, 2026-12-20.
+- [x] **B24b del 2 (P1)** Film och Serier: när listans första sida inte går att
+  läsa (Rooms paging-källa ger `LoadState.Error`) visar `CategoryEmptyState`
+  felpanelen med "Försök igen" (samma fokus som första titeln, ◀ till
+  kategorierna) i stället för kategorins tomtext. Låsta kategorier visar Ange PIN
+  som förut. `catalogReadFailed`, test `CatalogReadFailedTest`. TV-fliken fick
+  sin felpanel i #131. Kvar i B24b: Kanaler-rutnätet (`LiveScreen`). PR #141,
+  2026-12-20.
 - [x] **D9 (P2)** Fanns redan: TV-guidens påminnelser bröts ut till `GuideReminders`
   (`find`/`toggle`) och testas i `GuideRemindersTest` (lägg till, ta bort, ingen profil,
   misslyckad bokning). Bockad 2026-12-19 i PR #125.

@@ -12,7 +12,9 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     val categoryId: Long? = null, val providerOrder: Int = 0, val variants: List<DiscoveryCard> = emptyList(),
     val folderKey: String? = null, val external: Boolean = false, val wished: Boolean = false, val lost: Boolean = false,
     /** The poster's one context mark ("Ny", "Nytt avsnitt", "3 nya"); null for none. */
-    val badge: PosterBadge? = null)
+    val badge: PosterBadge? = null,
+    /** A watched season that the provider has added since (C13b): the card says so. */
+    val arrivedSeason: Int? = null)
 internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE }
 internal data class DiscoveryRow(val kind: DiscoveryKind, val cards: List<DiscoveryCard>, val genre: String? = null,
     val folder: ProviderFolder? = null) {
@@ -45,13 +47,14 @@ internal object DiscoverySelection {
 internal class DiscoveryAccumulator(private val candidates: List<TrendingCandidate>, private val seedGenres: Set<String>,
     private val wishes: List<WishItem> = emptyList(), private val showMissing: Boolean = false,
     private val now: Long = System.currentTimeMillis(), private val seen: Set<Long> = emptySet(),
-    private val since: Long? = null, lens: CopyLens = CopyLens.NONE) {
+    private val since: Long? = null, lens: CopyLens = CopyLens.NONE, private val arrivals: Map<Long, Int> = emptyMap()) {
     private val newSince = mutableListOf<DiscoveryCard>()
     private val newOrder = compareByDescending<DiscoveryCard> { it.addedAt?.let(VisitWindow::millis) ?: 0L }
     private val ranked = mutableMapOf<Int, Pair<TrendingCandidate, DiscoveryCard>>()
     private val owned = HashSet<Int>()
     private val wishCandidates = wishes.mapIndexed { index, wish -> wish.asCandidate(index + 1) }
     private val wishedFound = linkedMapOf<Int, DiscoveryCard>()
+    private val arrived = linkedMapOf<Long, DiscoveryCard>()
     /** Which copy of an owned title a row shows: the profile's best copy (C14), then the oldest source. */
     private val versionOrder = lens.order(compareBy<DiscoveryCard> { it.sourceId }.thenBy { it.id })
     private val recentOrder = compareByDescending<DiscoveryCard> { it.addedAt }
@@ -68,6 +71,7 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
         rows += card; rows.sortWith(compare); if (rows.size > 12) rows.removeAt(rows.lastIndex)
     }
     fun add(card: DiscoveryCard) {
+        arrivals[card.id]?.let { season -> arrived[card.id] = card.copy(arrivedSeason = season) }
         if (wishCandidates.isNotEmpty()) DiscoverySelection.candidate(card, wishCandidates)?.let { wish ->
             owned += wish.tmdbId
             val previous = wishedFound[wish.tmdbId]
@@ -115,8 +119,11 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
     fun rows(): List<DiscoveryRow> = buildList {
         // "Nu i ditt bibliotek" never goes stale: a title leaves once seen, or 14 days after it first appeared.
         val fresh = wishes.filter { it.foundAt == null || now - it.foundAt in 0 until WishlistCodec.FOUND_FOR_MS }
-            .mapNotNull { wishedFound[it.tmdbId] }.filter { !it.completed && it.id !in seen }.take(12)
-        if (fresh.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.WISHED, fresh))
+            .mapNotNull { wishedFound[it.tmdbId] }.filter { !it.completed && it.id !in seen }
+        // A watched season that arrived leads: the show was seen before, that is why it was watched.
+        val came = arrivals.keys.mapNotNull { arrived[it] }
+        val wishedRow = (came + fresh.filterNot { card -> came.any { it.id == card.id } }).take(12)
+        if (wishedRow.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.WISHED, wishedRow))
         missing().takeIf { it.isNotEmpty() }?.let { add(DiscoveryRow(DiscoveryKind.MISSING, it)) }
         val ranking = ranked.values.sortedWith(compareBy<Pair<TrendingCandidate, DiscoveryCard>> { it.first.trendingRank }
             .thenBy { it.second.sourceId }.thenBy { it.second.id }).map { it.second }
