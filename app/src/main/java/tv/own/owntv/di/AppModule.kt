@@ -81,6 +81,8 @@ val appModule = module {
     single { tv.own.owntv.features.discovery.WishlistStore(get()) }
     single { tv.own.owntv.features.discovery.VisitStore(get()) }
     single { tv.own.owntv.features.discovery.FavoriteShadowStore(get()) }
+    single { tv.own.owntv.features.series.SeasonWatchStore(get()) }
+    single { tv.own.owntv.features.series.SeasonWatchChecker(get(), get(), get()) }
     singleOf(::DiscoveryRepository)
     singleOf(::SwedishChannelStore)
     singleOf(::ShlRepository)
@@ -148,7 +150,7 @@ val appModule = module {
     viewModelOf(::SportsViewModel)
     viewModelOf(::SportsSettingsViewModel)
     viewModelOf(::PlayerButtonsSettingsViewModel)
-    // 23 dependencies: past what viewModelOf can wire.
+    // 24 dependencies: past what viewModelOf can wire.
     viewModel {
         SeriesViewModel(
             get(),
@@ -174,8 +176,10 @@ val appModule = module {
             get(),
             get(),
             get(),
+            get(),
         )
     }
+    single { tv.own.owntv.features.search.AskReader(get(), get(), get()) }
     viewModelOf(::SearchViewModel)
     viewModelOf(::ProfilesViewModel)
     // Activity-scoped session state for the profile gate (configuration-only retention, no saved

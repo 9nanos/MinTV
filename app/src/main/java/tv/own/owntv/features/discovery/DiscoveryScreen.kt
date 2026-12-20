@@ -94,6 +94,15 @@ internal fun rememberDiscovery(type: MetadataType, visible: Boolean = true, enab
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { refreshes.value = true }
     }
+    // C13b: a watched season the provider added since shows up in "Nu i ditt bibliotek". The checker reads
+    // through the episode cache and is bounded; its write to the series row rebuilds the shelf.
+    val seasonWatches: tv.own.owntv.features.series.SeasonWatchChecker = koinInject()
+    LaunchedEffect(context.profileId, type, active, visible) {
+        if (!active || !visible || type != MetadataType.TV || context.seriesSourceIds.isEmpty()) return@LaunchedEffect
+        try { seasonWatches.check(context.profileId) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { }
+    }
     return if (expectedProfile != null && context.profileId != expectedProfile) DiscoveryShelf() else shelf
 }
 

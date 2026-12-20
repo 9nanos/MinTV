@@ -68,7 +68,8 @@ med PR-nummer.
   medan den "spelar" (inte buffrar, inte pausad) ligger kvar på fryst bild utan åtgärd. Förslag i
   Core (`core/v5.2`): bryt ut `watchArchiveStall`s beslut till en ren klass med tester och låt den
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
-  på riktig enhet innan pinnen bumpas.
+  på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
+  för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
 - [ ] **B26 (P2)** Granska fler lokala JSON-lagringar som läser allt-eller-inget i en
   `runCatching` (som SHL-kanalvalen gjorde före D10 del 3): en trasig rad ska inte tömma hela
   listan. Börja med `HockeyDiagnostics.events` och sportens sparade val.
@@ -110,10 +111,11 @@ med PR-nummer.
   Underlag: `docs/vision/katalogen-del2.md`. Kräver troligen Core (tabellerna).
 - [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
   nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
-- [ ] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
-  med TMDB, och bevaka saknad säsong. Del 1 (raden "Saknas hos leverantören"
-  på seriesidan, `SeriesHealth`) klar; kvar som C13b: bevaka en saknad säsong
-  och säg till när leverantören lägger in den.
+- [x] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
+  med TMDB, och bevaka saknad säsong. Del 1: raden "Saknas hos leverantören"
+  på seriesidan (`SeriesHealth`). C13b: knappen "Bevaka säsong N"
+  (`SeasonWatchStore`); Serier tittar efter säsongen högst var 6:e timme via
+  avsnittscachen och visar "Nu finns säsong N" i "Nu i ditt bibliotek".
 - [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
   bästa kopian per titel; dolda kategorier döljs även i sökningen. Sökningen
   döljer redan dolda kategorier (Cores `SearchReader`). Del 1 klar: `CopyLens`
@@ -124,7 +126,6 @@ med PR-nummer.
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
   Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
   även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
-- [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet
 
@@ -240,12 +241,23 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   historiken, och avsnittstext och stillbild från TMDB när leverantören saknar
   dem (hänger ihop med E2).
 - [ ] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
-  "svensk thriller" med lokala regler över metadata, utan moln-AI.
+  "svensk thriller" med lokala regler över metadata, utan moln-AI. Del 1:
+  `AskMinTv` tolkar genre, årtionde/år, språk, betyg ("bra"), "kort" och
+  "med <namn>"; `AskReader` gör en avgränsad SQL-fråga per sektion och Sök
+  visar svaren (två eller fler önskemål först). Kvar som F7b: egen rubrik
+  "Fråga MinTV" i Sök och tolkningen visad som filterknappar.
 
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B23b del 1 (P1)** Frysbevakningens regel (positionen stilla i 10 s medan uppspelningen
+  inte är pausad; paus eller rörelse nollställer) är en ren klass, `StallClock`, med tester
+  (`StallClockTest`), i stället för inbakad i `OwnTVPlayer.watchArchiveStall`. Samma beteende för
+  arkiv. Core #142 (`core/v5.2`, merge `7a2f9b2`), pinnen bumpad i #143, 2026-12-20.
+- [x] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen. PR #123, 2026-12-20.
+- [x] **B24b, TV/Kanaler (P1)** TV-fliken visar felpanelen med "Försök igen" när kanalerna inte
+  går att läsa (`channelsPanel`). PR #131, 2026-12-20. Kvar i B24b: Film och Serier (efter ägarens ord).
 - [x] **B19 del 1 (P1)** Process-death-jobbet var inte stabilt utan föll varje
   gång redan i steg 1 ("Tab 'Home' selected=false"): toppmenyns flikar hade
   `selected` utan `Role.Tab`, och då rapporterar Compose valet som `checked`
