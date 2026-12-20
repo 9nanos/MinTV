@@ -25,13 +25,14 @@
 1	log	app/src/main/java/tv/own/owntv/BlurredBackdropLoader.kt	blur: decodeFile returned null for $path
 1	log	app/src/main/java/tv/own/owntv/BlurredBackdropLoader.kt	blur: produceState failed: ${it.javaClass.simpleName}: ${it.message}
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	OwnTVHome
-1	compiler	app/src/main/java/tv/own/owntv/MainActivity.kt	RememberReturnType
+3	compiler	app/src/main/java/tv/own/owntv/MainActivity.kt	RememberReturnType
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	activity-created
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	database probe failed: $error
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	db-probed
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	destination-ready
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	engines-reset
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	first-composition
+1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	first-layout
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	main-idle
 2	technical	app/src/main/java/tv/own/owntv/MainActivity.kt	none
 1	log	app/src/main/java/tv/own/owntv/MainActivity.kt	onCreate deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}
@@ -40,6 +41,8 @@
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profile-id-read-io
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profiles-loaded
 1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	profiles-read-io
+1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	shell-composing
+1	performance	app/src/main/java/tv/own/owntv/MainActivity.kt	theme-entered
 1	compiler	app/src/main/java/tv/own/owntv/MainActivityColours.kt	UNUSED_PARAMETER
 1	log	app/src/main/java/tv/own/owntv/OwnTVApp.kt	--- sports context ---
 1	url	app/src/main/java/tv/own/owntv/OwnTVApp.kt	9nanos/MinTV
@@ -402,6 +405,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvCompanions.kt	TV12
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvCompanions.kt	sport-manual-picker
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvCompanions.kt	sport-match-details
+1	compiler	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	RememberReturnType
+1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-composing
 2	empty	app/src/main/java/tv/own/owntv/features/home/MinTvPresentation.kt	\0
 1	locale	app/src/main/java/tv/own/owntv/features/home/MinTvPresentation.kt	EEE d MMM
 1	locale	app/src/main/java/tv/own/owntv/features/home/MinTvPresentation.kt	HH:mm
@@ -2396,6 +2401,21 @@
 1	uri	app/src/main/java/tv/own/owntv/home/MinTvIntents.kt	live
 1	uri	app/src/main/java/tv/own/owntv/home/MinTvIntents.kt	open
 2	uri	app/src/main/java/tv/own/owntv/home/MinTvIntents.kt	owntv
+1	performance	app/src/main/java/tv/own/owntv/perf/FirstFrameTimeline.kt	first-draw
+1	performance	app/src/main/java/tv/own/owntv/perf/FirstFrameTimeline.kt	first-predraw
+1	performance	app/src/main/java/tv/own/owntv/perf/FirstFrameTimeline.kt	splash-released
+2	empty	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	\0
+1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	<<<<<
+1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	>>>>>
+1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	>>>>> Dispatching to
+1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	@${startedAt - t0}ms +${dur}ms ${describe(current)}
+1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	OwnTVMain
+1	regex	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	\\{[0-9a-f]+\\}|@[0-9a-f]+
+1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	frame $seen first=$first total=$total delay=$delay input=$input anim=$anim layout=$layout draw=$draw sync=$sync issue=$issue swap=$swap gpu=$gpu
+1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	idle
+1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	owntv.traceMain
+1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	summary $reason @${SystemClock.elapsedRealtime() - t0}ms messages=$all slow=$slowCount slowTotal=${slowTotal}ms
+1	performance	app/src/main/java/tv/own/owntv/perf/MainLooperTrace.kt	timeout
 1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	$label @${at - onCreateAt}ms
 1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	OwnTVPerf
 1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	attach-base-context

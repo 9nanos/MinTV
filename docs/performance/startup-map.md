@@ -89,3 +89,33 @@ Startup A/B körning 50307051338 (n=16, main mot PR #83). `profile-prefetched`
 
 Splashen släpps ~100 ms tidigare. Resten fram till `destination-ready` är
 första kompositionen och ritningen (A2e).
+
+## A2e/A2d: första bildrutorna (2026-12-19, PR #113)
+
+Nya stämplar: `theme-entered`, `shell-composing`, `home-composing`,
+`first-layout`, `first-predraw`, `splash-released`, `first-draw`. Med
+`am start --ez owntv.traceMain true` loggar `MainLooperTrace` huvudtrådens
+meddelanden ≥ 16 ms och FrameMetrics för sex bildrutor (tagg OwnTVMain).
+Startup A/B kör tre sådana starter av B och en Perfetto-spårad start
+(`tools/performance/trace-start.sh`, sammanfattning i jobbloggen).
+
+Före fixen (körning 50444281885): skal och Hem komponeras och layoutas på
+~80 ms (`first-composition` → `first-layout`), men splashen släpptes först
+~150 ms senare, eftersom `contentReady`/`startupSettled` sattes i
+`LaunchedEffect`, som körs efter nästa bildruta. Fixen sätter dem i
+`SideEffect` (körning 50508699684, n=24):
+
+| | A | B |
+|---|---:|---:|
+| destination-ready | 321 | 162 |
+| splash-released | 404 | 220 |
+| first-draw | 407 | 223 |
+| Kallstart (TotalTime, median) | 1647 | 1368 |
+
+Efter `first-draw` blockeras huvudtråden ~1,1 s och ~0,6 s i två bildrutor.
+FrameMetrics: layout ~150 ms, draw ~35 ms, men COMMAND_ISSUE ~650 och ~550 ms
+och lång väntan (`postAndWait`) på RenderThread. Perfetto (körning
+50509911034): RenderThread `Drawing 1920×1080` 950 ms, `FillRectOp` ×218 =
+660 ms, `CircularRRectOp` 245 ms, `TextureOp` 150 ms. Det är emulatorns
+mjukvaru-GPU och överdriver kostnaden, men överritning kostar även på
+Chromecastens Mali-G31. Nästa steg: A2f.
