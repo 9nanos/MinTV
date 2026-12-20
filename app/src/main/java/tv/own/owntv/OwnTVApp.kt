@@ -41,6 +41,9 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
 
         /** Sports' Auto rebuild waits this long after launch, so it never competes with the first screen. */
         private const val SPORTS_START_DELAY_MS = 15_000L
+
+        /** Local auto-sync starts this long after launch at the latest, in a process that never draws. */
+        private const val LOCAL_AUTO_SYNC_FALLBACK_MS = 10_000L
     }
 
     /** Application-lifetime scope for small fire-and-forget IO that must not touch the launch path. */
@@ -202,7 +205,14 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
         }
         // Local auto-sync: the paired-only listener and the moments a pass is tried (OwnTV to the
         // front or the back, the network back). Core owns what that means; no hourly check on a TV.
-        runCatching { GlobalContext.get().get<tv.own.owntv.core.sync.work.LocalAutoSyncStarter>().start(periodic = false) }
+        // Not before the first frame: it builds the sync graph, initialises WorkManager (its own
+        // database) on the main thread and starts a foreground pass, none of which the first screen
+        // needs. Still on the main thread, as start() requires; a lifecycle observer added late is
+        // brought up to the current state, so the "foreground" pass on launch still runs.
+        runAfterFirstFrame(LOCAL_AUTO_SYNC_FALLBACK_MS) {
+            Perf.stamp("after-first-frame")
+            runCatching { GlobalContext.get().get<tv.own.owntv.core.sync.work.LocalAutoSyncStarter>().start(periodic = false) }
+        }
         Perf.stamp("app-oncreate-end")
         // NOTE: cold start does ZERO heavy DB work. Index + ANALYZE maintenance is piggy-backed onto the
         // operation that actually changes the data — ImportFinalizer.finalize() for normal re-syncs, the
