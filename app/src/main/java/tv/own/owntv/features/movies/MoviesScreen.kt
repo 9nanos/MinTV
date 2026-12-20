@@ -668,7 +668,7 @@ fun MoviesScreen(
                                     val prog = movieProgress[movie.id]
                                     val done = prog?.let { vm.isMovieCompleted(it) } == true
                                     StagePoster(
-                                        title = movie.name,
+                                        title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                         rating = movie.rating?.takeIf { it > 0 }?.let(::vodRating),
                                         line = listOfNotNull(movie.year?.toString(), movie.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
 
@@ -845,7 +845,7 @@ fun MoviesScreen(
                                 val prog = movieProgress[movie.id]
                                 val done = prog?.let { vm.isMovieCompleted(it) } == true
                                 StagePoster(
-                                    title = movie.name,
+                                    title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                     rating = movie.rating?.takeIf { it > 0 }?.let(::vodRating),
                                     line = listOfNotNull(movie.year?.toString(), movie.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
 

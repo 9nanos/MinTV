@@ -10,7 +10,9 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     val name: String, val poster: String?, val year: Int?, val addedAt: Long?, val rating: Double?,
     val genres: Set<String>, val tmdbId: Int?, val completed: Boolean = false,
     val categoryId: Long? = null, val providerOrder: Int = 0, val variants: List<DiscoveryCard> = emptyList(),
-    val folderKey: String? = null, val external: Boolean = false, val wished: Boolean = false, val lost: Boolean = false)
+    val folderKey: String? = null, val external: Boolean = false, val wished: Boolean = false, val lost: Boolean = false,
+    /** The poster's one context mark ("Ny", "Nytt avsnitt", "3 nya"); null for none. */
+    val badge: PosterBadge? = null)
 internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE }
 internal data class DiscoveryRow(val kind: DiscoveryKind, val cards: List<DiscoveryCard>, val genre: String? = null,
     val folder: ProviderFolder? = null) {

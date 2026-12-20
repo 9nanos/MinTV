@@ -107,12 +107,28 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         db.readCatalog("SELECT itemId FROM favorites WHERE profileId=? AND mediaType=? ORDER BY addedAt DESC LIMIT 20",
             arrayOf<Any>(profile, media.name)) { cursor -> while (cursor.moveToNext()) favoriteRank[cursor.getLong(0)] = favoriteRank.size }
         val historyRank = HashMap<Long, Int>()
-        db.readCatalog("SELECT itemId FROM watch_history WHERE profileId=? AND mediaType=? ORDER BY watchedAt DESC LIMIT 20",
-            arrayOf<Any>(profile, media.name)) { cursor -> while (cursor.moveToNext()) historyRank[cursor.getLong(0)] = historyRank.size }
+        // When each was last watched: a followed series whose stamp moved after that has new episodes (F1).
+        val lastWatched = HashMap<Long, Long>()
+        db.readCatalog("SELECT itemId,watchedAt FROM watch_history WHERE profileId=? AND mediaType=? ORDER BY watchedAt DESC LIMIT 20",
+            arrayOf<Any>(profile, media.name)) { cursor ->
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(0)
+                if (id !in historyRank) { historyRank[id] = historyRank.size; lastWatched[id] = cursor.getLong(1) }
+            }
+        }
+        // Episodes cached for those series that aired after the last watch, for "3 nya". At most 20 small
+        // indexed counts; a series not opened since stays at "Nytt avsnitt".
+        val newEpisodes = HashMap<Long, Int>()
+        if (type == MetadataType.TV) for ((id, watched) in lastWatched) {
+            db.readCatalog("SELECT COUNT(*) FROM episodes WHERE seriesId=? AND airDateMs>? AND airDateMs<=?",
+                arrayOf<Any>(id, watched, System.currentTimeMillis())) { cursor -> if (cursor.moveToNext()) newEpisodes[id] = cursor.getInt(0) }
+        }
+        val badgeNow = System.currentTimeMillis()
         val favoriteCards = ArrayList<DiscoveryCard>(); val historyCards = ArrayList<DiscoveryCard>()
         val wishes = if (metadataEnabled && !owner.isKids) wishlist.read(profile).filter { it.type == type } else emptyList()
+        val since = visits.visit(profile, type, System.currentTimeMillis()).since
         val collector = DiscoveryAccumulator(candidates, seedGenres.take(8).toSet(), wishes, showMissing = metadataEnabled && !owner.isKids,
-            seen = historyRank.keys, since = visits.visit(profile, type, System.currentTimeMillis()).since)
+            seen = historyRank.keys, since = since)
         var last = 0L; var scanned = 0; var ended = false
         val presentWorks = HashSet<Int>()
         while (scanned < 100_000) {
@@ -136,7 +152,9 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                         poster, if (cursor.isNull(5)) null else cursor.getInt(5),
                         if (cursor.isNull(6)) null else cursor.getLong(6), if (cursor.isNull(7)) null else cursor.getDouble(7),
                         if (metadataEnabled) genres(if (cursor.isNull(10)) null else cursor.getString(10)) else emptySet(), if (cursor.isNull(9)) null else cursor.getInt(9), cursor.getInt(11) == 1,
-                        if (cursor.isNull(8)) null else cursor.getLong(8), cursor.getInt(13))
+                        if (cursor.isNull(8)) null else cursor.getLong(8), cursor.getInt(13)).let { c ->
+                        c.copy(badge = PosterBadges.of(type, c.addedAt, c.completed, since, badgeNow, lastWatched[c.id], newEpisodes[c.id] ?: 0))
+                    }
                     collector.add(card)
                     if (card.id in favoriteRank) favoriteCards += card
                     if (card.id in historyRank) historyCards += card
