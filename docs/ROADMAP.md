@@ -241,7 +241,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   historiken, och avsnittstext och stillbild från TMDB när leverantören saknar
   dem (hänger ihop med E2).
 - [ ] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
-  "svensk thriller" med lokala regler över metadata, utan moln-AI.
+  "svensk thriller" med lokala regler över metadata, utan moln-AI. Del 1:
+  `AskMinTv` tolkar genre, årtionde/år, språk, betyg ("bra"), "kort" och
+  "med <namn>"; `AskReader` gör en avgränsad SQL-fråga per sektion och Sök
+  visar svaren (två eller fler önskemål först). Kvar som F7b: egen rubrik
+  "Fråga MinTV" i Sök och tolkningen visad som filterknappar.
 
 ## Klart
 
