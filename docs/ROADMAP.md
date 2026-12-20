@@ -57,8 +57,10 @@ med PR-nummer.
 
 ## Spår B – Stabilitet
 
-- [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
-  varit stabilt en tid.
+- [ ] **B19b (P1)** Gör process-death-jobbet blockerande (ta bort
+  `continue-on-error` och lägg checken bland de obligatoriska) när det har gått
+  igenom på main och PR:er i minst ett dygn efter B19 del 1. Räkna med
+  annoteringen "Process-death tab restore (non-blocking)" per jobb.
 - [ ] **B23 (P1)** ⏸ Frysdetektering i huvudspelaren (kräver riktig enhet och ström för att
   verifiera ett nytt ingrepp mitt i en film). Granskat 2026-12-20 (Core-pin `ad5b990`): live har
   `FrozenPictureLadder` (återanslut, ny avkodare, annan motor), `NoFrameWatchdog` och
@@ -71,10 +73,14 @@ med PR-nummer.
   Core (`core/v5.2`): bryt ut `watchArchiveStall`s beslut till en ren klass med tester och låt den
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
   på riktig enhet innan pinnen bumpas.
-- [ ] **B24b (P1)** Enhetliga fel- och tomlägen, resten: TV/Kanaler, Sport,
-  Film och Serier ska ha ett felläge med "Försök igen" (`StatePanel`, kind
-  ERROR) när lokal data inte går att läsa, aldrig en tom svart yta. Hem (D14)
-  och Sök (B24 del 1) är klara. Film & serier bara efter ägarens ord (se E1b).
+- [ ] **B26 (P2)** Granska fler lokala JSON-lagringar som läser allt-eller-inget i en
+  `runCatching` (som SHL-kanalvalen gjorde före D10 del 3): en trasig rad ska inte tömma hela
+  listan. Börja med `HockeyDiagnostics.events` och sportens sparade val.
+- [ ] **B24b (P1)** Enhetliga fel- och tomlägen, resten: TV/Kanaler, Film
+  och Serier ska ha ett felläge med "Försök igen" (`StatePanel`, kind ERROR)
+  när lokal data inte går att läsa, aldrig en tom svart yta. Hem (D14), Sök
+  (B24 del 1) och Sport (B24b del 1) är klara. Film & serier bara efter
+  ägarens ord (se E1b).
 
 ## Spår C – Funktioner
 
@@ -145,8 +151,9 @@ med PR-nummer.
   inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
   ligger i OwnTV_Core.
   Del 1 klar 2026-12-19: Hems sparade rader (`HomeSectionsCodecTest`) och
-  Bevaka-listan (`WishlistCodecTest`). Kvar: sök, profiler, PIN/kategorilås och
-  codecs för kanalval (`SwedishChannelStore`) och SHL-kanalval.
+  Bevaka-listan (`WishlistCodecTest`). Del 3 klar 2026-12-20: SHL-kanalvalen
+  (`ShlChannelChoiceCodecTest`). Kvar: sök, profiler, PIN/kategorilås och
+  codec för kanalval (`SwedishChannelStore`, D10 del 2 i #117).
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
@@ -248,6 +255,11 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   ▼ från sökfältet når knappen; hoppknapparnas listor lägger fokus på den.
   Kategorinamnen på raderna tål också läsfel. `SearchOutcome`, test
   `SearchOutcomeTest`. PR #124, 2026-12-19.
+- [x] **B19 del 1 (P1)** Process-death-jobbet var inte stabilt utan föll varje
+  gång redan i steg 1 ("Tab 'Home' selected=false"): toppmenyns flikar hade
+  `selected` utan `Role.Tab`, och då rapporterar Compose valet som `checked`
+  till tillgänglighetsträdet. Flikarna har nu `Role.Tab`, så både skriptet och
+  TalkBack ser vald flik. Blockerande kvar som B19b. PR #118, 2026-12-19.
 - [x] **A9b (P2)** StrictMode-resterna på huvudtråden: `TvImeWatcher` öppnar sin
   kalibreringsfil först när den behövs (inte när en popup skapas) och skriver bara när höjden
   ändrats. `FfmpegAudioSetting.load` ligger kvar i `OwnTVApp.onCreate` med avsikt: valet måste
@@ -258,6 +270,11 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   `decodeSwedishChoices`/`encodeSwedishChoices` och testad: trasig, för stor
   eller annan profils JSON ger standardval. #117, 2026-12-19. Del 1 (Hem-rader,
   Bevaka-listan) är #116.
+- [x] **D10 del 3 (P1)** SHL-kanalvalen per profil och match (`ShlChannelOverrides`) har
+  ett rent sparformat, `ShlChannelChoiceCodec`, med tester för tur och retur, trasig och för stor
+  data, ersättning av samma match, utgångna val, taket 16 och rensning. Buggfix på köpet: en
+  enda trasig rad tömde förut alla sparade kanalval; nu hoppas bara den raden över, och två rader
+  för samma match ger det senaste valet i stället för inget. PR #130, 2026-12-20.
 - [x] **F2 del 1 (P1)** Affischerna i Film, Serier, Upptäck, VOD-hyllorna och
   Mer › Favoriter visar titeln utan leverantörens prefix ("SE|", "4K|", "EN:")
   och kvalitetstaggar ("[4K]", "(FHD)", "4K" sist). Året och lagrade namn
