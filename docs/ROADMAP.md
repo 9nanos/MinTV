@@ -222,6 +222,14 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **E1b del 1 (P2)** Upptäck (Film och Serier utan rader) och Svenska kanaler (inga
   matchande kanaler) visar tomläget i `StatePanel` med rubrik och förklaring i stället för en
   grå textrad. Resten som E1c. PR #125, 2026-12-19.
+- [x] **B24b del 1 (P1)** Sport: Resultat-fliken och Kalendern visar felpanelen
+  (`StatePanel`, ERROR) med "Försök igen" när resultaten inte gick att hämta och
+  inget finns sparat. Knappen får fokus när man kommer in på Resultat (▶ eller OK
+  från dagen i Kalendern når den). Resultat bygger om tavlan, Kalendern frågar
+  efter månaden igen. Tomläget "Inga matcher" blir också en `StatePanel`.
+  `scoresEmpty`, test `SportsEmptyStatesTest`. Kvar i B24b: TV/Kanaler, Film,
+  Serier. Idé: Core visar `Failed` även medan ett nytt försök pågår; låt status
+  bli `Loading` under omförsöket. PR #PR, 2026-12-20.
 - [x] **D9 (P2)** Fanns redan: TV-guidens påminnelser bröts ut till `GuideReminders`
   (`find`/`toggle`) och testas i `GuideRemindersTest` (lägg till, ta bort, ingen profil,
   misslyckad bokning). Bockad 2026-12-19 i PR #125.
