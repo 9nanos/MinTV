@@ -200,6 +200,8 @@ fun OwnTVShell(
     }
     // One-shot: set when leaving the player so the returning browse screen re-focuses the item you played.
     var restoreFocus by remember { mutableStateOf(false) }
+    // ▼ into Profil arrived before its category menu existed: enter the menu once it does. Any key cancels.
+    val settingsMenuPending = remember { booleanArrayOf(false) }
     var searchReturn by remember { mutableStateOf<MainSection?>(null) }
     var restoreTrendingSearchFocus by remember { mutableStateOf(false) }
     var trendingSearchActive by remember { mutableStateOf(false) }
@@ -928,11 +930,14 @@ fun OwnTVShell(
             // Reached from a Search result: Back returns to Search once, its query, tab and row kept.
             searchReturn == selectedSection && focusedLayer != ShellLayer.SIDEBAR -> returnToSearch()
             nativeBack(focusedLayer == ShellLayer.SIDEBAR, primary) == NativeBack.HOME -> {
+                // Back asked for the Home tab, not a page: a restore left armed by a page that never
+                // consumed it (Sport) made Home pull focus off the tab onto its last card a moment later.
+                restoreFocus = false
                 onSelectSection(MainSection.HOME)
                 scope.launch { withFrameNanos { }; sidebarFocus.requestFocus() }
             }
             focusedLayer == ShellLayer.SIDEBAR -> showExit = true
-            else -> focusRail()
+            else -> { restoreFocus = false; focusRail() }
         }
     }
 
@@ -969,6 +974,7 @@ fun OwnTVShell(
         modifier = modifier.fillMaxSize().background(shellBase)
             .onPreviewKeyEvent { e ->
                 if (e.type == KeyEventType.KeyDown) {
+                    settingsMenuPending[0] = false
                     if (e.key == Key.DirectionLeft || e.key == Key.DirectionRight) railKeyAt = android.os.SystemClock.uptimeMillis()
                 }
                 if (e.key != Key.Back) return@onPreviewKeyEvent false
@@ -1117,9 +1123,12 @@ fun OwnTVShell(
               }
           } else null
           val tryEnterNativeContent: () -> Boolean = {
-              restoreFocus = true
+              val sport = presentation == TopDestination.SPORT || selectedSection == MainSection.SPORTS
+              // Sport enters through its own hook and never consumes the shared restore; left armed, it
+              // made the next page (Home after Back) pull focus away from the tab bar.
+              restoreFocus = !sport
               // 0.20: MainSection.SPORTS (Settings → My teams, the player's match button) shows the one Sport destination.
-              val hook = if (presentation == TopDestination.SPORT || selectedSection == MainSection.SPORTS) sportEntry else when (selectedSection) {
+              val hook = if (sport) sportEntry else when (selectedSection) {
                   MainSection.HOME -> homeEntry
                   MainSection.EPG, MainSection.LIVE_TV -> guideEntry
                   MainSection.MOVIES, MainSection.SERIES -> vodEntry
@@ -1138,6 +1147,20 @@ fun OwnTVShell(
           var settingsCategoryEntry by remember(activeProfileId) { mutableStateOf<(() -> Boolean)?>(null) }
           var tvCategoryEntry by remember(activeProfileId) { mutableStateOf<(() -> Boolean)?>(null) }
           var nativeEntryRequest by remember(activeProfileId) { mutableStateOf(0) }
+          // Frames waited for the TV channels entry in the current request; not state, no recomposition.
+          val settingsEntryWaits = remember { intArrayOf(0) }
+          LaunchedEffect(nativeEntryRequest) { settingsEntryWaits[0] = 0 }
+          LaunchedEffect(settingsCategoryEntry, selectedSection) {
+              val menu = settingsCategoryEntry
+              if (selectedSection != MainSection.SETTINGS) settingsMenuPending[0] = false
+              if (!settingsMenuPending[0] || menu == null) return@LaunchedEffect
+              repeat(30) {
+                  if (!settingsMenuPending[0]) return@LaunchedEffect
+                  if (menu()) { settingsMenuPending[0] = false; return@LaunchedEffect }
+                  withFrameNanos { }
+              }
+              settingsMenuPending[0] = false
+          }
           val activateNative: (TopDestination) -> Unit = { destination ->
               restoreFocus = false // A new header selection must not inherit a previous page's entry request.
               val target = nativeEntry(destination, nativeVisible, lastTv)
@@ -1146,8 +1169,16 @@ fun OwnTVShell(
           }
           NativeContentEntry(nativeEntryRequest, nativePageKey(activeProfileId, selectedSection, presentation), {
               when (selectedSection) {
-                  MainSection.LIVE_TV -> tvCategoryEntry?.invoke() == true || tryEnterNativeContent()
-                  MainSection.SETTINGS -> settingsCategoryEntry?.invoke() ?: tryEnterNativeContent()
+                  // ▼ from the TV tab goes straight to the channels (the last one watched or focused);
+                  // the collection selector stays one ▲ above them. The grid reports no entry until its
+                  // channels have loaded: wait a few frames, then settle for the selector.
+                  MainSection.LIVE_TV -> guideEntry?.invoke() == true || (settingsEntryWaits[0]++ >= 8 &&
+                      (tvCategoryEntry?.invoke() == true || tryEnterNativeContent()))
+                  // ▼ into Profil always lands on the category menu, like Back does. The menu registers its
+                  // entry only after the page has composed, which can take longer than the entry's frame
+                  // budget; entering the rows meanwhile made the first visit land in the rows and later
+                  // visits in the menu. Keep focus on the tab and enter the menu when it registers.
+                  MainSection.SETTINGS -> settingsCategoryEntry?.invoke() ?: run { settingsMenuPending[0] = true; true }
                   else -> tryEnterNativeContent()
               }
           }, { restoreFocus = false; runCatching { sidebarFocus.requestFocus() } }, { nativeEntryRequest = 0 })
@@ -1868,6 +1899,12 @@ fun OwnTVShell(
                 goalToast?.let { a ->
                     tv.own.owntv.features.sports.GoalToast(a, Modifier.align(androidx.compose.ui.Alignment.TopEnd).padding(top = 45.mpx, end = 60.mpx))
                 }
+                // Osynlig reservström (prototype, QA build): a failed stream moves to the channel's twin.
+                tv.own.owntv.features.live.ReserveStreamSwitcher(
+                    player = player, channel = previewChannel, tunedLive = isTunedLive,
+                    versions = { ch -> channelVersions.of(ch).map { it.channel } }, tune = liveVm::ensurePlaying,
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(top = 45.mpx, start = 60.mpx),
+                )
                 archiveFor?.let { ch ->
                     tv.own.owntv.features.epg.ProgrammeDayPage(
                         vm = epgVm,

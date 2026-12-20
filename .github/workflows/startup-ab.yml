@@ -4,6 +4,16 @@ name: Startup A/B
 # and the baseline ref (A, default main). `candidate` tests another ref or SHA
 # instead, e.g. one commit of a stack against its parent. Results land in the job summary.
 on:
+  # Startup budget (roadmap A8): every PR that touches the app is measured against its base and
+  # warned (never failed) when the cold-start median grows more than 5 %.
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/src/main/**'
+      - 'app/build.gradle.kts'
+      - 'gradle/**'
+      - 'tools/performance/**'
+      - '.github/workflows/startup-ab.yml'
   workflow_dispatch:
     inputs:
       baseline:
@@ -22,14 +32,14 @@ permissions:
   contents: read
 concurrency:
   group: startup-ab-${{ github.ref }}-${{ inputs.candidate }}-${{ inputs.baseline }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   ab:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      AB_BASELINE: ${{ inputs.baseline || 'main' }}
-      AB_CANDIDATE: ${{ inputs.candidate }}
+      AB_BASELINE: ${{ github.event.pull_request.base.sha || inputs.baseline || 'main' }}
+      AB_CANDIDATE: ${{ github.event.pull_request.head.sha || inputs.candidate }}
       AB_ROUNDS: ${{ inputs.rounds || '2' }}
     steps:
       - uses: actions/checkout@v7
@@ -42,6 +52,7 @@ jobs:
       - uses: android-actions/setup-android@v4
       - uses: gradle/actions/setup-gradle@v6
       - name: Build A and B release APKs and the data seeder
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: bash tools/performance/build-ab.sh "$AB_BASELINE" "$AB_CANDIDATE"
       - name: Enable emulator KVM
         run: |
@@ -49,6 +60,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         with:
           api-level: 34
           profile: tv_1080p
@@ -62,6 +74,17 @@ jobs:
         run: |
           { echo "### Startup A/B: A=\`$AB_BASELINE\` ($(cat ab/A.sha 2>/dev/null)), B=\`${AB_CANDIDATE:-$GITHUB_REF_NAME}\` ($(cat ab/B.sha 2>/dev/null))"
             echo '```'; cat ab/summary.txt 2>/dev/null || echo 'no result'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Startup budget (warn above +5 %)
+        if: always()
+        run: |
+          pct=$(sed -n 's/^B - A: .*(\([-+0-9.]*\) %)$/\1/p' ab/summary.txt 2>/dev/null)
+          if [ -z "$pct" ]; then echo "::warning title=Startup budget::No A/B result"; exit 0; fi
+          if python3 -c "import sys; sys.exit(0 if float('$pct') > 5 else 1)"; then
+            echo "::warning title=Startup budget::Cold-start median $pct % vs base (budget +5 %). Re-run to rule out noise (±50 ms)."
+            echo "**⚠️ Cold start $pct % over base, budget is +5 %.**" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Cold start $pct % vs base: within the +5 % budget."
+          fi
       - uses: actions/upload-artifact@v7
         if: always()
         with:

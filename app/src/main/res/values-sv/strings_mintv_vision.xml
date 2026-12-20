@@ -3,6 +3,7 @@
   <string name="mintv_season_arrived">Nu finns säsong %1$d</string>
   <string name="mintv_season_watch">Bevaka säsong %1$d</string>
   <string name="mintv_season_watching">Bevakar säsong %1$d</string>
+  <string name="mintv_reserve_switched">Bytte till reservström</string>
   <string name="mintv_series_health_line">Saknas hos leverantören: %1$s</string>
   <plurals name="mintv_series_health_seasons">
     <item quantity="one">säsong %1$s</item>
@@ -22,6 +23,7 @@
   <string name="mintv_wish_missing_hint">Finns inte i ditt bibliotek än. Tryck OK för att bevaka, så säger MinTV till när den kommer.</string>
   <string name="mintv_wish_watching">Bevakas</string>
   <string name="mintv_new_since_row">Nytt sedan ditt senaste besök</string>
+  <string name="mintv_wish_lost">Inte hos leverantören just nu</string>
   <string name="mintv_wish_search_title">Inte här än? Bevaka, så säger MinTV till när leverantören lägger till den.</string>
   <string name="mintv_wish_search_action">Bevaka %1$s</string>
   <string name="mintv_wish_search_watching">Bevakas: %1$s ✓</string>
