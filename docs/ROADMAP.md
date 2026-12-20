@@ -215,6 +215,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **D10 del 2 (P1)** Codec för kanalvalen per profil (`SwedishChannelStore`:
+  ordning, dolda, UHD, föredragen källa) utbruten till
+  `decodeSwedishChoices`/`encodeSwedishChoices` och testad: trasig, för stor
+  eller annan profils JSON ger standardval. #117, 2026-12-19. Del 1 (Hem-rader,
+  Bevaka-listan) är #116.
 - [x] **F2 del 1 (P1)** Affischerna i Film, Serier, Upptäck, VOD-hyllorna och
   Mer › Favoriter visar titeln utan leverantörens prefix ("SE|", "4K|", "EN:")
   och kvalitetstaggar ("[4K]", "(FHD)", "4K" sist). Året och lagrade namn
