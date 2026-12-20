@@ -114,7 +114,10 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         val ordered = order.toSet()
         (order.mapNotNull(byId::get) + candidates.filterNot { it.identity in ordered })
     }
-    val focused = library.groups.firstOrNull { it.identity == focusId }
+    // Only the collection editor shows anything for the focused channel. Reading focusId here outside
+    // the editor recomposed the whole screen and its visible cards on every D-pad press; the handlers
+    // that need the focused channel read it when they run instead.
+    val focused = if (edit) library.groups.firstOrNull { it.identity == focusId } else null
     val preferred = focused?.preferred(choices.preferred[focused.identity], choices.showUhd)
     val selected = resolved?.takeIf { it.first == preferred?.rowKey() }?.second
     val editItems = if (!edit) 0 else 2 + if (focused == null) 0 else 5
@@ -218,7 +221,7 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     }
     // The full entity is used only by the collection editor's favorite action. Normal
     // D-pad focus needs the immutable row projection, never a fresh authorized DB lookup.
-    LaunchedEffect(edit, focusId, context, preferred, access) {
+    LaunchedEffect(edit, if (edit) focusId else null, context, preferred, access) {
         resolved = null
         if (!edit) return@LaunchedEffect
         val variant = preferred ?: return@LaunchedEffect
