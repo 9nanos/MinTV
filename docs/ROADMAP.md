@@ -223,7 +223,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   ett rent sparformat, `ShlChannelChoiceCodec`, med tester för tur och retur, trasig och för stor
   data, ersättning av samma match, utgångna val, taket 16 och rensning. Buggfix på köpet: en
   enda trasig rad tömde förut alla sparade kanalval; nu hoppas bara den raden över, och två rader
-  för samma match ger det senaste valet i stället för inget. PR #PRNR, 2026-12-20.
+  för samma match ger det senaste valet i stället för inget. PR #130, 2026-12-20.
 - [x] **E1b del 1 (P2)** Upptäck (Film och Serier utan rader) och Svenska kanaler (inga
   matchande kanaler) visar tomläget i `StatePanel` med rubrik och förklaring i stället för en
   grå textrad. Resten som E1c. PR #125, 2026-12-19.
