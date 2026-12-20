@@ -1206,15 +1206,6 @@ private fun SeriesGrid(
     InAppToast(toast)
 }
 
-/** Parse a stored JSON array of strings (genres/cast); empty on null/blank/bad JSON. */
-private fun jsonStringList(json: String?): List<String> {
-    if (json.isNullOrBlank()) return emptyList()
-    return runCatching {
-        val arr = org.json.JSONArray(json)
-        (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotBlank() } }
-    }.getOrDefault(emptyList())
-}
-
 /** Build the fullscreen TMDB-details payload for a series, applying the source mode's merge precedence. */
 @Composable
 private fun buildSeriesDetails(
@@ -1242,7 +1233,7 @@ private fun buildSeriesDetails(
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         posterUrl = poster,
         metaLine = metaLine,
-        genres = jsonStringList(meta?.genresJson),
+        genres = tv.own.owntv.features.metadata.MetadataStrings.list(meta?.genresJson),
         plot = plot,
         cast = tv.own.owntv.core.metadata.MetadataCast.parse(meta?.castJson),
     )
@@ -2012,7 +2003,7 @@ internal fun seriesTitleInfo(
             ?: series.backdropUrl?.takeIf { it.isNotBlank() },
         posterUrl = if (tmdbWins) tmdbPoster ?: providerPoster else providerPoster ?: tmdbPoster,
         year = if (tmdbWins) meta?.year ?: series.year else series.year ?: meta?.year,
-        genres = jsonStringList(meta?.genresJson),
+        genres = tv.own.owntv.features.metadata.MetadataStrings.list(meta?.genresJson),
         runtimeSecs = null,
         rating = if (tmdbWins) meta?.rating?.takeIf { it > 0 } ?: series.rating?.takeIf { it > 0 }
             else series.rating?.takeIf { it > 0 } ?: meta?.rating?.takeIf { it > 0 },

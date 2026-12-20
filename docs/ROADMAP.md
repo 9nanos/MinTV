@@ -145,14 +145,6 @@ med PR-nummer.
   Del 1 (#62): `remoteOnlyJourneyKeepsFocusOnEveryMainTab` går igenom alla sex
   flikar med bara D-pad och Tillbaka och larmar om fokus försvinner, hamnar på fel
   flik eller om Tillbaka kräver mer än ett tryck. Kvar: dialoger och undersidor.
-- [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
-  inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
-  ligger i OwnTV_Core.
-  Del 1 klar 2026-12-19: Hems sparade rader (`HomeSectionsCodecTest`) och
-  Bevaka-listan (`WishlistCodecTest`). Del 3 klar 2026-12-20: SHL-kanalvalen
-  (`ShlChannelChoiceCodecTest`). Del 4 klar 2026-12-20: Sök (Fråga MinTV och
-  Gå till-positionen). Kanalvalens codec fanns redan i del 1. Kvar: profiler och
-  PIN/kategorilås (ligger i OwnTV_Core).
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
@@ -259,6 +251,15 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B27 (P2)** TMDB-genrerna lästes med fyra kopior av samma kod (två på Hem, Film, Serier)
+  som på Android visade en JSON-`null` som genren "null". Nu en funktion, `MetadataStrings.list`,
+  som hoppar över poster som inte är text; test `MetadataStringsTest`. PR #PRNR, 2026-12-20.
+- [x] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och inställnings-codecs.
+  Appdelen klar i del 1–4 (Hems rader, Bevaka, kanalval, SHL-kanalval, Sök). Profiler och
+  PIN/kategorilås har redan tester i Core (`core/v5.2`): `PinTest`, `ProfileProtectionTest`,
+  `SettingsPinLockTest`, `CustomizePinStoreTest`, `PinAttemptLimiterTest`, `CategoryLockRulesTest`,
+  `CategoryUnlockSessionTest`, `RelockProfileTest`, `ProfilePositionsTest` (56 fall). Bockad vid
+  granskning i PR #PRNR, 2026-12-20.
 - [x] **D10 del 4 (P1)** Sök: fler tester för `AskMinTv` (böjda svenska ord,
   serier, decennier, personnamn) och nya `RevealPositionTest` för Gå till-positionen
   (sidor, saknad rad, läsfel, `maxRows`). Buggfix: genrestammen "war" matchade
