@@ -49,3 +49,17 @@ class CopyLensTest {
         assertEquals(listOf(1L), cards.first().variants.map { it.id })
     }
 }
+
+class CopyLensSearchTest {
+    @Test fun copiesOfATitleStayTogetherWhereItFirstRankedBestCopyFirst() {
+        val lens = CopyLens.of(audio = "sv", subtitles = null, appLanguage = "sv")
+        val hits = listOf("EN| Dune" to "dune", "Arrival" to "arrival", "SE| Dune" to "dune", "EN| Arrival" to "arrival", "Heat" to "heat")
+        val ordered = lens.groupCopies(hits, { it.second }, { it.first }).map { it.first }
+        assertEquals(listOf("SE| Dune", "EN| Dune", "Arrival", "EN| Arrival", "Heat"), ordered)
+    }
+
+    @Test fun withoutLanguagesTheOrderIsUntouched() {
+        val hits = listOf("EN| Dune" to "dune", "Arrival" to "arrival", "SE| Dune" to "dune")
+        assertEquals(hits, CopyLens.NONE.groupCopies(hits, { it.second }, { it.first }))
+    }
+}

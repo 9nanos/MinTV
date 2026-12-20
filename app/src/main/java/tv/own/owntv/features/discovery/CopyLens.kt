@@ -32,6 +32,17 @@ internal class CopyLens(languages: List<String>) {
     fun order(then: Comparator<DiscoveryCard>): Comparator<DiscoveryCard> =
         compareByDescending<DiscoveryCard> { score(it.name) }.then(then)
 
+    /**
+     * Search results (C14b): the copies of one title stay where the title's first copy ranked, with the
+     * profile's best copy first. Titles never move relative to each other; nothing is dropped.
+     */
+    fun <T> groupCopies(items: List<T>, key: (T) -> String, name: (T) -> String): List<T> {
+        if (languages.isEmpty() || items.size < 2) return items
+        val groups = LinkedHashMap<String, MutableList<T>>()
+        items.forEach { groups.getOrPut(key(it)) { mutableListOf() } += it }
+        return groups.values.flatMap { copies -> if (copies.size < 2) copies else copies.sortedByDescending { score(name(it)) } }
+    }
+
     companion object {
         val NONE: CopyLens by lazy { CopyLens(emptyList()) }
 
