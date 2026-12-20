@@ -1,12 +1,15 @@
 package tv.own.owntv.features.series
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 import tv.own.owntv.BuildConfig
@@ -44,4 +47,35 @@ internal fun SeriesOnAirButton(airing: ProgrammeSearchResult, onClick: () -> Uni
     val text = if (airing.programme.startMs <= System.currentTimeMillis()) stringResource(R.string.mintv_onair_now, channel)
     else stringResource(R.string.mintv_onair_at, formatTime(airing.programme.startMs), channel)
     StageButton(text = text, onClick = onClick, icon = OwnTVIcon.LIVE_TV, height = 60.mpx, textSize = 20)
+}
+
+/**
+ * F10 del 2: an airing that has not started gets "Remind me" beside it, the guide's own reminder
+ * (same profile, same lead time, same toggle), so following a show on TV takes one press.
+ */
+@Composable
+internal fun SeriesOnAirRemindButton(airing: ProgrammeSearchResult) {
+    if (airing.programme.startMs <= System.currentTimeMillis()) return
+    val manager: tv.own.owntv.core.reminder.ReminderManager = koinInject()
+    val settings: tv.own.owntv.core.settings.SettingsRepository = koinInject()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val profileId by settings.activeProfileId.collectAsState(initial = -1L)
+    val reminders by androidx.compose.runtime.remember(profileId) { manager.observe(profileId) }
+        .collectAsState(initial = emptyList())
+    val existing = tv.own.owntv.features.epg.GuideReminders.find(reminders, airing.channel, airing.programme)
+    StageButton(
+        text = stringResource(if (existing != null) R.string.content_reminder_set else R.string.content_remind_me),
+        onClick = {
+            scope.launch {
+                val ch = airing.channel
+                val p = airing.programme
+                tv.own.owntv.features.epg.GuideReminders.toggle(
+                    existing, { profileId.takeIf { it >= 0 } }, settings.reminderLeadMinutes.first(),
+                    add = { pid, lead -> manager.add(pid, ch.id, ch.name, ch.epgChannelId, p.title, p.startMs, p.stopMs, lead) },
+                    dismiss = { manager.dismiss(it) },
+                )
+            }
+        },
+        icon = OwnTVIcon.BELL, iconFilled = existing != null, height = 60.mpx, textSize = 20,
+    )
 }

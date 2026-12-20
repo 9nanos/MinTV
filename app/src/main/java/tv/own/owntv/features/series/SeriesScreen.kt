@@ -1575,7 +1575,10 @@ private fun EpisodeView(
                     )
                 }
                 // F10: the show is on a channel you have, now or within the next hours.
-                if (onAir != null && onGoToChannel != null) SeriesOnAirButton(onAir) { onGoToChannel(onAir.channel) }
+                if (onAir != null && onGoToChannel != null) {
+                    SeriesOnAirButton(onAir) { onGoToChannel(onAir.channel) }
+                    SeriesOnAirRemindButton(onAir)
+                }
                 if (downloadsAllowed && (visibleEpisodes.isNotEmpty() || seasonEpisodes.isNotEmpty())) {
                     StageButton(
                         text = stringResource(R.string.content_download_season),
