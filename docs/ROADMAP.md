@@ -107,7 +107,7 @@ med PR-nummer.
   med TMDB, och bevaka saknad säsong. Del 1: raden "Saknas hos leverantören"
   på seriesidan (`SeriesHealth`). C13b: knappen "Bevaka säsong N"
   (`SeasonWatchStore`); Serier tittar efter säsongen högst var 6:e timme via
-  avsnittscachen och visar "Säsong N har kommit" i "Nu i ditt bibliotek".
+  avsnittscachen och visar "Nu finns säsong N" i "Nu i ditt bibliotek".
 - [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
   bästa kopian per titel; dolda kategorier döljs även i sökningen.
 - [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.

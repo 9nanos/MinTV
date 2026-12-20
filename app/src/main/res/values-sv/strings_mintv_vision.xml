@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="mintv_season_arrived">Säsong %1$d har kommit</string>
+  <string name="mintv_season_arrived">Nu finns säsong %1$d</string>
   <string name="mintv_season_watch">Bevaka säsong %1$d</string>
   <string name="mintv_season_watching">Bevakar säsong %1$d</string>
   <string name="mintv_series_health_line">Saknas hos leverantören: %1$s</string>
