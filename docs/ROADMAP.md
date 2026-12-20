@@ -57,8 +57,10 @@ med PR-nummer.
 
 ## Spår B – Stabilitet
 
-- [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
-  varit stabilt en tid.
+- [ ] **B19b (P1)** Gör process-death-jobbet blockerande (ta bort
+  `continue-on-error` och lägg checken bland de obligatoriska) när det har gått
+  igenom på main och PR:er i minst ett dygn efter B19 del 1. Räkna med
+  annoteringen "Process-death tab restore (non-blocking)" per jobb.
 - [ ] **B23 (P1)** ⏸ Frysdetektering i huvudspelaren (kräver riktig enhet och ström för att
   verifiera ett nytt ingrepp mitt i en film). Granskat 2026-12-20 (Core-pin `ad5b990`): live har
   `FrozenPictureLadder` (återanslut, ny avkodare, annan motor), `NoFrameWatchdog` och
@@ -245,6 +247,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B19 del 1 (P1)** Process-death-jobbet var inte stabilt utan föll varje
+  gång redan i steg 1 ("Tab 'Home' selected=false"): toppmenyns flikar hade
+  `selected` utan `Role.Tab`, och då rapporterar Compose valet som `checked`
+  till tillgänglighetsträdet. Flikarna har nu `Role.Tab`, så både skriptet och
+  TalkBack ser vald flik. Blockerande kvar som B19b. PR #118, 2026-12-19.
 - [x] **A9b (P2)** StrictMode-resterna på huvudtråden: `TvImeWatcher` öppnar sin
   kalibreringsfil först när den behövs (inte när en popup skapas) och skriver bara när höjden
   ändrats. `FfmpegAudioSetting.load` ligger kvar i `OwnTVApp.onCreate` med avsikt: valet måste
