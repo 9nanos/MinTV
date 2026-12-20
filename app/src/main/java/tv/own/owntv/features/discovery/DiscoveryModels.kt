@@ -10,7 +10,7 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     val name: String, val poster: String?, val year: Int?, val addedAt: Long?, val rating: Double?,
     val genres: Set<String>, val tmdbId: Int?, val completed: Boolean = false,
     val categoryId: Long? = null, val providerOrder: Int = 0, val variants: List<DiscoveryCard> = emptyList(),
-    val folderKey: String? = null, val external: Boolean = false, val wished: Boolean = false,
+    val folderKey: String? = null, val external: Boolean = false, val wished: Boolean = false, val lost: Boolean = false,
     /** The poster's one context mark ("Ny", "Nytt avsnitt", "3 nya"); null for none. */
     val badge: PosterBadge? = null)
 internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE }
@@ -45,14 +45,15 @@ internal object DiscoverySelection {
 internal class DiscoveryAccumulator(private val candidates: List<TrendingCandidate>, private val seedGenres: Set<String>,
     private val wishes: List<WishItem> = emptyList(), private val showMissing: Boolean = false,
     private val now: Long = System.currentTimeMillis(), private val seen: Set<Long> = emptySet(),
-    private val since: Long? = null) {
+    private val since: Long? = null, lens: CopyLens = CopyLens.NONE) {
     private val newSince = mutableListOf<DiscoveryCard>()
     private val newOrder = compareByDescending<DiscoveryCard> { it.addedAt?.let(VisitWindow::millis) ?: 0L }
     private val ranked = mutableMapOf<Int, Pair<TrendingCandidate, DiscoveryCard>>()
     private val owned = HashSet<Int>()
     private val wishCandidates = wishes.mapIndexed { index, wish -> wish.asCandidate(index + 1) }
     private val wishedFound = linkedMapOf<Int, DiscoveryCard>()
-    private val versionOrder = compareBy<DiscoveryCard> { it.sourceId }.thenBy { it.id }
+    /** Which copy of an owned title a row shows: the profile's best copy (C14), then the oldest source. */
+    private val versionOrder = lens.order(compareBy<DiscoveryCard> { it.sourceId }.thenBy { it.id })
     private val recentOrder = compareByDescending<DiscoveryCard> { it.addedAt }
     private val ratingOrder = compareByDescending<DiscoveryCard> { it.rating }
     private val recommendationOrder = compareByDescending<DiscoveryCard> { DiscoverySelection.recommend(it, seedGenres) }
@@ -102,7 +103,8 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
         val wishedIds = wishes.map { it.tmdbId }.toSet()
         val wanted = wishCandidates.filter { it.tmdbId !in owned }
         val trending = candidates.sortedBy { it.trendingRank }.filter { it.tmdbId !in owned && it.tmdbId !in wishedIds }
-        return (wanted + trending).take(12).map { external(it, it.tmdbId in wishedIds) }
+        val lostIds = wishes.filter { it.lostAt != null }.map { it.tmdbId }.toSet()
+        return (wanted + trending).take(12).map { external(it, it.tmdbId in wishedIds).copy(lost = it.tmdbId in lostIds) }
     }
     private fun external(candidate: TrendingCandidate, wished: Boolean) = DiscoveryCard(-candidate.tmdbId.toLong(), -1,
         "tmdb:${candidate.type}:${candidate.tmdbId}", candidate.type, candidate.localizedTitle,

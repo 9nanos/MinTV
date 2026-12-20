@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.database.dao.SourceDao
@@ -363,13 +364,18 @@ class SportsViewModel(
 
     // --- The Calendar tab ----------------------------------------------------------------------------
 
-    private data class MonthAsk(val leagues: Set<String>, val month: YearMonth, val focus: LocalDate?)
+    private data class MonthAsk(val leagues: Set<String>, val month: YearMonth, val focus: LocalDate?, val attempt: Int = 0)
 
     private val monthAsk = MutableStateFlow<MonthAsk?>(null)
 
     /** The Calendar shows [month] of [leagues]; [focus] is fetched first where the feed is per day (cricket). */
     fun showMonth(leagues: Set<String>, month: YearMonth, focus: LocalDate?) {
         monthAsk.value = MonthAsk(leagues, month, focus)
+    }
+
+    /** "Try again" on a month that could not be fetched: the month is asked for anew, which fetches what is missing. */
+    fun retryMonth() {
+        monthAsk.update { it?.copy(attempt = it.attempt + 1) }
     }
 
     /** The shown month, while the Calendar is on screen (`Demand.Calendar` keeps today and tomorrow live). */
