@@ -63,6 +63,9 @@ android {
             ?: providers.gradleProperty("mintv.twitchClientId").orNull ?: ""
         require(twitchClientId.isEmpty() || twitchClientId.matches(Regex("[a-zA-Z0-9]{8,128}")))
         buildConfigField("String", "TWITCH_CLIENT_ID", "\"$twitchClientId\"")
+        // Kvällens kanal (vision 2027 §5): prototype, QA flavor only. A constant, so R8 drops the
+        // whole feature from standard builds and nothing of it runs there.
+        buildConfigField("boolean", "EVENING_CHANNELS", "false")
 
         // Opt-in local diagnostic APKs keep the rolling playback trace enabled even when they are
         // release-signed (so they can update an installed production build without changing its data).
@@ -126,6 +129,7 @@ android {
             manifestPlaceholders["minTvLinkScheme"] = "mintv-qa"
             manifestPlaceholders["minTvBanner"] = "@drawable/mintv_qa_banner"
             buildConfigField("String", "APP_LINK_SCHEME", "\"mintv-qa\"")
+            buildConfigField("boolean", "EVENING_CHANNELS", "true")
             val pins = groovy.json.JsonSlurper().parse(rootProject.file("config/mintv-signing.json")) as Map<*, *>
             val qaPin = (pins["qa"] as Map<*, *>)["certificate_sha256"] as? String ?: ""
             buildConfigField("String", "UPDATE_CERTIFICATE_SHA256", "\"$qaPin\"")

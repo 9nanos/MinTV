@@ -70,9 +70,6 @@ med PR-nummer.
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
   på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
   för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
-- [ ] **B26 (P2)** Granska fler lokala JSON-lagringar som läser allt-eller-inget i en
-  `runCatching` (som SHL-kanalvalen gjorde före D10 del 3): en trasig rad ska inte tömma hela
-  listan. Börja med `HockeyDiagnostics.events` och sportens sparade val.
 - [ ] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, toppflikens kanalvy) och
   avsnittslistan i Serier: felläge med "Försök igen" när de inte går att läsa.
 
@@ -122,6 +119,16 @@ med PR-nummer.
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
   Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
   även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
+- [ ] **C17 (P2)** Kvällens kanal (`docs/vision/mintv-2027.md` §5). Prototyp del 1
+  (bara QA, `BuildConfig.EVENING_CHANNELS`): fliken "Kvällens kanaler" i TV-skärmen
+  visar "Ikväll för dig", "Skräck" och "Svenskt" ur den lokala filmkatalogen med
+  nu/sedan och minuter kvar; OK startar filmen på beräknad position, "Se från början"
+  från 0. Tablån är `EveningSchedule` (seedad blandning från fast epok), test:
+  `EveningScheduleTest`, `EveningChannelsTest`. Kvar: kanalerna i Live TV-guiden
+  som EPG-rader, "Se från början" och nu/nästa i spelaren (zappa mellan
+  kvällskanalerna), fokusåterställning efter spelaren, att uppspelningen inte
+  skriver Fortsätt titta-position, fler kanaler (t.ex. årtionden via metadata),
+  och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
 
@@ -251,6 +258,16 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   århundradet. Bestäm tolkning (århundrade, eller decennium bara för
   "2000-talets första decennium") och testa i `AskMinTvTest`.
 
+- [ ] **F8 (P1)** Lärd introhoppning: lär sig av dina egna hopp i början av
+  avsnitten och hoppar över introt själv från tredje avsnittet
+  ([idérunda 3](vision/iderunda-3.md)).
+- [ ] **F9 (P2)** Kanalens pålitlighetsminne: fel och buffring per kanalversion
+  sorterar Källor och reservordningen.
+- [ ] **F10 (P2)** Serien i tablån: "I tablån i kväll" för serier du följer,
+  med påminnelse eller catch-up.
+- [ ] **F11 (P2)** Guidens klocka rättar sig själv: föreslå rättning när XMLTV
+  och leverantörens korta EPG skiljer en hel/halv timme.
+
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
@@ -315,6 +332,15 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   som förut. `catalogReadFailed`, test `CatalogReadFailedTest`. TV-fliken fick
   sin felpanel i #131. Kvar i B24b: Kanaler-rutnätet (`LiveScreen`). PR #141,
   2026-12-20.
+- [x] **B26 (P2)** Lokala JSON-lagringar som läste allt-eller-inget: sportvalen
+  (`SportPreferencesCodec`, ett okänt lag-id tömde alla följda lag) och
+  `HockeyDiagnostics.events` läser nu rad för rad (#136). Granskade och redan
+  radvisa: `WishlistCodec`, `HomeSections`; `HubCacheCodec` är en cache och får
+  tömmas. 2026-12-20.
+- [x] **B24b del 3 (P1)** Kanaler-listan (`LiveScreen`, hela biblioteket) visar
+  samma felpanel med "Försök igen" när första sidan inte går att läsa, via
+  `catalogReadFailed` och `channels.retry()`. Därmed har alla skärmar i B24b
+  ett felläge. 2026-12-20.
 - [x] **D9 (P2)** Fanns redan: TV-guidens påminnelser bröts ut till `GuideReminders`
   (`find`/`toggle`) och testas i `GuideRemindersTest` (lägg till, ta bort, ingen profil,
   misslyckad bokning). Bockad 2026-12-19 i PR #125.

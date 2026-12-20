@@ -323,6 +323,20 @@
 2	technical	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	▶
 1	technical	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	◀ ▶
 1	technical	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	✓
+1	json	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	${cursor.getLong(1)}:${if (cursor.isNull(2)) name else cursor.getString(2)}
+2	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	,
+2	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	?
+1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	SELECT id,sourceId,remoteId,name,durationSecs,categoryId FROM movies WHERE categoryId IN ($marks) AND length(trim(streamUrl))>0 ORDER BY id LIMIT ?
+1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	SELECT id,sourceId,remoteId,name,durationSecs,categoryId FROM movies WHERE sourceId IN ($marks) AND length(trim(streamUrl))>0 ORDER BY addedAt DESC, id DESC LIMIT ?
+1	regex	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	^\\W*se\\s*[|:\\-\\]]
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	mintv-evening:horror
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	mintv-evening:swedish
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	mintv-evening:tonight
+1	regex	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	skr[äa]ck|horror
+1	regex	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	svensk|swedish|sverige|sweden|nordic|nordisk|skandinav|scandinav
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-channel-${channel.kind.name}
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-channels
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-from-start-${channel.kind.name}
 1	empty	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	\0
 1	log	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Response exceeds source budget
 2	protocol	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Retry-After
@@ -1306,11 +1320,13 @@
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	channels
 1	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	epg_channels
 1	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	epg_programmes
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	evening
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	navigation-context
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	profiles
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	sources
 1	technical	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	swedish-channel-${group.identity}
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	tv-category-${category.name}
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	tv-category-EVENING
 1	sql	app/src/main/java/tv/own/owntv/features/live/SwedishRowEpgStore.kt	(?,?,?)
 1	sql	app/src/main/java/tv/own/owntv/features/live/SwedishRowEpgStore.kt	,
 1	sql	app/src/main/java/tv/own/owntv/features/live/SwedishRowEpgStore.kt	WITH requested(slot,epgKey,at) AS (VALUES $values) SELECT r.slot,n.id,substr(n.title,1,240),n.startMs,n.stopMs, x.id,substr(x.title,1,240),x.startMs,x.stopMs FROM requested r LEFT JOIN epg_programmes n ON n.id=( SELECT id FROM epg_programmes WHERE epgChannelId=r.epgKey AND startMs<=r.at AND startMs>r.at-86400000 AND stopMs>r.at AND stopMs>startMs AND trim(title)!='' ORDER BY startMs DESC,id DESC LIMIT 1) LEFT JOIN epg_programmes x ON x.id=( SELECT id FROM epg_programmes WHERE epgChannelId=r.epgKey AND startMs>r.at AND startMs>=coalesce(n.stopMs,r.at) AND startMs<=r.at+86400000 AND stopMs>startMs AND trim(title)!='' ORDER BY startMs ASC,id ASC LIMIT 1)
@@ -2702,6 +2718,12 @@
 1	log	app/src/main/java/tv/own/owntv/player/FrameRateController.kt	AFR: video ${fps}fps matches no mode -> display default
 1	compiler	app/src/main/java/tv/own/owntv/player/FrameRateController.kt	DEPRECATION
 1	log	app/src/main/java/tv/own/owntv/player/FrameRateController.kt	FrameRate
+1	protocol	app/src/main/java/tv/own/owntv/player/IntroSkip.kt	ep
+1	protocol	app/src/main/java/tv/own/owntv/player/IntroSkip.kt	from
+1	protocol	app/src/main/java/tv/own/owntv/player/IntroSkip.kt	mintv_intro_skip
+1	protocol	app/src/main/java/tv/own/owntv/player/IntroSkip.kt	series_
+1	protocol	app/src/main/java/tv/own/owntv/player/IntroSkip.kt	to
+1	protocol	app/src/main/java/tv/own/owntv/player/IntroSkipper.kt	qa
 1	empty	app/src/main/java/tv/own/owntv/player/LiveEntryGate.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/LiveEntryGate.kt	LIVE_ENTRY request=$id elapsedMs=${at.coerceAtLeast(0)} origin=$origin logical=$logical event=$event
 1	protocol	app/src/main/java/tv/own/owntv/player/LiveEntryGate.kt	svt1

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="mintv_intro_skipped">Hoppade över introt</string>
   <string name="mintv_season_arrived">Nu finns säsong %1$d</string>
   <string name="mintv_season_watch">Bevaka säsong %1$d</string>
   <string name="mintv_season_watching">Bevakar säsong %1$d</string>
