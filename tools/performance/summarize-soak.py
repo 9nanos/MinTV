@@ -7,7 +7,8 @@ once per cycle) that grows more than LEAK_GROWTH_MB from the start to the end AN
 more than LEAK_SLOPE_MB_PER_10MIN, or a thread count that grows by more than LEAK_THREADS.
 
 The emulator is not a Chromecast: absolute numbers are indicative, the trend is what counts.
-Exit code 1 on a budget breach, a leak or a run that could not finish.
+On the emulator (default) a budget breach is a warning; pass --device for a real Chromecast run,
+where it fails. Exit code 1 on a leak, a run that could not finish, or (with --device) a breach.
 """
 import json
 import statistics
@@ -41,7 +42,7 @@ def edge(rows, key, last):
     return statistics.median(mb(r[key]) for r in part) if part else 0.0
 
 
-def main(path):
+def main(path, device=False):
     data = json.load(open(path))
     samples = data["samples"]
     failures = data.get("failures", [])
@@ -49,6 +50,8 @@ def main(path):
     browse = [r for r in samples if r["phase"] == "browsing" and r["cycle"] >= 2]
     play = [r for r in samples if r["phase"] == "playing" and r["cycle"] >= 2]
     problems = []
+    warnings = []
+    over_budget = problems if device else warnings
     lines = [f"Soak: {data['minutes']} min, {max((r['cycle'] for r in samples), default=0)} cycles, {len(failures)} stuck cycles"]
     for name, rows, budget in (("browsing", browse, BROWSE_PSS_MB), ("playing", play, PLAY_PSS_MB)):
         if not rows:
@@ -59,13 +62,13 @@ def main(path):
         slope = slope_per_10min(rows, "pss_kib")
         lines.append(f"{name}: PSS start {start:.0f} MB, end {end:.0f} MB, peak {peak:.0f} MB (budget {budget}), trend {slope:+.1f} MB/10 min")
         if peak > budget:
-            problems.append(f"{name} PSS peak {peak:.0f} MB over the {budget} MB budget")
+            over_budget.append(f"{name} PSS peak {peak:.0f} MB over the {budget} MB budget")
     heap_rows = [r for r in samples if r.get("java_heap_kib", -1) >= 0 and r["cycle"] >= 2]
     if heap_rows:
         heap_peak = max(mb(r["java_heap_kib"]) for r in heap_rows)
         lines.append(f"Java heap: peak {heap_peak:.0f} MB (budget {JAVA_HEAP_MB}), trend {slope_per_10min(heap_rows, 'java_heap_kib'):+.1f} MB/10 min")
         if heap_peak > JAVA_HEAP_MB:
-            problems.append(f"Java heap peak {heap_peak:.0f} MB over the {JAVA_HEAP_MB} MB budget")
+            over_budget.append(f"Java heap peak {heap_peak:.0f} MB over the {JAVA_HEAP_MB} MB budget")
     if browse:
         growth = edge(browse, "pss_kib", True) - edge(browse, "pss_kib", False)
         if growth > LEAK_GROWTH_MB and slope_per_10min(browse, "pss_kib") > LEAK_SLOPE_MB_PER_10MIN:
@@ -75,14 +78,22 @@ def main(path):
             lines.append(f"Threads: start {threads[0]}, end {threads[-1]}, max {max(threads)}")
             if threads[-1] - threads[0] > LEAK_THREADS:
                 problems.append(f"thread count grew by {threads[-1] - threads[0]}: likely a thread leak")
+    start_names, end_names = data.get("threads_cycle2") or {}, data.get("threads_end") or {}
+    grown = sorted(((end_names.get(n, 0) - start_names.get(n, 0), n) for n in set(start_names) | set(end_names)), reverse=True)
+    grown = [f"{n} {d:+d}" for d, n in grown if d > 0]
+    if grown:
+        lines.append("Thread groups that grew since cycle 2: " + ", ".join(grown[:10]))
     if len(failures) >= 3:
         problems.append("the run stopped after three stuck cycles")
     for f in failures:
         lines.append(f"stuck cycle {f['cycle']}: {f['error']}")
+    for w in warnings:
+        lines.append("WARNING (emulator, not a Chromecast): " + w)
     lines.append("RESULT: " + ("FAIL - " + "; ".join(problems) if problems else "PASS"))
     print("\n".join(lines))
     return 1 if problems else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1]))
+    args = [a for a in sys.argv[1:] if a != "--device"]
+    sys.exit(main(args[0], device="--device" in sys.argv[1:]))

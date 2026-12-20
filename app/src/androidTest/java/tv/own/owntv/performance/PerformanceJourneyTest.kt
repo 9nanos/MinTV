@@ -568,6 +568,14 @@ class PerformanceJourneyTest {
         val samples = JSONArray()
         val failures = JSONArray()
         val started = SystemClock.elapsedRealtime()
+        // Thread names grouped with digits stripped ("pool-3-thread-2" -> "pool-#-thread-#"), to name a thread leak.
+        fun threadCensus(): JSONObject = JSONObject().apply {
+            (File("/proc/self/task").listFiles().orEmpty())
+                .mapNotNull { runCatching { File(it, "comm").readText().trim().replace(Regex("[0-9]+"), "#") }.getOrNull() }
+                .groupingBy { it }.eachCount().toSortedMap().forEach { (name, count) -> put(name, count) }
+        }
+        var censusStart: JSONObject? = null
+        var censusEnd: JSONObject? = null
         fun sample(cycle: Int, phase: String) {
             Runtime.getRuntime().gc(); Thread.sleep(300); Runtime.getRuntime().gc()
             val info = Debug.MemoryInfo().also(Debug::getMemoryInfo)
@@ -616,6 +624,7 @@ class PerformanceJourneyTest {
                             focus("top-$destination"); press(KeyEvent.KEYCODE_DPAD_CENTER); ready(destination)
                         }
                         sample(cycle, "browsing")
+                        if (cycle == 2) censusStart = threadCensus()
                     } catch (error: Throwable) {
                         // One stuck cycle is recorded and the run goes on from Home; three end it.
                         failures.put(JSONObject().put("cycle", cycle).put("error", (error.message ?: error.javaClass.simpleName).take(300)))
@@ -625,13 +634,15 @@ class PerformanceJourneyTest {
                     }
                 }
                 sample(cycle, "end")
+                censusEnd = threadCensus()
             }
         } finally {
             db.channelDao().updateAll(originals)
             video.close()
             val dir = File(app.getExternalFilesDir(null), "performance").apply { mkdirs() }
             File(dir, "soak.json").writeText(JSONObject().put("minutes", minutes).put("sdk", android.os.Build.VERSION.SDK_INT)
-                .put("samples", samples).put("failures", failures).toString(2))
+                .put("samples", samples).put("failures", failures)
+                .put("threads_cycle2", censusStart ?: JSONObject.NULL).put("threads_end", censusEnd ?: JSONObject.NULL).toString(2))
         }
     }
 }
