@@ -5,6 +5,7 @@
   <string name="mintv_season_watch">Bevaka säsong %1$d</string>
   <string name="mintv_season_watching">Bevakar säsong %1$d</string>
   <string name="mintv_reserve_switched">Bytte till reservström</string>
+  <string name="mintv_onair_row">I tablån i kväll</string>
   <string name="mintv_onair_now">Nu på %1$s</string>
   <string name="mintv_onair_at">%1$s på %2$s</string>
   <string name="mintv_guide_clock_suggested">Leverantörens egen tablå tyder på %1$s</string>

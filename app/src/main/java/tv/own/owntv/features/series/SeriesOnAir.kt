@@ -53,10 +53,23 @@ internal class SeriesOnAirReader(
     private val settings: SettingsRepository,
     private val sourceDao: SourceDao,
 ) {
-    suspend fun find(series: SeriesEntity, now: Long = System.currentTimeMillis()): ProgrammeSearchResult? {
-        val query = SeriesOnAir.queryOf(series.name) ?: return null
+    suspend fun find(series: SeriesEntity, now: Long = System.currentTimeMillis()): ProgrammeSearchResult? = find(series.name, now)
+
+    suspend fun find(seriesName: String, now: Long = System.currentTimeMillis()): ProgrammeSearchResult? {
+        val query = SeriesOnAir.queryOf(seriesName) ?: return null
         val sources = activeProfileSources(settings, sourceDao).first()
         val found = search.search(sources.profileId, sources, query).programmes
-        return SeriesOnAir.next(series.name, found, { it.programme.title }, { it.programme.startMs }, { it.programme.stopMs }, now)
+        return SeriesOnAir.next(seriesName, found, { it.programme.title }, { it.programme.startMs }, { it.programme.stopMs }, now)
     }
+
+    /**
+     * F10 del 3: the next airing of each of [names] (the profile's favourite and recently watched shows),
+     * at most [MAX_SHOWS], soonest first. One guide read per show, run with the Series tab's shelf.
+     */
+    suspend fun tonight(names: List<Pair<Long, String>>, now: Long = System.currentTimeMillis()): List<Pair<Long, ProgrammeSearchResult>> =
+        names.distinctBy { SeriesOnAir.queryOf(it.second)?.let(SeriesOnAir::key) }.take(MAX_SHOWS)
+            .mapNotNull { (id, name) -> runCatching { find(name, now) }.getOrNull()?.let { id to it } }
+            .sortedBy { it.second.programme.startMs }
+
+    private companion object { const val MAX_SHOWS = 8 }
 }
