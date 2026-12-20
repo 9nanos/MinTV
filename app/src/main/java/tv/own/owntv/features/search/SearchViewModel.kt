@@ -110,11 +110,13 @@ class SearchViewModel(
     val popularChannels: StateFlow<List<ChannelEntity>> = ctx
         .mapLatest { c ->
             if (c.profileId < 0) emptyList()
-            else popularOf(
-                searchReader.curated(c.profileId, c, SearchIntent.CONTINUE, POPULAR_CHANNELS).channels.map { it.channel },
-                searchReader.curated(c.profileId, c, SearchIntent.CHANNELS, POPULAR_CHANNELS).channels.map { it.channel },
-                POPULAR_CHANNELS,
-            ) { it.id }
+            else searchRead("popular", emptyList()) {
+                popularOf(
+                    searchReader.curated(c.profileId, c, SearchIntent.CONTINUE, POPULAR_CHANNELS).channels.map { it.channel },
+                    searchReader.curated(c.profileId, c, SearchIntent.CHANNELS, POPULAR_CHANNELS).channels.map { it.channel },
+                    POPULAR_CHANNELS,
+                ) { it.id }
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

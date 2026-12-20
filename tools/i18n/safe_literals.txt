@@ -1312,6 +1312,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/recordings/RecordingsViewModel.kt	RecordingsViewModel
 1	technical	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+
+1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	Search read failed: $what
+1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	SearchViewModel
 2	empty	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	,
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	all-channels
@@ -1328,6 +1330,7 @@
 2	empty	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	SearchViewModel
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	m${item.id}
+1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	popular
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	s${item.id}
 1	technical	app/src/main/java/tv/own/owntv/features/search/VoiceSearch.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/VoiceSearch.kt	\\s+
