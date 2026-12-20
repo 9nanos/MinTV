@@ -116,9 +116,6 @@ med PR-nummer.
   nådde ned-trycken aldrig kanalraden i testets skal (SaveableStateProvider runt
   `SmartHomeContent`), trots att `SmartHomeDeviceTest` gör samma väg. Felsök med
   emulator eller testa via riktiga `OwnTVShell`.
-- [ ] **D9 (P2)** Enhetstester för påminnelser från TV-guiden
-  (`EpgViewModel.toggleReminder`/`reminderFor`); i dag testas bara Sports
-  påminnelser.
 - [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
   1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
   Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
@@ -150,8 +147,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   som används på alla skärmar. Del 1: `ui/components/StatePanel.kt` (titel 26, brödtext 22,
   meta 20, upp till två knappar, märke för fel/offline) i TV-guiden, Nedladdningar/Inspelningar,
   Mer (favoriter, historik) och Sport-kalendern.
-- [ ] **E1b (P2)** Resten av tomlägena till `StatePanel`: Kanaler (LiveScreen, SwedishLiveScreen),
-  Upptäck, undertextpopuperna (`Message`) och kategoritomläget i Film & serier (bara efter ägarens ord).
+- [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: kanalsökningen i Kanaler
+  (`LiveScreen`, "Inga kanaler för …" och arkivets tomläge i programlistan), undertextpopuperna
+  (`Message`) och kategoritomläget i Film & serier (bara efter ägarens ord).
 - [ ] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   kvar: trösklarna 2 min påbörjat / 3 min kvar = färdigt.
@@ -216,6 +214,13 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
+
+- [x] **E1b del 1 (P2)** Upptäck (Film och Serier utan rader) och Svenska kanaler (inga
+  matchande kanaler) visar tomläget i `StatePanel` med rubrik och förklaring i stället för en
+  grå textrad. Resten som E1c. PR #125, 2026-12-19.
+- [x] **D9 (P2)** Fanns redan: TV-guidens påminnelser bröts ut till `GuideReminders`
+  (`find`/`toggle`) och testas i `GuideRemindersTest` (lägg till, ta bort, ingen profil,
+  misslyckad bokning). Bockad 2026-12-19 i PR #125.
 
 - [x] **A6b (P1)** Hem förhandsladdar kanallogorna för de fem nästa korten i
   rälsen Nu och i Favoriter (samma storlek, Fit och mjukvarubitmapp som kortets
