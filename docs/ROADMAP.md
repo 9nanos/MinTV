@@ -37,12 +37,10 @@ med PR-nummer.
 
 ## Spår A – Prestanda och starttid
 
-- [ ] **A2f (P1)** Efter A2e är den största kvarvarande kostnaden ritningen av
-  de två första bildrutorna på RenderThread (~1 s på emulatorn: `FillRectOp`
-  ×218, helskärms-`Drawing`, `flush commands`). Minska överritning på Hem och i
-  skalet (lager av helskärmsbakgrunder, fyllda ytor bakom kort) och mät på
-  riktig Chromecast, där GPU:n är svag men inte mjukvara. Underlag:
-  Perfetto-sammanfattningen i Startup A/B ("Top slices").
+- [ ] **A2g (P2)** Efter A2f återstår ~600 ms COMMAND_ISSUE i första
+  bildrutan på emulatorn (`FillRectOp` ×242, `CircularRRectOp` ×108: kortens
+  ytor och rundade hörn). Mät på riktig Chromecast innan mer görs: emulatorns
+  mjukvaru-GPU överdriver fyllnadskostnaden.
 - [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
   visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
 - [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
@@ -101,7 +99,9 @@ med PR-nummer.
 - [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
   nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
 - [ ] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
-  med TMDB, och bevaka saknad säsong.
+  med TMDB, och bevaka saknad säsong. Del 1 (raden "Saknas hos leverantören"
+  på seriesidan, `SeriesHealth`) klar; kvar som C13b: bevaka en saknad säsong
+  och säg till när leverantören lägger in den.
 - [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
   bästa kopian per titel; dolda kategorier döljs även i sökningen.
 - [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
@@ -187,12 +187,17 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 Idéerna i `docs/vision/mintv-2027.md`, uppdelade i första leverans. Varje punkt
 ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
-- [ ] **F1 (P1)** Levande hyllor, steg 2: kontextmärken på brickan ("Ny",
-  "Nytt avsnitt") och raden "Nytt sedan ditt senaste besök". Bygger på #64.
+- [x] **F1 (P1)** Levande hyllor, steg 2: kontextmärken på brickan ("Ny",
+  "Nytt avsnitt") och raden "Nytt sedan ditt senaste besök". Bygger på #64. Raden kom i #114 (C12).
+  Märkena (`features/discovery/PosterBadge.kt`): högst ett per affisch i övre högra hörnet, 18 px, ingen
+  animation. "Ny" = tillagd sedan förra besöket, högst 7 dagar, inte sedd. "Nytt avsnitt"/"3 nya" = serie
+  i historiken vars stämpel flyttats efter senaste tittningen; antalet från cachade avsnitt som sänts efter det.
 - [ ] **F2 (P1)** En film, en bricka: visa samma verk (TMDB-id + år) som en
   bricka överallt, välj bästa versionen efter profilens språkval, övriga
-  versioner på långtryck. Tvätta prefix som "SE|" och "4K|" vid visning.
-  Osäkra matchningar slås aldrig ihop.
+  versioner på långtryck. Osäkra matchningar slås aldrig ihop. (Tvättade
+  titlar på affischerna är klart, F2 del 1.)
+- [ ] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
+  sökträffarna och i spelarens titelrad (`VodTitles.display`).
 - [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
   (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
   med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
@@ -217,6 +222,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   `selected` utan `Role.Tab`, och då rapporterar Compose valet som `checked`
   till tillgänglighetsträdet. Flikarna har nu `Role.Tab`, så både skriptet och
   TalkBack ser vald flik. Blockerande kvar som B19b. PR #118, 2026-12-19.
+- [x] **F2 del 1 (P1)** Affischerna i Film, Serier, Upptäck, VOD-hyllorna och
+  Mer › Favoriter visar titeln utan leverantörens prefix ("SE|", "4K|", "EN:")
+  och kvalitetstaggar ("[4K]", "(FHD)", "4K" sist). Året och lagrade namn
+  ändras inte. `VodTitles.display`, test `VodTitlesTest`. PR #119, 2026-12-19.
 - [x] **E1b del 1 (P2)** Upptäck (Film och Serier utan rader) och Svenska kanaler (inga
   matchande kanaler) visar tomläget i `StatePanel` med rubrik och förklaring i stället för en
   grå textrad. Resten som E1c. PR #125, 2026-12-19.
@@ -241,6 +250,12 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   bara ~156 ms (`attachBaseContext` och ContentProviders ~2 ms vardera). De ~900 ms
   som saknas ligger alltså **efter** `shell-composed`: första ritningen av Hem när
   splashen släpps (se A2e). `startKoin` ~50 ms kvar att granska. PR #85, 2026-12-18.
+- [x] **A2f (P1)** Hem ritas utan de osynliga helskärmsytorna under sig
+  (skalets sidfärg och Stage-ljus under Hems opaka sida) och fönsterbakgrunden
+  släpps efter första ritningen. Startup A/B (körning 50568671677, n=24):
+  kallstart 1236 → 1185 ms (−52 ms, −4 %), `main-idle` 1498 → 1366 ms, andra
+  bildrutans COMMAND_ISSUE ~550 → ~130 ms, `FillRectOp` 660 → 300 ms. PR #127,
+  2026-12-20.
 - [x] **A2e (P1)** Splashen släpps i samma bildruta som Hem komponeras
   (`SideEffect` i stället för `LaunchedEffect` för `contentReady`/
   `startupSettled`), så den första bildrutan som redan har Hem ritas i stället

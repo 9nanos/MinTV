@@ -119,3 +119,14 @@ och lång väntan (`postAndWait`) på RenderThread. Perfetto (körning
 660 ms, `CircularRRectOp` 245 ms, `TextureOp` 150 ms. Det är emulatorns
 mjukvaru-GPU och överdriver kostnaden, men överritning kostar även på
 Chromecastens Mali-G31. Nästa steg: A2f.
+
+## A2f: överritning under Hem (2026-12-20, PR #127)
+
+Hem målar en egen opak sida (`DesignLabBackground`) över hela innehållsytan.
+Under den ritade skalet sidfärgen, `stageBackground` (gradienttextur + tre
+ljus) och fönstret sin bakgrund, i varje bildruta. Nu hoppas de över på Hem,
+och fönsterbakgrunden släpps efter första ritningen. Körning 50568671677
+(n=24): kallstart 1236 → 1185 ms (−52 ms), `main-idle` 1498 → 1366 ms,
+janky-bildrutor vid D-pad 55 → 44. Perfetto: `FillRectOp` 660 → 300 ms,
+andra bildrutan COMMAND_ISSUE ~550 → ~130 ms. Kvar: första bildrutan ~600 ms
+COMMAND_ISSUE (kortytor och rundade hörn), A2g.

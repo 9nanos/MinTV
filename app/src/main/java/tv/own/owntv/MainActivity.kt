@@ -254,6 +254,26 @@ open class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * The Compose root fills the window with an opaque page colour, so the window background under it
+     * is a screen-sized fill nobody sees, drawn again in every frame (roadmap A2f). It stays until the
+     * first frame is drawn, so nothing uncovered shows while the splash hands over.
+     */
+    private fun dropWindowBackgroundAfterFirstDraw() {
+        val decor = window.decorView
+        decor.viewTreeObserver.addOnDrawListener(object : android.view.ViewTreeObserver.OnDrawListener {
+            private var done = false
+            override fun onDraw() {
+                if (done) return
+                done = true
+                decor.post {
+                    window.setBackgroundDrawable(null)
+                    decor.viewTreeObserver.removeOnDrawListener(this)
+                }
+            }
+        })
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         // Must be installed BEFORE super.onCreate() per the library's contract. It also applies
         // postSplashScreenTheme (Theme.OwnTV), so the activity ends up in the same theme as before.
@@ -309,6 +329,7 @@ open class MainActivity : ComponentActivity() {
         get<tv.own.owntv.player.LiveEnginePool>().releaseAll()
         Perf.stamp("engines-reset")
         traceStartupReads()
+        dropWindowBackgroundAfterFirstDraw()
         setContent {
             // First composition pass — splits "process start → Compose is running" from
             // "Compose is running → the destination's data arrived".
