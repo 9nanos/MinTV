@@ -37,18 +37,26 @@ med PR-nummer.
 
 ## Spår A – Prestanda och starttid
 
-- [ ] **A2g (P2)** Efter A2f återstår ~600 ms COMMAND_ISSUE i första
-  bildrutan på emulatorn (`FillRectOp` ×242, `CircularRRectOp` ×108: kortens
-  ytor och rundade hörn). Mät på riktig Chromecast innan mer görs: emulatorns
-  mjukvaru-GPU överdriver fyllnadskostnaden.
+- [ ] **A2g (P2)** Första bildrutans ~600 ms på RenderThread är nästan bara
+  shaderkompilering (`shader_compile`/`cache_miss` för ~9 program: FillRect,
+  AtlasText, Texture, CircularRRect, FillRRect, AAConvexPath, DrawAtlasPath,
+  PathStencilCover). Emulatorn sparar inte Skias shadercache mellan starter,
+  så där betalas den varje gång. På en riktig enhet betalas den bara vid första
+  starten efter installation eller uppdatering, men det är just då QA-versionen
+  testas. Möjlig vinst: färre olika program i första bildrutan, till exempel
+  att stigarna (vektorikoner och egna former: AAConvexPath, DrawAtlasPath,
+  PathStencilCover, ~130 ms) ritas som rundade rektanglar eller bitmappar.
+  Bekräfta med en Perfetto-spårning på Chromecast först.
 - [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
   `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
   läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
 
 ## Spår B – Stabilitet
 
-- [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
-  varit stabilt en tid.
+- [ ] **B19b (P1)** Gör process-death-jobbet blockerande (ta bort
+  `continue-on-error` och lägg checken bland de obligatoriska) när det har gått
+  igenom på main och PR:er i minst ett dygn efter B19 del 1. Räkna med
+  annoteringen "Process-death tab restore (non-blocking)" per jobb.
 - [ ] **B23 (P1)** ⏸ Frysdetektering i huvudspelaren (kräver riktig enhet och ström för att
   verifiera ett nytt ingrepp mitt i en film). Granskat 2026-12-20 (Core-pin `ad5b990`): live har
   `FrozenPictureLadder` (återanslut, ny avkodare, annan motor), `NoFrameWatchdog` och
@@ -62,17 +70,28 @@ med PR-nummer.
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
   på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
   för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
+- [ ] **B26 (P2)** Granska fler lokala JSON-lagringar som läser allt-eller-inget i en
+  `runCatching` (som SHL-kanalvalen gjorde före D10 del 3): en trasig rad ska inte tömma hela
+  listan. Börja med `HockeyDiagnostics.events` och sportens sparade val.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
-  "Försök igen" som har fokus, aldrig en tom svart yta.
+  "Försök igen" som har fokus, aldrig en tom svart yta. Klart: TV (#131),
+  Sport (#138), Film och Serier (#141); Sök i #124.
+- [ ] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, toppflikens kanalvy) och
+  avsnittslistan i Serier: felläge med "Försök igen" när de inte går att läsa.
 
 ## Spår C – Funktioner
 
 - [x] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
   (efter #43). Matchkortet på Hem visar kommande/pågår/slut; live-ställning och
-  period saknas i datan (bara sparat slutresultat), se C11.
-- [ ] **C11 (P2)** Live-ställning och period i matchkortet kräver en datakälla
-  för pågående matcher (i dag finns bara sparat slutresultat).
+  period saknas i datan (bara sparat slutresultat), se C16.
+- [ ] **C16 (P2)** Live-ställning och period i matchkortet. Utrett 2026-12-20:
+  ingen befintlig källa ger det för SHL/HA. swehockey-schemat har bara
+  slutresultat (och all ställning tolkas som slut), kvoten är 12 anrop/2 h, och
+  ESPN (live, period) täcker bara NHL/OS. Kräver en ny live-källa för SHL/HA
+  (t.ex. swehockeys Live/GameSummary-sida, villkor och anropstakt att godkänna),
+  ett pågår-läge med ställning i `SportFixture`, och hämtning bara när Hem syns
+  och en bevakad match pågår (högst 1/min).
 - [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
   originalljud eller svensk text), så att valet inte måste göras om varje gång.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
@@ -104,6 +123,8 @@ med PR-nummer.
   Serier-raderna. C14b del 1: i sökträffarna står en titels kopior ihop med
   profilens bästa kopia först. Kvar: rutnätet, och att läsa Cores
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
+  Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
+  även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
 
 ## Spår D – Tester och kvalitet
 
@@ -127,8 +148,9 @@ med PR-nummer.
   inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
   ligger i OwnTV_Core.
   Del 1 klar 2026-12-19: Hems sparade rader (`HomeSectionsCodecTest`) och
-  Bevaka-listan (`WishlistCodecTest`). Kvar: sök, profiler, PIN/kategorilås och
-  codecs för kanalval (`SwedishChannelStore`) och SHL-kanalval.
+  Bevaka-listan (`WishlistCodecTest`). Del 3 klar 2026-12-20: SHL-kanalvalen
+  (`ShlChannelChoiceCodecTest`). Kvar: sök, profiler, PIN/kategorilås och
+  codec för kanalval (`SwedishChannelStore`, D10 del 2 i #117).
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
@@ -231,6 +253,11 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen. PR #123, 2026-12-20.
 - [x] **B24b, TV/Kanaler (P1)** TV-fliken visar felpanelen med "Försök igen" när kanalerna inte
   går att läsa (`channelsPanel`). PR #131, 2026-12-20. Kvar i B24b: Film och Serier (efter ägarens ord).
+- [x] **B19 del 1 (P1)** Process-death-jobbet var inte stabilt utan föll varje
+  gång redan i steg 1 ("Tab 'Home' selected=false"): toppmenyns flikar hade
+  `selected` utan `Role.Tab`, och då rapporterar Compose valet som `checked`
+  till tillgänglighetsträdet. Flikarna har nu `Role.Tab`, så både skriptet och
+  TalkBack ser vald flik. Blockerande kvar som B19b. PR #118, 2026-12-19.
 - [x] **A9b (P2)** StrictMode-resterna på huvudtråden: `TvImeWatcher` öppnar sin
   kalibreringsfil först när den behövs (inte när en popup skapas) och skriver bara när höjden
   ändrats. `FfmpegAudioSetting.load` ligger kvar i `OwnTVApp.onCreate` med avsikt: valet måste
@@ -241,6 +268,11 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   `decodeSwedishChoices`/`encodeSwedishChoices` och testad: trasig, för stor
   eller annan profils JSON ger standardval. #117, 2026-12-19. Del 1 (Hem-rader,
   Bevaka-listan) är #116.
+- [x] **D10 del 3 (P1)** SHL-kanalvalen per profil och match (`ShlChannelOverrides`) har
+  ett rent sparformat, `ShlChannelChoiceCodec`, med tester för tur och retur, trasig och för stor
+  data, ersättning av samma match, utgångna val, taket 16 och rensning. Buggfix på köpet: en
+  enda trasig rad tömde förut alla sparade kanalval; nu hoppas bara den raden över, och två rader
+  för samma match ger det senaste valet i stället för inget. PR #130, 2026-12-20.
 - [x] **F2 del 1 (P1)** Affischerna i Film, Serier, Upptäck, VOD-hyllorna och
   Mer › Favoriter visar titeln utan leverantörens prefix ("SE|", "4K|", "EN:")
   och kvalitetstaggar ("[4K]", "(FHD)", "4K" sist). Året och lagrade namn
@@ -256,6 +288,13 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   `scoresEmpty`, test `SportsEmptyStatesTest`. Kvar i B24b: TV/Kanaler, Film,
   Serier. Idé: Core visar `Failed` även medan ett nytt försök pågår; låt status
   bli `Loading` under omförsöket. PR #138, 2026-12-20.
+- [x] **B24b del 2 (P1)** Film och Serier: när listans första sida inte går att
+  läsa (Rooms paging-källa ger `LoadState.Error`) visar `CategoryEmptyState`
+  felpanelen med "Försök igen" (samma fokus som första titeln, ◀ till
+  kategorierna) i stället för kategorins tomtext. Låsta kategorier visar Ange PIN
+  som förut. `catalogReadFailed`, test `CatalogReadFailedTest`. TV-fliken fick
+  sin felpanel i #131. Kvar i B24b: Kanaler-rutnätet (`LiveScreen`). PR #141,
+  2026-12-20.
 - [x] **D9 (P2)** Fanns redan: TV-guidens påminnelser bröts ut till `GuideReminders`
   (`find`/`toggle`) och testas i `GuideRemindersTest` (lägg till, ta bort, ingen profil,
   misslyckad bokning). Bockad 2026-12-19 i PR #125.

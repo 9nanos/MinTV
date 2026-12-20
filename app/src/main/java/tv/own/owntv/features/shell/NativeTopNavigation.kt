@@ -13,6 +13,8 @@ import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -81,7 +83,10 @@ private fun NativeTopItem(destination: TopDestination, label: String, active: To
         StageSurface({ onSelect(destination) }, 14.mpx,
             Modifier.height(56.mpx * maxOf(1f, LocalDensity.current.fontScale)).focusRequester(target)
                 .onFocusChanged { if (it.isFocused) onFocused() }
-                .testTag("top-${destination.name}").semantics { selected = destination == active },
+                .testTag("top-${destination.name}")
+                // Role.Tab: without it Compose reports `selected` to accessibility as checked, so
+                // TalkBack and uiautomator never saw which tab is open (B19).
+                .semantics { role = Role.Tab; selected = destination == active },
             focusStyle = StageFocus.FX) { focused ->
             Text(label, style = stageText(if (destination == TopDestination.PROFILE) 22 else 26, 700),
                 color = if (focused || active == destination) stageAccent.accent else StageColors.Text,

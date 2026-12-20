@@ -28,12 +28,14 @@ internal class HockeyDiagnostics(private val storage: HockeyStorage) {
         val raw = storage.text("hockey-trace:" + c.id) ?: return emptyList()
         require(raw.length <= 16_384)
         val rows = JSONArray(raw); require(rows.length() <= 24)
-        (0 until rows.length()).map { i -> val row = rows.getJSONObject(i)
+        // A row this version cannot read (an outcome added or renamed later) is dropped on its own,
+        // not the whole journal with it (B26).
+        (0 until rows.length()).mapNotNull { i -> runCatching { val row = rows.getJSONObject(i)
             HockeyTrace(c.id, HockeyStage.valueOf(row.getString("stage")), HockeyOutcome.valueOf(row.getString("outcome")),
                 row.getLong("at"), row.optInt("http").takeIf { it != 0 }, row.optInt("count", -1).takeIf { it >= 0 },
                 row.optLong("age", -1).takeIf { it >= 0 }, row.optLong("retry", -1).takeIf { it >= 0 },
                 HockeyFormatReason.entries.firstOrNull { it.name == row.optString("detail") })
-        }
+        }.getOrNull() }
     }.getOrDefault(emptyList())
 
     @Synchronized fun record(value: HockeyTrace) {

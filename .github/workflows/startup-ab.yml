@@ -89,5 +89,7 @@ jobs:
         if: always()
         with:
           name: startup-ab
-          path: ab/*.txt
+          path: |
+            ab/*.txt
+            ab/*.png
           if-no-files-found: warn

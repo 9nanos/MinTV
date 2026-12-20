@@ -285,6 +285,8 @@ private fun SeriesGrid(
     val context = androidx.compose.ui.platform.LocalContext.current
     val toast = rememberInAppToast()
     val series = vm.series.collectAsLazyPagingItems()
+    // A list that could not be read shows the error panel with Try again, not "empty" (B24b).
+    val readFailed = tv.own.owntv.features.categorylock.catalogReadFailed(series.loadState.refresh, series.itemCount)
     val moveState by vm.moveState.collectAsStateWithLifecycle()
     val categoryMoveState by vm.categoryMoveState.collectAsStateWithLifecycle()
     var contextCategory by remember { mutableStateOf<LiveRailItem?>(null) }
@@ -705,7 +707,7 @@ private fun SeriesGrid(
                         }
                     }
                     if (series.itemCount == 0) {
-                        tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, Modifier.padding(start = fx(84), top = 60.mpx), onNavigateLeft = { openCategories() })
+                        tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, Modifier.padding(start = fx(84), top = 60.mpx), onNavigateLeft = { openCategories() }, onRetry = { series.retry() }.takeIf { readFailed })
                     } else {
                         // The 196 × 294 posters, 26 apart, as many across as fit; the grid grows downwards
                         // (a grid, not a single row). Glow room on every side.
@@ -833,7 +835,7 @@ private fun SeriesGrid(
                 }
                 if (series.itemCount == 0) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, horizontalAlignment = Alignment.CenterHorizontally, onNavigateLeft = { openCategories() }.takeIf { lockedKey == null })
+                        tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, horizontalAlignment = Alignment.CenterHorizontally, onNavigateLeft = { openCategories() }.takeIf { lockedKey == null }, onRetry = { series.retry() }.takeIf { readFailed })
                     }
                 } else if (viewMode == SettingsRepository.VodViewMode.LIST) {
                     tv.own.owntv.ui.components.PrefetchListImages(effectiveListState, 66.mpx, 99.mpx, { series.itemCount }, { i -> series.peek(i)?.let(posterOf) })

@@ -232,6 +232,8 @@ fun MoviesScreen(
     val movieProgress by vm.movieProgress.collectAsStateWithLifecycle()
     val downloadStates by vm.downloadStates.collectAsStateWithLifecycle()
     val movies = vm.movies.collectAsLazyPagingItems()
+    // A list that could not be read shows the error panel with Try again, not "empty" (B24b).
+    val readFailed = tv.own.owntv.features.categorylock.catalogReadFailed(movies.loadState.refresh, movies.itemCount)
     val resumeMode by vm.resumeMode.collectAsStateWithLifecycle()
     // Global external-player toggle: never mount the fullscreen in-app player (it spins up mpv)
     // when playback is handed to an external app.
@@ -643,7 +645,7 @@ fun MoviesScreen(
                         }
                     }
                     if (movies.itemCount == 0) {
-                        tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, Modifier.padding(start = fx(84), top = 60.mpx), onNavigateLeft = { openCategories() })
+                        tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, Modifier.padding(start = fx(84), top = 60.mpx), onNavigateLeft = { openCategories() }, onRetry = { movies.retry() }.takeIf { readFailed })
                     } else {
                         // The 196 × 294 posters, 26 apart, as many across as fit; the grid grows downwards
                         // (a grid, not a single row). Glow room on every side.
@@ -775,7 +777,7 @@ fun MoviesScreen(
                 }
                 if (movies.itemCount == 0) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, horizontalAlignment = Alignment.CenterHorizontally, onNavigateLeft = { openCategories() }.takeIf { lockedKey == null })
+                        tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, horizontalAlignment = Alignment.CenterHorizontally, onNavigateLeft = { openCategories() }.takeIf { lockedKey == null }, onRetry = { movies.retry() }.takeIf { readFailed })
                     }
                 } else if (viewMode == SettingsRepository.VodViewMode.LIST) {
                     tv.own.owntv.ui.components.PrefetchListImages(effectiveListState, 66.mpx, 99.mpx, { movies.itemCount }, { i -> movies.peek(i)?.let(posterOf) })
