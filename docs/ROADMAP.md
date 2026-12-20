@@ -37,12 +37,10 @@ med PR-nummer.
 
 ## Spår A – Prestanda och starttid
 
-- [ ] **A2f (P1)** Efter A2e är den största kvarvarande kostnaden ritningen av
-  de två första bildrutorna på RenderThread (~1 s på emulatorn: `FillRectOp`
-  ×218, helskärms-`Drawing`, `flush commands`). Minska överritning på Hem och i
-  skalet (lager av helskärmsbakgrunder, fyllda ytor bakom kort) och mät på
-  riktig Chromecast, där GPU:n är svag men inte mjukvara. Underlag:
-  Perfetto-sammanfattningen i Startup A/B ("Top slices").
+- [ ] **A2g (P2)** Efter A2f återstår ~600 ms COMMAND_ISSUE i första
+  bildrutan på emulatorn (`FillRectOp` ×242, `CircularRRectOp` ×108: kortens
+  ytor och rundade hörn). Mät på riktig Chromecast innan mer görs: emulatorns
+  mjukvaru-GPU överdriver fyllnadskostnaden.
 - [ ] **A3 (P0)** Gör Hem-skärmens första rendering oberoende av nätverk:
   visa cachat innehåll (senaste kanaler, favoriter) direkt och uppdatera sedan.
 - [ ] **A4 (P1)** Anropa `reportFullyDrawn()` när Hem har riktigt innehåll och
@@ -239,6 +237,12 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   bara ~156 ms (`attachBaseContext` och ContentProviders ~2 ms vardera). De ~900 ms
   som saknas ligger alltså **efter** `shell-composed`: första ritningen av Hem när
   splashen släpps (se A2e). `startKoin` ~50 ms kvar att granska. PR #85, 2026-12-18.
+- [x] **A2f (P1)** Hem ritas utan de osynliga helskärmsytorna under sig
+  (skalets sidfärg och Stage-ljus under Hems opaka sida) och fönsterbakgrunden
+  släpps efter första ritningen. Startup A/B (körning 50568671677, n=24):
+  kallstart 1236 → 1185 ms (−52 ms, −4 %), `main-idle` 1498 → 1366 ms, andra
+  bildrutans COMMAND_ISSUE ~550 → ~130 ms, `FillRectOp` 660 → 300 ms. PR #127,
+  2026-12-20.
 - [x] **A2e (P1)** Splashen släpps i samma bildruta som Hem komponeras
   (`SideEffect` i stället för `LaunchedEffect` för `contentReady`/
   `startupSettled`), så den första bildrutan som redan har Hem ritas i stället
