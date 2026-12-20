@@ -54,16 +54,22 @@ internal class HomeSections(context: Context, private val profiles: ProfileDao) 
  */
 internal fun decodeHidden(raw: String?, owner: Long): Set<HomeSection> = ownedSections(raw, owner)?.let { o ->
     val a = o.optJSONArray("hidden") ?: return@let emptySet()
-    (0 until minOf(a.length(), HomeSection.entries.size)).mapNotNull { i -> HomeSection.entries.firstOrNull { it.name == a.optString(i) } }.toSet()
+    sectionsIn(a).toSet()
 } ?: emptySet()
 
 /** The stored row order, normalized; [defaultHomeOrder] when nothing usable is stored. See [decodeHidden]. */
 internal fun decodeOrder(raw: String?, owner: Long): List<HomeSection> = ownedSections(raw, owner)?.let { o ->
     val a = o.optJSONArray("order")
-    normalizedHomeOrder(a?.let { (0 until minOf(it.length(), HomeSection.entries.size)).mapNotNull { i ->
-        HomeSection.entries.firstOrNull { section -> section.name == a.optString(i) }
-    } }.orEmpty())
+    normalizedHomeOrder(a?.let(::sectionsIn).orEmpty())
 } ?: defaultHomeOrder
+
+/**
+ * The known sections [a] names, in order and once each. Unknown names (a section since removed) are
+ * filtered out rather than counted: capping at the number of sections let one such name first push a
+ * valid section last out of the list (B25). The stored text is at most 4 KB, so the loop is bounded.
+ */
+private fun sectionsIn(a: JSONArray): List<HomeSection> =
+    (0 until a.length()).mapNotNull { i -> HomeSection.entries.firstOrNull { it.name == a.optString(i) } }.distinct()
 
 private fun ownedSections(raw: String?, owner: Long): JSONObject? = runCatching {
     if (raw == null || raw.length > 4096) return null

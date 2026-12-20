@@ -48,6 +48,8 @@ internal fun MinTvContentHome(
     firstRowFocusRequester: FocusRequester, onEntryHook: ((() -> Boolean)?) -> Unit, onHeader: () -> Unit,
     contentStart: Dp, reservedTop: Dp = 144.mpx, statusWidth: Dp = 760.mpx, modifier: Modifier = Modifier,
 ) {
+    @Suppress("RememberReturnType")
+    remember { tv.own.owntv.core.util.Perf.stamp("home-composing"); Unit }
     val settings: SettingsRepository = koinInject()
     val db: OwnTVDatabase = koinInject()
     val store: SwedishChannelStore = koinInject()
