@@ -181,6 +181,8 @@ fun SeriesScreen(
     /** Hands the shell this screen's way in from the rail (Separate: the open category; Cinematic: the title). */
     onEntryHook: (((() -> Boolean)?) -> Unit)? = null,
     onSeriesClosed: (() -> Unit)? = null,
+    /** F10: "21:00 on SVT1" on the series page goes to that channel; null hides the button. */
+    onGoToChannel: ((tv.own.owntv.core.database.entity.ChannelEntity) -> Unit)? = null,
 ) {
     val vm: SeriesViewModel = koinViewModel()
     // Locking and unlocking are one pair: the pin belongs to this screen's lifetime, not to the view
@@ -220,6 +222,7 @@ fun SeriesScreen(
             restoreFocus = restoreFocus,
             onRestored = onRestored,
             modifier = modifier,
+            onGoToChannel = onGoToChannel,
         )
     } else {
         // Not in a show → nothing episode-specific to restore; clear the flag so it doesn't linger.
@@ -1294,6 +1297,7 @@ private fun EpisodeView(
     restoreFocus: Boolean,
     onRestored: () -> Unit,
     modifier: Modifier,
+    onGoToChannel: ((tv.own.owntv.core.database.entity.ChannelEntity) -> Unit)? = null,
 ) {
     val alreadyDownloadedMessage = stringResource(R.string.content_already_downloaded)
     val refetchingTmdbMessage = stringResource(R.string.content_refetching_tmdb)
@@ -1323,6 +1327,7 @@ private fun EpisodeView(
     val seasonMeta by vm.seasonEpisodeMeta.collectAsStateWithLifecycle()
     val healthGaps by vm.seriesHealth.collectAsStateWithLifecycle()
     val seasonWatches by vm.seasonWatches.collectAsStateWithLifecycle()
+    val onAir = rememberSeriesOnAir(series, enabled = onGoToChannel != null)
     // Long-running shows have more seasons than fit on one line (12+): the tabs scroll.
     val seasonRowState = androidx.compose.foundation.lazy.rememberLazyListState()
     val selFocus = remember { FocusRequester() }
@@ -1569,6 +1574,8 @@ private fun EpisodeView(
                         icon = OwnTVIcon.BELL, iconFilled = watching, height = 60.mpx, textSize = 20,
                     )
                 }
+                // F10: the show is on a channel you have, now or within the next hours.
+                if (onAir != null && onGoToChannel != null) SeriesOnAirButton(onAir) { onGoToChannel(onAir.channel) }
                 if (downloadsAllowed && (visibleEpisodes.isNotEmpty() || seasonEpisodes.isNotEmpty())) {
                     StageButton(
                         text = stringResource(R.string.content_download_season),

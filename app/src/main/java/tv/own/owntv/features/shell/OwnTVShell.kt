@@ -1457,6 +1457,11 @@ fun OwnTVShell(
                             restoreFocus = restoreFocus,
                             onRestored = { restoreFocus = false },
                             onEntryHook = { vodEntry = it },
+                            onGoToChannel = { ch ->
+                                restoreFocus = false
+                                liveVm.revealChannel(ch)
+                                onSelectSection(MainSection.LIVE_TV)
+                            },
                             modifier = Modifier.fillMaxSize(),
                         )
 

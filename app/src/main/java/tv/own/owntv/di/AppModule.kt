@@ -82,6 +82,7 @@ val appModule = module {
     single { tv.own.owntv.features.discovery.VisitStore(get()) }
     single { tv.own.owntv.features.discovery.FavoriteShadowStore(get()) }
     single { tv.own.owntv.features.series.SeasonWatchStore(get()) }
+    single { tv.own.owntv.features.series.SeriesOnAirReader(get(), get(), get()) }
     single { tv.own.owntv.features.series.SeasonWatchChecker(get(), get(), get()) }
     singleOf(::DiscoveryRepository)
     singleOf(::SwedishChannelStore)
