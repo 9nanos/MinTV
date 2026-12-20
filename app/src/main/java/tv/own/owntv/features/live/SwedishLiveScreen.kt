@@ -44,7 +44,7 @@ import tv.own.owntv.ui.components.StatePanel
 /** Native five-column logical channels, bounded stored guides and the existing fullscreen player. */
 @Composable
 internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onChildFocused: () -> Unit, previewEnabled: Boolean, restoreFocus: Boolean, onRestored: () -> Unit, modifier: Modifier, onHeader: (() -> Unit)? = null,
-    onEntryHook: (((() -> Boolean)?) -> Unit)? = null, onCategoryEntryHook: (((() -> Boolean)?) -> Unit)? = null, editing: Boolean = false) {
+    onEntryHook: (((() -> Boolean)?) -> Unit)? = null, onCategoryEntryHook: (((() -> Boolean)?) -> Unit)? = null, editing: Boolean = false, onFullscreenMovie: (() -> Unit)? = null) {
     val store: SwedishChannelStore = koinInject()
     val db: OwnTVDatabase = koinInject()
     val context by vm.homeLibraryContext.collectAsStateWithLifecycle()
@@ -54,6 +54,12 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     var choices by remember(profile) { mutableStateOf(SwedishChoices()) }
     var library by remember(profile) { mutableStateOf(SwedishLibrary(emptyList())) }
     var collection by rememberSaveable(profile) { mutableStateOf(SwedishCollection.GENERAL) }
+    // Kvällens kanal (QA prototype): a fourth tab beside the collections. A build constant, so
+    // standard builds never show it and R8 removes the branch.
+    val eveningAvailable = tv.own.owntv.BuildConfig.EVENING_CHANNELS && onFullscreenMovie != null && !editing
+    var evening by rememberSaveable(profile) { mutableStateOf(false) }
+    val showEvening = eveningAvailable && evening
+    val eveningEntry = remember { FocusRequester() }
     var focusId by rememberSaveable(profile) { mutableStateOf<String?>(null) }
     var resolved by remember(profile) { mutableStateOf<Pair<SwedishRowKey, ChannelEntity>?>(null) }
     val observedMetadata by vm.swedishRowContext.collectAsStateWithLifecycle()
@@ -296,17 +302,27 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
             .onPreviewKeyEvent { event ->
                 when (event.key) {
                     Key.DirectionUp -> { if (event.type == KeyEventType.KeyDown) onHeader?.invoke(); onHeader != null }
-                    Key.DirectionDown -> { if (event.type == KeyEventType.KeyDown) categoryEntryRequest++; true }
+                    Key.DirectionDown -> { if (event.type == KeyEventType.KeyDown) { if (showEvening) eveningEntry.requestSafely() else categoryEntryRequest++ }; true }
                     else -> false
                 }
             }, horizontalArrangement = Arrangement.spacedBy(10.mpx)) {
             items(listOf(SwedishCollection.GENERAL, SwedishCollection.SPORT, SwedishCollection.OTHER), key = { it.name }) { category ->
-                SwedishLiveAction(stringResource(collectionLabel(category)), { collection = category; variants = false }, Modifier.testTag("tv-category-${category.name}").then(if (collection == category) Modifier.focusRequester(categoryFocus) else Modifier), selected = collection == category)
+                SwedishLiveAction(stringResource(collectionLabel(category)), { collection = category; variants = false; evening = false }, Modifier.testTag("tv-category-${category.name}").then(if (collection == category && !showEvening) Modifier.focusRequester(categoryFocus) else Modifier), selected = collection == category && !showEvening)
+            }
+            if (eveningAvailable) item(key = "evening") {
+                SwedishLiveAction(stringResource(R.string.mintv_evening_tab), { evening = true; variants = false }, Modifier.testTag("tv-category-EVENING").then(if (showEvening) Modifier.focusRequester(categoryFocus) else Modifier), selected = showEvening)
             }
         }
         }, notice = {
         if (library.bounded || (failed && channelsPanel(failed, groups.isNotEmpty()) == null)) TvText(stringResource(R.string.mintv_curated_partial), color = MinTvMuted)
         }, channels = {
+            if (showEvening) {
+                var eveningHasFocus by remember { mutableStateOf(false) }
+                androidx.activity.compose.BackHandler(enabled = eveningHasFocus) { categoryFocus.requestSafely() }
+                tv.own.owntv.features.eveningchannel.EveningChannelsSection(profile, context.second, eveningEntry, onFullscreenMovie,
+                    Modifier.fillMaxSize().onFocusChanged { eveningHasFocus = it.hasFocus })
+                return@SwedishChannelGridFrame
+            }
             SwedishChannelGrid(list, Modifier.fillMaxSize().onFocusChanged { gridHasFocus = it.hasFocus }.focusGroup()) {
                 if (edit) {
                     item(span = { GridItemSpan(maxLineSpan) }) { HomeButton(stringResource(if (choices.showUhd) R.string.mintv_hide_uhd else R.string.mintv_show_uhd), { update(choices.copy(showUhd = !choices.showUhd)) }, Modifier.focusRequester(editFocus)) }
