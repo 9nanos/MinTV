@@ -48,12 +48,25 @@ class ContinueSelectionTest {
     @Test fun partlyWatchedMovieStays() {
         assertEquals(ContinuePick.Resume(5_600_000), ContinueSelection.movie(5_600_000, 6_000_000))
         // Unknown duration is never "finished".
-        assertEquals(ContinuePick.Resume(42_000), ContinueSelection.movie(42_000, 0))
+        assertEquals(ContinuePick.Resume(150_000), ContinueSelection.movie(150_000, 0))
         assertEquals(ContinuePick.Resume(0), ContinueSelection.movie(0, 0))
     }
 
-    @Test fun thresholdMatchesCoreNinetyFivePercent() {
-        assertTrue(ContinueSelection.isCompleted(950, 1_000))
-        assertFalse(ContinueSelection.isCompleted(949, 1_000))
+    @Test fun underThreeMinutesLeftHandsOverBeforeNinetyFivePercent() {
+        // 45-minute episode at 42:30 (94 %): Core would still resume it, the chip already moves on.
+        assertTrue(ContinueSelection.isCompleted(2_550_000, 2_700_000))
+        assertEquals(ContinuePick.NextEpisode(12), ContinueSelection.episode(11, 2_550_000, 2_700_000) { show })
+        assertFalse(ContinueSelection.isCompleted(2_510_000, 2_700_000))
+    }
+
+    @Test fun notYetStartedPlaysFromTheStartLikeTheRowsThatHideIt() {
+        // 1:59 into an episode is not started (the row drops it), so the chip plays it from 0, not "resume 1:59".
+        assertEquals(ContinuePick.Resume(0), ContinueSelection.episode(12, 119_000, 2_700_000) { show })
+        assertEquals(ContinuePick.Resume(121_000), ContinueSelection.episode(12, 121_000, 2_700_000) { show })
+        // Short film: 3 % of 30 min is 54 s.
+        assertEquals(ContinuePick.Resume(0), ContinueSelection.movie(54_000, 1_800_000))
+        assertEquals(ContinuePick.Resume(55_000), ContinueSelection.movie(55_000, 1_800_000))
+        // Unknown length: only the 2-minute rule.
+        assertEquals(ContinuePick.Resume(0), ContinueSelection.movie(42_000, 0))
     }
 }

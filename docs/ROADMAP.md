@@ -82,8 +82,11 @@ med PR-nummer.
 
 ## Spår C – Funktioner
 
-- [ ] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
-  (efter #43).
+- [x] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
+  (efter #43). Matchkortet på Hem visar kommande/pågår/slut; live-ställning och
+  period saknas i datan (bara sparat slutresultat), se C11.
+- [ ] **C11 (P2)** Live-ställning och period i matchkortet kräver en datakälla
+  för pågående matcher (i dag finns bara sparat slutresultat).
 - [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
   originalljud eller svensk text), så att valet inte måste göras om varje gång.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
@@ -150,10 +153,10 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: kanalsökningen i Kanaler
   (`LiveScreen`, "Inga kanaler för …" och arkivets tomläge i programlistan), undertextpopuperna
   (`Message`) och kategoritomläget i Film & serier (bara efter ägarens ord).
-- [ ] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
+- [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
-  kvar: trösklarna 2 min påbörjat / 3 min kvar = färdigt.
-- [ ] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
+  trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
+- [x] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
   (hänger ihop med C1).
 - [x] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`. Del 1:
   Stage-komponenterna och guidens celler utan glöd/skugga vid fokus, ringen följer inställningen
