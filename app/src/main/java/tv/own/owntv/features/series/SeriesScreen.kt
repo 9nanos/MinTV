@@ -1320,6 +1320,7 @@ private fun EpisodeView(
     val epGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val seasonMeta by vm.seasonEpisodeMeta.collectAsStateWithLifecycle()
     val healthGaps by vm.seriesHealth.collectAsStateWithLifecycle()
+    val seasonWatches by vm.seasonWatches.collectAsStateWithLifecycle()
     // Long-running shows have more seasons than fit on one line (12+): the tabs scroll.
     val seasonRowState = androidx.compose.foundation.lazy.rememberLazyListState()
     val selFocus = remember { FocusRequester() }
@@ -1557,6 +1558,15 @@ private fun EpisodeView(
                     onClick = { vm.toggleFavorite(series) },
                     icon = OwnTVIcon.FAVORITE, iconFilled = favourite, height = 60.mpx, textSize = 20,
                 )
+                // C13b: the newest season TMDB has and the provider lacks can be watched for.
+                healthGaps.lastOrNull { it.wholeSeason }?.season?.let { missingSeason ->
+                    val watching = SeasonWatchCodec.watching(seasonWatches, series.id, missingSeason)
+                    StageButton(
+                        text = stringResource(if (watching) R.string.mintv_season_watching else R.string.mintv_season_watch, missingSeason),
+                        onClick = { vm.toggleSeasonWatch(series, missingSeason) },
+                        icon = OwnTVIcon.BELL, iconFilled = watching, height = 60.mpx, textSize = 20,
+                    )
+                }
                 if (downloadsAllowed && (visibleEpisodes.isNotEmpty() || seasonEpisodes.isNotEmpty())) {
                     StageButton(
                         text = stringResource(R.string.content_download_season),

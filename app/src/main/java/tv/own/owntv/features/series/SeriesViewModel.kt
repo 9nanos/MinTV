@@ -122,6 +122,7 @@ class SeriesViewModel(
     private val streamUrlResolver: tv.own.owntv.core.stalker.StreamUrlResolver,
     private val subtitleController: tv.own.owntv.core.subtitles.SubtitleController,
     private val metadataProvider: tv.own.owntv.core.metadata.MetadataProvider,
+    private val seasonWatchStore: SeasonWatchStore,
 ) : ViewModel() {
     /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
     private val scope = viewModelScope.loggingFailures("SeriesViewModel")
@@ -951,6 +952,19 @@ class SeriesViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    private val _seasonWatches = MutableStateFlow<List<SeasonWatchItem>>(emptyList())
+    /** This profile's watched seasons (C13b), for the series page's "Bevaka säsong" button. */
+    val seasonWatches: StateFlow<List<SeasonWatchItem>> = _seasonWatches.asStateFlow()
+
+    fun toggleSeasonWatch(series: SeriesEntity, season: Int) {
+        scope.launch {
+            val pid = currentProfileId() ?: return@launch
+            _seasonWatches.value = seasonWatchStore.update(pid) {
+                SeasonWatchCodec.toggle(it, series.id, season, series.name, System.currentTimeMillis())
+            }
+        }
+    }
+
     /** Bumped on every [openSeries]: a slower load for a show opened earlier must not write over this one. */
     private var openGeneration = 0
 
@@ -959,6 +973,11 @@ class SeriesViewModel(
         _openedSeries.value = s
         _selectedSeason.value = 1 // reset season when opening a different show
         _lastPlayedEpisodeId.value = null
+        // Opening the show acknowledges a watched season that arrived (it leaves "Nu i ditt bibliotek").
+        scope.launch {
+            val pid = currentProfileId() ?: return@launch
+            _seasonWatches.value = seasonWatchStore.update(pid) { SeasonWatchCodec.acknowledge(it, s.id, System.currentTimeMillis()) }
+        }
         Log.d(TAG, "openSeries seriesId=${s.id} profile=${ctx.value.profileId}")
         scope.launch {
             _episodesLoading.value = true

@@ -103,10 +103,11 @@ med PR-nummer.
   Underlag: `docs/vision/katalogen-del2.md`. Kräver troligen Core (tabellerna).
 - [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
   nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
-- [ ] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
-  med TMDB, och bevaka saknad säsong. Del 1 (raden "Saknas hos leverantören"
-  på seriesidan, `SeriesHealth`) klar; kvar som C13b: bevaka en saknad säsong
-  och säg till när leverantören lägger in den.
+- [x] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
+  med TMDB, och bevaka saknad säsong. Del 1: raden "Saknas hos leverantören"
+  på seriesidan (`SeriesHealth`). C13b: knappen "Bevaka säsong N"
+  (`SeasonWatchStore`); Serier tittar efter säsongen högst var 6:e timme via
+  avsnittscachen och visar "Säsong N har kommit" i "Nu i ditt bibliotek".
 - [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
   bästa kopian per titel; dolda kategorier döljs även i sökningen.
 - [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
