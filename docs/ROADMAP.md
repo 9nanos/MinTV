@@ -244,8 +244,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   "svensk thriller" med lokala regler över metadata, utan moln-AI. Del 1:
   `AskMinTv` tolkar genre, årtionde/år, språk, betyg ("bra"), "kort" och
   "med <namn>"; `AskReader` gör en avgränsad SQL-fråga per sektion och Sök
-  visar svaren (två eller fler önskemål först). Kvar som F7b: egen rubrik
-  "Fråga MinTV" i Sök och tolkningen visad som filterknappar.
+  visar svaren (två eller fler önskemål först). F7b: svaren på ett önskemål
+  med två eller fler delar får rubriken "Fråga MinTV · n" överst i Sök. Kvar
+  som F7c: tolkningen visad som filterknappar som går att slå av.
 
 ## Klart
 
