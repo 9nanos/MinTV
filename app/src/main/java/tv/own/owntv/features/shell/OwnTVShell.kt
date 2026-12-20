@@ -1912,6 +1912,7 @@ fun OwnTVShell(
                 tv.own.owntv.features.live.ReserveStreamSwitcher(
                     player = player, channel = previewChannel, tunedLive = isTunedLive,
                     versions = { ch -> channelVersions.of(ch).map { it.channel } }, tune = liveVm::ensurePlaying,
+                    frozen = liveVm.previewEngine.frozenPictures,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(top = 45.mpx, start = 60.mpx),
                 )
                 archiveFor?.let { ch ->
