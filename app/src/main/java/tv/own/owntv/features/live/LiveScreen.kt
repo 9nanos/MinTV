@@ -1034,6 +1034,7 @@ fun LiveScreen(
             globalMinutes = vm.globalEpgShift(),
             onSet = { vm.setEpgShift(ch, it) },
             onDismiss = { offsettingEpg = null },
+            suggest = if (GUIDE_CLOCK_ENABLED) { { vm.guideClockSuggestion(ch) } } else null,
         )
     }
 
@@ -1547,8 +1548,16 @@ internal fun EpgOffsetDialog(
     globalMinutes: Int,
     onSet: (Int?) -> Unit,
     onDismiss: () -> Unit,
+    /** F11: asks for a suggested offset as the dialog opens; a found one is preselected and named. */
+    suggest: (suspend () -> Int?)? = null,
 ) {
     var minutes by remember { mutableStateOf(currentMinutes ?: globalMinutes) }
+    var suggested by remember { mutableStateOf<Int?>(null) }
+    var touched by remember { mutableStateOf(false) }
+    if (suggest != null) LaunchedEffect(Unit) {
+        val found = try { suggest() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+        if (found != null && found != minutes) { suggested = found; if (!touched) minutes = found }
+    }
     val valueFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { valueFocus.requestFocus() } }
     tv.own.owntv.ui.stage.StagePopup(
@@ -1570,7 +1579,7 @@ internal fun EpgOffsetDialog(
             focusStyle = tv.own.owntv.ui.stage.StageFocus.FX,
             modifier = Modifier.fillMaxWidth().height(84.mpx).focusRequester(valueFocus).onPreviewKeyEvent { e ->
                 val d = when (e.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
-                if (d != 0 && e.type == KeyEventType.KeyDown) minutes = (minutes + d * 30).coerceIn(-12 * 60, 14 * 60)
+                if (d != 0 && e.type == KeyEventType.KeyDown) { touched = true; minutes = (minutes + d * 30).coerceIn(-12 * 60, 14 * 60) }
                 d != 0
             },
             contentAlignment = Alignment.Center,
@@ -1585,8 +1594,19 @@ internal fun EpgOffsetDialog(
             stringResource(if (currentMinutes == null) R.string.content_epg_offset_following_global else R.string.content_epg_offset_channel_only, liveEpgShiftLabel(globalMinutes)),
             style = tv.own.owntv.ui.theme.stageText(15, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(top = 12.mpx),
         )
+        suggested?.let {
+            Text(
+                stringResource(R.string.mintv_guide_clock_suggested, liveEpgShiftLabel(it)),
+                style = tv.own.owntv.ui.theme.stageText(15, 600), color = tv.own.owntv.ui.theme.stageAccent.accent,
+                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.mpx),
+            )
+        }
     }
 }
+
+/** F11 prototype: the offset dialog's suggestion runs in the QA build only. */
+private val GUIDE_CLOCK_ENABLED = tv.own.owntv.BuildConfig.FLAVOR == "qa"
 
 /** Remind me's value: "5 min before", or "At the start" when the reminder comes at the start. */
 @Composable
