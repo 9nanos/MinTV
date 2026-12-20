@@ -781,7 +781,9 @@ class ProductionStartupTest {
                 fun inMenu() = focused().singleOrNull()?.let { node -> generateSequence(node) { it.parent }
                     .any { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) == "settings-categories" } } == true
                 if (tab == "PROFILE" && !inMenu()) fail("▼ in i Profil landar inte i kategorimenyn")
-                if (tab == "TV" && !describe().startsWith("swedish-channel-")) fail("▼ från TV-fliken landar inte på en kanal")
+                // Before the channels have loaded, ▼ holds the selector and moves on to them when they arrive.
+                if (tab == "TV" && runCatching { compose.waitUntil(5_000) { describe().startsWith("swedish-channel-") } }.isFailure)
+                    fail("▼ från TV-fliken landar inte på en kanal")
                 repeat(3) { press(KeyEvent.KEYCODE_DPAD_DOWN, tab) }
                 repeat(2) { press(KeyEvent.KEYCODE_DPAD_RIGHT, tab) }
                 var ups = 0
