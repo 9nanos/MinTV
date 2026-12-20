@@ -6733,7 +6733,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	android-surface-size
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	ao
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	archive didn't start on hardware
-1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	archive stalled for ${now - stillSince}ms at ${pos}ms
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	archive stalled for ${stall.stillForMs}ms at ${pos}ms
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	attachSurface
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audio
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	audio drained ${"%.1f".format(vfps / cfps)}× too fast
