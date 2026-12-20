@@ -255,6 +255,16 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   århundradet. Bestäm tolkning (århundrade, eller decennium bara för
   "2000-talets första decennium") och testa i `AskMinTvTest`.
 
+- [ ] **F8 (P1)** Lärd introhoppning: lär sig av dina egna hopp i början av
+  avsnitten och hoppar över introt själv från tredje avsnittet
+  ([idérunda 3](vision/iderunda-3.md)).
+- [ ] **F9 (P2)** Kanalens pålitlighetsminne: fel och buffring per kanalversion
+  sorterar Källor och reservordningen.
+- [ ] **F10 (P2)** Serien i tablån: "I tablån i kväll" för serier du följer,
+  med påminnelse eller catch-up.
+- [ ] **F11 (P2)** Guidens klocka rättar sig själv: föreslå rättning när XMLTV
+  och leverantörens korta EPG skiljer en hel/halv timme.
+
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_

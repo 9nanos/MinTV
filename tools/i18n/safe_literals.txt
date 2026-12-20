@@ -2701,6 +2701,12 @@
 1	log	app/src/main/java/tv/own/owntv/player/FrameRateController.kt	AFR: video ${fps}fps matches no mode -> display default
 1	compiler	app/src/main/java/tv/own/owntv/player/FrameRateController.kt	DEPRECATION
 1	log	app/src/main/java/tv/own/owntv/player/FrameRateController.kt	FrameRate
+1	protocol	app/src/main/java/tv/own/owntv/player/IntroSkip.kt	ep
+1	protocol	app/src/main/java/tv/own/owntv/player/IntroSkip.kt	from
+1	protocol	app/src/main/java/tv/own/owntv/player/IntroSkip.kt	mintv_intro_skip
+1	protocol	app/src/main/java/tv/own/owntv/player/IntroSkip.kt	series_
+1	protocol	app/src/main/java/tv/own/owntv/player/IntroSkip.kt	to
+1	protocol	app/src/main/java/tv/own/owntv/player/IntroSkipper.kt	qa
 1	empty	app/src/main/java/tv/own/owntv/player/LiveEntryGate.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/LiveEntryGate.kt	LIVE_ENTRY request=$id elapsedMs=${at.coerceAtLeast(0)} origin=$origin logical=$logical event=$event
 1	protocol	app/src/main/java/tv/own/owntv/player/LiveEntryGate.kt	svt1
