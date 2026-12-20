@@ -24,6 +24,39 @@ internal object ConservativeTitles {
     }
 }
 
+/**
+ * A film or series title as a poster shows it (F2 del 1): without the provider's leading language or
+ * quality prefixes ("SE| ", "4K| ", "EN: ") and its quality tags ("[4K]", "(FHD)", a trailing "4K").
+ * The year and everything else stay. Display only: matching, sorting and stored names keep the
+ * provider's own spelling, and a title that would be empty is shown as the provider wrote it.
+ */
+internal object VodTitles {
+    // Any two or three capitals before a bar ("SE|", "NF |"); before a colon only known codes, since a
+    // colon also ends real titles ("Alien: Romulus" never matches, "UK: Alien" does).
+    private val barPrefix = Regex("^\\s*(?:[A-Z]{2,3}|4K|8K)\\s*\\|\\s*")
+    private val colonPrefix = Regex("^\\s*(?:SE|SV|EN|UK|US|NO|DK|FI|DE|FR|NL|4K|FHD|UHD|HD)\\s*:\\s*")
+    private val bracketTag = Regex("(?i)\\s*[\\[(](?:4K|8K|FHD|UHD|HD|SD|HDR|HDR10|DV|HEVC|H264|H265|X264|X265|MULTI-SUB|DUAL-AUDIO|1080p|2160p|720p)[\\])]")
+    private val trailingTag = Regex("(?i)\\s+[-|]?\\s*(?:4K|8K|UHD|FHD|HDR|HEVC|H265)$")
+    private val spaces = Regex("\\s+")
+
+    fun display(raw: String): String {
+        var title = raw.trim()
+        while (true) {
+            val next = title.replaceFirst(barPrefix, "").replaceFirst(colonPrefix, "")
+            if (next == title) break
+            title = next
+        }
+        title = title.replace(bracketTag, " ")
+        while (true) {
+            val next = title.replace(trailingTag, "")
+            if (next == title) break
+            title = next
+        }
+        title = title.replace(spaces, " ").trim()
+        return title.ifEmpty { raw.trim() }
+    }
+}
+
 internal suspend fun MetadataRepository.resolveSafeMovie(movie: MovieEntity) =
     withSafeMetadataSearch(movie.name, { movieOverride(movie) != null }) { resolveMovie(movie) }
 

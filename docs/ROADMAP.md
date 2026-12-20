@@ -37,12 +37,10 @@ med PR-nummer.
 
 ## Spår A – Prestanda och starttid
 
-- [ ] **A2f (P1)** Efter A2e är den största kvarvarande kostnaden ritningen av
-  de två första bildrutorna på RenderThread (~1 s på emulatorn: `FillRectOp`
-  ×218, helskärms-`Drawing`, `flush commands`). Minska överritning på Hem och i
-  skalet (lager av helskärmsbakgrunder, fyllda ytor bakom kort) och mät på
-  riktig Chromecast, där GPU:n är svag men inte mjukvara. Underlag:
-  Perfetto-sammanfattningen i Startup A/B ("Top slices").
+- [ ] **A2g (P2)** Efter A2f återstår ~600 ms COMMAND_ISSUE i första
+  bildrutan på emulatorn (`FillRectOp` ×242, `CircularRRectOp` ×108: kortens
+  ytor och rundade hörn). Mät på riktig Chromecast innan mer görs: emulatorns
+  mjukvaru-GPU överdriver fyllnadskostnaden.
 - [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
   `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
   läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
@@ -61,26 +59,21 @@ med PR-nummer.
 
 - [ ] **B19 (P1)** Gör process-death-jobbet (#74) blockerande i CI när det har
   varit stabilt en tid.
-- [ ] **B20 (P2)** `distinctBy` på Live-rälsen så att samma kanal inte visas två gånger.
-- [ ] **B21b (P1)** Kraschlogg, del 2: efter en krasch, visa en diskret rad vid
-  nästa start ("Appen stängdes oväntat – se Fellogg") som går att avfärda, utan
-  att röra startvägen (läs filen på IO efter första ritningen, A/B-mät). Kräver
-  också `CrashRecorder.clear()` i Core (`core/v5.2`) så att Rensa tar bort
-  kraschen och raden inte visas om och om igen.
-- [ ] **B22 (P1)** Nätverksmedvetenhet: lyssna på `ConnectivityManager`, visa en
-  diskret "Ingen anslutning"-rad och starta om ström och EPG automatiskt när
-  nätet kommer tillbaka, i stället för att fastna i fel- eller laddläge.
-- [ ] **B23 (P1)** Frysdetektering i huvudspelaren: står bilden still eller
-  buffrar mer än några sekunder, återanslut tyst till samma kanal (som redan
-  görs i multiview). Test med simulerad stall.
+- [ ] **B23 (P1)** Frysdetektering i huvudspelaren. Finns redan i Core för live
+  (`FrozenPictureLadder`: återanslut, ny avkodare, annan motor; `NoFrameWatchdog`,
+  `LiveExoWatchdog`). Kvar: kontrollera att film/serier (VOD) har motsvarande
+  skydd, och att stegen har tester.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
   "Försök igen" som har fokus, aldrig en tom svart yta.
 
 ## Spår C – Funktioner
 
-- [ ] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
-  (efter #43).
+- [x] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
+  (efter #43). Matchkortet på Hem visar kommande/pågår/slut; live-ställning och
+  period saknas i datan (bara sparat slutresultat), se C11.
+- [ ] **C11 (P2)** Live-ställning och period i matchkortet kräver en datakälla
+  för pågående matcher (i dag finns bara sparat slutresultat).
 - [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
   originalljud eller svensk text), så att valet inte måste göras om varje gång.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
@@ -101,7 +94,9 @@ med PR-nummer.
 - [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
   nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
 - [ ] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
-  med TMDB, och bevaka saknad säsong.
+  med TMDB, och bevaka saknad säsong. Del 1 (raden "Saknas hos leverantören"
+  på seriesidan, `SeriesHealth`) klar; kvar som C13b: bevaka en saknad säsong
+  och säg till när leverantören lägger in den.
 - [ ] **C14 (P2)** Profilens lins: språk- och versionsval per profil som väljer
   bästa kopian per titel; dolda kategorier döljs även i sökningen.
 - [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
@@ -147,10 +142,10 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: kanalsökningen i Kanaler
   (`LiveScreen`, "Inga kanaler för …" och arkivets tomläge i programlistan), undertextpopuperna
   (`Message`) och kategoritomläget i Film & serier (bara efter ägarens ord).
-- [ ] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
+- [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
-  kvar: trösklarna 2 min påbörjat / 3 min kvar = färdigt.
-- [ ] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
+  trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
+- [x] **E3 (P1)** Matchkort i Sport med lägena kommande, pågår och slut
   (hänger ihop med C1).
 - [x] **E4 (P1)** En fokusstil per komponenttyp enligt `docs/design/riktlinjer.md`. Del 1:
   Stage-komponenterna och guidens celler utan glöd/skugga vid fokus, ringen följer inställningen
@@ -187,12 +182,17 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 Idéerna i `docs/vision/mintv-2027.md`, uppdelade i första leverans. Varje punkt
 ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
-- [ ] **F1 (P1)** Levande hyllor, steg 2: kontextmärken på brickan ("Ny",
-  "Nytt avsnitt") och raden "Nytt sedan ditt senaste besök". Bygger på #64.
+- [x] **F1 (P1)** Levande hyllor, steg 2: kontextmärken på brickan ("Ny",
+  "Nytt avsnitt") och raden "Nytt sedan ditt senaste besök". Bygger på #64. Raden kom i #114 (C12).
+  Märkena (`features/discovery/PosterBadge.kt`): högst ett per affisch i övre högra hörnet, 18 px, ingen
+  animation. "Ny" = tillagd sedan förra besöket, högst 7 dagar, inte sedd. "Nytt avsnitt"/"3 nya" = serie
+  i historiken vars stämpel flyttats efter senaste tittningen; antalet från cachade avsnitt som sänts efter det.
 - [ ] **F2 (P1)** En film, en bricka: visa samma verk (TMDB-id + år) som en
   bricka överallt, välj bästa versionen efter profilens språkval, övriga
-  versioner på långtryck. Tvätta prefix som "SE|" och "4K|" vid visning.
-  Osäkra matchningar slås aldrig ihop.
+  versioner på långtryck. Osäkra matchningar slås aldrig ihop. (Tvättade
+  titlar på affischerna är klart, F2 del 1.)
+- [ ] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
+  sökträffarna och i spelarens titelrad (`VodTitles.display`).
 - [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
   (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
   med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
@@ -212,6 +212,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **F2 del 1 (P1)** Affischerna i Film, Serier, Upptäck, VOD-hyllorna och
+  Mer › Favoriter visar titeln utan leverantörens prefix ("SE|", "4K|", "EN:")
+  och kvalitetstaggar ("[4K]", "(FHD)", "4K" sist). Året och lagrade namn
+  ändras inte. `VodTitles.display`, test `VodTitlesTest`. PR #119, 2026-12-19.
 - [x] **E1b del 1 (P2)** Upptäck (Film och Serier utan rader) och Svenska kanaler (inga
   matchande kanaler) visar tomläget i `StatePanel` med rubrik och förklaring i stället för en
   grå textrad. Resten som E1c. PR #125, 2026-12-19.
@@ -236,6 +240,12 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   bara ~156 ms (`attachBaseContext` och ContentProviders ~2 ms vardera). De ~900 ms
   som saknas ligger alltså **efter** `shell-composed`: första ritningen av Hem när
   splashen släpps (se A2e). `startKoin` ~50 ms kvar att granska. PR #85, 2026-12-18.
+- [x] **A2f (P1)** Hem ritas utan de osynliga helskärmsytorna under sig
+  (skalets sidfärg och Stage-ljus under Hems opaka sida) och fönsterbakgrunden
+  släpps efter första ritningen. Startup A/B (körning 50568671677, n=24):
+  kallstart 1236 → 1185 ms (−52 ms, −4 %), `main-idle` 1498 → 1366 ms, andra
+  bildrutans COMMAND_ISSUE ~550 → ~130 ms, `FillRectOp` 660 → 300 ms. PR #127,
+  2026-12-20.
 - [x] **A2e (P1)** Splashen släpps i samma bildruta som Hem komponeras
   (`SideEffect` i stället för `LaunchedEffect` för `contentReady`/
   `startupSettled`), så den första bildrutan som redan har Hem ritas i stället
@@ -265,6 +275,17 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   - C6 Påminnelser för vanliga program: `EpgViewModel.toggleReminder` och
     klockan i guiden. Saknar tester, se D9.
   - C7 Diagnostik: `AppDiagnostics` i Inställningar. Test: `AppDiagnosticsTest`.
+- [x] **B20** En kanal per kanalfamilj på Hem fanns redan
+  (`distinctBy { homeChannelFamily(...) }` i `MinTvContentHome`). 2026-12-19.
+- [x] **B22** Nätverksmedvetenhet fanns redan (kollat 2026-12-19): `OfflineBanner`
+  i skalet; livespelaren återupptar kanalen när nätet kommer tillbaka
+  (`OwnTVPlayer.resumeLiveOnNetworkBack`); EPG- och katalogsynk kräver nät i
+  WorkManager och gör om transienta fel; Hem läser om med backoff
+  (`homeReadRetryDelay`).
+- [x] **B21b** Kraschlogg, del 2: efter en krasch säger en toast en gång vid nästa
+  start "Appen stängdes oväntat förra gången. Se Mer › Fellogg." (4 s efter
+  första ritningen, läsning på IO, tar aldrig fokus). Rensa i Felloggen tar nu
+  bort kraschen också (`CrashRecorder.clear`, Core #98). 2026-12-19.
 - [x] **B16** `logUncaught` borttagen; `loggingFailures` är den enda hjälparen för
   ViewModels och bygger på `loggingExceptionHandler`. 2026-12-19.
 - [x] **B17** Alla ViewModels startar jobb via `viewModelScope.loggingFailures(tag)`
