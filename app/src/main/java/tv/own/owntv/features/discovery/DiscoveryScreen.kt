@@ -234,7 +234,7 @@ internal fun DiscoveryPosterRow(row: DiscoveryRow, type: MetadataType, rankedAt:
             itemsIndexed(row.cards, key = { _, card -> card.stableKey }) { index, card ->
                 val key = "${row.key}:${card.stableKey}"
                 val focus = remember(targets, key) { targets?.getOrPut(key) { FocusRequester() } }
-                StagePoster(title = card.name, rating = card.rating?.takeIf { it > 0 }?.let { tv.own.owntv.features.shell.components.vodRating(it) },
+                StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(card.name), rating = card.rating?.takeIf { it > 0 }?.let { tv.own.owntv.features.shell.components.vodRating(it) },
                     line = listOfNotNull(card.year?.toString(),
                         if (card.variants.isNotEmpty()) pluralStringResource(R.plurals.mintv_vod_variants, card.variants.size + 1, card.variants.size + 1) else null,
                         card.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(stringResource(R.string.mintv_team_separator)),
@@ -242,6 +242,7 @@ internal fun DiscoveryPosterRow(row: DiscoveryRow, type: MetadataType, rankedAt:
                     modifier = Modifier.then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
                         .then(if (index == 0) first else Modifier).onFocusChanged { if (it.isFocused) onFocused(key) }) {
                     VodPosterArt(card.poster, if (type == MetadataType.MOVIE) OwnTVIcon.MOVIES else OwnTVIcon.SERIES)
+                    card.badge?.let { PosterBadgeChip(it) }
                 }
             }
             row.folder?.let { folder -> item(key = "all") {

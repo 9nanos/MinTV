@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- Poster context marks (Levande hyllor step 2, roadmap F1). At most one per poster. -->
+  <string name="mintv_badge_new">New</string>
+  <string name="mintv_badge_new_episode">New episode</string>
+  <plurals name="mintv_badge_new_episodes">
+    <item quantity="one">%d new</item>
+    <item quantity="other">%d new</item>
+  </plurals>
+</resources>
