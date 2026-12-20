@@ -402,6 +402,13 @@ class LivePreviewEngine(
     private val smoothWatch = SmoothnessWatch()
     private val _smoothnessHint = MutableStateFlow(false)
     override val smoothnessHint: StateFlow<Boolean> = _smoothnessHint.asStateFlow()
+    private val _frozenPictures = MutableStateFlow(0)
+    /**
+     * How many times this tune's picture froze while its clock kept moving ([FrozenPictureLadder]); 0 on
+     * every new tune and once playback has held. An app can take a second freeze as reason to try another
+     * version of the channel (MinTV's reserve stream) before the ladder reaches the other engine.
+     */
+    val frozenPictures: StateFlow<Int> = _frozenPictures.asStateFlow()
     /** rendererIndex -> (C.TrackType, ready). Written from analytics callbacks, read by [rendererReadiness]. */
     private val rendererReady = java.util.concurrent.ConcurrentHashMap<Int, Pair<Int, Boolean>>()
     /** A one-line "video=false audio=true" summary of [rendererReady], for the stuck-open diagnostics. */
@@ -782,6 +789,7 @@ class LivePreviewEngine(
         tune.failingSinceMs = 0L
         tune.contentFailures = 0
         tune.frozenHits = 0
+        _frozenPictures.value = 0
     }
 
     // Auto-resume after the ladder is spent. The ladder covers ~2 minutes of blind retrying, which is as
@@ -949,7 +957,8 @@ class LivePreviewEngine(
                     if (++tune.frozenChecks >= FROZEN_LIMIT) {
                         LiveDiagnosticsLog.event("progressWatchdog: picture frozen, frames stuck at $frames for ${tune.frozenChecks} polls (pos still advancing)")
                         tune.frozenChecks = 0
-                        when (FrozenPictureLadder.rungFor(++tune.frozenHits)) {
+                        _frozenPictures.value = ++tune.frozenHits
+                        when (FrozenPictureLadder.rungFor(tune.frozenHits)) {
                             FrozenPictureLadder.Rung.RECONNECT -> reconnect("picture frozen")
                             FrozenPictureLadder.Rung.FRESH_DECODER -> {
                                 LiveDiagnosticsLog.event("picture frozen again — new decoder and surface")
@@ -1665,6 +1674,7 @@ class LivePreviewEngine(
         // THE reset. Everything a new channel must not inherit from the previous one lives in
         // [TuneState], so forgetting it is one assignment that cannot be partially done.
         tune = TuneState(playStartedMs = android.os.SystemClock.elapsedRealtime())
+        _frozenPictures.value = 0
         // The CH+/− press that caused this tune (if any) is claimed now, so only this tune is timed from it.
         firstFrameGate.arm(tune.playStartedMs, ZapTiming.shared.claim(tune.playStartedMs))
         deadlineMisses.set(0); deadlineArmed = false
