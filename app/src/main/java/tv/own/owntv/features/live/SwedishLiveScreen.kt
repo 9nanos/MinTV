@@ -36,6 +36,8 @@ import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.features.home.*
 import tv.own.owntv.features.live.source.*
 import tv.own.owntv.ui.theme.mpx
+import tv.own.owntv.ui.components.StateAction
+import tv.own.owntv.ui.components.StateKind
 import tv.own.owntv.ui.components.StatePanel
 
 @OptIn(kotlinx.coroutines.FlowPreview::class)
@@ -67,6 +69,9 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     var variants by rememberSaveable(profile) { mutableStateOf(false) }
     var previewSuppressedFor by remember(context) { mutableStateOf<String?>(null) }
     var failed by remember(profile) { mutableStateOf(false) }
+    // "Try again" on the error panel reads the channels again (B24b).
+    var readAttempt by remember(profile) { mutableIntStateOf(0) }
+    val retryFocus = remember { FocusRequester() }
     val list = key(profile, collection) { rememberLazyGridState() }
     var preferredColumn by rememberSaveable(profile, collection) { mutableIntStateOf(0) }
     var verticalTarget by remember(profile, collection) { mutableStateOf<String?>(null) }
@@ -84,7 +89,7 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     val active = previewEnabled && lifecycle == Lifecycle.State.RESUMED
     LaunchedEffect(context) { store.observeChoices(profile).collect { choices = it } }
     val access = metadata?.custom?.let { Triple(it.hiddenCategories, it.hiddenItems, it.customCategories) }
-    LaunchedEffect(context, choices.order, choices.hidden, access) {
+    LaunchedEffect(context, choices.order, choices.hidden, access, readAttempt) {
         failed = false
         try {
             db.invalidationTracker.createFlow("channels", "categories", "profiles", "sources").collect {
@@ -139,10 +144,15 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     // Down may arrive before the database reader/grid is ready. Keep the intent profile/category
     // scoped; a subsequent navigation key cancels it instead of stealing focus on data arrival.
     LaunchedEffect(categoryEntryRequest, loaded, groups) {
+        if (categoryEntryRequest == 0 || !loaded) return@LaunchedEffect
+        // A collection that could not be read hands Down to its "Try again".
+        if (channelsPanel(failed, groups.isNotEmpty()) == StateKind.ERROR) {
+            retryFocus.requestSafely(); categoryEntryRequest = 0; return@LaunchedEffect
+        }
         // The first load can be empty for a moment (saved choices arrive after the library): keep the
         // request until channels exist. A genuinely empty collection simply stays on its selector, and
         // any other key cancels the request there.
-        if (categoryEntryRequest == 0 || !loaded || groups.isEmpty()) return@LaunchedEffect
+        if (groups.isEmpty()) return@LaunchedEffect
         repeat(30) {
             if (restoreChannel()) { categoryEntryRequest = 0; return@LaunchedEffect }
             withFrameNanos { }
@@ -292,7 +302,7 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
             }
         }
         }, notice = {
-        if (library.bounded || failed) TvText(stringResource(R.string.mintv_curated_partial), color = MinTvMuted)
+        if (library.bounded || (failed && channelsPanel(failed, groups.isNotEmpty()) == null)) TvText(stringResource(R.string.mintv_curated_partial), color = MinTvMuted)
         }, channels = {
             SwedishChannelGrid(list, Modifier.fillMaxSize().onFocusChanged { gridHasFocus = it.hasFocus }.focusGroup()) {
                 if (edit) {
@@ -311,9 +321,22 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
                         }
                     }
                 }
-                if (groups.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                    // The shared empty panel (E1b), as in the guide and Downloads.
-                    StatePanel(stringResource(R.string.state_curated_empty_title), body = stringResource(R.string.state_curated_empty_body))
+                val panel = channelsPanel(failed = failed, hasChannels = groups.isNotEmpty())
+                if (panel != null) item(span = { GridItemSpan(maxLineSpan) }) {
+                    if (panel == StateKind.ERROR) {
+                        // The library could not be read: say so, with a way to read it again (B24b),
+                        // instead of "no matching channels", which would be wrong.
+                        StatePanel(
+                            stringResource(R.string.state_channels_failed_title),
+                            kind = StateKind.ERROR,
+                            body = stringResource(R.string.state_channels_failed_body),
+                            action = StateAction(stringResource(R.string.common_retry), { readAttempt++ }),
+                            actionFocus = retryFocus,
+                        )
+                    } else {
+                        // The shared empty panel (E1b), as in the guide and Downloads.
+                        StatePanel(stringResource(R.string.state_curated_empty_title), body = stringResource(R.string.state_curated_empty_body))
+                    }
                 }
                 items(count = groups.size, key = { groups[it].identity }) { groupIndex ->
                     val group = groups[groupIndex]
@@ -389,4 +412,15 @@ internal fun SwedishChannelGrid(state: LazyGridState, modifier: Modifier = Modif
     LazyVerticalGrid(columns = GridCells.Fixed(CHANNEL_GRID_COLUMNS), modifier = modifier, state = state,
         contentPadding = PaddingValues(6.mpx), verticalArrangement = Arrangement.spacedBy(22.mpx),
         horizontalArrangement = Arrangement.spacedBy(18.mpx), content = content)
+}
+
+/**
+ * Which panel the channel grid shows instead of channels: none while there are channels, the error
+ * panel with "Try again" when the library could not be read (B24b), else the empty panel. A failed
+ * re-read that still has channels from before keeps them, with the "partial" notice above.
+ */
+internal fun channelsPanel(failed: Boolean, hasChannels: Boolean): StateKind? = when {
+    hasChannels -> null
+    failed -> StateKind.ERROR
+    else -> StateKind.EMPTY
 }

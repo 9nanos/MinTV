@@ -454,7 +454,8 @@ class NativeV011PresentationTest {
                 onChooseChannel = { choices++ }, probable = !playable)
         } }
         compose.runOnIdle { first.requestFocus() }
-        compose.onNodeWithText(compose.activity.getString(R.string.mintv_v0111_match_details)).assertIsFocused()
+        // C1: the hero is the match card; OK opens the match and never plays.
+        compose.onNodeWithText("Färjestad", substring = true).assertExists()
         press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(1, details); assertEquals(0, played)
         val down = android.os.SystemClock.uptimeMillis()
         instrumentation.sendKeySync(KeyEvent(down, down, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, 0))
@@ -462,7 +463,11 @@ class NativeV011PresentationTest {
         instrumentation.sendKeySync(KeyEvent(down, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER, 0))
         compose.waitForIdle(); assertEquals(1, choices); assertEquals(1, details); assertEquals(0, played)
         compose.runOnIdle { playable = true }
-        press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(1, played); assertEquals(1, details)
+        press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(0, played); assertEquals(2, details)
+        // Only a verified channel gets the separate watch button, to the right of the card.
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        compose.onNodeWithText(compose.activity.getString(R.string.mintv_watch_match)).assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(1, played); assertEquals(2, details)
     }
     @Test fun homeMatchFirstActionsAt1080() { matchFirstHome() }
     @Test fun homeMatchFirstActionsAt720() { matchFirstHome() }
