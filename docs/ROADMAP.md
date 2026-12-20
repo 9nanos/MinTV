@@ -69,9 +69,6 @@ med PR-nummer.
   Core (`core/v5.2`): bryt ut `watchArchiveStall`s beslut till en ren klass med tester och låt den
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
   på riktig enhet innan pinnen bumpas.
-- [ ] **B26 (P2)** Granska fler lokala JSON-lagringar som läser allt-eller-inget i en
-  `runCatching` (som SHL-kanalvalen gjorde före D10 del 3): en trasig rad ska inte tömma hela
-  listan. Börja med `HockeyDiagnostics.events` och sportens sparade val.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
   "Försök igen" som har fokus, aldrig en tom svart yta. Klart: TV (#131),
@@ -293,6 +290,11 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   som förut. `catalogReadFailed`, test `CatalogReadFailedTest`. TV-fliken fick
   sin felpanel i #131. Kvar i B24b: Kanaler-rutnätet (`LiveScreen`). PR #141,
   2026-12-20.
+- [x] **B26 (P2)** Lokala JSON-lagringar som läste allt-eller-inget: sportvalen
+  (`SportPreferencesCodec`, ett okänt lag-id tömde alla följda lag) och
+  `HockeyDiagnostics.events` läser nu rad för rad (#136). Granskade och redan
+  radvisa: `WishlistCodec`, `HomeSections`; `HubCacheCodec` är en cache och får
+  tömmas. 2026-12-20.
 - [x] **B24b del 3 (P1)** Kanaler-listan (`LiveScreen`, hela biblioteket) visar
   samma felpanel med "Försök igen" när första sidan inte går att läsa, via
   `catalogReadFailed` och `channels.retry()`. Därmed har alla skärmar i B24b
