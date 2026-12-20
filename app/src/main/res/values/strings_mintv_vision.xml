@@ -10,7 +10,10 @@
     <item quantity="other">season %1$d, episodes %2$s</item>
   </plurals>
   <string name="mintv_series_health_range">%1$d–%2$d</string>
-  <string name="mintv_series_health_more">+%1$d more</string>
+  <plurals name="mintv_series_health_more">
+    <item quantity="one">+%1$d more</item>
+    <item quantity="other">+%1$d more</item>
+  </plurals>
   <string name="mintv_wish_found_row">Now in your library</string>
   <string name="mintv_wish_missing_row">Not in your library</string>
   <string name="mintv_wish_missing_hint">Not in your library yet. Press OK to watch for it, and MinTV tells you when it arrives.</string>
