@@ -68,10 +68,8 @@ med PR-nummer.
   medan den "spelar" (inte buffrar, inte pausad) ligger kvar på fryst bild utan åtgärd. Förslag i
   Core (`core/v5.2`): bryt ut `watchArchiveStall`s beslut till en ren klass med tester och låt den
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
-  på riktig enhet innan pinnen bumpas.
-- [ ] **B26 (P2)** Granska fler lokala JSON-lagringar som läser allt-eller-inget i en
-  `runCatching` (som SHL-kanalvalen gjorde före D10 del 3): en trasig rad ska inte tömma hela
-  listan. Börja med `HockeyDiagnostics.events` och sportens sparade val.
+  på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
+  för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
   "Försök igen" som har fokus, aldrig en tom svart yta. Klart: TV (#131),
@@ -125,7 +123,6 @@ med PR-nummer.
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
   Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
   även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
-- [ ] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen.
 
 ## Spår D – Tester och kvalitet
 
@@ -150,8 +147,9 @@ med PR-nummer.
   ligger i OwnTV_Core.
   Del 1 klar 2026-12-19: Hems sparade rader (`HomeSectionsCodecTest`) och
   Bevaka-listan (`WishlistCodecTest`). Del 3 klar 2026-12-20: SHL-kanalvalen
-  (`ShlChannelChoiceCodecTest`). Kvar: sök, profiler, PIN/kategorilås och
-  codec för kanalval (`SwedishChannelStore`, D10 del 2 i #117).
+  (`ShlChannelChoiceCodecTest`). Del 4 klar 2026-12-20: Sök (Fråga MinTV och
+  Gå till-positionen). Kanalvalens codec fanns redan i del 1. Kvar: profiler och
+  PIN/kategorilås (ligger i OwnTV_Core).
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
@@ -249,6 +247,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   "med <namn>"; `AskReader` gör en avgränsad SQL-fråga per sektion och Sök
   visar svaren (två eller fler önskemål först). Kvar som F7b: egen rubrik
   "Fråga MinTV" i Sök och tolkningen visad som filterknappar.
+- [ ] **F7c (P2)** Fråga MinTV läser "1900-talet" och "2000-talet" som
+  decennierna 1900–1909 och 2000–2009, men på svenska betyder de oftast
+  århundradet. Bestäm tolkning (århundrade, eller decennium bara för
+  "2000-talets första decennium") och testa i `AskMinTvTest`.
 
 - [ ] **F8 (P1)** Lärd introhoppning: lär sig av dina egna hopp i början av
   avsnitten och hoppar över introt själv från tredje avsnittet
@@ -268,6 +270,18 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **D10 del 4 (P1)** Sök: fler tester för `AskMinTv` (böjda svenska ord,
+  serier, decennier, personnamn) och nya `RevealPositionTest` för Gå till-positionen
+  (sidor, saknad rad, läsfel, `maxRows`). Buggfix: genrestammen "war" matchade
+  början av ord, så "Star Wars" och "Warcraft" tolkades som en önskan om krigsfilm
+  och fick krigsfilmer i träffarna; nu måste "war" vara hela ordet. PR #154, 2026-12-20.
+- [x] **B23b del 1 (P1)** Frysbevakningens regel (positionen stilla i 10 s medan uppspelningen
+  inte är pausad; paus eller rörelse nollställer) är en ren klass, `StallClock`, med tester
+  (`StallClockTest`), i stället för inbakad i `OwnTVPlayer.watchArchiveStall`. Samma beteende för
+  arkiv. Core #142 (`core/v5.2`, merge `7a2f9b2`), pinnen bumpad i #143, 2026-12-20.
+- [x] **C15 (P2)** Bevaka från sökningen när titeln inte finns i katalogen. PR #123, 2026-12-20.
+- [x] **B24b, TV/Kanaler (P1)** TV-fliken visar felpanelen med "Försök igen" när kanalerna inte
+  går att läsa (`channelsPanel`). PR #131, 2026-12-20. Kvar i B24b: Film och Serier (efter ägarens ord).
 - [x] **B19 del 1 (P1)** Process-death-jobbet var inte stabilt utan föll varje
   gång redan i steg 1 ("Tab 'Home' selected=false"): toppmenyns flikar hade
   `selected` utan `Role.Tab`, och då rapporterar Compose valet som `checked`
@@ -310,6 +324,15 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   som förut. `catalogReadFailed`, test `CatalogReadFailedTest`. TV-fliken fick
   sin felpanel i #131. Kvar i B24b: Kanaler-rutnätet (`LiveScreen`). PR #141,
   2026-12-20.
+- [x] **B26 (P2)** Lokala JSON-lagringar som läste allt-eller-inget: sportvalen
+  (`SportPreferencesCodec`, ett okänt lag-id tömde alla följda lag) och
+  `HockeyDiagnostics.events` läser nu rad för rad (#136). Granskade och redan
+  radvisa: `WishlistCodec`, `HomeSections`; `HubCacheCodec` är en cache och får
+  tömmas. 2026-12-20.
+- [x] **B24b del 3 (P1)** Kanaler-listan (`LiveScreen`, hela biblioteket) visar
+  samma felpanel med "Försök igen" när första sidan inte går att läsa, via
+  `catalogReadFailed` och `channels.retry()`. Därmed har alla skärmar i B24b
+  ett felläge. 2026-12-20.
 - [x] **D9 (P2)** Fanns redan: TV-guidens påminnelser bröts ut till `GuideReminders`
   (`find`/`toggle`) och testas i `GuideRemindersTest` (lägg till, ta bort, ingen profil,
   misslyckad bokning). Bockad 2026-12-19 i PR #125.
