@@ -230,8 +230,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   Bygger på B23 (frysdetektering). Del 1 (prototyp, bara QA-bygget): när
   strömmen fallerar (Channel/StreamLink/NotStreaming, stående i 2 s) byter
   `ReserveStreamSwitcher` till en annan version ur `ChannelVersions`, högst två
-  byten per vald kanal, och minns vilken version som höll. Kvar som F3b: byte
-  vid frusen bild (efter `FrozenPictureLadder`), och på i Stable efter QA-test.
+  byten per vald kanal, och minns vilken version som höll. F3b: byte även
+  vid buffring (`StallWatch`: en stopp på 15 s, eller 3 stopp på minst 2 s inom
+  90 s; öppningen räknas inte, aldrig utan uppkoppling). Kvar som F3c: byte vid
+  frusen bild med rullande klocka (kräver signal från Core:s
+  `FrozenPictureLadder`), och på i Stable efter QA-test.
 - [ ] **F4 (P2)** Matchen hittar dig: koppla eventkanaler som "PPV 3:
   Färjestad – Frölunda 19:00" till matchkalendern vid import, så att matchkortet
   visar "Se på PPV 3". Bygger på Mina lag på TV.
