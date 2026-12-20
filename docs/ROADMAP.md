@@ -293,6 +293,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   som förut. `catalogReadFailed`, test `CatalogReadFailedTest`. TV-fliken fick
   sin felpanel i #131. Kvar i B24b: Kanaler-rutnätet (`LiveScreen`). PR #141,
   2026-12-20.
+- [x] **B24b del 3 (P1)** Kanaler-listan (`LiveScreen`, hela biblioteket) visar
+  samma felpanel med "Försök igen" när första sidan inte går att läsa, via
+  `catalogReadFailed` och `channels.retry()`. Därmed har alla skärmar i B24b
+  ett felläge. 2026-12-20.
 - [x] **D9 (P2)** Fanns redan: TV-guidens påminnelser bröts ut till `GuideReminders`
   (`find`/`toggle`) och testas i `GuideRemindersTest` (lägg till, ta bort, ingen profil,
   misslyckad bokning). Bockad 2026-12-19 i PR #125.
