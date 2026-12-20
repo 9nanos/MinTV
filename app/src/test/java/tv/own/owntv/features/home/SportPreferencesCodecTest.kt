@@ -2,6 +2,7 @@ package tv.own.owntv.features.home
 
 import org.junit.Assert.*
 import org.junit.Test
+import tv.own.owntv.features.sporthub.HubProvider
 
 class SportPreferencesCodecTest {
     private val value = SportPreferences(listOf(SportsCatalog.farjestadId, "hockey:karlskoga", "football:degerfors-if"), false, true)
@@ -32,5 +33,15 @@ class SportPreferencesCodecTest {
     @Test fun unknownValidClubIdSurvivesCatalogAndLeagueChanges() {
         val future = SportPreferences(listOf("hockey:new-club"))
         assertEquals(future, SportPreferencesCodec.decode(SportPreferencesCodec.encode(future)))
+    }
+    @Test fun oneUnreadableEntryDoesNotEraseTheRest() {
+        // B26: a team id, hub team or provider this version does not know is skipped on its own.
+        val json = """{"teams":["${SportsCatalog.farjestadId}","basket:new-sport","hockey:new-club"],
+            "hubTeams":[{"id":"x"},{"id":"football:openliga:123","name":"Hammarby","league":"allsvenskan","sport":"FOOTBALL"}],
+            "hubProviders":["RETIRED","OPENLIGA"]}"""
+        val decoded = SportPreferencesCodec.decode(json)
+        assertEquals(listOf(SportsCatalog.farjestadId, "hockey:new-club"), decoded.teamIds)
+        assertEquals(listOf("football:openliga:123"), decoded.hubTeams.map { it.id })
+        assertEquals(setOf(HubProvider.OPENLIGA), decoded.hubProviders)
     }
 }
