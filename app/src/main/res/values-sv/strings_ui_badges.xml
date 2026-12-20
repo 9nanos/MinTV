@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="mintv_badge_new">Ny</string>
+  <string name="mintv_badge_new_episode">Nytt avsnitt</string>
+  <plurals name="mintv_badge_new_episodes">
+    <item quantity="one">%d ny</item>
+    <item quantity="other">%d nya</item>
+  </plurals>
+</resources>

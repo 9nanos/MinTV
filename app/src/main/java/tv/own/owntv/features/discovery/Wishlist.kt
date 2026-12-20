@@ -65,3 +65,20 @@ internal class WishlistStore(context: Context) {
         if (merged != current) prefs.edit().putString(key(profile), WishlistCodec.encode(merged)).apply()
     }
 }
+
+/** C15: what Search offers to watch for when the catalog has no film or series for the query. */
+internal data class WishSuggestion(val item: WishItem, val wished: Boolean)
+
+internal object WishSuggestions {
+    const val MAX = 4
+    /** TMDB's own relevance order, two films and two series at most, never adult, wished ones marked. */
+    fun pick(movies: List<tv.own.owntv.core.metadata.MetadataSearchResult>, series: List<tv.own.owntv.core.metadata.MetadataSearchResult>,
+        wished: List<WishItem>, now: Long): List<WishSuggestion> {
+        fun take(rows: List<tv.own.owntv.core.metadata.MetadataSearchResult>, type: MetadataType) =
+            rows.asSequence().filter { it.tmdbId > 0 && it.type == type && it.title.isNotBlank() }.distinctBy { it.tmdbId }.take(2)
+                .map { WishItem(type, it.tmdbId, it.title.take(200), it.originalTitle, it.year?.takeIf { y -> y in 1888..2100 }, it.posterPath, now) }.toList()
+        return (take(movies, MetadataType.MOVIE) + take(series, MetadataType.TV)).take(MAX).map { item ->
+            WishSuggestion(item, wished.any { it.type == item.type && it.tmdbId == item.tmdbId })
+        }
+    }
+}

@@ -121,6 +121,7 @@ class SeriesViewModel(
     private val externalPlayerLauncher: tv.own.owntv.core.player.ExternalPlayerLauncher,
     private val streamUrlResolver: tv.own.owntv.core.stalker.StreamUrlResolver,
     private val subtitleController: tv.own.owntv.core.subtitles.SubtitleController,
+    private val metadataProvider: tv.own.owntv.core.metadata.MetadataProvider,
 ) : ViewModel() {
     /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
     private val scope = viewModelScope.loggingFailures("SeriesViewModel")
@@ -620,7 +621,7 @@ class SeriesViewModel(
     val seriesProgress: StateFlow<Map<Long, Float>> = ctx
         .flatMapLatest { c -> if (c.profileId < 0) flowOf(emptyList()) else progressDao.observeLatestEpisodeProgressPerSeries(c.profileId) }
         .map { rows ->
-            rows.filter { it.durationMs > 0 && it.positionMs < (it.durationMs * 0.95f).toLong() }
+            rows.filter { it.durationMs > 0 && !tv.own.owntv.features.home.WatchNextRules.isFinished(it.positionMs, it.durationMs) }
                 .associate { it.seriesId to it.positionMs.toFloat() / it.durationMs }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
@@ -641,7 +642,7 @@ class SeriesViewModel(
             .map { list -> list.associateBy { it.itemId } }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    /** Episode ids in the open series that have been watched to ≥95% — drives ✓ marks, season "x/y" counts,
+    /** Episode ids in the open series that are finished (WatchNextRules: under ~3 min left, or ≥95%) — drives ✓ marks, season "x/y" counts,
      *  and the "Hide watched" filter. */
     val completedEpisodeIds: StateFlow<Set<Long>> = episodeProgress
         .map { prog -> prog.values.filter { isEpisodeCompleted(it) }.map { it.itemId }.toSet() }
@@ -649,8 +650,8 @@ class SeriesViewModel(
 
     /** The episode to surface as the "Next up" Play card: the last-watched one if still in progress (resume),
      *  the first episode after a completed one, the first episode when nothing's been watched yet, or null
-     *  once the whole series is finished (card hides). Mirrors LauncherRecommendationPlanner's CONTINUE/NEXT
-     *  logic (threshold 0.95). */
+     *  once the whole series is finished (card hides). Same CONTINUE/NEXT logic as the Continue chip and
+     *  Home's rows (WatchNextRules). */
     val nextUpEpisodeId: StateFlow<Long?> = combine(episodes, episodeProgress) { eps, prog ->
         if (eps.isEmpty()) null
         else {
@@ -672,9 +673,10 @@ class SeriesViewModel(
     val hideWatched: StateFlow<Boolean> = _hideWatched.asStateFlow()
     fun setHideWatched(value: Boolean) { _hideWatched.value = value }
 
-    /** ≥95% of duration watched = completed (mirrors LauncherRecommendationPlanner.isCompleted). */
+    /** Finished by the Watch Next rules (under ~3 min left, or ≥95%) — the same rule as the Continue chip
+     *  and Home's continue rows. */
     private fun isEpisodeCompleted(p: PlaybackProgressEntity): Boolean =
-        p.durationMs > 0 && p.positionMs >= (p.durationMs * 0.95f).toLong()
+        tv.own.owntv.features.home.WatchNextRules.isFinished(p.positionMs, p.durationMs)
 
     /** Mark an episode as watched (shows ✓) without playing it. A 1ms/1ms sentinel satisfies the ≥95%
      *  completed rule while keeping Play restarting from ~0 (NOT the end) — a real positionMs=durationMs
@@ -914,6 +916,41 @@ class SeriesViewModel(
                 }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** TMDB's episode list per show id, so reopening a show (or a new provider sync) costs no request. */
+    private val healthCache = java.util.concurrent.ConcurrentHashMap<Int, List<SeriesHealth.TmdbEpisode>>()
+
+    /**
+     * Seriehälsa (C13): seasons and episodes the provider lacks compared with TMDB, for the open show.
+     * One bundled TMDB request per show, only after the page has been open for [HEALTH_DWELL_MS] and
+     * only when TMDB is on; any failure or mismatched numbering simply shows nothing.
+     */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    val seriesHealth: StateFlow<List<SeriesHealth.SeasonGap>> =
+        combine(_openedSeries, episodes, settings.metadataMode) { show, eps, mode ->
+            if (show == null || eps.isEmpty() || !mode.enrich) null
+            else show to eps.map { it.seasonNumber to it.episodeNumber }.toSet()
+        }
+            .distinctUntilChanged { a, b -> a?.first?.id == b?.first?.id && a?.second == b?.second }
+            .flatMapLatest { pair ->
+                flow {
+                    emit(emptyList())
+                    if (pair == null) return@flow
+                    val (show, local) = pair
+                    val checked = SeriesHealth.seasonsToCheck(local.map { it.first })
+                    if (checked.isEmpty()) return@flow
+                    kotlinx.coroutines.delay(HEALTH_DWELL_MS)
+                    val tmdbId = runCatching { metadata.resolveSafeSeries(show) }.getOrNull()?.tmdbId?.takeIf { it > 0 }
+                        ?: return@flow
+                    val tmdb = healthCache[tmdbId] ?: runCatching { metadataProvider.tvSeasonBundle(tmdbId, checked) }
+                        .getOrNull()
+                        ?.map { SeriesHealth.TmdbEpisode(it.seasonNumber, it.episodeNumber, it.details.airDate) }
+                        ?.also { healthCache[tmdbId] = it }
+                        ?: return@flow
+                    emit(SeriesHealth.gaps(local, tmdb, checked, java.time.LocalDate.now().toString()))
+                }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Bumped on every [openSeries]: a slower load for a show opened earlier must not write over this one. */
     private var openGeneration = 0
@@ -1455,6 +1492,8 @@ class SeriesViewModel(
          * re-enters — which costs more requests than it saves.
          */
         const val GRID_DWELL_MS = 1_000L
+        /** Longer than the grid's: the health line is a footnote, not worth a request for a show opened by accident. */
+        const val HEALTH_DWELL_MS = 2_000L
         val defaultRail = listOf(
             LiveRailItem(LiveKey.Favorites, icon = OwnTVIcon.FAVORITE),
             LiveRailItem(LiveKey.History, icon = OwnTVIcon.HISTORY),
