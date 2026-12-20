@@ -74,9 +74,14 @@ med PR-nummer.
 
 - [x] **C1 (P1)** Sport: "Pågår nu" med ställning för bevakade lag på Hem
   (efter #43). Matchkortet på Hem visar kommande/pågår/slut; live-ställning och
-  period saknas i datan (bara sparat slutresultat), se C11.
-- [ ] **C11 (P2)** Live-ställning och period i matchkortet kräver en datakälla
-  för pågående matcher (i dag finns bara sparat slutresultat).
+  period saknas i datan (bara sparat slutresultat), se C16.
+- [ ] **C16 (P2)** Live-ställning och period i matchkortet. Utrett 2026-12-20:
+  ingen befintlig källa ger det för SHL/HA. swehockey-schemat har bara
+  slutresultat (och all ställning tolkas som slut), kvoten är 12 anrop/2 h, och
+  ESPN (live, period) täcker bara NHL/OS. Kräver en ny live-källa för SHL/HA
+  (t.ex. swehockeys Live/GameSummary-sida, villkor och anropstakt att godkänna),
+  ett pågår-läge med ställning i `SportFixture`, och hämtning bara när Hem syns
+  och en bevakad match pågår (högst 1/min).
 - [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
   originalljud eller svensk text), så att valet inte måste göras om varje gång.
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
