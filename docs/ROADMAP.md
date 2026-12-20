@@ -150,8 +150,9 @@ med PR-nummer.
   ligger i OwnTV_Core.
   Del 1 klar 2026-12-19: Hems sparade rader (`HomeSectionsCodecTest`) och
   Bevaka-listan (`WishlistCodecTest`). Del 3 klar 2026-12-20: SHL-kanalvalen
-  (`ShlChannelChoiceCodecTest`). Kvar: sök, profiler, PIN/kategorilås och
-  codec för kanalval (`SwedishChannelStore`, D10 del 2 i #117).
+  (`ShlChannelChoiceCodecTest`). Del 4 klar 2026-12-20: Sök (Fråga MinTV och
+  Gå till-positionen). Kanalvalens codec fanns redan i del 1. Kvar: profiler och
+  PIN/kategorilås (ligger i OwnTV_Core).
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
@@ -230,8 +231,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   Bygger på B23 (frysdetektering). Del 1 (prototyp, bara QA-bygget): när
   strömmen fallerar (Channel/StreamLink/NotStreaming, stående i 2 s) byter
   `ReserveStreamSwitcher` till en annan version ur `ChannelVersions`, högst två
-  byten per vald kanal, och minns vilken version som höll. Kvar som F3b: byte
-  vid frusen bild (efter `FrozenPictureLadder`), och på i Stable efter QA-test.
+  byten per vald kanal, och minns vilken version som höll. F3b: byte även
+  vid buffring (`StallWatch`: en stopp på 15 s, eller 3 stopp på minst 2 s inom
+  90 s; öppningen räknas inte, aldrig utan uppkoppling). Kvar som F3c: byte vid
+  frusen bild med rullande klocka (kräver signal från Core:s
+  `FrozenPictureLadder`), och på i Stable efter QA-test.
 - [ ] **F4 (P2)** Matchen hittar dig: koppla eventkanaler som "PPV 3:
   Färjestad – Frölunda 19:00" till matchkalendern vid import, så att matchkortet
   visar "Se på PPV 3". Bygger på Mina lag på TV.
@@ -246,11 +250,20 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   "med <namn>"; `AskReader` gör en avgränsad SQL-fråga per sektion och Sök
   visar svaren (två eller fler önskemål först). Kvar som F7b: egen rubrik
   "Fråga MinTV" i Sök och tolkningen visad som filterknappar.
+- [ ] **F7c (P2)** Fråga MinTV läser "1900-talet" och "2000-talet" som
+  decennierna 1900–1909 och 2000–2009, men på svenska betyder de oftast
+  århundradet. Bestäm tolkning (århundrade, eller decennium bara för
+  "2000-talets första decennium") och testa i `AskMinTvTest`.
 
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **D10 del 4 (P1)** Sök: fler tester för `AskMinTv` (böjda svenska ord,
+  serier, decennier, personnamn) och nya `RevealPositionTest` för Gå till-positionen
+  (sidor, saknad rad, läsfel, `maxRows`). Buggfix: genrestammen "war" matchade
+  början av ord, så "Star Wars" och "Warcraft" tolkades som en önskan om krigsfilm
+  och fick krigsfilmer i träffarna; nu måste "war" vara hela ordet. PR #154, 2026-12-20.
 - [x] **B23b del 1 (P1)** Frysbevakningens regel (positionen stilla i 10 s medan uppspelningen
   inte är pausad; paus eller rörelse nollställer) är en ren klass, `StallClock`, med tester
   (`StallClockTest`), i stället för inbakad i `OwnTVPlayer.watchArchiveStall`. Samma beteende för
