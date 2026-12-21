@@ -943,6 +943,7 @@ fun EpgScreen(
             globalMinutes = vm.globalEpgShift(),
             onSet = { vm.setEpgShift(channel, it) },
             onDismiss = { offsetChannel = null },
+            suggest = if (tv.own.owntv.features.live.GUIDE_CLOCK_ENABLED) { { vm.guideClockSuggestion(channel) } } else null,
         )
     }
     matchingChannel?.let { channel ->

@@ -117,13 +117,15 @@ fun LiveScreen(
     onEntryHook: (((() -> Boolean)?) -> Unit)? = null,
     onCategoryEntryHook: (((() -> Boolean)?) -> Unit)? = null,
     mode: LiveScreenMode = LiveScreenMode.BROWSE,
+    /** Kvällens kanal (QA prototype): opens the player for a film started from this screen. */
+    onFullscreenMovie: (() -> Unit)? = null,
 ) {
     val vm: LiveViewModel = koinViewModel()
     var fullLibrary by androidx.compose.runtime.saveable.rememberSaveable(mode) { mutableStateOf(mode == LiveScreenMode.LIBRARY) }
     val curatedReveal by vm.reveal.collectAsStateWithLifecycle()
     LaunchedEffect(curatedReveal) { if (curatedReveal != null) fullLibrary = true }
     if (lockedKey == null && !fullLibrary && curatedReveal == null) {
-        SwedishLiveScreen(vm, onFullscreen, onChildFocused, previewEnabled, restoreFocus, onRestored, modifier, onHeader, onEntryHook, onCategoryEntryHook, editing = mode == LiveScreenMode.COLLECTION)
+        SwedishLiveScreen(vm, onFullscreen, onChildFocused, previewEnabled, restoreFocus, onRestored, modifier, onHeader, onEntryHook, onCategoryEntryHook, editing = mode == LiveScreenMode.COLLECTION, onFullscreenMovie = onFullscreenMovie)
         return
     }
     androidx.activity.compose.BackHandler(enabled = fullLibrary && lockedKey == null && mode != LiveScreenMode.LIBRARY) { fullLibrary = false }
@@ -161,6 +163,8 @@ fun LiveScreen(
     val previewOnOk by vm.livePreviewOnOk.collectAsStateWithLifecycle()
     val paneChannel by vm.paneChannel.collectAsStateWithLifecycle()
     val channels = vm.channels.collectAsLazyPagingItems()
+    // A channel list that could not be read shows the error panel with Try again, not "no channels" (B24b).
+    val readFailed = tv.own.owntv.features.categorylock.catalogReadFailed(channels.loadState.refresh, channels.itemCount)
     val moveState by vm.moveState.collectAsStateWithLifecycle()
     val categoryMoveState by vm.categoryMoveState.collectAsStateWithLifecycle()
 
@@ -798,6 +802,7 @@ fun LiveScreen(
                             sealed = selectedItem?.sealed == true, pinFocus = firstItemFocus, horizontalAlignment = Alignment.CenterHorizontally,
                             onEnterPin = { selectedItem?.let { listPin.askedFromList(); lockVm.open(tv.own.owntv.core.model.MediaType.LIVE, it.key) } },
                             onNavigateLeft = { openCategories() }.takeIf { lockedKey == null },
+                            onRetry = { channels.retry() }.takeIf { readFailed },
                         )
                     }
                 } else {
@@ -1034,6 +1039,7 @@ fun LiveScreen(
             globalMinutes = vm.globalEpgShift(),
             onSet = { vm.setEpgShift(ch, it) },
             onDismiss = { offsettingEpg = null },
+            suggest = if (GUIDE_CLOCK_ENABLED) { { vm.guideClockSuggestion(ch) } } else null,
         )
     }
 
@@ -1547,8 +1553,16 @@ internal fun EpgOffsetDialog(
     globalMinutes: Int,
     onSet: (Int?) -> Unit,
     onDismiss: () -> Unit,
+    /** F11: asks for a suggested offset as the dialog opens; a found one is preselected and named. */
+    suggest: (suspend () -> Int?)? = null,
 ) {
     var minutes by remember { mutableStateOf(currentMinutes ?: globalMinutes) }
+    var suggested by remember { mutableStateOf<Int?>(null) }
+    var touched by remember { mutableStateOf(false) }
+    if (suggest != null) LaunchedEffect(Unit) {
+        val found = try { suggest() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+        if (found != null && found != minutes) { suggested = found; if (!touched) minutes = found }
+    }
     val valueFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { valueFocus.requestFocus() } }
     tv.own.owntv.ui.stage.StagePopup(
@@ -1570,7 +1584,7 @@ internal fun EpgOffsetDialog(
             focusStyle = tv.own.owntv.ui.stage.StageFocus.FX,
             modifier = Modifier.fillMaxWidth().height(84.mpx).focusRequester(valueFocus).onPreviewKeyEvent { e ->
                 val d = when (e.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
-                if (d != 0 && e.type == KeyEventType.KeyDown) minutes = (minutes + d * 30).coerceIn(-12 * 60, 14 * 60)
+                if (d != 0 && e.type == KeyEventType.KeyDown) { touched = true; minutes = (minutes + d * 30).coerceIn(-12 * 60, 14 * 60) }
                 d != 0
             },
             contentAlignment = Alignment.Center,
@@ -1585,8 +1599,19 @@ internal fun EpgOffsetDialog(
             stringResource(if (currentMinutes == null) R.string.content_epg_offset_following_global else R.string.content_epg_offset_channel_only, liveEpgShiftLabel(globalMinutes)),
             style = tv.own.owntv.ui.theme.stageText(15, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(top = 12.mpx),
         )
+        suggested?.let {
+            Text(
+                stringResource(R.string.mintv_guide_clock_suggested, liveEpgShiftLabel(it)),
+                style = tv.own.owntv.ui.theme.stageText(15, 600), color = tv.own.owntv.ui.theme.stageAccent.accent,
+                maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 8.mpx),
+            )
+        }
     }
 }
+
+/** F11 prototype: the offset dialog's suggestion runs in the QA build only. */
+internal val GUIDE_CLOCK_ENABLED = tv.own.owntv.BuildConfig.FLAVOR == "qa"
 
 /** Remind me's value: "5 min before", or "At the start" when the reminder comes at the start. */
 @Composable

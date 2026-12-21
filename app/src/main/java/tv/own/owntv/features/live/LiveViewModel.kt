@@ -872,6 +872,14 @@ class LiveViewModel(
     /** The global guide shift, shown as the per-channel dialog's "follow global" default. */
     fun globalEpgShift(): Int = epgOffset.value
 
+    /**
+     * F11: the time offset to suggest for [channel]'s guide, comparing the stored guide with the
+     * provider's own short guide for the same hours ([GuideClock]). One provider request (cached by the
+     * reader), asked only when the user opens the offset dialog. Null when there is nothing to suggest.
+     */
+    suspend fun guideClockSuggestion(channel: ChannelEntity): Int? =
+        guideClockSuggestion(epgReader, channel, custom.value, epgOffset.value)
+
     /** The playlist's name, for the channel menu's "category · playlist" line. */
     fun sourceNameOf(sourceId: Long): String? = sourceById[sourceId]?.name
 

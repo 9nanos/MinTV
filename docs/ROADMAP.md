@@ -70,9 +70,6 @@ med PR-nummer.
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
   på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
   för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
-- [ ] **B26 (P2)** Granska fler lokala JSON-lagringar som läser allt-eller-inget i en
-  `runCatching` (som SHL-kanalvalen gjorde före D10 del 3): en trasig rad ska inte tömma hela
-  listan. Börja med `HockeyDiagnostics.events` och sportens sparade val.
 - [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
   "Försök igen" som har fokus, aldrig en tom svart yta. Klart: TV (#131),
@@ -126,6 +123,17 @@ med PR-nummer.
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
   Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
   även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
+- [ ] **C17 (P2)** Kvällens kanal (`docs/vision/mintv-2027.md` §5). Prototyp del 1
+  (bara QA, `BuildConfig.EVENING_CHANNELS`): fliken "Kvällens kanaler" i TV-skärmen
+  visar "Ikväll för dig", "Skräck" och "Svenskt" ur den lokala filmkatalogen med
+  nu/sedan och minuter kvar; OK startar filmen på beräknad position, "Se från början"
+  från 0. Tablån är `EveningSchedule` (seedad blandning från fast epok), test:
+  `EveningScheduleTest`, `EveningChannelsTest`. Del 2: rad på Hem (QA), sist på Hem,
+  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`). Kvar: kanalerna i Live TV-guiden
+  som EPG-rader, "Se från början" och nu/nästa i spelaren (zappa mellan
+  kvällskanalerna), fokusåterställning efter spelaren, att uppspelningen inte
+  skriver Fortsätt titta-position, fler kanaler (t.ex. årtionden via metadata),
+  och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
 
@@ -206,6 +214,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [x] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4). Del 1: programsidans
   tangenter är en ren funktion (`DayPageKeys.kt`) med enhetstester: Tillbaka går knappar → program →
   stänger sidan, utan att flytta programmet.
+- [x] **E11 (P2)** Ett utseende för korta meddelanden över bilden: `ui/components/OsdToast.kt` (20 px,
+  en rad, 80 % svart platta, radie `StageRadii.Plate`). Reservströmmens "Bytte till reservström" använder den;
+  introhoppets "Hoppade över introt" (#152) ska göra samma.
 - [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
 
@@ -224,7 +235,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   versioner på långtryck. Osäkra matchningar slås aldrig ihop. (Tvättade
   titlar på affischerna är klart, F2 del 1.)
 - [ ] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
-  sökträffarna och i spelarens titelrad (`VodTitles.display`).
+  sökträffarna och i spelarens titelrad (`VodTitles.display`). Del 1:
+  detaljsidorna (rubrik, menyer, listvy), Fortsätt titta, spelarens titel
+  för film och serie samt extern spelare. Lagrade titlar (historik) orörda.
+  Kvar: sökträffarna.
 - [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
   (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
   med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
@@ -234,8 +248,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   byten per vald kanal, och minns vilken version som höll. F3b: byte även
   vid buffring (`StallWatch`: en stopp på 15 s, eller 3 stopp på minst 2 s inom
   90 s; öppningen räknas inte, aldrig utan uppkoppling). Kvar som F3c: byte vid
-  frusen bild med rullande klocka (kräver signal från Core:s
-  `FrozenPictureLadder`), och på i Stable efter QA-test.
+  frusen bild med rullande klocka, och på i Stable efter QA-test. F3c del 1:
+  Core `LivePreviewEngine.frozenPictures` (#166, mergad); vid tunens andra frysning
+  byter `ReserveStreamSwitcher` version (innan motorn ger upp ExoPlayer).
 - [ ] **F4 (P2)** Matchen hittar dig: koppla eventkanaler som "PPV 3:
   Färjestad – Frölunda 19:00" till matchkalendern vid import, så att matchkortet
   visar "Se på PPV 3". Bygger på Mina lag på TV.
@@ -248,17 +263,39 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   "svensk thriller" med lokala regler över metadata, utan moln-AI. Del 1:
   `AskMinTv` tolkar genre, årtionde/år, språk, betyg ("bra"), "kort" och
   "med <namn>"; `AskReader` gör en avgränsad SQL-fråga per sektion och Sök
-  visar svaren (två eller fler önskemål först). Kvar som F7b: egen rubrik
-  "Fråga MinTV" i Sök och tolkningen visad som filterknappar.
+  visar svaren (två eller fler önskemål först). F7b: svaren på ett önskemål
+  med två eller fler delar får rubriken "Fråga MinTV · n" överst i Sök. Kvar
+  som F7d: tolkningen visad som filterknappar som går att slå av.
 - [ ] **F7c (P2)** Fråga MinTV läser "1900-talet" och "2000-talet" som
   decennierna 1900–1909 och 2000–2009, men på svenska betyder de oftast
   århundradet. Bestäm tolkning (århundrade, eller decennium bara för
   "2000-talets första decennium") och testa i `AskMinTvTest`.
 
+- [ ] **F8 (P1)** Lärd introhoppning: lär sig av dina egna hopp i början av
+  avsnitten och hoppar över introt själv från tredje avsnittet
+  ([idérunda 3](vision/iderunda-3.md)).
+- [ ] **F9 (P2)** Kanalens pålitlighetsminne: fel och buffring per kanalversion
+  sorterar Källor och reservordningen. Del 1 (QA): `ChannelReliability` +
+  `ChannelReliabilityStore` minns 14 dagar per version (håller/buffrar/fel),
+  reservströmmen väljer stabilaste först, Källor sorteras och visar "Brukar
+  hålla"/"Brukar strula". Kvar: släppa ur QA efter ett par veckors användning,
+  ev. visa i kanallistan.
+- [ ] **F10 (P2)** Serien i tablån: "I tablån i kväll" för serier du följer,
+  med påminnelse eller catch-up.
+- [ ] **F11 (P2)** Guidens klocka rättar sig själv: föreslå rättning när XMLTV
+  och leverantörens korta EPG skiljer en hel/halv timme.
+
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B26 (P2)** Lokala JSON-lagringar som läste allt-eller-inget: en trasig rad tömmer inte
+  längre hela listan. Sportvalen (`SportPreferencesCodec`) och hockeyjournalen
+  (`HockeyDiagnostics.events`) i PR #136; kanalvalen per profil (`decodeSwedishChoices`: ordning,
+  dolda kanaler och föredragen källa) i PR #161, 2026-12-20. Granskade utan ändring: Bevaka-listan, Hem-raderna,
+  favoritskuggan, säsongsbevakningen (läser redan rad för rad) och genrelistorna; `HubCacheCodec` är en cache och
+  får tömmas. B26b i samma PR: TVmatchens sändningscache (`readBroadcastCache`) läser tilldelningar, index och
+  försök rad för rad, så en trasig rad inte längre nollställer robots- och villkorsstämplarna.
 - [x] **D10 del 4 (P1)** Sök: fler tester för `AskMinTv` (böjda svenska ord,
   serier, decennier, personnamn) och nya `RevealPositionTest` för Gå till-positionen
   (sidor, saknad rad, läsfel, `maxRows`). Buggfix: genrestammen "war" matchade
@@ -313,6 +350,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   som förut. `catalogReadFailed`, test `CatalogReadFailedTest`. TV-fliken fick
   sin felpanel i #131. Kvar i B24b: Kanaler-rutnätet (`LiveScreen`). PR #141,
   2026-12-20.
+- [x] **B24b del 3 (P1)** Kanaler-listan (`LiveScreen`, hela biblioteket) visar
+  samma felpanel med "Försök igen" när första sidan inte går att läsa, via
+  `catalogReadFailed` och `channels.retry()`. Därmed har alla skärmar i B24b
+  ett felläge. 2026-12-20.
 - [x] **D9 (P2)** Fanns redan: TV-guidens påminnelser bröts ut till `GuideReminders`
   (`find`/`toggle`) och testas i `GuideRemindersTest` (lägg till, ta bort, ingen profil,
   misslyckad bokning). Bockad 2026-12-19 i PR #125.

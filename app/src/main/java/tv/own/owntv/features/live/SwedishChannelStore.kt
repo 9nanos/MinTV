@@ -35,10 +35,13 @@ internal fun decodeSwedishChoices(raw: String?, owner: Long): SwedishChoices = r
     if (raw == null) return@runCatching SwedishChoices()
     require(raw.length <= 65_536)
     val o = JSONObject(raw); require(o.getLong("owner") == owner)
-    fun list(key: String) = o.optJSONArray(key)?.let { a -> (0 until minOf(a.length(), 4096)).map(a::getString) }.orEmpty()
+    // A broken entry (null, or not text) is skipped on its own; it must not reset the whole
+    // profile's order, hidden channels and preferred sources (B26).
+    fun text(value: Any?) = (value as? String)?.takeIf { it.isNotBlank() }
+    fun list(key: String) = o.optJSONArray(key)?.let { a -> (0 until minOf(a.length(), 4096)).mapNotNull { text(a.opt(it)) } }.orEmpty()
     val preferred = o.optJSONObject("preferred")
     SwedishChoices(o.optBoolean("uhd"), o.optBoolean("variants"), list("order"), list("hidden").toSet(),
-        preferred?.keys()?.asSequence()?.take(4096)?.associateWith { preferred.getString(it) }.orEmpty())
+        preferred?.keys()?.asSequence()?.take(4096)?.mapNotNull { key -> text(preferred.opt(key))?.let { key to it } }?.toMap().orEmpty())
 }.getOrDefault(SwedishChoices())
 
 internal fun encodeSwedishChoices(owner: Long, value: SwedishChoices): String =

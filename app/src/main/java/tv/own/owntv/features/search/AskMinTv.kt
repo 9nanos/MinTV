@@ -126,3 +126,6 @@ internal object AskMinTv {
         listOf("musikal", "musical") to setOf("Music", "Musik"),
     )
 }
+
+/** The ids of the results that answer a wish (F7b), by section. */
+internal data class AskedIds(val movies: Set<Long>, val series: Set<Long>)

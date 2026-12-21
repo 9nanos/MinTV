@@ -146,8 +146,8 @@ private fun PrefetchImages(
     }
 }
 
-/** Suspends until the main looper next runs out of messages; must be called on the main thread. */
-private suspend fun awaitMainIdle() = suspendCancellableCoroutine { continuation ->
+/** Suspends until the main looper next runs out of messages; must be called on the main thread. Also used by Kvällens kanal on Home. */
+internal suspend fun awaitMainIdle() = suspendCancellableCoroutine { continuation ->
     val queue = Looper.myQueue()
     val handler = MessageQueue.IdleHandler {
         if (continuation.isActive) continuation.resume(Unit)

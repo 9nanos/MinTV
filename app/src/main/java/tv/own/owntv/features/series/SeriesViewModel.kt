@@ -920,6 +920,8 @@ class SeriesViewModel(
 
     /** TMDB's episode list per show id, so reopening a show (or a new provider sync) costs no request. */
     private val healthCache = java.util.concurrent.ConcurrentHashMap<Int, List<SeriesHealth.TmdbEpisode>>()
+    /** The ViewModel lives as long as the activity (hours on a TV): keep the episode lists of this many shows. */
+    private val HEALTH_CACHE_SHOWS = 100
 
     /**
      * Seriehälsa (C13): seasons and episodes the provider lacks compared with TMDB, for the open show.
@@ -946,7 +948,7 @@ class SeriesViewModel(
                     val tmdb = healthCache[tmdbId] ?: runCatching { metadataProvider.tvSeasonBundle(tmdbId, checked) }
                         .getOrNull()
                         ?.map { SeriesHealth.TmdbEpisode(it.seasonNumber, it.episodeNumber, it.details.airDate) }
-                        ?.also { healthCache[tmdbId] = it }
+                        ?.also { if (healthCache.size >= HEALTH_CACHE_SHOWS) healthCache.clear(); healthCache[tmdbId] = it }
                         ?: return@flow
                     emit(SeriesHealth.gaps(local, tmdb, checked, java.time.LocalDate.now().toString()))
                 }
@@ -1144,7 +1146,7 @@ class SeriesViewModel(
                         url = ep.streamUrl,
                         meta = MediaMeta(
                             title = ep.name.takeIf { it.isNotBlank() },
-                            subtitle = show.name,
+                            subtitle = tv.own.owntv.features.metadata.VodTitles.display(show.name),
                             seasonNumber = ep.seasonNumber,
                             episodeNumber = ep.episodeNumber,
                             // Engine pins key on this, not on the URL: for Stalker the queue's

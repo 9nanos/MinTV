@@ -40,9 +40,16 @@ class SwedishChoicesCodecTest {
 
     @Test fun `fel typ i ett fält ger standardval i stället för krasch`() {
         val raw = JSONObject().put("owner", owner).put("preferred", JSONObject().put("svt1", JSONObject())).toString()
-        // getString på ett objekt ger dess JSON-text; kontrollera bara att inget kastas ut.
-        decodeSwedishChoices(raw, owner)
+        assertEquals(SwedishChoices(), decodeSwedishChoices(raw, owner))
         val broken = JSONObject().put("owner", owner).put("order", "inte en lista").put("uhd", true).toString()
         assertEquals(SwedishChoices(showUhd = true), decodeSwedishChoices(broken, owner))
+    }
+
+    @Test fun `en trasig post tömmer inte resten av valen`() {
+        // B26: förut tömde en enda null-post hela profilens ordning, dolda kanaler och källval.
+        val raw = """{"owner":$owner,"uhd":true,"order":["svt1",null,"tv4",7,""],"hidden":[null,"kanal5"],""" +
+            """"preferred":{"svt1":"3:abc","tv4":null,"svt2":{"x":1}}}"""
+        assertEquals(SwedishChoices(showUhd = true, order = listOf("svt1", "tv4"), hidden = setOf("kanal5"),
+            preferred = mapOf("svt1" to "3:abc")), decodeSwedishChoices(raw, owner))
     }
 }

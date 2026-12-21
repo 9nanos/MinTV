@@ -508,9 +508,12 @@ class PerformanceJourneyTest {
      */
     @Test fun zapTiming(): Unit = runBlocking {
         val video = tv.own.owntv.home.LoopbackVideoFixture(instrumentation.context.assets.open("live-entry-bars.mp4").use { it.readBytes() })
-        val ids = (0L until 11L).map { 9900000L + it }
+        // CH+ from SVT1 can land on any seeded channel up to the regional 9900060, so all of them get a
+        // playable loopback URL. The fixture only serves /0.mp4../4.mp4; the query keeps each URL unique.
+        val ids = (0L..60L).map { 9900000L + it }
         val originals = ids.mapNotNull { db.channelDao().getById(it) }
-        db.channelDao().updateAll(originals.mapIndexed { index, channel -> channel.copy(streamUrl = video.url(index)) })
+        db.channelDao().updateAll(originals.mapIndexed { index, channel -> channel.copy(streamUrl = video.url(index % 5) + "?ch=$index") })
+        val fixtureBase = video.url(0).substringBeforeLast('/')
         val times = JSONArray()
         try {
             settings.setActiveProfile(profile)
@@ -533,10 +536,23 @@ class PerformanceJourneyTest {
                     val pressed = SystemClock.elapsedRealtime()
                     press(KeyEvent.KEYCODE_CHANNEL_UP)
                     var changedAt = 0L
-                    compose.waitUntil(15_000) {
+                    val arrived = runCatching { compose.waitUntil(15_000) {
                         if (changedAt == 0L && vm.previewChannel.value?.id != before) changedAt = SystemClock.elapsedRealtime()
                         // The engine's URL moves with the new tune; until then PLAYING is the old channel's.
                         changedAt != 0L && vm.previewEngine.currentUrl == vm.previewChannel.value?.streamUrl && playing()
+                    } }.isSuccess
+                    if (!arrived) {
+                        // Evidence instead of a bare timeout: which half (channel change or playback) never came.
+                        val channel = vm.previewChannel.value
+                        instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream",
+                            "ZAP step=$step timeout before=$before now=${channel?.id} changed=${changedAt != 0L} " +
+                                "fixture=${channel?.streamUrl?.startsWith(fixtureBase) == true} " +
+                                "engineMatches=${vm.previewEngine.currentUrl == channel?.streamUrl} state=${vm.previewEngine.state.value} " +
+                                "onExo=${vm.liveOnExo.value} notice=${vm.liveEntryNotice.value}\n" +
+                                tv.own.owntv.player.LiveEntryDiagnostics.trace.report().lines().takeLast(8).joinToString("\n") + "\n") })
+                        times.put(JSONObject().put("step", step).put("timeout", true).put("changed", changedAt != 0L))
+                        Thread.sleep(3_000)
+                        return@repeat
                     }
                     val done = SystemClock.elapsedRealtime()
                     times.put(JSONObject().put("step", step).put("channelMs", changedAt - pressed).put("playingMs", done - pressed))
