@@ -227,7 +227,8 @@ internal fun MinTvContentHome(
             // Gone from the row at once; Core's deletion runs off the main thread in the view model.
             snapshot = snapshot?.let { ContinueRemoval.without(it, item.key) }
             ContinueRemoval.target(item)?.let { vm.removeFromContinue(it) }
-        })
+        },
+        eveningSources = context.second, onPlayMovie = onPlayMovie)
     }
 }
 

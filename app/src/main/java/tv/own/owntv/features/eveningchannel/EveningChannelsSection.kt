@@ -2,6 +2,7 @@ package tv.own.owntv.features.eveningchannel
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.tv.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -69,22 +71,13 @@ internal fun EveningChannelsSection(
     var channels by remember(profile, sources) { mutableStateOf<List<EveningChannel>?>(null) }
     var failed by remember(profile, sources) { mutableStateOf(false) }
     var attempt by remember(profile, sources) { mutableIntStateOf(0) }
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(profile, sources, attempt) {
         failed = false
         channels = try { store.channels(profile, sources) }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { failed = true; emptyList() }
     }
-    // The tablå moves on by itself: refresh at the next film change, at least once a minute.
-    LaunchedEffect(channels) {
-        val list = channels ?: return@LaunchedEffect
-        while (true) {
-            now = System.currentTimeMillis()
-            val boundary = list.mapNotNull { EveningSchedule.at(it.films, it.kind.seed, now)?.current?.endMs }.minOrNull()
-            delay(minOf(60_000L, (boundary ?: Long.MAX_VALUE) - now).coerceAtLeast(1_000L))
-        }
-    }
+    val now by rememberEveningClock(channels)
     fun play(channel: EveningChannel, fromStart: Boolean) {
         scope.launch {
             val at = EveningSchedule.at(channel.films, channel.kind.seed, System.currentTimeMillis()) ?: return@launch
@@ -114,20 +107,7 @@ internal fun EveningChannelsSection(
                                 .then(if (first) Modifier.focusRequester(entry) else Modifier),
                             onClick = { play(channel, fromStart = false) },
                         ) { focused ->
-                            Text(stringResource(channelName(channel.kind)), style = stageText(TvType.Meta, 700), color = stageAccent.accent,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Spacer(Modifier.height(6.mpx))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(R.string.mintv_evening_now, on.current.film.title), style = stageText(TvType.Title, 700),
-                                    color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                                Spacer(Modifier.width(10.mpx))
-                                val minutes = minutesLeft(on.remainingMs)
-                                Text(pluralStringResource(R.plurals.mintv_evening_minutes_left, minutes, minutes), style = stageText(TvType.Meta, 600),
-                                    color = if (focused) StageColors.Text else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            Spacer(Modifier.height(4.mpx))
-                            Text(stringResource(R.string.mintv_evening_next, on.next.film.title), style = stageText(TvType.Meta, 500),
-                                color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            EveningNowLines(channel.kind, on, focused)
                         }
                         StageButton(stringResource(R.string.mintv_evening_from_start), { play(channel, fromStart = true) },
                             Modifier.testTag("evening-from-start-${channel.kind.name}"))
@@ -136,6 +116,43 @@ internal fun EveningChannelsSection(
             }
         }
     }
+}
+
+/**
+ * The tablå's own clock: the current time, moved on at the next film change in [channels] and at
+ * least once a minute. Shared by the TV section and the Home row so both tick the same way.
+ */
+@Composable
+internal fun rememberEveningClock(channels: List<EveningChannel>?): State<Long> {
+    val now = remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(channels) {
+        val list = channels ?: return@LaunchedEffect
+        while (true) {
+            now.longValue = System.currentTimeMillis()
+            val boundary = list.mapNotNull { EveningSchedule.at(it.films, it.kind.seed, now.longValue)?.current?.endMs }.minOrNull()
+            delay(minOf(60_000L, (boundary ?: Long.MAX_VALUE) - now.longValue).coerceAtLeast(1_000L))
+        }
+    }
+    return now
+}
+
+/** A channel tile's text: its name, "Now: title · N min left" and "Next: title". */
+@Composable
+internal fun ColumnScope.EveningNowLines(kind: EveningChannelKind, on: EveningNow, focused: Boolean) {
+    Text(stringResource(channelName(kind)), style = stageText(TvType.Meta, 700), color = stageAccent.accent,
+        maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Spacer(Modifier.height(6.mpx))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.mintv_evening_now, on.current.film.title), style = stageText(TvType.Title, 700),
+            color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Spacer(Modifier.width(10.mpx))
+        val minutes = minutesLeft(on.remainingMs)
+        Text(pluralStringResource(R.plurals.mintv_evening_minutes_left, minutes, minutes), style = stageText(TvType.Meta, 600),
+            color = if (focused) StageColors.Text else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    Spacer(Modifier.height(4.mpx))
+    Text(stringResource(R.string.mintv_evening_next, on.next.film.title), style = stageText(TvType.Meta, 500),
+        color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** Whole minutes left, rounded up so the last minute reads "1 min", never "0 min". */

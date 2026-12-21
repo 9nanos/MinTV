@@ -794,7 +794,7 @@ fun MoviesScreen(
                                 val prog = movieProgress[movie.id]
                                 val done = prog?.let { vm.isMovieCompleted(it) } == true
                                 VodListRow(
-                                    title = movie.name,
+                                    title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                     line = vodLine(movie.year, movie.rating, movie.durationSecs),
                                     posterUrl = posterOf(movie),
                                     placeholder = OwnTVIcon.MOVIES,
@@ -1007,7 +1007,7 @@ fun MoviesScreen(
             })
         }
         VodOptionsMenu(
-            title = m.name,
+            title = tv.own.owntv.features.metadata.VodTitles.display(m.name),
             subtitle = listOfNotNull(
                 m.year?.toString(),
                 m.categoryId?.let { id -> categoryEntries.firstOrNull { it.item.key == LiveKey.Folder(id) }?.label },
@@ -1246,24 +1246,15 @@ private fun buildMovieDetails(
         ?: movie.backdropUrl?.takeIf { it.isNotBlank() }
     val plot = if (tmdbWins) meta?.overview ?: movie.plot else movie.plot?.takeIf { it.isNotBlank() } ?: meta?.overview
     return tv.own.owntv.features.shell.components.MediaDetailsUi(
-        title = movie.name,
+        title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
         backdropUrl = backdrop,
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         posterUrl = poster,
         metaLine = metaLine(movie, meta, tmdbWins),
-        genres = jsonList(meta?.genresJson),
+        genres = tv.own.owntv.features.metadata.MetadataStrings.list(meta?.genresJson),
         plot = plot,
         cast = tv.own.owntv.core.metadata.MetadataCast.parse(meta?.castJson),
     )
-}
-
-/** Parse a stored JSON array of strings (genres/cast) back to a list; empty on null/blank/bad JSON. */
-private fun jsonList(json: String?): List<String> {
-    if (json.isNullOrBlank()) return emptyList()
-    return runCatching {
-        val arr = org.json.JSONArray(json)
-        (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotBlank() } }
-    }.getOrDefault(emptyList())
 }
 
 /**
@@ -1279,13 +1270,13 @@ internal fun movieTitleInfo(
     val providerPoster = movie.posterUrl?.takeIf { it.isNotBlank() }
     val tmdbPoster = tv.own.owntv.core.metadata.MetadataImages.poster(meta?.posterPath)
     return VodTitleInfo(
-        title = movie.name,
+        title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         backdropUrl = tv.own.owntv.core.metadata.MetadataImages.backdrop(meta?.backdropPath, size = "w1280")
             ?: movie.backdropUrl?.takeIf { it.isNotBlank() },
         posterUrl = if (tmdbWins) tmdbPoster ?: providerPoster else providerPoster ?: tmdbPoster,
         year = if (tmdbWins) meta?.year ?: movie.year else movie.year ?: meta?.year,
-        genres = jsonList(meta?.genresJson),
+        genres = tv.own.owntv.features.metadata.MetadataStrings.list(meta?.genresJson),
         runtimeSecs = movie.durationSecs?.takeIf { it > 0 },
         rating = if (tmdbWins) meta?.rating?.takeIf { it > 0 } ?: movie.rating?.takeIf { it > 0 }
             else movie.rating?.takeIf { it > 0 } ?: meta?.rating?.takeIf { it > 0 },

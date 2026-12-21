@@ -181,6 +181,8 @@ fun SeriesScreen(
     /** Hands the shell this screen's way in from the rail (Separate: the open category; Cinematic: the title). */
     onEntryHook: (((() -> Boolean)?) -> Unit)? = null,
     onSeriesClosed: (() -> Unit)? = null,
+    /** F10: "21:00 on SVT1" on the series page goes to that channel; null hides the button. */
+    onGoToChannel: ((tv.own.owntv.core.database.entity.ChannelEntity) -> Unit)? = null,
 ) {
     val vm: SeriesViewModel = koinViewModel()
     // Locking and unlocking are one pair: the pin belongs to this screen's lifetime, not to the view
@@ -220,6 +222,7 @@ fun SeriesScreen(
             restoreFocus = restoreFocus,
             onRestored = onRestored,
             modifier = modifier,
+            onGoToChannel = onGoToChannel,
         )
     } else {
         // Not in a show → nothing episode-specific to restore; clear the flag so it doesn't linger.
@@ -850,7 +853,7 @@ private fun SeriesGrid(
                             items(count = series.itemCount, key = series.itemKey { it.id }, contentType = series.itemContentType { "series" }) { index ->
                                 val show = series[index] ?: return@items
                                 VodListRow(
-                                    title = show.name,
+                                    title = tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                     line = vodLine(show.year, show.rating, null),
                                     posterUrl = posterOf(show),
                                     placeholder = OwnTVIcon.SERIES,
@@ -1029,7 +1032,7 @@ private fun SeriesGrid(
             }
         }
         VodOptionsMenu(
-            title = s.name,
+            title = tv.own.owntv.features.metadata.VodTitles.display(s.name),
             subtitle = listOfNotNull(
                 s.year?.toString(),
                 s.categoryId?.let { id -> categoryEntries.firstOrNull { it.item.key == LiveKey.Folder(id) }?.label },
@@ -1206,15 +1209,6 @@ private fun SeriesGrid(
     InAppToast(toast)
 }
 
-/** Parse a stored JSON array of strings (genres/cast); empty on null/blank/bad JSON. */
-private fun jsonStringList(json: String?): List<String> {
-    if (json.isNullOrBlank()) return emptyList()
-    return runCatching {
-        val arr = org.json.JSONArray(json)
-        (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotBlank() } }
-    }.getOrDefault(emptyList())
-}
-
 /** Build the fullscreen TMDB-details payload for a series, applying the source mode's merge precedence. */
 @Composable
 private fun buildSeriesDetails(
@@ -1237,12 +1231,12 @@ private fun buildSeriesDetails(
         rating?.let { stringResource(if (ratingFromTmdb) R.string.mintv_tmdb_rating else R.string.mintv_provider_rating) },
     ).joinToString(stringResource(R.string.content_metadata_separator))
     return tv.own.owntv.features.shell.components.MediaDetailsUi(
-        title = s.name,
+        title = tv.own.owntv.features.metadata.VodTitles.display(s.name),
         backdropUrl = backdrop,
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         posterUrl = poster,
         metaLine = metaLine,
-        genres = jsonStringList(meta?.genresJson),
+        genres = tv.own.owntv.features.metadata.MetadataStrings.list(meta?.genresJson),
         plot = plot,
         cast = tv.own.owntv.core.metadata.MetadataCast.parse(meta?.castJson),
     )
@@ -1294,6 +1288,7 @@ private fun EpisodeView(
     restoreFocus: Boolean,
     onRestored: () -> Unit,
     modifier: Modifier,
+    onGoToChannel: ((tv.own.owntv.core.database.entity.ChannelEntity) -> Unit)? = null,
 ) {
     val alreadyDownloadedMessage = stringResource(R.string.content_already_downloaded)
     val refetchingTmdbMessage = stringResource(R.string.content_refetching_tmdb)
@@ -1323,6 +1318,7 @@ private fun EpisodeView(
     val seasonMeta by vm.seasonEpisodeMeta.collectAsStateWithLifecycle()
     val healthGaps by vm.seriesHealth.collectAsStateWithLifecycle()
     val seasonWatches by vm.seasonWatches.collectAsStateWithLifecycle()
+    val onAir = rememberSeriesOnAir(series, enabled = onGoToChannel != null)
     // Long-running shows have more seasons than fit on one line (12+): the tabs scroll.
     val seasonRowState = androidx.compose.foundation.lazy.rememberLazyListState()
     val selFocus = remember { FocusRequester() }
@@ -1515,7 +1511,7 @@ private fun EpisodeView(
                     modifier = Modifier.fillMaxWidth(0.6f).height(150.mpx),
                 )
             } else {
-                tv.own.owntv.features.shell.components.VodHeroTitle(series.name, Modifier.heightIn(max = 170.mpx))
+                tv.own.owntv.features.shell.components.VodHeroTitle(tv.own.owntv.features.metadata.VodTitles.display(series.name), Modifier.heightIn(max = 170.mpx))
             }
             VodMeta(
                 parts = listOfNotNull(
@@ -1568,6 +1564,11 @@ private fun EpisodeView(
                         onClick = { vm.toggleSeasonWatch(series, missingSeason) },
                         icon = OwnTVIcon.BELL, iconFilled = watching, height = 60.mpx, textSize = 20,
                     )
+                }
+                // F10: the show is on a channel you have, now or within the next hours.
+                if (onAir != null && onGoToChannel != null) {
+                    SeriesOnAirButton(onAir) { onGoToChannel(onAir.channel) }
+                    SeriesOnAirRemindButton(onAir)
                 }
                 if (downloadsAllowed && (visibleEpisodes.isNotEmpty() || seasonEpisodes.isNotEmpty())) {
                     StageButton(
@@ -1822,7 +1823,7 @@ private fun EpisodeView(
         val title = epName(ep, seasonMeta[ep.id])
         VodOptionsMenu(
             title = stringResource(R.string.content_episode_numbered, localizedInteger(ep.episodeNumber, grouping = false), title),
-            subtitle = series.name + " · " + if (ep.seasonNumber == 0) stringResource(R.string.content_season_specials) else stringResource(R.string.content_season, ep.seasonNumber),
+            subtitle = tv.own.owntv.features.metadata.VodTitles.display(series.name) + " · " + if (ep.seasonNumber == 0) stringResource(R.string.content_season_specials) else stringResource(R.string.content_season, ep.seasonNumber),
             posterUrl = episodeStillUrl(ep, seasonMeta[ep.id], series, "w300"),
             x = 1290f,
             menu = ContentMenu.EPISODE,
@@ -1893,7 +1894,7 @@ private fun EpisodeView(
             }
         }
         VodOptionsMenu(
-            title = series.name,
+            title = tv.own.owntv.features.metadata.VodTitles.display(series.name),
             subtitle = listOfNotNull(info.year?.toString(), categoryName).joinToString(" · ").ifBlank { null },
             posterUrl = info.posterUrl,
             x = 1300f,
@@ -1935,7 +1936,7 @@ private fun EpisodeView(
             )
         }
     }
-    trailerVideoKey?.let { key -> TrailerPlayerScreen(videoKey = key, title = series.name, onExit = { trailerVideoKey = null }) }
+    trailerVideoKey?.let { key -> TrailerPlayerScreen(videoKey = key, title = tv.own.owntv.features.metadata.VodTitles.display(series.name), onExit = { trailerVideoKey = null }) }
 
     // Per-episode "Delete subtitles" popup — individual deletion; closes when none remain.
     if (showEpisodeDeleteSubs) {
@@ -2006,13 +2007,13 @@ internal fun seriesTitleInfo(
     val providerPoster = series.posterUrl?.takeIf { it.isNotBlank() }
     val tmdbPoster = tv.own.owntv.core.metadata.MetadataImages.poster(meta?.posterPath)
     return VodTitleInfo(
-        title = series.name,
+        title = tv.own.owntv.features.metadata.VodTitles.display(series.name),
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         backdropUrl = tv.own.owntv.core.metadata.MetadataImages.backdrop(meta?.backdropPath, size = "w1280")
             ?: series.backdropUrl?.takeIf { it.isNotBlank() },
         posterUrl = if (tmdbWins) tmdbPoster ?: providerPoster else providerPoster ?: tmdbPoster,
         year = if (tmdbWins) meta?.year ?: series.year else series.year ?: meta?.year,
-        genres = jsonStringList(meta?.genresJson),
+        genres = tv.own.owntv.features.metadata.MetadataStrings.list(meta?.genresJson),
         runtimeSecs = null,
         rating = if (tmdbWins) meta?.rating?.takeIf { it > 0 } ?: series.rating?.takeIf { it > 0 }
             else series.rating?.takeIf { it > 0 } ?: meta?.rating?.takeIf { it > 0 },
