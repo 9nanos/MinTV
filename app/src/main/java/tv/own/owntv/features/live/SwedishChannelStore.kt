@@ -122,6 +122,21 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
     suspend fun library(profile: Long, sources: List<Long>, choices: SwedishChoices): SwedishLibrary =
         catalogReads.withLock { readLibrary(profile, sources, choices) }
 
+    /**
+     * Cold start (roadmap A2h): Home's first snapshot needs this library, and building it scans the
+     * whole channel table (~600 ms on the CI emulator with 12 000 channels, more with a big playlist).
+     * Started while the first frame is drawn, the scan runs while the main thread mostly waits on the
+     * RenderThread, and Home's own [library] call then finds the projection ready (or waits for it on
+     * [catalogReads] instead of scanning twice). It only fills the in-memory projection: access is
+     * checked again on every [library] call, exactly as for any other reuse.
+     */
+    suspend fun prewarmActiveLibrary(settings: tv.own.owntv.core.settings.SettingsRepository) {
+        val active = tv.own.owntv.core.repository.activeProfileSources(settings, db.sourceDao()).first()
+        if (active.profileId < 0 || active.liveSourceIds.isEmpty()) return
+        library(active.profileId, active.liveSourceIds, choices(active.profileId).copy(hidden = emptySet()))
+        tv.own.owntv.core.util.Perf.stamp("home-library-prewarmed")
+    }
+
     private suspend fun readLibrary(profile: Long, sources: List<Long>, choices: SwedishChoices): SwedishLibrary = withContext(Dispatchers.IO) {
         val beforeAccess = catalogStamp()
         val permitted = db.sourceDao().observeForProfile(profile).first().filter { it.syncLive }.map { it.id }.toSet()
