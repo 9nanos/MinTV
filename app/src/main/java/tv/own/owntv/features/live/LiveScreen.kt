@@ -117,13 +117,15 @@ fun LiveScreen(
     onEntryHook: (((() -> Boolean)?) -> Unit)? = null,
     onCategoryEntryHook: (((() -> Boolean)?) -> Unit)? = null,
     mode: LiveScreenMode = LiveScreenMode.BROWSE,
+    /** Kvällens kanal (QA prototype): opens the player for a film started from this screen. */
+    onFullscreenMovie: (() -> Unit)? = null,
 ) {
     val vm: LiveViewModel = koinViewModel()
     var fullLibrary by androidx.compose.runtime.saveable.rememberSaveable(mode) { mutableStateOf(mode == LiveScreenMode.LIBRARY) }
     val curatedReveal by vm.reveal.collectAsStateWithLifecycle()
     LaunchedEffect(curatedReveal) { if (curatedReveal != null) fullLibrary = true }
     if (lockedKey == null && !fullLibrary && curatedReveal == null) {
-        SwedishLiveScreen(vm, onFullscreen, onChildFocused, previewEnabled, restoreFocus, onRestored, modifier, onHeader, onEntryHook, onCategoryEntryHook, editing = mode == LiveScreenMode.COLLECTION)
+        SwedishLiveScreen(vm, onFullscreen, onChildFocused, previewEnabled, restoreFocus, onRestored, modifier, onHeader, onEntryHook, onCategoryEntryHook, editing = mode == LiveScreenMode.COLLECTION, onFullscreenMovie = onFullscreenMovie)
         return
     }
     androidx.activity.compose.BackHandler(enabled = fullLibrary && lockedKey == null && mode != LiveScreenMode.LIBRARY) { fullLibrary = false }
@@ -161,6 +163,8 @@ fun LiveScreen(
     val previewOnOk by vm.livePreviewOnOk.collectAsStateWithLifecycle()
     val paneChannel by vm.paneChannel.collectAsStateWithLifecycle()
     val channels = vm.channels.collectAsLazyPagingItems()
+    // A channel list that could not be read shows the error panel with Try again, not "no channels" (B24b).
+    val readFailed = tv.own.owntv.features.categorylock.catalogReadFailed(channels.loadState.refresh, channels.itemCount)
     val moveState by vm.moveState.collectAsStateWithLifecycle()
     val categoryMoveState by vm.categoryMoveState.collectAsStateWithLifecycle()
 
@@ -798,6 +802,7 @@ fun LiveScreen(
                             sealed = selectedItem?.sealed == true, pinFocus = firstItemFocus, horizontalAlignment = Alignment.CenterHorizontally,
                             onEnterPin = { selectedItem?.let { listPin.askedFromList(); lockVm.open(tv.own.owntv.core.model.MediaType.LIVE, it.key) } },
                             onNavigateLeft = { openCategories() }.takeIf { lockedKey == null },
+                            onRetry = { channels.retry() }.takeIf { readFailed },
                         )
                     }
                 } else {
