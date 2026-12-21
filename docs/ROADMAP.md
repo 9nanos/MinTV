@@ -213,6 +213,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [x] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4). Del 1: programsidans
   tangenter är en ren funktion (`DayPageKeys.kt`) med enhetstester: Tillbaka går knappar → program →
   stänger sidan, utan att flytta programmet.
+- [x] **E11 (P2)** Ett utseende för korta meddelanden över bilden: `ui/components/OsdToast.kt` (20 px,
+  en rad, 80 % svart platta, radie `StageRadii.Plate`). Reservströmmens "Bytte till reservström" använder den;
+  introhoppets "Hoppade över introt" (#152) ska göra samma.
 - [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
 
