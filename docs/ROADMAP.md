@@ -234,7 +234,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   versioner på långtryck. Osäkra matchningar slås aldrig ihop. (Tvättade
   titlar på affischerna är klart, F2 del 1.)
 - [ ] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
-  sökträffarna och i spelarens titelrad (`VodTitles.display`).
+  sökträffarna och i spelarens titelrad (`VodTitles.display`). Del 1:
+  detaljsidorna (rubrik, menyer, listvy), Fortsätt titta, spelarens titel
+  för film och serie samt extern spelare. Lagrade titlar (historik) orörda.
+  Kvar: sökträffarna.
 - [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
   (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
   med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.

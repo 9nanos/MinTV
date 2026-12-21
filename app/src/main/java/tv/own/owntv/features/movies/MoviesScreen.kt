@@ -794,7 +794,7 @@ fun MoviesScreen(
                                 val prog = movieProgress[movie.id]
                                 val done = prog?.let { vm.isMovieCompleted(it) } == true
                                 VodListRow(
-                                    title = movie.name,
+                                    title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                     line = vodLine(movie.year, movie.rating, movie.durationSecs),
                                     posterUrl = posterOf(movie),
                                     placeholder = OwnTVIcon.MOVIES,
@@ -1007,7 +1007,7 @@ fun MoviesScreen(
             })
         }
         VodOptionsMenu(
-            title = m.name,
+            title = tv.own.owntv.features.metadata.VodTitles.display(m.name),
             subtitle = listOfNotNull(
                 m.year?.toString(),
                 m.categoryId?.let { id -> categoryEntries.firstOrNull { it.item.key == LiveKey.Folder(id) }?.label },
@@ -1246,7 +1246,7 @@ private fun buildMovieDetails(
         ?: movie.backdropUrl?.takeIf { it.isNotBlank() }
     val plot = if (tmdbWins) meta?.overview ?: movie.plot else movie.plot?.takeIf { it.isNotBlank() } ?: meta?.overview
     return tv.own.owntv.features.shell.components.MediaDetailsUi(
-        title = movie.name,
+        title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
         backdropUrl = backdrop,
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         posterUrl = poster,
@@ -1279,7 +1279,7 @@ internal fun movieTitleInfo(
     val providerPoster = movie.posterUrl?.takeIf { it.isNotBlank() }
     val tmdbPoster = tv.own.owntv.core.metadata.MetadataImages.poster(meta?.posterPath)
     return VodTitleInfo(
-        title = movie.name,
+        title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         backdropUrl = tv.own.owntv.core.metadata.MetadataImages.backdrop(meta?.backdropPath, size = "w1280")
             ?: movie.backdropUrl?.takeIf { it.isNotBlank() },

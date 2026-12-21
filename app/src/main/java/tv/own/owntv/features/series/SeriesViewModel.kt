@@ -1146,7 +1146,7 @@ class SeriesViewModel(
                         url = ep.streamUrl,
                         meta = MediaMeta(
                             title = ep.name.takeIf { it.isNotBlank() },
-                            subtitle = show.name,
+                            subtitle = tv.own.owntv.features.metadata.VodTitles.display(show.name),
                             seasonNumber = ep.seasonNumber,
                             episodeNumber = ep.episodeNumber,
                             // Engine pins key on this, not on the URL: for Stalker the queue's
