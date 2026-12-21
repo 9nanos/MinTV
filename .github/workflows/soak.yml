@@ -49,7 +49,6 @@ jobs:
             adb install app/build/outputs/apk/qa/debug/app-qa-debug.apk
             adb install app/build/outputs/apk/androidTest/qa/debug/app-qa-debug-androidTest.apk
             ANDROID_SERIAL=$(adb get-serialno) bash tools/performance/run-soak.sh
-            python3 tools/performance/summarize-soak.py soak-evidence/soak.json | tee soak-evidence/summary.txt; s=${PIPESTATUS[0]}; { echo '### Memory soak'; echo '```'; cat soak-evidence/summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; exit $s
       - uses: actions/upload-artifact@v7
         if: always()
         with:

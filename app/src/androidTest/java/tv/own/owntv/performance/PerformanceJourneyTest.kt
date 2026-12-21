@@ -585,6 +585,8 @@ class PerformanceJourneyTest {
             val row = JSONObject().put("t_s", (SystemClock.elapsedRealtime() - started) / 1000).put("cycle", cycle).put("phase", phase)
                 .put("pss_kib", info.totalPss).put("java_heap_kib", stats["summary.java-heap"]?.toIntOrNull() ?: -1)
                 .put("native_heap_kib", stats["summary.native-heap"]?.toIntOrNull() ?: -1).put("graphics_kib", stats["summary.graphics"]?.toIntOrNull() ?: -1)
+                .put("code_kib", stats["summary.code"]?.toIntOrNull() ?: -1).put("private_other_kib", stats["summary.private-other"]?.toIntOrNull() ?: -1)
+                .put("system_kib", stats["summary.system"]?.toIntOrNull() ?: -1)
                 .put("java_used_kib", (runtime.totalMemory() - runtime.freeMemory()) / 1024).put("threads", threads)
             samples.put(row)
             instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream", "SOAK $row\n") })

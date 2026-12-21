@@ -18,4 +18,12 @@ adb -s "$serial" shell am instrument -w -r -e performanceProbe true -e soakMinut
 grep -q 'OK (1 test)' "$out/soak.txt" || { tail -c 5000 "$out/soak.txt"; status=1; }
 adb -s "$serial" pull "/sdcard/Android/data/$qa/files/performance/soak.json" "$out/soak.json" >/dev/null || true
 adb -s "$serial" shell dumpsys meminfo "$qa" > "$out/meminfo-end.txt" || true
-exit "$status"
+sed -n '1,45p' "$out/meminfo-end.txt" || true
+[ -f "$out/soak.json" ] || exit 1
+summary=0
+python3 "$(dirname "$0")/summarize-soak.py" "$out/soak.json" | tee "$out/summary.txt" || summary=$?
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  { echo '### Memory soak'; echo '```'; cat "$out/summary.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+fi
+[ "$status" = 0 ] || exit "$status"
+exit "$summary"

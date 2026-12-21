@@ -74,7 +74,8 @@ def main(path, device=False):
         if growth > LEAK_GROWTH_MB and slope_per_10min(browse, "pss_kib") > LEAK_SLOPE_MB_PER_10MIN:
             problems.append(f"browsing PSS grew {growth:.0f} MB and is still rising: likely a leak")
         parts = []
-        for key, label in (("java_heap_kib", "java"), ("native_heap_kib", "native"), ("graphics_kib", "graphics")):
+        for key, label in (("java_heap_kib", "java"), ("native_heap_kib", "native"), ("graphics_kib", "graphics"),
+                           ("code_kib", "code"), ("private_other_kib", "other"), ("system_kib", "system")):
             rows = [r for r in browse if r.get(key, -1) >= 0]
             if rows:
                 parts.append(f"{label} {edge(rows, key, False):.0f}->{edge(rows, key, True):.0f}")
