@@ -281,9 +281,13 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   hålla"/"Brukar strula". Kvar: släppa ur QA efter ett par veckors användning,
   ev. visa i kanallistan.
 - [ ] **F10 (P2)** Serien i tablån: "I tablån i kväll" för serier du följer,
-  med påminnelse eller catch-up.
+  med påminnelse eller catch-up. Del 1+2 (QA, #153): seriesidan visar
+  "21:00 på SVT1"/"Nu på SVT1" (strikt titelmatchning, `SeriesOnAir`) och
+  "Påminn mig". Kvar: Hem-raden "I tablån i kväll".
 - [ ] **F11 (P2)** Guidens klocka rättar sig själv: föreslå rättning när XMLTV
-  och leverantörens korta EPG skiljer en hel/halv timme.
+  och leverantörens korta EPG skiljer en hel/halv timme. Del 1 (QA, #157):
+  Live-TV:s tidsförskjutningsdialog förväljer förslaget (`GuideClock`). Kvar:
+  samma förslag i Guidens dialog.
 
 ## Klart
 
