@@ -13,12 +13,15 @@ import tv.own.owntv.core.metadata.TitleNormalizer
  * No provider title is rewritten and no override is inserted/deleted automatically. */
 internal object ConservativeTitles {
     private val prefix = Regex("(?i)^\\s*(?:SE|EN|SV|NO|DK|FI|DE|FR|4K|FHD|UHD|HD)\\s*[|:]\\s*")
-    private val tags = Regex("(?i)[\\[(](?:4K|FHD|UHD|HD|SD|HDR|HDR10|HEVC|H264|H265|X264|X265|MULTI-SUB|DUAL-AUDIO|1080p|720p)[\\])]")
+    // The provider tags the normalizer strips too: "[Multi-Subs]", "[Multi-Audio]" and a bracketed language code
+    // ("[EN]") are no title words, so "Pizza Night [Multi-Subs] [2024]" stays safe to match by name and year.
+    private val tags = Regex("(?i)[\\[(](?:4K|FHD|UHD|HD|SD|HDR|HDR10|HEVC|H264|H265|X264|X265|MULTI-SUBS?|MULTI-AUDIO|DUAL-AUDIO|1080p|720p)[\\])]")
+    private val languageTag = Regex("(?i)\\[(?:SE|SV|SWE|EN|ENG|UK|US|NO|DK|DA|FI|DE|FR|ES|IT|NL|PL|TR|AR|NORDIC|MULTI)\\]")
     private val yearTag = Regex("[\\[(](19[0-9]{2}|20[0-9]{2})[\\])]\\s*$")
     fun safeForAutoMatch(raw: String): Boolean {
         var safe = raw.trim()
         do { val previous = safe; safe = safe.replace(prefix, ""); if (safe == previous) break } while (true)
-        safe = safe.replace(tags, " ").replace(yearTag, " ").replace(Regex("\\s+"), " ").trim()
+        safe = safe.replace(tags, " ").replace(languageTag, " ").replace(yearTag, " ").replace(Regex("\\s+"), " ").trim()
         val legacy = TitleNormalizer.normalize(raw).query
         return safe.isNotBlank() && safe.equals(legacy, ignoreCase = true)
     }
