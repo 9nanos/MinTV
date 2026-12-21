@@ -981,11 +981,19 @@ class ProductionStartupTest {
             }
             fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
             fun showCard() = focusedTag().startsWith("vod-") && !focusedTag().startsWith("vod-resume") && "Syntetisk serie" in focusedText()
-            /** Steps ▶ and then ◀ along the page's row of buttons until [tag] has focus. */
+            /**
+             * Steps ▶ and then ◀ along the focused row until [tag] has focus; if it is not there, ▲ to the row
+             * above and again. The page may open on an episode, under its buttons.
+             */
             fun stepTo(tag: String) {
-                repeat(6) { if (focusedTag() == tag) return; press(KeyEvent.KEYCODE_DPAD_RIGHT) }
-                repeat(10) { if (focusedTag() == tag) return; press(KeyEvent.KEYCODE_DPAD_LEFT) }
-                if (focusedTag() != tag) fail("$tag går inte att nå med ◀▶ från sidans första fokus")
+                repeat(4) {
+                    repeat(6) { if (focusedTag() == tag) return; press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+                    repeat(10) { if (focusedTag() == tag) return; press(KeyEvent.KEYCODE_DPAD_LEFT) }
+                    if (focusedTag() == tag) return
+                    press(KeyEvent.KEYCODE_DPAD_UP)
+                    if (selectedTab() != "SERIES" || focusedTag().startsWith("top-")) fail("▲ lämnade seriesidan innan $tag nåddes")
+                }
+                if (focusedTag() != tag) fail("$tag går inte att nå med ◀▶▲ från sidans första fokus")
             }
             fun openShow() {
                 press(KeyEvent.KEYCODE_DPAD_CENTER)
