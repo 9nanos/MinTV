@@ -19,6 +19,8 @@ internal data class PpvEvent(
     val startMs: Long?,
     /** The slot's own label ("PPV 10"), or null. */
     val slot: String?,
+    /** The parts between the time and the slot label ("Svensk hockey", a league or a channel family), as written. */
+    val family: List<String> = emptyList(),
 ) {
     enum class Status { LIVE, NEXT, ENDED }
 }
@@ -26,8 +28,11 @@ internal data class PpvEvent(
 internal object PpvEvents {
     private val split = Regex("\\s*\\|\\s*")
     private val versus = Regex("\\s+(?:VS\\.?|V\\.?)\\s+", RegexOption.IGNORE_CASE)
-    private val time = Regex("^(?:[A-Za-z]{3}\\s+)?(\\d{1,2})\\s+([A-Za-z]{3})\\s+(\\d{1,2}):(\\d{2})(?:\\s+([A-Za-z]{2,4}))?$")
-    private val slotLabel = Regex("^(?:PPV|EVENT)\\s*\\d{1,3}$", RegexOption.IGNORE_CASE)
+    // Some families write "Lag A - Lag B"; only a dash with spaces on both sides, so "Wall-E" never splits.
+    private val dash = Regex("\\s+[-–]\\s+")
+    private val time = Regex("^(?:[A-Za-z]{3}\\s+)?(\\d{1,2})\\s+([A-Za-z]{3})\\s+(\\d{1,2}):(\\d{2})(?:\\s+([A-Za-z]{2,4}))?(?:\\s*\\([A-Za-z]{2}\\))?$")
+    // "PPV 10", and with a family in front: "SE: EXPRESSEN PPV 1".
+    private val slotLabel = Regex("^(?:.*[\\s:])?(?:PPV|EVENT)\\s*\\d{1,3}$", RegexOption.IGNORE_CASE)
     private val months = listOf("JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC")
     private val zones = mapOf(
         "CET" to "Europe/Paris", "CEST" to "Europe/Paris", "GMT" to "Europe/London", "BST" to "Europe/London",
@@ -39,11 +44,13 @@ internal object PpvEvents {
         val parts = name.trim().split(split).filter { it.isNotEmpty() }
         if (parts.size < 2) return null
         val status = runCatching { PpvEvent.Status.valueOf(parts[0].uppercase(Locale.ROOT)) }.getOrNull() ?: return null
-        val teams = parts[1].split(versus)
+        val teams = parts[1].split(versus).takeIf { it.size == 2 } ?: parts[1].split(dash)
         if (teams.size != 2 || teams.any { it.isBlank() }) return null
-        val start = parts.drop(2).firstNotNullOfOrNull { start(it, now) }
-        val slot = parts.drop(2).lastOrNull { slotLabel.matches(it) }
-        return PpvEvent(status, teams[0].trim(), teams[1].trim(), start, slot)
+        val rest = parts.drop(2)
+        val start = rest.firstNotNullOfOrNull { start(it, now) }
+        val slot = rest.lastOrNull { slotLabel.matches(it) }
+        val family = rest.filter { it != slot && start(it, now) == null }
+        return PpvEvent(status, teams[0].trim(), teams[1].trim(), start, slot, family)
     }
 
     /** "Mon 21 Dec 21:25 CET" → epoch millis in the year that puts it nearest [now]. */
