@@ -23,7 +23,14 @@ internal data class NativeVodSnapshot(val profile: Long?, val type: MetadataType
     val resumes: List<SmartResume>, val loading: Boolean = false)
 
 /** Rows that end in "Show all": the user's own lists and provider folders. Rankings and genres are previews only. */
-internal fun DiscoveryRow.opensAll(): Boolean = folder != null || kind == DiscoveryKind.FAVORITES || kind == DiscoveryKind.HISTORY
+/**
+ * Favourites and history are read 20 at a time: with fewer the row already shows them all, and a lone
+ * "Show all" beside one poster (as on the beta) only promised more than there was.
+ */
+internal fun DiscoveryRow.opensAll(): Boolean = folder != null ||
+    ((kind == DiscoveryKind.FAVORITES || kind == DiscoveryKind.HISTORY) && cards.size >= PERSONAL_ROW_LIMIT)
+
+internal const val PERSONAL_ROW_LIMIT = 20
 
 internal fun vodRowId(row: DiscoveryRow) = "vod-row-${row.key}"
 internal fun vodCardKey(row: DiscoveryRow, card: DiscoveryCard) = "vod-${row.key}-${card.stableKey}"
