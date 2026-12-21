@@ -48,8 +48,9 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.mpx)) {
                 TvText(current?.now?.title ?: if (compact) label else stringResource(R.string.v016_guide_missing_short),
-                    // Two lines for what is on (owner, 2026-12-21): the title is what the card is for.
-                    size = TvType.Body, bold = true, lines = if (compact) 1 else 2)
+                    // Two lines for what is on (owner, 2026-12-21), always reserved: a late guide entry must
+                    // not change the card's size (PerformanceJourneyTest TV_LATE_GUIDE).
+                    size = TvType.Body, bold = true, lines = if (compact) 1 else 2, minLines = if (compact) 1 else 2)
                 // The chosen quality stays visible (a manual UHD pick must show), in the meta line.
                 val qualityTag = if (quality != ChannelQuality.UNKNOWN && !compact) stringResource(R.string.mintv_v08_separator) + quality.name else null
                 // A regional service (SVT1 Värmland) has the national logo, so its region leads the line in
@@ -58,7 +59,10 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
                 TvText((region ?: label) + qualityTag.orEmpty() + current?.now?.let {
                     stringResource(R.string.mintv_v08_separator) + stringResource(R.string.content_live_time_range_plain, time(it.startMs), time(it.stopMs))
                 }.orEmpty(), size = TvType.Meta, color = if (region != null) tv.own.owntv.ui.theme.stageAccent.accent else MinTvMuted, lines = 1, bold = region != null)
-                current?.now?.let { programme -> ProgrammeProgress(programme.progress(at), Modifier.fillMaxWidth()) }
+                // The bar's room is kept while the guide is missing, so a guide arriving never moves the card.
+                Box(Modifier.fillMaxWidth().height(4.mpx)) {
+                    current?.now?.let { programme -> ProgrammeProgress(programme.progress(at), Modifier.fillMaxWidth()) }
+                }
             }
         }
     }
