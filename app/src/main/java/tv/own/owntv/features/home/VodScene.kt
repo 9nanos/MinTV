@@ -25,7 +25,7 @@ import tv.own.owntv.features.shell.components.vodRating
 import tv.own.owntv.ui.theme.mpx
 
 /** The scene's fixed height in design pixels: the top of Movies/Series, above the shelves. */
-internal const val VOD_SCENE_HEIGHT = 300
+internal const val VOD_SCENE_HEIGHT = 220
 
 /**
  * The redesign's scene (2026-12-21): the top of Movies and Series shows the card that has focus, so
