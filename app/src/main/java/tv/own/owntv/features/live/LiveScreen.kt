@@ -1611,7 +1611,7 @@ internal fun EpgOffsetDialog(
 }
 
 /** F11 prototype: the offset dialog's suggestion runs in the QA build only. */
-private val GUIDE_CLOCK_ENABLED = tv.own.owntv.BuildConfig.FLAVOR == "qa"
+internal val GUIDE_CLOCK_ENABLED = tv.own.owntv.BuildConfig.FLAVOR == "qa"
 
 /** Remind me's value: "5 min before", or "At the start" when the reminder comes at the start. */
 @Composable
