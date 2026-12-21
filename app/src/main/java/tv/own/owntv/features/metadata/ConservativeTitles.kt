@@ -65,6 +65,25 @@ internal object VodTitles {
         return ornamentRun.containsMatchIn(name)
     }
 
+    private val marks = Regex("\\p{M}+")
+
+    /**
+     * The provider's name with the letters it lost put back from the verified TMDB title: "Snostormen [SE]"
+     * becomes "Snöstormen [SE]" when TMDB says "Snöstormen". Only when the two differ in accents alone, so
+     * a translated or different title never replaces the provider's; tags and the year stay as written.
+     */
+    fun withAccents(raw: String, tmdbTitle: String?): String {
+        val tmdb = tmdbTitle?.trim()?.takeIf { it.isNotEmpty() } ?: return raw
+        val shown = display(raw)
+        if (shown == tmdb || fold(shown) != fold(tmdb)) return raw
+        val at = raw.indexOf(shown)
+        if (at < 0 || raw.indexOf(shown, at + 1) >= 0) return raw
+        return raw.replaceRange(at, at + shown.length, tmdb)
+    }
+
+    private fun fold(text: String): String =
+        java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace(marks, "").lowercase(java.util.Locale.ROOT)
+
     fun display(raw: String): String {
         var title = raw.trim()
         while (true) {

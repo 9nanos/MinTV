@@ -63,4 +63,12 @@ class VodTitlesTest {
         assertEquals(1999, VodTitles.year("Old Film (1999)"))
         assertEquals(null, VodTitles.year("Blade Runner 2049"))
     }
+
+    @Test fun lostSwedishLettersComeBackFromTheVerifiedTitleOnly() {
+        assertEquals("Snöstormen [SE] [2025]", VodTitles.withAccents("Snostormen [SE] [2025]", "Snöstormen"))
+        assertEquals("SE| Hälsningar från Åre", VodTitles.withAccents("SE| Halsningar fran Are", "Hälsningar från Åre"))
+        // A translated title is another title: the provider's name stays.
+        assertEquals("Snowstorm [2025]", VodTitles.withAccents("Snowstorm [2025]", "Snöstormen"))
+        assertEquals("Pizza Night", VodTitles.withAccents("Pizza Night", null))
+    }
 }
