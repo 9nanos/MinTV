@@ -39,6 +39,21 @@ internal object VodTitles {
     private val trailingTag = Regex("(?i)\\s+[-|]?\\s*(?:4K|8K|UHD|FHD|HDR|HEVC|H265)$")
     private val spaces = Regex("\\s+")
 
+    // Providers file section dividers as titles: "▬▬ MOVIE: English ▬▬", "===== 4K =====", "#### NEW ####".
+    private val ornamentRun = Regex("^\\s*[=#*~_\\-]{3,}|[=#*~_\\-]{3,}\\s*$")
+
+    /**
+     * True for a provider's section divider posing as a title: it opens with a box, block or shape glyph
+     * (U+2500–U+25FF, "▬", "━", "■") or opens or closes with three or more of = # * ~ _ -. A real title
+     * never does: "M*A*S*H", "Wall-E" and "#Alive" keep their single marks.
+     */
+    fun isDivider(raw: String): Boolean {
+        val name = raw.trim()
+        if (name.isEmpty()) return false
+        if (name.first().code in 0x2500..0x25FF) return true
+        return ornamentRun.containsMatchIn(name)
+    }
+
     fun display(raw: String): String {
         var title = raw.trim()
         while (true) {

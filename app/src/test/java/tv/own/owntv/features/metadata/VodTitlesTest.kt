@@ -1,6 +1,8 @@
 package tv.own.owntv.features.metadata
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class VodTitlesTest {
@@ -34,5 +36,17 @@ class VodTitlesTest {
     @Test fun aTitleThatIsOnlyTagsKeepsTheProvidersSpelling() {
         shows("4K", "4K")
         shows("SE|", "SE|")
+    }
+
+    @Test
+    fun providerDividersAreNoTitles() {
+        listOf("▬▬▬ MOVIE: English ▬▬▬", "━━ MOVIE: Swedish ━━", "■ 4K MOVIES", "===== NEW =====", "##### MOVIE: IMDB TOP 250",
+            "MOVIE: Oscar winners -----", "*** Christmas ***").forEach { assertTrue(it, VodTitles.isDivider(it)) }
+    }
+
+    @Test
+    fun realTitlesWithMarksAreNoDividers() {
+        listOf("M*A*S*H", "Wall-E", "#Alive", "SE| Dune", "Movie: Disney", "Mission: Impossible - Dead Reckoning", "", "--")
+            .forEach { assertFalse(it, VodTitles.isDivider(it)) }
     }
 }

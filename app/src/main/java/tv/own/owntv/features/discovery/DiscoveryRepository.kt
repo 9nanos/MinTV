@@ -149,6 +149,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                     val key = "${cursor.getLong(1)}:${if (cursor.isNull(2)) name else cursor.getString(2)}"
                     if (!cursor.isNull(9)) presentWorks += cursor.getInt(9) // hidden rows still exist at the provider
                     if (key in cust.hiddenItems || !cursor.isNull(8) && cursor.getLong(8) in forbidden) continue
+                    // A provider's "▬▬ MOVIE: English ▬▬" divider is no film: it never fills a shelf.
+                    if (tv.own.owntv.features.metadata.VodTitles.isDivider(name)) continue
                     val providerPoster = if (cursor.isNull(4)) null else cursor.getString(4).takeIf { it.isNotBlank() }
                     val cachedPoster = if (!metadataEnabled || cursor.isNull(12)) null else cursor.getString(12)
                         .takeIf { it.length <= 1024 && it.matches(posterPathPattern) && !it.contains("..") }

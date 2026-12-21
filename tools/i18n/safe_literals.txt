@@ -1357,6 +1357,7 @@
 2	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	\\s+
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	^\\s*(?:SE|SV|EN|UK|US|NO|DK|FI|DE|FR|NL|4K|FHD|UHD|HD)\\s*:\\s*
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	^\\s*(?:[A-Z]{2,3}|4K|8K)\\s*\\|\\s*
+1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	^\\s*[=#*~_\\-]{3,}|[=#*~_\\-]{3,}\\s*$
 2	protocol	app/src/main/java/tv/own/owntv/features/metadata/MetadataResponseLimit.kt	Metadata response budget
 1	file-path	app/src/main/java/tv/own/owntv/features/more/CrashNotice.kt	mintv-crash-notice
 1	protocol	app/src/main/java/tv/own/owntv/features/more/CrashNotice.kt	seen
