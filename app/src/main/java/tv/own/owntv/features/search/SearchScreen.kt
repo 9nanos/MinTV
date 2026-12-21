@@ -399,6 +399,7 @@ fun SearchScreen(
             ) {
                 itemsIndexed(entries, key = { _, e -> e.key }) { i, e ->
                     val rowModifier = Modifier
+                        .testTag("search-row-${e.key}")
                         .focusRequester(requesterFor(e.key))
                         .onFocusChanged { if (it.isFocused) focusedKey = e.key }
                     when (e) {
