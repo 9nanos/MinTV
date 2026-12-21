@@ -54,7 +54,8 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
     restoreSourceFocus: Boolean = false, onSourceRestored: () -> Unit = {},
     matchday: (@Composable (Modifier) -> Unit)? = null, companion: @Composable () -> Unit = {},
     showTwitch: Boolean = true, showApps: Boolean = true,
-    onRemoveResume: ((SmartResume) -> Unit)? = null) {
+    onRemoveResume: ((SmartResume) -> Unit)? = null,
+    eveningSources: List<Long> = emptyList(), onPlayMovie: (Long, Long) -> Unit = { _, _ -> }) {
     val current = snapshot?.takeIf { it.profile == profile }
     val channels = current?.channels.orEmpty()
     val resumes = smartHomeResumeRows(current?.heroResume, current?.resumes.orEmpty(), matchday != null)
@@ -74,7 +75,7 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
     val heroSource: ((ChannelEntity, Long, Boolean) -> Unit)? = if (onSource == null) null else { channel, down, companion ->
         sourceFromCompanion = companion; onSource(channel, down)
     }
-    val nav = rememberHomeDpadNavigation(firstFocus, 5, profile, firstSection = 0)
+    val nav = rememberHomeDpadNavigation(firstFocus, 6, profile, firstSection = 0)
     var channelKey by rememberSaveable(profile) { mutableStateOf<String?>(null) }
     var resumeKey by rememberSaveable(profile) { mutableStateOf<String?>(null) }
     val keys = channels.map { it.key }
@@ -89,7 +90,10 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
             previousKeys = keys; previousResumes = resumeKeys
         }
     }
-    val indices = smartHomeSectionIndices(channels.isNotEmpty(), favorites.isNotEmpty(), resumes.isNotEmpty(), showTwitch || showApps)
+    // Kvällens kanal (QA prototype, roadmap C17): section 5, the last row. Waits for the first idle main thread.
+    val evening = if (tv.own.owntv.BuildConfig.EVENING_CHANNELS) tv.own.owntv.features.eveningchannel.rememberEveningHome(profile, eveningSources) else null
+    val sectionIndices = smartHomeSectionIndices(channels.isNotEmpty(), favorites.isNotEmpty(), resumes.isNotEmpty(), showTwitch || showApps)
+    val indices = sectionIndices + if (evening != null) tv.own.owntv.features.eveningchannel.eveningHomeSectionIndex(sectionIndices, evening.shown) else -1
     LaunchedEffect(indices, current != null) {
         if (current != null && indices.getOrNull(nav.selected) == -1) {
             nav.selected = 0; list.scrollToItem(0)
@@ -273,7 +277,9 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
                     }
                 }
             }
-
+            if (tv.own.owntv.BuildConfig.EVENING_CHANNELS && evening != null) item(key = "smart-evening") {
+                tv.own.owntv.features.eveningchannel.EveningHomeRow(evening, nav.section(5), { nav.selected = 5 }, onPlayMovie)
+            }
         }
     }
 }

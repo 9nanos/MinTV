@@ -207,6 +207,7 @@ fun OwnTVShell(
     var trendingSearchActive by remember { mutableStateOf(false) }
     val player = koinInject<OwnTVPlayer>()
     val channelVersions = koinInject<tv.own.owntv.core.live.ChannelVersions>()
+    val channelReliability = koinInject<tv.own.owntv.features.live.ChannelReliabilityStore>()
     // Docked mini-player size (% of screen width) + position, configurable in Settings and from the
     // mini-player's own controls. Read straight from settings so both entry points stay in sync.
     val settingsRepo = koinInject<tv.own.owntv.core.settings.SettingsRepository>()
@@ -1898,7 +1899,10 @@ fun OwnTVShell(
                     // The channel's other versions, read when the button is pressed; a pick is an
                     // ordinary tune, the same as picking it in the channel list.
                     sources = previewChannel?.takeIf { isTunedLive }?.let { ch ->
-                        tv.own.owntv.player.HudSources(load = { channelVersions.of(ch) }, playingId = ch.id, onPick = liveVm::ensurePlaying)
+                        tv.own.owntv.features.live.reliableSources(
+                            tv.own.owntv.player.HudSources(load = { channelVersions.of(ch) }, playingId = ch.id, onPick = liveVm::ensurePlaying),
+                            channelReliability,
+                        )
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -1914,6 +1918,7 @@ fun OwnTVShell(
                 tv.own.owntv.features.live.ReserveStreamSwitcher(
                     player = player, channel = previewChannel, tunedLive = isTunedLive,
                     versions = { ch -> channelVersions.of(ch).map { it.channel } }, tune = liveVm::ensurePlaying,
+                    frozen = liveVm.previewEngine.frozenPictures,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(top = 45.mpx, start = 60.mpx),
                 )
                 archiveFor?.let { ch ->

@@ -51,7 +51,7 @@ internal fun HomeContinuationRow(items: List<LauncherContinuationItem>, first: M
         pendingFocus = null
     }
     menuFor?.let { item ->
-        ContinueRemoveMenu(item.title, onDismiss = { menuFor = null }, onRemove = {
+        ContinueRemoveMenu(tv.own.owntv.features.metadata.VodTitles.display(item.title), onDismiss = { menuFor = null }, onRemove = {
             val before = shown.map { it.stableKey }
             val next = ContinueRemoval.focusAfter(item.stableKey, before)
             menuFor = null
@@ -67,7 +67,7 @@ internal fun HomeContinuationRow(items: List<LauncherContinuationItem>, first: M
         TvText(heading ?: stringResource(R.string.search_continue), size = 26, bold = true, lines = 1)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(18.mpx), contentPadding = PaddingValues(6.mpx), modifier = Modifier.focusGroup()) {
             itemsIndexed(shown, key = { _, item -> item.stableKey }) { index, item ->
-                StageStill(title = item.title, line = item.subtitle, onClick = { onPlay(item) },
+                StageStill(title = tv.own.owntv.features.metadata.VodTitles.display(item.title), line = item.subtitle, onClick = { onPlay(item) },
                     width = 310.mpx, height = 174.mpx, titleSize = 22, lineSize = 18,
                     progress = item.durationMs.takeIf { it > 0 }?.let { item.positionMs.toFloat() / it },
                     onLongClick = holdAction(onRemove != null && ContinueRemoval.target(item) != null, item) { menuFor = it },
