@@ -82,6 +82,8 @@ internal fun EveningChannelsSection(
         scope.launch {
             val at = EveningSchedule.at(channel.films, channel.kind.seed, System.currentTimeMillis()) ?: return@launch
             val position = if (fromStart) 0L else at.positionMs
+            // Tuned in, the film plays as the channel; from the start it is ordinary watching.
+            if (!fromStart) EveningPlayback.arm(EveningSession(channel.kind, channel.films, at.current), android.os.SystemClock.elapsedRealtime())
             if (movieVm.playByIdAsync(at.current.film.id, position) && !movieVm.externalPlayerOn.value) onFullscreenMovie()
         }
     }

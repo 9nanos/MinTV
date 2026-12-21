@@ -382,6 +382,11 @@ class MovieViewModel(
 
     private var playingRef: PlayingRef? = null
 
+    private val _eveningOnScreen = MutableStateFlow<tv.own.owntv.features.eveningchannel.EveningSession?>(null)
+
+    /** Kvällens kanal (QA only): the channel session while the player is actually on its film, else null. */
+    internal val eveningOnScreen: StateFlow<tv.own.owntv.features.eveningchannel.EveningSession?> = _eveningOnScreen.asStateFlow()
+
     init {
         scope.clearWhenSealed(_selectedMovie, sealedCategoryIds) { it.categoryId }
         // Periodically persist resume position for the movie currently playing. This is the crash
@@ -399,6 +404,15 @@ class MovieViewModel(
             player.isPlaying.collect { playing ->
                 if (wasPlaying && !playing) saveProgressNow()
                 wasPlaying = playing
+            }
+        }
+        // Kvällens kanal (QA only): while a film plays as part of an evening channel, watch for its end
+        // and carry on with the next film in the tablå. Suspended and idle until a channel starts one.
+        if (tv.own.owntv.BuildConfig.EVENING_CHANNELS) {
+            scope.launch {
+                tv.own.owntv.features.eveningchannel.EveningPlayback.active.collectLatest { session ->
+                    if (session == null) _eveningOnScreen.value = null else followEvening(session)
+                }
             }
         }
         // Resolve the poster fallback for what is on screen. Debounced so a fast scroll issues one
@@ -699,6 +713,11 @@ class MovieViewModel(
     }
 
     fun play(movie: MovieEntity, startPositionMs: Long = 0) {
+        // Kvällens kanal (QA only): adopt the channel session armed for this film, or end any other.
+        // A film played from a channel writes no history and no resume position (see EveningRules.savesProgress).
+        val evening = if (tv.own.owntv.BuildConfig.EVENING_CHANNELS) {
+            tv.own.owntv.features.eveningchannel.EveningPlayback.onMovieStart(movie.id, android.os.SystemClock.elapsedRealtime())
+        } else null
         scope.launch {
             val pid = currentProfileId()
             if (pid != null && (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, movie.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, movie.categoryId))) return@launch
@@ -720,7 +739,7 @@ class MovieViewModel(
                     httpHeaders = SourceOverrides.headersWithReferer(movie.httpHeaders, source),
                     startPositionMs = startPositionMs, // the screen's Resume / Start over answer
                 )
-                if (pid != null) {
+                if (pid != null && evening == null) {
                     runCatchingCancellable {
                         historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = movie.id))
                     }.onFailure { t -> Log.w(TAG, "external play history record failed movieId=${movie.id} profile=$pid", t) }
@@ -776,7 +795,7 @@ class MovieViewModel(
             if (pid != null) {
                 subtitleController.setMovie(pid, movie, details?.tmdbId?.toLong())
             }
-            if (pid != null) {
+            if (pid != null && evening == null) {
                 runCatchingCancellable {
                     historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = movie.id))
                 }.onFailure { t ->
@@ -943,6 +962,10 @@ class MovieViewModel(
         val ref = playingRef ?: return
         val m = ref.movie
         if (player.isLiveContent || !playerIsOn(ref)) return
+        // Kvällens kanal (QA only): the channel's starting point is not where the user stopped.
+        if (tv.own.owntv.BuildConfig.EVENING_CHANNELS &&
+            !tv.own.owntv.features.eveningchannel.EveningRules.savesProgress(tv.own.owntv.features.eveningchannel.EveningPlayback.active.value, m.id)
+        ) return
         val pos = player.position.value
         val dur = player.duration.value
         if (pos > 0 && dur > 0) {
@@ -961,6 +984,56 @@ class MovieViewModel(
                 }
                 launcherIntegrationRepository.publishMovieProgress(pid, m.id, pos, dur)
             }
+        }
+    }
+
+    /**
+     * Follows one evening-channel session: publishes whether the player is on its film, starts the next
+     * film of the tablå (from 0, since that is when it begins) once this one has played to its end, and
+     * gives the session up once the player has been on something else for a while.
+     */
+    private suspend fun followEvening(session: tv.own.owntv.features.eveningchannel.EveningSession) {
+        val rules = tv.own.owntv.features.eveningchannel.EveningRules
+        var last = -1L
+        var still = 0
+        var off = 0
+        while (true) {
+            val ref = playingRef
+            val on = ref != null && ref.movie.id == session.slot.film.id && !player.isLiveContent && playerIsOn(ref)
+            _eveningOnScreen.value = if (on) session else null
+            if (!on) {
+                still = 0; last = -1L
+                if (++off >= rules.OFF_CHECKS) { tv.own.owntv.features.eveningchannel.EveningPlayback.end(); return }
+            } else {
+                off = 0
+                val pos = player.position.value
+                still = if (rules.atEnd(player.duration.value, last, pos, player.isPlaying.value, player.buffering.value)) still + 1 else 0
+                last = pos
+                if (still >= rules.END_CHECKS) {
+                    val next = rules.following(session)
+                    if (next == null) { tv.own.owntv.features.eveningchannel.EveningPlayback.end(); return }
+                    Log.d(TAG, "evening channel ${session.kind}: film ${session.slot.film.id} ended, next ${next.slot.film.id}")
+                    tv.own.owntv.features.eveningchannel.EveningPlayback.arm(next, android.os.SystemClock.elapsedRealtime())
+                    if (!playByIdAsync(next.slot.film.id, 0L)) tv.own.owntv.features.eveningchannel.EveningPlayback.end()
+                    return
+                }
+            }
+            delay(rules.CHECK_MS)
+        }
+    }
+
+    /**
+     * Kvällens kanal (QA only), the player's "Watch from the start": back to 0 and out of the channel.
+     * From here the film is ordinary watching, so it goes into history and its position is saved again.
+     */
+    fun eveningWatchFromStart() {
+        val ref = playingRef ?: return
+        tv.own.owntv.features.eveningchannel.EveningPlayback.end()
+        player.seekBy(-(player.position.value + 1_000L))
+        scope.launch {
+            runCatchingCancellable {
+                historyDao.record(WatchHistoryEntity(profileId = ref.profileId, mediaType = MediaType.MOVIE, itemId = ref.movie.id))
+            }.onFailure { t -> Log.w(TAG, "evening from-start history record failed movieId=${ref.movie.id}", t) }
         }
     }
 

@@ -125,11 +125,16 @@ med PR-nummer.
   nu/sedan och minuter kvar; OK startar filmen på beräknad position, "Se från början"
   från 0. Tablån är `EveningSchedule` (seedad blandning från fast epok), test:
   `EveningScheduleTest`, `EveningChannelsTest`. Del 2: rad på Hem (QA), sist på Hem,
-  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`). Kvar: kanalerna i Live TV-guiden
-  som EPG-rader, "Se från början" och nu/nästa i spelaren (zappa mellan
-  kvällskanalerna), fokusåterställning efter spelaren, att uppspelningen inte
-  skriver Fortsätt titta-position, fler kanaler (t.ex. årtionden via metadata),
-  och att slå på i standard.
+  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`).
+  Del 3 (QA): spelaren vet att filmen kommer från en kvällskanal (`EveningPlayback`-session,
+  sätts av kanalrutan i fliken och på Hem, rensas av varje annan filmstart); spelarens
+  överlägg visar kanal, "Nu: … · X min kvar" och "Sedan: …" och har "Se från början";
+  när filmen tar slut startar nästa film i tablån från 0; kanaluppspelning skriver
+  varken historik eller Fortsätt titta-position (`MovieViewModel.saveProgressNow`/`play`).
+  "Se från början" (i spelaren och i fliken) räknas som vanlig tittning. Test:
+  `EveningPlaybackTest`. Kvar: kanalerna i Live TV-guiden som EPG-rader, zappa mellan
+  kvällskanalerna i spelaren, utseendet på Hem/TV (designtråden), fokusåterställning
+  efter spelaren, fler kanaler (t.ex. årtionden via metadata), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
 

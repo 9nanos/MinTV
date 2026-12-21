@@ -369,6 +369,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-from-start-${channel.kind.name}
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningHomeRow.kt	evening-home-$kind
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningHomeRow.kt	evening-home-row
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningPlayerCard.kt	player-evening-card
 1	empty	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	\0
 1	log	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Response exceeds source budget
 2	protocol	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Retry-After
@@ -1446,6 +1447,8 @@
 1	technical	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	MOVIE
 1	log	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	MovieViewModel
 1	log	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	OwnTVHome
+1	log	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	evening channel ${session.kind}: film ${session.slot.film.id} ended, next ${next.slot.film.id}
+1	log	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	evening from-start history record failed movieId=${ref.movie.id}
 2	log	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	external play history record failed movieId=${movie.id} profile=$pid
 1	log	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	play history record failed movieId=${movie.id} profile=$pid
 1	log	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	play movieId=${movie.id} -> external player

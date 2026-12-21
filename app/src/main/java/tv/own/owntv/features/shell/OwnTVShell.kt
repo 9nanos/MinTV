@@ -1764,6 +1764,8 @@ fun OwnTVShell(
                         }
                     }
                 }
+                // Kvällens kanal (QA only): the channel's now/next card and "Watch from the start" while its film plays.
+                val eveningHud = if (tv.own.owntv.BuildConfig.EVENING_CHANNELS) tv.own.owntv.features.eveningchannel.rememberEveningHud(movieVm, player) else null
                 PlayerHud(
                     player = if (liveOnExo) liveVm.previewEngine else mpvEngine, // HUD drives the active engine
                     onBack = exitPlayer,
@@ -1907,6 +1909,8 @@ fun OwnTVShell(
                             channelReliability,
                         )
                     },
+                    vodInfoCard = eveningHud?.card,
+                    onWatchFromStart = eveningHud?.onFromStart,
                     modifier = Modifier.fillMaxSize(),
                 )
                 goalToast?.let { a ->
