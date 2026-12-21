@@ -47,7 +47,7 @@ internal fun UpdateEntryPresentation(state: MinTvUpdater.State, channel: String,
         else -> stringResource(R.string.mintv_v021_update_chip, BuildConfig.VERSION_NAME)
     }
     val description = stringResource(R.string.v016_update_entry_description, channel, label)
-    StageSurface(action, 12.mpx, modifier.height(44.mpx).widthIn(max = 220.mpx)
+    StageSurface(action, 12.mpx, modifier.height(44.mpx).widthIn(max = 360.mpx)
         .testTag("header-update").semantics { contentDescription = description }) { focused ->
         TvText(label, size = TvType.Meta, color = if (focused) stageAccent.onAccent else if (available) stageAccent.accent else StageColors.Text,
             lines = 1, modifier = Modifier.padding(horizontal = 10.mpx))

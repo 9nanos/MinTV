@@ -332,7 +332,7 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
                         info?.now?.let { TvText(live.name + stringResource(R.string.mintv_v08_separator) +
                             stringResource(R.string.mintv_v08_time_range, time(it.startMs), time(it.stopMs)), size = 21, color = MinTvMuted, lines = 1) }
                     } else resume?.seriesTitle?.let { TvText(it, size = 21, color = MinTvMuted, lines = 1) }
-                    TvText(resume?.title ?: info?.now?.title ?: live?.name ?: stringResource(smartHeroFallbackTitle(snapshot)), size = 36, bold = true, lines = if (resume == null && live != null) 1 else 2)
+                    TvText(resume?.let { if (it.kind == SmartResumeKind.EPISODE) episodeHeadline(it.title, it.seriesTitle) else it.title } ?: info?.now?.title ?: live?.name ?: stringResource(smartHeroFallbackTitle(snapshot)), size = 36, bold = true, lines = if (resume == null && live != null) 1 else 2)
                 }
             }
             smartHeroHint(snapshot)?.let { hint ->
@@ -359,7 +359,7 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
                 else if (live != null) SmartAction(stringResource(R.string.mintv_guide), onGuide)
                 if (resume != null && live != null) SmartAction(stringResource(R.string.mintv_smart_last_tv), { onLive(live) },
                     Modifier.testTag("smart-last-live").focusRequester(companionFocus).then(if (onSource != null)
-                        Modifier.logicalChannelKeys({ onLive(live) }, { onSource(live, it, true) }, pendingSourcePress) else Modifier), compact = true)
+                        Modifier.logicalChannelKeys({ onLive(live) }, { onSource(live, it, true) }, pendingSourcePress) else Modifier))
             }
         }
     }

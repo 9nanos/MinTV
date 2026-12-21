@@ -826,6 +826,7 @@
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-resume
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-resume-${item.key}
 1	locale	app/src/main/java/tv/own/owntv/features/home/SmartHomePolicy.kt	Europe/Stockholm
+1	protocol	app/src/main/java/tv/own/owntv/features/home/SmartHomePolicy.kt	^S\\d{1,3}\\s*E\\d{1,4}\\b
 1	technical	app/src/main/java/tv/own/owntv/features/home/SmartHomePolicy.kt	varmland
 2	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeReader.kt	,
 2	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeReader.kt	?
