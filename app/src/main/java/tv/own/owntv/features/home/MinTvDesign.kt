@@ -29,6 +29,9 @@ internal val MinTvFocusedSurface = Color(0xFF253542)
 internal val MinTvActionSelected = Color(0xFF234C45)
 internal val MinTvActionFocused = Color(0xFF2B3B47)
 internal val MinTvLogoWell = Color(0xFF0D141E)
+/** Redesign 2026-12-21: the one card surface on the dark page, and the same card focused (ring + this). */
+internal val MinTvCard = Color(0xFF131B2A)
+internal val MinTvCardFocused = Color(0xFF1E2A3F)
 
 /**
  * Min TV's type scale in design pixels (1920×1080, see [mpx]). Nothing on a 10-foot screen is drawn

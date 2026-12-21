@@ -322,7 +322,7 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
                     time(it.startMs) + stringResource(R.string.mintv_v08_separator) + it.title), size = TvType.Meta, color = MinTvMuted, lines = 1) }
             }
         }
-        else Column(Modifier.onFocusChanged { if (it.hasFocus) onHeroFocus() }.weight(3.8f).heightIn(min = 274.mpx * scale).background(Color(0xFF162E27), RoundedCornerShape(24.mpx)).clip(RoundedCornerShape(24.mpx)).neutralArtwork().padding(26.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
+        else Column(Modifier.onFocusChanged { if (it.hasFocus) onHeroFocus() }.weight(3.8f).heightIn(min = 274.mpx * scale).background(MinTvCard, RoundedCornerShape(24.mpx)).padding(26.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
             TvText(stringResource(smartHeroEyebrow(snapshot)), size = TvType.Meta, color = MinTvTeal, bold = true, lines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.mpx)) {
                 if (resume == null && live != null) HomeChannelLogo(live.name, info?.logo ?: live.displayLogoUrl, Modifier.size(64.mpx))
