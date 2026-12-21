@@ -932,4 +932,110 @@ class ProductionStartupTest {
             instrumentation.sendStatus(0, status)
         }
     }
+
+    /**
+     * F10 by remote only: a followed show that is in tonight's guide gets "21:00 på SVT2" and "Påminn mig" on
+     * its page. Both are reached with ◀▶ from wherever the page puts focus, OK on the reminder keeps focus
+     * there, Back returns to the card that opened the page, and the airing button leads to the TV tab.
+     * Buttons are found by their tags and focus by stepping, never by position, so a new layout keeps the test.
+     * Runs last in the production script: it adds a favourite and a guide row the other cases do not expect.
+     */
+    @Test fun remoteOnlySeriesPageReachesTonightsAiring(): Unit = runBlocking {
+        assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
+        val now = System.currentTimeMillis()
+        db.favoriteDao().add(FavoriteEntity(profileId = 7, mediaType = MediaType.SERIES, itemId = 6001))
+        // After "Syntetiskt nästa program 2" on the same channel; the fixture's +60 min offset makes it later still.
+        db.epgDao().upsertProgrammes(listOf(EpgProgrammeEntity(sourceId = 101, epgChannelId = "missing-guide-2",
+            startMs = now + 45 * 60_000, stopMs = now + 105 * 60_000, title = "Syntetisk serie")))
+        val intent = app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!
+        ActivityScenario.launch<MainActivity>(intent).use { _ ->
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            compose.waitUntil(30_000) { runCatching { compose.onNodeWithTag("top-HOME").assertIsFocused(); true }.getOrDefault(false) }
+            val trace = StringBuilder()
+            val tabs = listOf("HOME", "TV", "SPORT", "MOVIES", "SERIES", "PROFILE")
+            fun focused() = compose.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false)
+            fun focusedTag(): String {
+                var node = focused().singleOrNull()
+                while (node != null) {
+                    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.let { return it }
+                    node = node.parent
+                }
+                return "?"
+            }
+            fun focusedText(): String = compose.onAllNodes(isFocused()).fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .joinToString { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString().orEmpty() }
+            fun selectedTab(): String? = tabs.firstOrNull { tab ->
+                compose.onAllNodes(hasTestTag("top-$tab") and isSelected()).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            }
+            fun fail(message: String): Nothing =
+                throw AssertionError("$message\nFOKUS NU: ${focusedTag()} '${focusedText().take(40)}'\nSPÅR:\n$trace")
+            fun press(code: Int) {
+                compose.waitForIdle()
+                instrumentation.sendKeyDownUpSync(code)
+                compose.waitForIdle()
+                runCatching { compose.waitUntil(3_000) { focused().size == 1 } }
+                val name = KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
+                trace.append("$name → ${focusedTag()} '${focusedText().take(40)}' [vald: ${selectedTab()}]\n")
+                if (focused().size != 1) fail("Fokus tappades efter $name")
+            }
+            fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            fun showCard() = focusedTag().startsWith("vod-") && !focusedTag().startsWith("vod-resume") && "Syntetisk serie" in focusedText()
+            /** Steps ▶ and then ◀ along the page's row of buttons until [tag] has focus. */
+            fun stepTo(tag: String) {
+                repeat(6) { if (focusedTag() == tag) return; press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+                repeat(10) { if (focusedTag() == tag) return; press(KeyEvent.KEYCODE_DPAD_LEFT) }
+                if (focusedTag() != tag) fail("$tag går inte att nå med ◀▶ från sidans första fokus")
+            }
+            fun openShow() {
+                press(KeyEvent.KEYCODE_DPAD_CENTER)
+                runCatching { compose.waitUntil(10_000) { exists("series-onair") } }
+                    .onFailure { fail("Seriesidan visar ingen tablåknapp fast serien går ikväll") }
+                compose.waitForIdle()
+                trace.append("seriesidan: ${focusedTag()} '${focusedText().take(40)}'\n")
+            }
+
+            // 1. Header to Serier, ▼ in, and ▼ until the show's own card (not Continue watching) has focus.
+            repeat(tabs.indexOf("SERIES")) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            if (focusedTag() != "top-SERIES") fail("Toppraden nådde inte Serier")
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            if (selectedTab() != "SERIES") fail("▼ öppnade inte Serier")
+            runCatching { compose.waitUntil(15_000) { compose.onAllNodes(hasText("Syntetisk serie", substring = true))
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).size >= 2 } }
+            repeat(5) { if (!showCard()) press(KeyEvent.KEYCODE_DPAD_DOWN) }
+            if (!showCard()) fail("Seriens kort i Serier nås inte med ▼")
+            val card = focusedTag()
+
+            // 2. The airing and its reminder are buttons on the page; OK on the reminder toggles it in place.
+            openShow()
+            stepTo("series-onair")
+            press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            if (focusedTag() != "series-onair-remind") fail("▶ från tablåknappen når inte Påminn mig")
+            val before = focusedText()
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(5_000) { focusedText() != before } }
+            if (focusedTag() != "series-onair-remind" || focusedText() == before) fail("OK på Påminn mig ändrade inget eller tappade fokus")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(5_000) { focusedText() == before } }
+            if (focusedTag() != "series-onair-remind") fail("Andra OK på Påminn mig tappade fokus")
+
+            // 3. Back closes the page in one press, onto the card that opened it.
+            press(KeyEvent.KEYCODE_BACK)
+            runCatching { compose.waitUntil(3_000) { focusedTag() == card } }
+            if (focusedTag() != card || selectedTab() != "SERIES") fail("Tillbaka från seriesidan landar inte på kortet $card")
+
+            // 4. The airing button goes to the TV tab; Back from there reaches the tab row.
+            openShow()
+            stepTo("series-onair")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(5_000) { selectedTab() == "TV" && focused().size == 1 } }
+            trace.append("efter tablåknappen: ${focusedTag()} '${focusedText().take(40)}' [vald: ${selectedTab()}]\n")
+            if (selectedTab() != "TV") fail("Tablåknappen öppnade inte TV-fliken")
+            var backs = 0
+            while (focusedTag() != "top-TV" && backs < 2) { press(KeyEvent.KEYCODE_BACK); backs++ }
+            if (focusedTag() != "top-TV") fail("Tillbaka från kanalen når inte TV-fliken")
+            val status = android.os.Bundle().apply { putString("stream", "\nFJÄRRKONTROLLSPÅR (serie i tablån)\n$trace") }
+            instrumentation.sendStatus(0, status)
+        }
+    }
 }

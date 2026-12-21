@@ -83,12 +83,17 @@ adb shell am force-stop "$qa"
 adb shell wm size 1280x720
 adb shell wm density 213
 run_case liveEntryMatrixKeepsRealDecoderAliveAcrossFullscreenDisposal playback-entry-720p
+# Last on purpose: F10 by remote (series page → tonight's airing) adds a favourite and a guide row.
+adb shell am force-stop "$qa"
+adb shell wm size reset
+adb shell wm density reset
+run_case remoteOnlySeriesPageReachesTonightsAiring series-onair-1080p 7 true
 python3 - <<'PYREQUIRED'
 from pathlib import Path
-required=['seedPersistedQaData','cold-en-1080p-profile7','cold-en-720p-profile8','selectSwedishLocale','cold-sv-1080p-profile7','populatePremiumHomeFixture','premium-sv-1080p','remote-journey-1080p','premium-sv-720p','playback-entry-1080p','playback-entry-720p']
+required=['seedPersistedQaData','cold-en-1080p-profile7','cold-en-720p-profile8','selectSwedishLocale','cold-sv-1080p-profile7','populatePremiumHomeFixture','premium-sv-1080p','remote-journey-1080p','premium-sv-720p','playback-entry-1080p','playback-entry-720p','series-onair-1080p']
 for name in required:
     assert 'OK (1 test)' in Path('startup-evidence',name+'.txt').read_text(), name
-print('PASS: 11 real QA instrumentation executions; actual playback entry matrix, five cold starts, two profiles, 1080p/720p, English/Swedish; persistent data verified; no owner device.')
+print('PASS: 12 real QA instrumentation executions; actual playback entry matrix, five cold starts, two profiles, 1080p/720p, English/Swedish; persistent data verified; no owner device.')
 PYREQUIRED
 # R8 release-build gate: the shrunk/optimized APK that ships, not the debug build above.
 bash tools/run-release-startup-smoke.sh
