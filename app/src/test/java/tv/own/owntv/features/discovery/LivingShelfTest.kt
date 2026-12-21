@@ -30,6 +30,11 @@ class LivingShelfTest {
         val arranged = LivingShelf.arrange(listOf(row(DiscoveryKind.TOP), pinned, row(DiscoveryKind.HISTORY)), now)
         assertEquals(listOf("HISTORY:null", "provider:folder:1", "TOP:null"), arranged.map { it.key })
     }
+    @Test fun tonightOnTvComesRightAfterWishesAndBeforeThePersonalRows() {
+        val arranged = LivingShelf.arrange(listOf(row(DiscoveryKind.TOP), row(DiscoveryKind.HISTORY),
+            row(DiscoveryKind.ON_AIR), row(DiscoveryKind.WISHED)), now)
+        assertEquals(listOf("WISHED:null", "ON_AIR:null", "HISTORY:null", "TOP:null"), arranged.map { it.key })
+    }
     @Test fun secondsAndVariantsCountTowardsFreshness() {
         val seconds = folderRow(1, (now - 2 * day) / 1000)
         assertFalse(LivingShelf.stale(seconds, now))

@@ -68,9 +68,20 @@ class AskMinTvTest {
         val q = AskMinTv.parse("bra serier från 2000-talet")!!
         assertEquals(AskQuery.Kind.SERIES, q.kind)
         assertEquals(7.0, q.minRating!!, 0.0)
-        assertEquals(2000, q.yearFrom); assertEquals(2009, q.yearTo)
+        assertEquals(2000, q.yearFrom); assertEquals(2099, q.yearTo)
         // "kort" asks for a film, but an explicit "serie" is kept.
         assertEquals(AskQuery.Kind.SERIES, AskMinTv.parse("kort serie")!!.kind)
+    }
+
+    @Test fun swedishCenturiesAreCenturies() {
+        val old = AskMinTv.parse("svensk film från 1900-talet")!!
+        assertEquals(1900, old.yearFrom); assertEquals(1999, old.yearTo)
+        val first = AskMinTv.parse("filmer från 2000-talets första decennium")!!
+        assertEquals(2000, first.yearFrom); assertEquals(2009, first.yearTo)
+        // The two-digit form and the English plural stay the decade.
+        assertEquals(2009, AskMinTv.parse("action 00-talet")!!.yearTo)
+        assertEquals(2009, AskMinTv.parse("movies from the 2000s")!!.yearTo)
+        assertEquals(1999, AskMinTv.parse("thriller 1990-talet")!!.yearTo)
     }
 
     @Test fun twoDigitDecadesAroundTheCentury() {
