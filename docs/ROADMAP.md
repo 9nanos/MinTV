@@ -70,10 +70,6 @@ med PR-nummer.
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
   på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
   för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
-- [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
-  Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
-  "Försök igen" som har fokus, aldrig en tom svart yta. Klart: TV (#131),
-  Sport (#138), Film och Serier (#141); Sök i #124.
 - [ ] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, toppflikens kanalvy) och
   avsnittslistan i Serier: felläge med "Försök igen" när de inte går att läsa.
 
@@ -284,6 +280,12 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B24 del 1 (P1)** Sök: ett fel när biblioteket läses (sökning eller
+  hoppknapparnas listor) visar felpanelen med "Försök igen" i stället för att
+  krascha appen eller se ut som "Inget hittades". Filterknapparna döljs då, så
+  ▼ från sökfältet når knappen; hoppknapparnas listor lägger fokus på den.
+  Kategorinamnen på raderna tål också läsfel. `SearchOutcome`, test
+  `SearchOutcomeTest`. PR #124, 2026-12-19.
 - [x] **B27 (P2)** TMDB-genrerna lästes med fyra kopior av samma kod (två på Hem, Film, Serier)
   som på Android visade en JSON-`null` som genren "null". Nu en funktion, `MetadataStrings.list`,
   som hoppar över poster som inte är text; test `MetadataStringsTest`. PR #163, 2026-12-20.
