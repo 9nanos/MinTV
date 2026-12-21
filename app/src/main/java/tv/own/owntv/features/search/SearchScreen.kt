@@ -202,7 +202,9 @@ fun SearchScreen(
     // One filter button on lists that kind alone, uncapped; otherwise the kinds are grouped under headings.
     val singleKind = searching && kinds.size == 1
     val asked by vm.asked.collectAsStateWithLifecycle()
-    val entries = searchEntries(shown, grouped = !singleKind, capChannels = searching && !singleKind, asked = asked)
+    val filmSeries by vm.series.collectAsStateWithLifecycle()
+    val entries = searchEntries(shown, grouped = !singleKind, capChannels = searching && !singleKind, asked = asked,
+        filmSeries = filmSeries.takeIf { searching })
     // ▼ from the field and ▲ out of the results land on the first button that is on, else the first.
     val filterEntry = filterFocus.getValue(kinds.minOrNull() ?: SearchKind.entries.first())
     var filterFocused by remember { mutableStateOf<SearchKind?>(null) }
@@ -535,15 +537,17 @@ private fun Entry.channel(): ChannelEntity? = when (this) {
 
 /** The rows in display order; [grouped] puts each kind under its heading, else one flat list. */
 @Composable
-private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels: Boolean, asked: AskedIds? = null): List<Entry> {
+private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels: Boolean, asked: AskedIds? = null,
+    filmSeries: SeriesHits? = null): List<Entry> {
     val ask = stringResource(R.string.mintv_ask_heading)
     val live = stringResource(R.string.common_nav_live_tv)
     val movies = stringResource(R.string.common_nav_movies)
     val series = stringResource(R.string.common_nav_series)
     val onTv = stringResource(R.string.search_on_tv)
     val sep = dotSeparator()
-    return remember(results, grouped, capChannels, live, movies, series, onTv, sep, asked, ask) {
-        searchEntryRows(results, grouped, capChannels, SearchHeadings(live, onTv, movies, series, sep, ask), java.util.Locale.getDefault(), asked)
+    return remember(results, grouped, capChannels, live, movies, series, onTv, sep, asked, ask, filmSeries) {
+        searchEntryRows(results, grouped, capChannels, SearchHeadings(live, onTv, movies, series, sep, ask), java.util.Locale.getDefault(), asked,
+            filmSeries)
     }
 }
 
@@ -555,7 +559,7 @@ internal data class SearchHeadings(val live: String, val onTv: String, val movie
  *  "LABEL · n" heading per kind and, with [capChannels], keeps the first [ALL_TAB_CHANNELS] channels plus
  *  an "All n channels" row. Pure, so it is unit-tested. */
 internal fun searchEntryRows(results: SearchResults, grouped: Boolean, capChannels: Boolean, labels: SearchHeadings, locale: java.util.Locale,
-    asked: AskedIds? = null): List<Entry> {
+    asked: AskedIds? = null, filmSeries: SeriesHits? = null): List<Entry> {
     fun heading(label: String, n: Int, key: String) = Entry.Heading(label.uppercase(locale) + labels.separator + n.toString(), key)
     return if (!grouped) {
         results.channels.map { Entry.Channel(it) } + results.programmes.map { Entry.Programme(it) } +
@@ -572,15 +576,24 @@ internal fun searchEntryRows(results: SearchResults, grouped: Boolean, capChanne
                 add(heading(labels.onTv, results.programmes.size, "h-ontv"))
                 results.programmes.forEach { add(Entry.Programme(it)) }
             }
+            // Filmserier: the films of the series the search named lead, in release order, under its name.
+            val byId = results.movies.associateBy { it.id }
+            val seriesMovies = filmSeries?.movies?.mapNotNull { byId[it] }.orEmpty()
+            if (seriesMovies.size >= 2) {
+                add(heading(filmSeries!!.name, seriesMovies.size, "h-film-series"))
+                seriesMovies.forEach { add(Entry.Movie(it)) }
+            }
+            val inSeries = if (seriesMovies.size >= 2) seriesMovies.mapTo(HashSet()) { it.id } else emptySet()
             // F7b: the answers to a wish ("svensk komedi från 90-talet") lead under their own heading.
-            val askedMovies = asked?.let { a -> results.movies.filter { it.id in a.movies } }.orEmpty()
+            val askedMovies = asked?.let { a -> results.movies.filter { it.id in a.movies && it.id !in inSeries } }.orEmpty()
             val askedSeries = asked?.let { a -> results.series.filter { it.id in a.series } }.orEmpty()
             if (askedMovies.size + askedSeries.size > 0 && labels.ask.isNotEmpty()) {
                 add(heading(labels.ask, askedMovies.size + askedSeries.size, "h-ask"))
                 askedMovies.forEach { add(Entry.Movie(it)) }
                 askedSeries.forEach { add(Entry.Series(it)) }
             }
-            val movies = if (labels.ask.isEmpty()) results.movies else results.movies.filterNot { m -> askedMovies.any { it.id == m.id } }
+            val movies = (if (labels.ask.isEmpty()) results.movies else results.movies.filterNot { m -> askedMovies.any { it.id == m.id } })
+                .filterNot { it.id in inSeries }
             val series = if (labels.ask.isEmpty()) results.series else results.series.filterNot { s -> askedSeries.any { it.id == s.id } }
             if (movies.isNotEmpty()) {
                 add(heading(labels.movies, movies.size, "h-movies"))

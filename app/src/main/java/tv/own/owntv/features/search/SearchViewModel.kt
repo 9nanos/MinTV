@@ -74,6 +74,7 @@ class SearchViewModel internal constructor(
     private val wishlist: tv.own.owntv.features.discovery.WishlistStore,
     private val customize: CustomizationStore,
     private val askReader: AskReader,
+    private val filmSeries: FilmSeriesReader,
 ) : ViewModel() {
     /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
     private val scope = viewModelScope.loggingFailures("SearchViewModel")
@@ -251,10 +252,23 @@ class SearchViewModel internal constructor(
         )
     }
 
+    /** Filmserier: the film series a search names ("bond"), shown first under the series' own name. */
+    private val _series = MutableStateFlow<SeriesHits?>(null)
+    internal val series: StateFlow<SeriesHits?> = _series.asStateFlow()
+
+    private suspend fun withSeries(found: SearchResults, pid: Long, q: String): SearchResults {
+        _series.value = null
+        val hit = try { filmSeries.find(pid, ctx.value, q) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { null } ?: return found
+        _series.value = SeriesHits(hit.name, hit.movies.map { it.id }, hit.missing)
+        return found.copy(movies = (hit.movies + found.movies).distinctBy { it.id })
+    }
+
     private suspend fun search(q: String): SearchResults {
         val pid = currentProfileId() ?: return SearchResults()
         val found = searchReader.search(pid, ctx.value, q)
-        val results = withAsked(found, pid, q)
+        val results = withSeries(withAsked(found, pid, q), pid, q)
         // C14b Profilens lins: each title's copy in the profile's languages comes first.
         val lens = runCatching {
             tv.own.owntv.features.discovery.CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first())
