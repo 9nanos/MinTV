@@ -2,6 +2,9 @@
 
 package tv.own.owntv.features.series
 
+import tv.own.owntv.ui.components.StateAction
+import tv.own.owntv.ui.components.StateKind
+import tv.own.owntv.ui.components.StatePanel
 import tv.own.owntv.ui.components.onDpadLeft
 import tv.own.owntv.ui.stage.backdropLeftWash
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -1668,11 +1671,17 @@ private fun EpisodeView(
             loading && episodes.isEmpty() -> Box(epArea, contentAlignment = Alignment.Center) { OwnTVSpinner(sizeDp = 48) }
             episodes.isEmpty() -> Box(epArea, contentAlignment = Alignment.Center) {
                 val failure = episodesFailure
-                Text(
-                    if (failure != null) stringResource(R.string.content_episodes_load_failed, failure)
-                    else stringResource(R.string.content_no_episodes),
-                    style = stageText(20, 500), color = StageColors.Muted,
-                )
+                if (failure != null) {
+                    // B24c: a failed read offers "Försök igen" instead of a dead end; Down reaches it.
+                    StatePanel(
+                        title = stringResource(R.string.content_episodes_load_failed, failure),
+                        kind = StateKind.ERROR,
+                        action = StateAction(stringResource(R.string.common_retry), { vm.retryEpisodes() }),
+                        centered = true,
+                    )
+                } else {
+                    Text(stringResource(R.string.content_no_episodes), style = stageText(20, 500), color = StageColors.Muted)
+                }
             }
             isEpisodeGrid -> {
                 // 336 × 189 stills 26 apart, 5 across at 1920; a wider screen gains columns.

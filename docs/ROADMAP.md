@@ -74,8 +74,9 @@ med PR-nummer.
   Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
   "Försök igen" som har fokus, aldrig en tom svart yta. Klart: TV (#131),
   Sport (#138), Film och Serier (#141); Sök i #124.
-- [ ] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, toppflikens kanalvy) och
-  avsnittslistan i Serier: felläge med "Försök igen" när de inte går att läsa.
+- [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
+  med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
+  via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
 
 ## Spår C – Funktioner
 
