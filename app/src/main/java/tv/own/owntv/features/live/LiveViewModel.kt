@@ -877,23 +877,8 @@ class LiveViewModel(
      * provider's own short guide for the same hours ([GuideClock]). One provider request (cached by the
      * reader), asked only when the user opens the offset dialog. Null when there is nothing to suggest.
      */
-    suspend fun guideClockSuggestion(channel: ChannelEntity): Int? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val cust = custom.value
-        val offset = epgOffset.value
-        val provider = runCatching { epgReader.providerProgrammes(channel, cust, offset) }.getOrNull().orEmpty()
-        if (provider.size < GuideClock.MIN_PAIRS) return@withContext null
-        val stored = mutableSetOf<GuideClock.Slot>()
-        var at = provider.first().startMs - GUIDE_CLOCK_MARGIN_MS
-        val end = provider.last().stopMs + GUIDE_CLOCK_MARGIN_MS
-        while (at < end) {
-            epgReader.nowNextAt(channel, at, cust, offset)?.let { n ->
-                listOfNotNull(n.now, n.next).forEach { stored += GuideClock.Slot(it.title, it.startMs) }
-            }
-            at += GUIDE_CLOCK_STEP_MS
-        }
-        val residual = GuideClock.residualMinutes(stored.toList(), provider.map { GuideClock.Slot(it.title, it.startMs) })
-        GuideClock.suggestion(tv.own.owntv.core.epg.EpgShift.minutesFor(cust, channel, offset), residual)
-    }
+    suspend fun guideClockSuggestion(channel: ChannelEntity): Int? =
+        guideClockSuggestion(epgReader, channel, custom.value, epgOffset.value)
 
     /** The playlist's name, for the channel menu's "category · playlist" line. */
     fun sourceNameOf(sourceId: Long): String? = sourceById[sourceId]?.name
@@ -2753,7 +2738,3 @@ class LiveViewModel(
 
     }
 }
-
-/** F11: how far around the provider's few hours the stored guide is read, and in what steps. */
-private const val GUIDE_CLOCK_MARGIN_MS = 3 * 60 * 60_000L
-private const val GUIDE_CLOCK_STEP_MS = 30 * 60_000L

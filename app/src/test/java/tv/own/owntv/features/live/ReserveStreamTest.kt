@@ -8,6 +8,13 @@ import org.junit.Test
 import tv.own.owntv.player.PlaybackFailure
 
 class ReserveStreamTest {
+    @Test fun theSecondFreezeOfATuneSwitchesOnce() {
+        assertFalse(ReserveStream.switchesOnFreeze(0))
+        assertFalse(ReserveStream.switchesOnFreeze(1))
+        assertTrue(ReserveStream.switchesOnFreeze(2))
+        assertFalse(ReserveStream.switchesOnFreeze(3))
+    }
+
     @Test fun onlyStreamFailuresSwitch() {
         assertTrue(ReserveStream.switches(PlaybackFailure.Channel))
         assertTrue(ReserveStream.switches(PlaybackFailure.StreamLink))

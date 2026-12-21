@@ -65,8 +65,15 @@ internal object AskMinTv {
     private fun stemMatches(word: String, key: String): Boolean =
         if (key in WHOLE_WORD_GENRES) word == key else word.startsWith(key)
 
-    /** "90-talet", "1990-talet", "nittiotalet", "90s", "the 1990s" → 1990..1999. */
+    /**
+     * "90-talet", "1990-talet", "nittiotalet", "90s", "the 1990s" → 1990..1999.
+     * F7c: in Swedish "1900-talet" and "2000-talet" are the century (1900..1999, 2000..2099), unless
+     * the wish says "första decenniet"; "00-talet" and the English "2000s" stay the decade.
+     */
     private fun decade(text: String): Pair<Int, Int>? {
+        CENTURY.find(text)?.groupValues?.get(1)?.toInt()?.let { c ->
+            return if (FIRST_DECADE.containsMatchIn(text)) c to c + 9 else c to c + 99
+        }
         DECADE.find(text)?.groupValues?.get(1)?.let { d ->
             val n = d.toInt()
             val start = when {
@@ -82,6 +89,8 @@ internal object AskMinTv {
 
     private val WORD_SPLIT = Regex("""[^\p{L}\d-]+""")
     private val DECADE = Regex("""\b((?:19|20)?\d0)(?:-talet|-tal|s|'s)\b""")
+    private val CENTURY = Regex("""\b((?:19|20)00)-tal""")
+    private val FIRST_DECADE = Regex("""första\s+(?:decenni|tio)""")
     private val YEAR = Regex("""\b(?:från|from|år|in)\s+((?:19|20)\d\d)\b""")
     /** "med Brad Pitt", "with Meryl Streep": a capitalised name, read from the original text. */
     private val PERSON = Regex("""(?:\bmed\b|\bwith\b|\bstarring\b)\s+(\p{Lu}[\p{L}'-]+(?:\s+\p{Lu}[\p{L}'-]+){1,3})""")
@@ -126,3 +135,6 @@ internal object AskMinTv {
         listOf("musikal", "musical") to setOf("Music", "Musik"),
     )
 }
+
+/** The ids of the results that answer a wish (F7b), by section. */
+internal data class AskedIds(val movies: Set<Long>, val series: Set<Long>)

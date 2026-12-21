@@ -77,4 +77,14 @@ class SearchEntryRowsTest {
         assertEquals(listOf("h-ontv", "p3-1", "p3-2"), keys)
         assertEquals(keys.size, keys.toSet().size)
     }
+
+    @Test fun answersToAWishLeadUnderTheirOwnHeading() {
+        val withAsk = labels.copy(ask = "Fråga MinTV")
+        val results = SearchResults(movies = listOf(movie(1), movie(2), movie(3)), series = listOf(series(4), series(5)))
+        val keys = searchEntryRows(results, true, true, withAsk, sv, AskedIds(setOf(1L, 3L), setOf(5L))).map { it.key }
+        assertEquals(listOf("h-ask", "m1", "m3", "s5", "h-movies", "m2", "h-series", "s4"), keys)
+        // Without a wish the list is as before.
+        assertEquals(listOf("h-movies", "m1", "m2", "m3", "h-series", "s4", "s5"),
+            searchEntryRows(results, true, true, withAsk, sv, null).map { it.key })
+    }
 }

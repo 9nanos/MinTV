@@ -325,10 +325,7 @@ class HomeViewModel(
             try {
                 val extras = withContext(Dispatchers.IO) {
                     val cache = runCatching { resolveTrendingDetails(item).cache }.getOrNull()
-                    val genres = cache?.genresJson
-                        ?.let { json -> runCatching { org.json.JSONArray(json) }.getOrNull() }
-                        ?.let { a -> (0 until a.length()).mapNotNull { a.optString(it).takeIf(String::isNotBlank) } }
-                        .orEmpty()
+                    val genres = tv.own.owntv.features.metadata.MetadataStrings.list(cache?.genresJson)
                     TrendingExtras(
                         genres = genres,
                         versions = runCatching { versionCount(item) }.getOrDefault(1),

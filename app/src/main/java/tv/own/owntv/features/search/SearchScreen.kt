@@ -209,7 +209,8 @@ fun SearchScreen(
     val retryFocus = remember { FocusRequester() }
     // One filter button on lists that kind alone, uncapped; otherwise the kinds are grouped under headings.
     val singleKind = searching && kinds.size == 1
-    val entries = searchEntries(shown, grouped = !singleKind, capChannels = searching && !singleKind)
+    val asked by vm.asked.collectAsStateWithLifecycle()
+    val entries = searchEntries(shown, grouped = !singleKind, capChannels = searching && !singleKind, asked = asked)
     // ▼ from the field and ▲ out of the results land on the first button that is on, else the first.
     val filterEntry = filterFocus.getValue(kinds.minOrNull() ?: SearchKind.entries.first())
     var filterFocused by remember { mutableStateOf<SearchKind?>(null) }
@@ -480,7 +481,7 @@ fun SearchScreen(
                             )
                         }
                         is Entry.Movie -> SearchRow(
-                            title = e.movie.name,
+                            title = tv.own.owntv.features.metadata.VodTitles.display(e.movie.name),
                             line = vodRowLine(e.movie.year, e.movie.rating, e.movie.categoryId?.let { categoryNames[it] }),
                             tags = emptyList(), mark = marks[e.movie.sourceId],
                             onClick = { goTo(e) },
@@ -488,7 +489,7 @@ fun SearchScreen(
                             modifier = rowModifier,
                         )
                         is Entry.Series -> SearchRow(
-                            title = e.series.name,
+                            title = tv.own.owntv.features.metadata.VodTitles.display(e.series.name),
                             line = vodRowLine(e.series.year, e.series.rating, e.series.categoryId?.let { categoryNames[it] }),
                             tags = emptyList(), mark = marks[e.series.sourceId],
                             onClick = { goTo(e) },
@@ -563,24 +564,27 @@ private fun Entry.channel(): ChannelEntity? = when (this) {
 
 /** The rows in display order; [grouped] puts each kind under its heading, else one flat list. */
 @Composable
-private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels: Boolean): List<Entry> {
+private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels: Boolean, asked: AskedIds? = null): List<Entry> {
+    val ask = stringResource(R.string.mintv_ask_heading)
     val live = stringResource(R.string.common_nav_live_tv)
     val movies = stringResource(R.string.common_nav_movies)
     val series = stringResource(R.string.common_nav_series)
     val onTv = stringResource(R.string.search_on_tv)
     val sep = dotSeparator()
-    return remember(results, grouped, capChannels, live, movies, series, onTv, sep) {
-        searchEntryRows(results, grouped, capChannels, SearchHeadings(live, onTv, movies, series, sep), java.util.Locale.getDefault())
+    return remember(results, grouped, capChannels, live, movies, series, onTv, sep, asked, ask) {
+        searchEntryRows(results, grouped, capChannels, SearchHeadings(live, onTv, movies, series, sep, ask), java.util.Locale.getDefault(), asked)
     }
 }
 
 /** The group headings' labels and separator, already resolved from resources. */
-internal data class SearchHeadings(val live: String, val onTv: String, val movies: String, val series: String, val separator: String)
+internal data class SearchHeadings(val live: String, val onTv: String, val movies: String, val series: String, val separator: String,
+    val ask: String = "")
 
 /** [searchEntries] without Compose: channels, programmes, movies, series in that order; grouped adds a
  *  "LABEL · n" heading per kind and, with [capChannels], keeps the first [ALL_TAB_CHANNELS] channels plus
  *  an "All n channels" row. Pure, so it is unit-tested. */
-internal fun searchEntryRows(results: SearchResults, grouped: Boolean, capChannels: Boolean, labels: SearchHeadings, locale: java.util.Locale): List<Entry> {
+internal fun searchEntryRows(results: SearchResults, grouped: Boolean, capChannels: Boolean, labels: SearchHeadings, locale: java.util.Locale,
+    asked: AskedIds? = null): List<Entry> {
     fun heading(label: String, n: Int, key: String) = Entry.Heading(label.uppercase(locale) + labels.separator + n.toString(), key)
     return if (!grouped) {
         results.channels.map { Entry.Channel(it) } + results.programmes.map { Entry.Programme(it) } +
@@ -597,13 +601,23 @@ internal fun searchEntryRows(results: SearchResults, grouped: Boolean, capChanne
                 add(heading(labels.onTv, results.programmes.size, "h-ontv"))
                 results.programmes.forEach { add(Entry.Programme(it)) }
             }
-            if (results.movies.isNotEmpty()) {
-                add(heading(labels.movies, results.movies.size, "h-movies"))
-                results.movies.forEach { add(Entry.Movie(it)) }
+            // F7b: the answers to a wish ("svensk komedi från 90-talet") lead under their own heading.
+            val askedMovies = asked?.let { a -> results.movies.filter { it.id in a.movies } }.orEmpty()
+            val askedSeries = asked?.let { a -> results.series.filter { it.id in a.series } }.orEmpty()
+            if (askedMovies.size + askedSeries.size > 0 && labels.ask.isNotEmpty()) {
+                add(heading(labels.ask, askedMovies.size + askedSeries.size, "h-ask"))
+                askedMovies.forEach { add(Entry.Movie(it)) }
+                askedSeries.forEach { add(Entry.Series(it)) }
             }
-            if (results.series.isNotEmpty()) {
-                add(heading(labels.series, results.series.size, "h-series"))
-                results.series.forEach { add(Entry.Series(it)) }
+            val movies = if (labels.ask.isEmpty()) results.movies else results.movies.filterNot { m -> askedMovies.any { it.id == m.id } }
+            val series = if (labels.ask.isEmpty()) results.series else results.series.filterNot { s -> askedSeries.any { it.id == s.id } }
+            if (movies.isNotEmpty()) {
+                add(heading(labels.movies, movies.size, "h-movies"))
+                movies.forEach { add(Entry.Movie(it)) }
+            }
+            if (series.isNotEmpty()) {
+                add(heading(labels.series, series.size, "h-series"))
+                series.forEach { add(Entry.Series(it)) }
             }
         }
     }

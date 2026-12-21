@@ -244,12 +244,20 @@ class SearchViewModel internal constructor(
      * Fråga MinTV: a wish such as "svensk komedi från 90-talet" also searches by genre, year, language,
      * rating, length and cast. Two or more wishes lead the list; a single one follows the title hits.
      */
+    private val _asked = MutableStateFlow<AskedIds?>(null)
+    /** F7b: which results answer a wish of two or more parts, so Search can head them "Fråga MinTV". */
+    internal val asked: StateFlow<AskedIds?> = _asked.asStateFlow()
+
     private suspend fun withAsked(found: SearchResults, pid: Long, q: String): SearchResults {
+        _asked.value = null
         val ask = AskMinTv.parse(q) ?: return found
         val answer = try { askReader.ask(pid, ctx.value, ask) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (_: Exception) { return found }
         val lead = ask.signals >= 2
+        if (lead && (answer.movies.isNotEmpty() || answer.series.isNotEmpty())) {
+            _asked.value = AskedIds(answer.movies.mapTo(HashSet()) { it.id }, answer.series.mapTo(HashSet()) { it.id })
+        }
         return found.copy(
             movies = (if (lead) answer.movies + found.movies else found.movies + answer.movies).distinctBy { it.id },
             series = (if (lead) answer.series + found.series else found.series + answer.series).distinctBy { it.id },

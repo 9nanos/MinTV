@@ -732,6 +732,10 @@ class EpgViewModel(
     /** The global guide shift — the per-channel dialog's "follow global" default. */
     fun globalEpgShift(): Int = epgOffset.value
 
+    /** F11: the offset dialog's suggestion, the same comparison Live TV makes ([tv.own.owntv.features.live.GuideClock]). */
+    suspend fun guideClockSuggestion(channel: ChannelEntity): Int? =
+        tv.own.owntv.features.live.guideClockSuggestion(liveEpgReader, channel, custom.value, epgOffset.value)
+
     /** Shift this channel's guide by [minutes] (null → follow the global offset), then refresh. */
     fun setEpgShift(channel: ChannelEntity, minutes: Int?) {
         scope.launch {

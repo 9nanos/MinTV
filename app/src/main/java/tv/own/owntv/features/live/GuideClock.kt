@@ -50,3 +50,33 @@ internal object GuideClock {
     fun suggestion(currentShift: Int, residual: Int?): Int? =
         residual?.takeIf { it != 0 }?.let { (currentShift + it).takeIf { s -> s in -12 * 60..14 * 60 } }
 }
+
+/** How far around the provider's few hours the stored guide is read, and in what steps. */
+private const val GUIDE_CLOCK_MARGIN_MS = 3 * 60 * 60_000L
+private const val GUIDE_CLOCK_STEP_MS = 30 * 60_000L
+
+/**
+ * The offset to suggest for [channel]'s guide: the provider's own short guide (one request, cached by
+ * [reader]) against the stored guide for the same hours. Live TV's and the Guide's offset dialogs both
+ * ask this, only when opened. Null when there is nothing to suggest.
+ */
+internal suspend fun guideClockSuggestion(
+    reader: tv.own.owntv.core.live.LiveEpgReader,
+    channel: tv.own.owntv.core.database.entity.ChannelEntity,
+    cust: tv.own.owntv.core.customize.SectionCustomizations,
+    offset: Int,
+): Int? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    val provider = runCatching { reader.providerProgrammes(channel, cust, offset) }.getOrNull().orEmpty()
+    if (provider.size < GuideClock.MIN_PAIRS) return@withContext null
+    val stored = mutableSetOf<GuideClock.Slot>()
+    var at = provider.first().startMs - GUIDE_CLOCK_MARGIN_MS
+    val end = provider.last().stopMs + GUIDE_CLOCK_MARGIN_MS
+    while (at < end) {
+        reader.nowNextAt(channel, at, cust, offset)?.let { n ->
+            listOfNotNull(n.now, n.next).forEach { stored += GuideClock.Slot(it.title, it.startMs) }
+        }
+        at += GUIDE_CLOCK_STEP_MS
+    }
+    val residual = GuideClock.residualMinutes(stored.toList(), provider.map { GuideClock.Slot(it.title, it.startMs) })
+    GuideClock.suggestion(tv.own.owntv.core.epg.EpgShift.minutesFor(cust, channel, offset), residual)
+}

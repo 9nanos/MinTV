@@ -1026,7 +1026,9 @@ fun SettingsScreen(
     }
 
     // A fresh entry from More: the page's first row (a search start focuses the field instead).
-    if (onBack != null) {
+    // Not under the top tab bar: there opening Profil keeps focus on the tab, and ▼ enters the category
+    // menu. Taking the first row here made the first ▼ land in the rows and later ones in the menu.
+    if (onBack != null && !tv.own.owntv.features.shell.LocalNativeTopNavigation.current) {
         LaunchedEffect(Unit) {
             if (returningRowFocus != null || start?.search == true) return@LaunchedEffect
             repeat(10) {
