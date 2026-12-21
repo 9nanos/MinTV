@@ -1583,6 +1583,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	tv
 1	technical	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+
+1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchFieldRow.kt	search-field
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	Search read failed: $what
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	SearchViewModel
 3	empty	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	\0
