@@ -15,3 +15,7 @@ HSPLtv/own/owntv/OwnTVApp**;->**(**)**
 # A6b 2026-12-19: Hem förhandsladdar rälsernas logotyper efter första lediga huvudtråden.
 HSPLtv/own/owntv/ui/components/ImagePrefetchKt**;->**(**)**
 HSPLtv/own/owntv/MainActivity**;->**(**)**
+# C17 del 2 2026-12-20: Kvällens kanal-raden på Hem (bara QA) och dess delade tablåhjälpare.
+HSPLtv/own/owntv/features/eveningchannel/EveningHomeRowKt**;->**(**)**
+HSPLtv/own/owntv/features/eveningchannel/EveningHomeState**;->**(**)**
+HSPLtv/own/owntv/features/eveningchannel/EveningChannelsSectionKt**;->**(**)**

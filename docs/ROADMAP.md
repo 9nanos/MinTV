@@ -128,7 +128,8 @@ med PR-nummer.
   visar "Ikväll för dig", "Skräck" och "Svenskt" ur den lokala filmkatalogen med
   nu/sedan och minuter kvar; OK startar filmen på beräknad position, "Se från början"
   från 0. Tablån är `EveningSchedule` (seedad blandning från fast epok), test:
-  `EveningScheduleTest`, `EveningChannelsTest`. Kvar: kanalerna i Live TV-guiden
+  `EveningScheduleTest`, `EveningChannelsTest`. Del 2: rad på Hem (QA), sist på Hem,
+  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`). Kvar: kanalerna i Live TV-guiden
   som EPG-rader, "Se från början" och nu/nästa i spelaren (zappa mellan
   kvällskanalerna), fokusåterställning efter spelaren, att uppspelningen inte
   skriver Fortsätt titta-position, fler kanaler (t.ex. årtionden via metadata),
