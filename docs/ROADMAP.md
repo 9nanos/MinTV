@@ -290,7 +290,7 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
 - [x] **D11 del 1 (P2)** Cores XMLTV-läsare testas på välformade flöden i appens JVM-tester
-  (`XmltvParserReadsTest`): logga, kanalfilter, titel, beskrivning och detaljraden. PR #NN, 2026-12-21.
+  (`XmltvParserReadsTest`): logga, kanalfilter, titel, beskrivning och detaljraden. PR #178, 2026-12-21.
 - [x] **B27 (P2)** TMDB-genrerna lästes med fyra kopior av samma kod (två på Hem, Film, Serier)
   som på Android visade en JSON-`null` som genren "null". Nu en funktion, `MetadataStrings.list`,
   som hoppar över poster som inte är text; test `MetadataStringsTest`. PR #163, 2026-12-20.
