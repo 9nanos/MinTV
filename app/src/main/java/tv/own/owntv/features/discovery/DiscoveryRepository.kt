@@ -27,7 +27,8 @@ import tv.own.owntv.core.trending.TrendingScheduleStore
 internal class DiscoveryRepository(private val db: OwnTVDatabase, private val settings: SettingsRepository,
     private val customize: CustomizationStore, private val provider: MetadataProvider, private val schedule: TrendingScheduleStore,
     private val wishlist: WishlistStore, private val visits: VisitStore, private val shadows: FavoriteShadowStore,
-    private val seasonWatches: tv.own.owntv.features.series.SeasonWatchStore) {
+    private val seasonWatches: tv.own.owntv.features.series.SeasonWatchStore,
+    private val onAir: tv.own.owntv.features.series.SeriesOnAirReader? = null) {
     private val mutex = Mutex()
     private var retryAt = 0L
     private val revision = MutableStateFlow(0L)
@@ -182,8 +183,20 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             if (favoriteCards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.FAVORITES, favoriteCards.sortedBy { favoriteRank.getValue(it.id) }))
             if (historyCards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.HISTORY, historyCards.sortedBy { historyRank.getValue(it.id) }))
         }
-        val rows = LivingShelf.arrange(personal + folderCollector.rows() + collector.rows(), System.currentTimeMillis())
-        val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING }).flatMap { it.cards }
+        // F10 del 3 (QA): the shows this profile follows that are on a channel it has, now or within 12 hours.
+        val airing = if (type == MetadataType.TV && onAir != null && tv.own.owntv.features.series.seriesOnAirEnabled()) {
+            val followed = (favoriteCards + historyCards).distinctBy { it.id }
+            val found = onAir.tonight(followed.map { it.id to it.name }).toMap()
+            followed.mapNotNull { card ->
+                found[card.id]?.let { hit ->
+                    card.copy(airing = SeriesAiring(hit.programme.startMs, hit.programme.stopMs,
+                        tv.own.owntv.core.live.ProviderTags.parse(hit.channel.name).name))
+                }
+            }.sortedBy { it.airing?.startMs }
+        } else emptyList()
+        val onAirRow = if (airing.isEmpty()) emptyList() else listOf(DiscoveryRow(DiscoveryKind.ON_AIR, airing))
+        val rows = LivingShelf.arrange(onAirRow + personal + folderCollector.rows() + collector.rows(), System.currentTimeMillis())
+        val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING && it.kind != DiscoveryKind.ON_AIR }).flatMap { it.cards }
             .filterNot { it.external }
             .distinctBy { it.stableKey }.take(6)
         var hero: DiscoveryHero? = null

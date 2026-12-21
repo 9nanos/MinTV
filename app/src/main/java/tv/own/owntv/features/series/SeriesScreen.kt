@@ -184,6 +184,8 @@ fun SeriesScreen(
     /** Hands the shell this screen's way in from the rail (Separate: the open category; Cinematic: the title). */
     onEntryHook: (((() -> Boolean)?) -> Unit)? = null,
     onSeriesClosed: (() -> Unit)? = null,
+    /** F10: "21:00 on SVT1" on the series page goes to that channel; null hides the button. */
+    onGoToChannel: ((tv.own.owntv.core.database.entity.ChannelEntity) -> Unit)? = null,
 ) {
     val vm: SeriesViewModel = koinViewModel()
     // Locking and unlocking are one pair: the pin belongs to this screen's lifetime, not to the view
@@ -223,6 +225,7 @@ fun SeriesScreen(
             restoreFocus = restoreFocus,
             onRestored = onRestored,
             modifier = modifier,
+            onGoToChannel = onGoToChannel,
         )
     } else {
         // Not in a show → nothing episode-specific to restore; clear the flag so it doesn't linger.
@@ -1209,15 +1212,6 @@ private fun SeriesGrid(
     InAppToast(toast)
 }
 
-/** Parse a stored JSON array of strings (genres/cast); empty on null/blank/bad JSON. */
-private fun jsonStringList(json: String?): List<String> {
-    if (json.isNullOrBlank()) return emptyList()
-    return runCatching {
-        val arr = org.json.JSONArray(json)
-        (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotBlank() } }
-    }.getOrDefault(emptyList())
-}
-
 /** Build the fullscreen TMDB-details payload for a series, applying the source mode's merge precedence. */
 @Composable
 private fun buildSeriesDetails(
@@ -1245,7 +1239,7 @@ private fun buildSeriesDetails(
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         posterUrl = poster,
         metaLine = metaLine,
-        genres = jsonStringList(meta?.genresJson),
+        genres = tv.own.owntv.features.metadata.MetadataStrings.list(meta?.genresJson),
         plot = plot,
         cast = tv.own.owntv.core.metadata.MetadataCast.parse(meta?.castJson),
     )
@@ -1297,6 +1291,7 @@ private fun EpisodeView(
     restoreFocus: Boolean,
     onRestored: () -> Unit,
     modifier: Modifier,
+    onGoToChannel: ((tv.own.owntv.core.database.entity.ChannelEntity) -> Unit)? = null,
 ) {
     val alreadyDownloadedMessage = stringResource(R.string.content_already_downloaded)
     val refetchingTmdbMessage = stringResource(R.string.content_refetching_tmdb)
@@ -1326,6 +1321,7 @@ private fun EpisodeView(
     val seasonMeta by vm.seasonEpisodeMeta.collectAsStateWithLifecycle()
     val healthGaps by vm.seriesHealth.collectAsStateWithLifecycle()
     val seasonWatches by vm.seasonWatches.collectAsStateWithLifecycle()
+    val onAir = rememberSeriesOnAir(series, enabled = onGoToChannel != null)
     // Long-running shows have more seasons than fit on one line (12+): the tabs scroll.
     val seasonRowState = androidx.compose.foundation.lazy.rememberLazyListState()
     val selFocus = remember { FocusRequester() }
@@ -1571,6 +1567,11 @@ private fun EpisodeView(
                         onClick = { vm.toggleSeasonWatch(series, missingSeason) },
                         icon = OwnTVIcon.BELL, iconFilled = watching, height = 60.mpx, textSize = 20,
                     )
+                }
+                // F10: the show is on a channel you have, now or within the next hours.
+                if (onAir != null && onGoToChannel != null) {
+                    SeriesOnAirButton(onAir) { onGoToChannel(onAir.channel) }
+                    SeriesOnAirRemindButton(onAir)
                 }
                 if (downloadsAllowed && (visibleEpisodes.isNotEmpty() || seasonEpisodes.isNotEmpty())) {
                     StageButton(
@@ -2021,7 +2022,7 @@ internal fun seriesTitleInfo(
             ?: series.backdropUrl?.takeIf { it.isNotBlank() },
         posterUrl = if (tmdbWins) tmdbPoster ?: providerPoster else providerPoster ?: tmdbPoster,
         year = if (tmdbWins) meta?.year ?: series.year else series.year ?: meta?.year,
-        genres = jsonStringList(meta?.genresJson),
+        genres = tv.own.owntv.features.metadata.MetadataStrings.list(meta?.genresJson),
         runtimeSecs = null,
         rating = if (tmdbWins) meta?.rating?.takeIf { it > 0 } ?: series.rating?.takeIf { it > 0 }
             else series.rating?.takeIf { it > 0 } ?: meta?.rating?.takeIf { it > 0 },

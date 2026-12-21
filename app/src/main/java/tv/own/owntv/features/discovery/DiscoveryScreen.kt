@@ -284,4 +284,5 @@ internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = 
     DiscoveryKind.WISHED -> R.string.mintv_wish_found_row
     DiscoveryKind.MISSING -> R.string.mintv_wish_missing_row
     DiscoveryKind.NEW_SINCE -> R.string.mintv_new_since_row
+    DiscoveryKind.ON_AIR -> R.string.mintv_onair_row
 })

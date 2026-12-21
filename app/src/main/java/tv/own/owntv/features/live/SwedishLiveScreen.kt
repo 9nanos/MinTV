@@ -152,8 +152,16 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     }
     // Down may arrive before the database reader/grid is ready. Keep the intent profile/category
     // scoped; a subsequent navigation key cancels it instead of stealing focus on data arrival.
-    LaunchedEffect(categoryEntryRequest, loaded, groups) {
-        if (categoryEntryRequest == 0 || !loaded) return@LaunchedEffect
+    LaunchedEffect(categoryEntryRequest, loaded, groups, showEvening) {
+        if (categoryEntryRequest == 0) return@LaunchedEffect
+        if (showEvening) {
+            repeat(30) {
+                if (eveningEntry.requestSafely()) { categoryEntryRequest = 0; return@LaunchedEffect }
+                withFrameNanos { }
+            }
+            categoryEntryRequest = 0; return@LaunchedEffect
+        }
+        if (!loaded) return@LaunchedEffect
         // A collection that could not be read hands Down to its "Try again".
         if (channelsPanel(failed, groups.isNotEmpty()) == StateKind.ERROR) {
             retryFocus.requestSafely(); categoryEntryRequest = 0; return@LaunchedEffect
@@ -180,10 +188,18 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     }
     var categoryHasFocus by remember { mutableStateOf(false) }
     val reportEntry by rememberUpdatedState(onEntryHook)
+    val eveningShown by rememberUpdatedState(showEvening)
     DisposableEffect(profile, loaded, groups) {
         // The grid may not have composed its cards yet when the rows have loaded: then hold the selector
         // and retry through the deferred ▼, which any other key cancels.
-        reportEntry?.invoke { if (!loaded) false else { scope.launch { if (!restoreChannel()) categoryEntryRequest++ }; true } }
+        reportEntry?.invoke {
+            when {
+                // Kvällens kanal shows instead of the grid: ▼ from the tab enters it, not the hidden grid.
+                eveningShown -> eveningEntry.requestSafely()
+                !loaded -> false
+                else -> { scope.launch { if (!restoreChannel()) categoryEntryRequest++ }; true }
+            }
+        }
         onDispose { reportEntry?.invoke(null) }
     }
     // This destination has no preview surface. Returning from fullscreen must also silence Exo
@@ -318,7 +334,8 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         }, channels = {
             if (showEvening) {
                 var eveningHasFocus by remember { mutableStateOf(false) }
-                androidx.activity.compose.BackHandler(enabled = eveningHasFocus) { categoryFocus.requestSafely() }
+                // Back from Kvällens kanal reaches the TV tab in one press, like the channel grid.
+                androidx.activity.compose.BackHandler(enabled = eveningHasFocus) { onHeader?.invoke() ?: categoryFocus.requestSafely() }
                 tv.own.owntv.features.eveningchannel.EveningChannelsSection(profile, context.second, eveningEntry, onFullscreenMovie,
                     Modifier.fillMaxSize().onFocusChanged { eveningHasFocus = it.hasFocus })
                 return@SwedishChannelGridFrame
