@@ -100,6 +100,12 @@ class SourceImporter(
     private val _state = MutableStateFlow<ImportState>(ImportState.Idle)
     val state: StateFlow<ImportState> = _state.asStateFlow()
 
+    /** Backup restore; ends in a state on every path, a throw included — see [BackupRestoreFlow]. */
+    // Setup has no PIN step: a protected profile already on this device is left as it is.
+    private val restoreFlow = BackupRestoreFlow(
+        BackupRestoreOps.of(backup) { protection.heldBack(activeId = createdProfileId) }, _state,
+    ) { syncRestoredSources() }
+
     private val _progress = MutableStateFlow<ImportStage?>(null)
     val progress: StateFlow<ImportStage?> = _progress.asStateFlow()
 
@@ -429,23 +435,7 @@ class SourceImporter(
         sections: Set<BackupManager.Section> = BackupManager.Section.entries.toSet(),
         /** Also take another device's hardware settings — see [BackupManager.import]. */
         deviceSettings: Boolean = false,
-    ): Boolean {
-        _state.value = ImportState.Running
-        // A sealed .own reveals nothing before it is decrypted — ask for the password first.
-        if (backup.isSealed(file)) {
-            _state.value = ImportState.NeedPassword(file, sealed = true)
-            return false
-        }
-        val inspection = backup.sectionsIn(file).getOrElse {
-            _state.value = ImportState.Failed(SetupFailure.BackupRead)
-            return false
-        }
-        if (inspection.encrypted) {
-            _state.value = ImportState.NeedPassword(file)
-            return false
-        }
-        return doRestore(file, null, sections, deviceSettings)
-    }
+    ): Boolean = restoreFlow.importBackup(file, sections, deviceSettings)
 
     /** Continue an encrypted restore once the user provides (or skips, password = null) the passphrase. */
     suspend fun restoreWithPassword(
@@ -453,42 +443,7 @@ class SourceImporter(
         password: String?,
         sections: Set<BackupManager.Section> = BackupManager.Section.entries.toSet(),
         deviceSettings: Boolean = false,
-    ): Boolean {
-        _state.value = ImportState.Running
-        return doRestore(file, password, sections, deviceSettings)
-    }
-
-    private suspend fun doRestore(
-        file: File,
-        password: String?,
-        sections: Set<BackupManager.Section>,
-        deviceSettings: Boolean,
-    ): Boolean =
-        // Setup has no PIN step: a protected profile already on this device is left as it is.
-        backup.import(
-            file, sections, backupPassword = password, deviceSettings = deviceSettings,
-            holdBack = protection.heldBack(activeId = createdProfileId),
-        ).fold(
-            onSuccess = { summary ->
-                val needPassword = if (BackupManager.Section.SOURCES in sections) syncRestoredSources() else emptyList()
-                _state.value = ImportState.Success(
-                    restoredItems = summary.items,
-                    passwordsOmitted = password.isNullOrBlank(),
-                    needPassword = needPassword,
-                    skippedSources = summary.skippedSources,
-                    invalidLocale = summary.invalidLocale,
-                )
-                true
-            },
-            onFailure = {
-                if (it is BackupManager.WrongPasswordException) {
-                    _state.value = ImportState.NeedPassword(file, retry = true, sealed = backup.isSealed(file))
-                } else {
-                    _state.value = ImportState.Failed(SetupFailure.Restore)
-                }
-                false
-            },
-        )
+    ): Boolean = restoreFlow.restoreWithPassword(file, password, sections, deviceSettings)
 
     /**
      * A restore brings back playlists, not their catalogues, and favourites and history only show once
