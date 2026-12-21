@@ -278,6 +278,13 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   ▼ från sökfältet når knappen; hoppknapparnas listor lägger fokus på den.
   Kategorinamnen på raderna tål också läsfel. `SearchOutcome`, test
   `SearchOutcomeTest`. PR #124, 2026-12-19.
+- [x] **B26 (P2)** Lokala JSON-lagringar som läste allt-eller-inget: en trasig rad tömmer inte
+  längre hela listan. Sportvalen (`SportPreferencesCodec`) och hockeyjournalen
+  (`HockeyDiagnostics.events`) i PR #136; kanalvalen per profil (`decodeSwedishChoices`: ordning,
+  dolda kanaler och föredragen källa) i PR #161, 2026-12-20. Granskade utan ändring: Bevaka-listan, Hem-raderna,
+  favoritskuggan, säsongsbevakningen (läser redan rad för rad) och genrelistorna; `HubCacheCodec` är en cache och
+  får tömmas. B26b i samma PR: TVmatchens sändningscache (`readBroadcastCache`) läser tilldelningar, index och
+  försök rad för rad, så en trasig rad inte längre nollställer robots- och villkorsstämplarna.
 - [x] **D10 del 4 (P1)** Sök: fler tester för `AskMinTv` (böjda svenska ord,
   serier, decennier, personnamn) och nya `RevealPositionTest` för Gå till-positionen
   (sidor, saknad rad, läsfel, `maxRows`). Buggfix: genrestammen "war" matchade
@@ -332,11 +339,6 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   som förut. `catalogReadFailed`, test `CatalogReadFailedTest`. TV-fliken fick
   sin felpanel i #131. Kvar i B24b: Kanaler-rutnätet (`LiveScreen`). PR #141,
   2026-12-20.
-- [x] **B26 (P2)** Lokala JSON-lagringar som läste allt-eller-inget: sportvalen
-  (`SportPreferencesCodec`, ett okänt lag-id tömde alla följda lag) och
-  `HockeyDiagnostics.events` läser nu rad för rad (#136). Granskade och redan
-  radvisa: `WishlistCodec`, `HomeSections`; `HubCacheCodec` är en cache och får
-  tömmas. 2026-12-20.
 - [x] **B24b del 3 (P1)** Kanaler-listan (`LiveScreen`, hela biblioteket) visar
   samma felpanel med "Försök igen" när första sidan inte går att läsa, via
   `catalogReadFailed` och `channels.retry()`. Därmed har alla skärmar i B24b
