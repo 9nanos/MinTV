@@ -35,4 +35,6 @@
   <string name="mintv_wish_search_title">Not here yet? Watch for it and MinTV tells you when your provider adds it.</string>
   <string name="mintv_wish_search_action">Watch for %1$s</string>
   <string name="mintv_wish_search_watching">Watching %1$s ✓</string>
+  <string name="mintv_mine_movies_row">My films</string>
+  <string name="mintv_mine_series_row">My series</string>
 </resources>

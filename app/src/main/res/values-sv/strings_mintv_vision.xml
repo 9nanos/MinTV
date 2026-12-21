@@ -35,4 +35,6 @@
   <string name="mintv_wish_search_title">Inte här än? Bevaka, så säger MinTV till när leverantören lägger till den.</string>
   <string name="mintv_wish_search_action">Bevaka %1$s</string>
   <string name="mintv_wish_search_watching">Bevakas: %1$s ✓</string>
+  <string name="mintv_mine_movies_row">Mina filmer</string>
+  <string name="mintv_mine_series_row">Mina serier</string>
 </resources>

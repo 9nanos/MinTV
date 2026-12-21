@@ -285,4 +285,5 @@ internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = 
     DiscoveryKind.MISSING -> R.string.mintv_wish_missing_row
     DiscoveryKind.NEW_SINCE -> R.string.mintv_new_since_row
     DiscoveryKind.ON_AIR -> R.string.mintv_onair_row
+    DiscoveryKind.MINE -> if (type == MetadataType.MOVIE) R.string.mintv_mine_movies_row else R.string.mintv_mine_series_row
 })
