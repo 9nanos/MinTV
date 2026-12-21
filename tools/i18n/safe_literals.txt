@@ -1478,6 +1478,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	War & Politics
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Western
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	[^\\p{L}\\d-]+
+1	regex	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	\\b((?:19|20)00)-tal
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	\\b((?:19|20)?\\d0)(?:-talet|-tal|s|'s)\\b
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	\\b(?:från|from|år|in)\\s+((?:19|20)\\d\\d)\\b
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	action
@@ -1510,6 +1511,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	finsk
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	finska
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	funny
+1	regex	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	första\\s+(?:decenni|tio)
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	good
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	high rated
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	horror
@@ -1600,6 +1602,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	tv
 1	technical	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+
+1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchFieldRow.kt	search-field
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	Search read failed: $what
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	SearchViewModel
 3	empty	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	\0
@@ -1639,6 +1642,12 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/series/SeasonWatch.kt	season
 1	protocol	app/src/main/java/tv/own/owntv/features/series/SeasonWatch.kt	series
 1	protocol	app/src/main/java/tv/own/owntv/features/series/SeasonWatch.kt	title
+3	empty	app/src/main/java/tv/own/owntv/features/series/SeriesOnAir.kt	\0
+1	regex	app/src/main/java/tv/own/owntv/features/series/SeriesOnAir.kt	:|\\s[-–]\\s
+1	regex	app/src/main/java/tv/own/owntv/features/series/SeriesOnAir.kt	['’]
+1	regex	app/src/main/java/tv/own/owntv/features/series/SeriesOnAir.kt	[^\\p{L}\\p{N}]+
+1	regex	app/src/main/java/tv/own/owntv/features/series/SeriesOnAir.kt	\\s*\\((?:19|20)\\d\\d\\)\\s*$
+1	protocol	app/src/main/java/tv/own/owntv/features/series/SeriesOnAirButton.kt	qa
 1	empty	app/src/main/java/tv/own/owntv/features/series/SeriesScreen.kt	\0
 2	protocol	app/src/main/java/tv/own/owntv/features/series/SeriesScreen.kt	,
 2	preference-key	app/src/main/java/tv/own/owntv/features/series/SeriesScreen.kt	delete_subtitles

@@ -6,6 +6,9 @@
   <string name="mintv_season_watch">Watch for season %1$d</string>
   <string name="mintv_season_watching">Watching for season %1$d</string>
   <string name="mintv_reserve_switched">Switched to a backup stream</string>
+  <string name="mintv_onair_row">On TV tonight</string>
+  <string name="mintv_onair_now">On now on %1$s</string>
+  <string name="mintv_onair_at">%1$s on %2$s</string>
   <string name="mintv_source_holds">Usually steady</string>
   <string name="mintv_source_troubled">Often troubled</string>
   <string name="mintv_guide_clock_suggested">The provider’s own guide suggests %1$s</string>

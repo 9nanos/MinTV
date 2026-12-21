@@ -153,14 +153,6 @@ med PR-nummer.
   Del 1 (#62): `remoteOnlyJourneyKeepsFocusOnEveryMainTab` går igenom alla sex
   flikar med bara D-pad och Tillbaka och larmar om fokus försvinner, hamnar på fel
   flik eller om Tillbaka kräver mer än ett tryck. Kvar: dialoger och undersidor.
-- [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
-  inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
-  ligger i OwnTV_Core.
-  Del 1 klar 2026-12-19: Hems sparade rader (`HomeSectionsCodecTest`) och
-  Bevaka-listan (`WishlistCodecTest`). Del 3 klar 2026-12-20: SHL-kanalvalen
-  (`ShlChannelChoiceCodecTest`). Del 4 klar 2026-12-20: Sök (Fråga MinTV och
-  Gå till-positionen). Kanalvalens codec fanns redan i del 1. Kvar: profiler och
-  PIN/kategorilås (ligger i OwnTV_Core).
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
@@ -234,11 +226,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   bricka överallt, välj bästa versionen efter profilens språkval, övriga
   versioner på långtryck. Osäkra matchningar slås aldrig ihop. (Tvättade
   titlar på affischerna är klart, F2 del 1.)
-- [ ] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
+- [x] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
   sökträffarna och i spelarens titelrad (`VodTitles.display`). Del 1:
   detaljsidorna (rubrik, menyer, listvy), Fortsätt titta, spelarens titel
   för film och serie samt extern spelare. Lagrade titlar (historik) orörda.
-  Kvar: sökträffarna.
+  Del 2: film- och serieträffarna i Sök.
 - [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
   (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
   med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
@@ -266,10 +258,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   visar svaren (två eller fler önskemål först). F7b: svaren på ett önskemål
   med två eller fler delar får rubriken "Fråga MinTV · n" överst i Sök. Kvar
   som F7d: tolkningen visad som filterknappar som går att slå av.
-- [ ] **F7c (P2)** Fråga MinTV läser "1900-talet" och "2000-talet" som
-  decennierna 1900–1909 och 2000–2009, men på svenska betyder de oftast
-  århundradet. Bestäm tolkning (århundrade, eller decennium bara för
-  "2000-talets första decennium") och testa i `AskMinTvTest`.
+- [x] **F7c (P2)** Fråga MinTV läser "1900-talet" och "2000-talet" som
+  århundradet (1900–1999, 2000–2099); "2000-talets första decennium",
+  "00-talet" och engelska "2000s" är decenniet. Testat i `AskMinTvTest`.
 
 - [ ] **F8 (P1)** Lärd introhoppning: lär sig av dina egna hopp i början av
   avsnitten och hoppar över introt själv från tredje avsnittet
@@ -281,14 +272,27 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   hålla"/"Brukar strula". Kvar: släppa ur QA efter ett par veckors användning,
   ev. visa i kanallistan.
 - [ ] **F10 (P2)** Serien i tablån: "I tablån i kväll" för serier du följer,
-  med påminnelse eller catch-up.
+  med påminnelse eller catch-up. Del 1+2 (QA, #153): seriesidan visar
+  "21:00 på SVT1"/"Nu på SVT1" (strikt titelmatchning, `SeriesOnAir`) och
+  "Påminn mig". Kvar: Hem-raden "I tablån i kväll".
 - [ ] **F11 (P2)** Guidens klocka rättar sig själv: föreslå rättning när XMLTV
-  och leverantörens korta EPG skiljer en hel/halv timme.
+  och leverantörens korta EPG skiljer en hel/halv timme. Del 1 (QA, #157):
+  Live-TV:s tidsförskjutningsdialog förväljer förslaget (`GuideClock`). Kvar:
+  samma förslag i Guidens dialog.
 
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B27 (P2)** TMDB-genrerna lästes med fyra kopior av samma kod (två på Hem, Film, Serier)
+  som på Android visade en JSON-`null` som genren "null". Nu en funktion, `MetadataStrings.list`,
+  som hoppar över poster som inte är text; test `MetadataStringsTest`. PR #163, 2026-12-20.
+- [x] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och inställnings-codecs.
+  Appdelen klar i del 1–4 (Hems rader, Bevaka, kanalval, SHL-kanalval, Sök). Profiler och
+  PIN/kategorilås har redan tester i Core (`core/v5.2`): `PinTest`, `ProfileProtectionTest`,
+  `SettingsPinLockTest`, `CustomizePinStoreTest`, `PinAttemptLimiterTest`, `CategoryLockRulesTest`,
+  `CategoryUnlockSessionTest`, `RelockProfileTest`, `ProfilePositionsTest` (56 fall). Bockad vid
+  granskning i PR #163, 2026-12-20.
 - [x] **B26 (P2)** Lokala JSON-lagringar som läste allt-eller-inget: en trasig rad tömmer inte
   längre hela listan. Sportvalen (`SportPreferencesCodec`) och hockeyjournalen
   (`HockeyDiagnostics.events`) i PR #136; kanalvalen per profil (`decodeSwedishChoices`: ordning,

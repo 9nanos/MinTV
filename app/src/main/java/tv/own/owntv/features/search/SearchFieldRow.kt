@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -49,6 +50,7 @@ internal fun SearchFieldRow(
             onDone = onDone,
             modifier = Modifier
                 .weight(1f)
+                .testTag("search-field")
                 .focusRequester(fieldFocus)
                 .focusProperties { down = focusDown },
         )

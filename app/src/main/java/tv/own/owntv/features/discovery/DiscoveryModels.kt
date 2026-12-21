@@ -15,9 +15,13 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     val badge: PosterBadge? = null,
     /** A watched season that the provider has added since (C13b): the card says so. */
     val arrivedSeason: Int? = null,
+    /** F10: when and where the show is on TV next ("21:00 på SVT1"), for the "I tablån i kväll" row. */
+    val airing: SeriesAiring? = null,
     /** A wide still for a hero that follows focus: TMDB's backdrop when metadata is on, else the provider's. */
     val backdrop: String? = null)
-internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE }
+/** One airing of a show the profile follows: start and end on the user's clock, and the channel's display name. */
+internal data class SeriesAiring(val startMs: Long, val stopMs: Long, val channel: String)
+internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE, ON_AIR }
 internal data class DiscoveryRow(val kind: DiscoveryKind, val cards: List<DiscoveryCard>, val genre: String? = null,
     val folder: ProviderFolder? = null) {
     val key: String get() = folder?.let { "provider:${it.stableKey}" } ?: "$kind:$genre"
