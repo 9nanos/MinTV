@@ -1459,6 +1459,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	War & Politics
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Western
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	[^\\p{L}\\d-]+
+1	regex	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	\\b((?:19|20)00)-tal
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	\\b((?:19|20)?\\d0)(?:-talet|-tal|s|'s)\\b
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	\\b(?:från|from|år|in)\\s+((?:19|20)\\d\\d)\\b
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	action
@@ -1491,6 +1492,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	finsk
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	finska
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	funny
+1	regex	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	första\\s+(?:decenni|tio)
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	good
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	high rated
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	horror
