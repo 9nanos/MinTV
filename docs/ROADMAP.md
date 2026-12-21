@@ -59,6 +59,11 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
 
 ## Spår B – Stabilitet
 
+- [ ] **B15b (P1)** Källimport från backup fastnar i "Running" om filen är trasig eller
+  ett I/O-fel kommer mitt i återställningen. Fixen finns som PR 5 i 9nanos/OwnTV_Core
+  (`BackupRestoreFlow` + `BackupRestoreFlowTest`), men MinTV bygger Core från grenen
+  `core/v5.2` här, där `SourceImporter` har glidit isär så att patchen inte går att lägga
+  på. Porta den för hand som PR mot `core/v5.2` och flytta sedan pinnen.
 - [ ] **B19b (P1)** Gör process-death-jobbet blockerande (ta bort
   `continue-on-error` och lägg checken bland de obligatoriska) när det har gått
   igenom på main och PR:er i minst ett dygn efter B19 del 1. Räkna med
