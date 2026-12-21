@@ -183,7 +183,25 @@ data class MovieDetails(
     val logoPath: String?,
     /** TMDB `original_language` (ISO 639-1, e.g. "ko"): what "Original language" audio plays. */
     val originalLanguage: String? = null,
+    /** TMDB `belongs_to_collection`: the film series this film is part of ("James Bond Collection"), or null. */
+    val collection: CollectionRef? = null,
 )
+
+/** A TMDB film collection ("James Bond Collection") as search and `belongs_to_collection` name it. */
+data class CollectionRef(val id: Int, val name: String, val posterPath: String? = null)
+
+/** One film of a collection, as `/collection/{id}` lists it. */
+data class CollectionPart(
+    val tmdbId: Int,
+    val title: String,
+    val originalTitle: String?,
+    val year: Int?,
+    val posterPath: String?,
+)
+
+/** A whole collection: its name and every film TMDB counts as part of it, in release order. */
+data class MovieCollection(val id: Int, val name: String, val posterPath: String?, val backdropPath: String?,
+    val parts: List<CollectionPart>)
 
 /** Per-episode TMDB details (`/tv/{id}/season/{n}/episode/{m}`). Its own still, plot, air date, rating. */
 data class EpisodeDetails(
@@ -236,4 +254,13 @@ interface MetadataProvider {
      * rather than failing — so the caller may over-request without knowing the real season count.
      */
     suspend fun tvSeasonBundle(tvId: Int, seasons: List<Int>): List<SeasonEpisode>?
+
+    /**
+     * Film collections whose name matches [query] ("bond" → "James Bond Collection"). Same null-vs-empty
+     * contract as [searchMovie]. Providers without collections answer an empty list.
+     */
+    suspend fun searchCollection(query: String): List<CollectionRef>? = emptyList()
+
+    /** Every film of collection [id], in release order; null on failure or when the provider has none. */
+    suspend fun collection(id: Int): MovieCollection? = null
 }
