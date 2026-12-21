@@ -1,9 +1,6 @@
 package tv.own.owntv.player
 
 import android.os.SystemClock
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,8 +13,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
-import tv.own.owntv.features.home.TvText
-import tv.own.owntv.ui.theme.mpx
 
 /**
  * Lärd introhoppning (F8) on the playing episode: learns from the viewer's own early jumps and, once a
@@ -75,11 +70,7 @@ internal fun IntroSkipper(
         if (label) { delay(LABEL_MS); label = false }
     }
     if (label) {
-        TvText(
-            stringResource(R.string.mintv_intro_skipped), size = 20, lines = 1,
-            modifier = modifier.background(androidx.compose.ui.graphics.Color(0xCC000000), RoundedCornerShape(8.mpx))
-                .padding(horizontal = 16.mpx, vertical = 8.mpx),
-        )
+        tv.own.owntv.ui.components.OsdToast(stringResource(R.string.mintv_intro_skipped), modifier)
     }
 }
 

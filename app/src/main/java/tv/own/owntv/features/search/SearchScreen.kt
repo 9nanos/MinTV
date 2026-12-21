@@ -452,7 +452,7 @@ fun SearchScreen(
                             )
                         }
                         is Entry.Movie -> SearchRow(
-                            title = e.movie.name,
+                            title = tv.own.owntv.features.metadata.VodTitles.display(e.movie.name),
                             line = vodRowLine(e.movie.year, e.movie.rating, e.movie.categoryId?.let { categoryNames[it] }),
                             tags = emptyList(), mark = marks[e.movie.sourceId],
                             onClick = { goTo(e) },
@@ -460,7 +460,7 @@ fun SearchScreen(
                             modifier = rowModifier,
                         )
                         is Entry.Series -> SearchRow(
-                            title = e.series.name,
+                            title = tv.own.owntv.features.metadata.VodTitles.display(e.series.name),
                             line = vodRowLine(e.series.year, e.series.rating, e.series.categoryId?.let { categoryNames[it] }),
                             tags = emptyList(), mark = marks[e.series.sourceId],
                             onClick = { goTo(e) },

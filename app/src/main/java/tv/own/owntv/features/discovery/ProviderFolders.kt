@@ -81,6 +81,7 @@ internal object LivingShelf {
         val (old, fresh) = loose.partition { stale(it, now) }
         return buildList {
             addAll(rows.filter { it.kind == DiscoveryKind.WISHED })
+            addAll(rows.filter { it.kind == DiscoveryKind.ON_AIR })
             addAll(rows.filter { it.kind in personal })
             addAll(pinned)
             live.forEach { kind -> addAll(rows.filter { it.kind == kind }) }
