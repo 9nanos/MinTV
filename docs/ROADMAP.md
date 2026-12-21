@@ -280,6 +280,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B15b (P1)** Källimporten fastnar inte längre i "Återställer…" vid en trasig backup:
+  `BackupRestoreFlow` i Core (port av OwnTV_Core PR 5 till `core/v5.2`, #181) gör varje väg ut ur
+  Running till ett tillstånd. Pinnen flyttad i main.
+
 - [x] **B24 del 1 (P1)** Sök: ett fel när biblioteket läses (sökning eller
   hoppknapparnas listor) visar felpanelen med "Försök igen" i stället för att
   krascha appen eller se ut som "Inget hittades". Filterknapparna döljs då, så
