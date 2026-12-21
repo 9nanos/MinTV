@@ -326,7 +326,7 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
             TvText(stringResource(smartHeroEyebrow(snapshot)), size = TvType.Meta, color = MinTvTeal, bold = true, lines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.mpx)) {
                 if (resume == null && live != null) HomeChannelLogo(live.name, info?.logo ?: live.displayLogoUrl, Modifier.size(64.mpx))
-                if (resume != null) SmartResumeIdentity(resume, 64.mpx)
+                if (resume != null) SmartResumeIdentity(resume, 120.mpx)
                 Column(Modifier.weight(1f)) {
                     if (resume == null && live != null) Box(Modifier.heightIn(min = 26.mpx * scale)) {
                         info?.now?.let { TvText(live.name + stringResource(R.string.mintv_v08_separator) +
@@ -407,10 +407,14 @@ private fun SmartCard(play: () -> Unit, modifier: Modifier, onLongClick: (() -> 
 
 /** Semantic media-type badge, never generated or guessed programme artwork. */
 @Composable
-private fun SmartResumeIdentity(item: SmartResume, size: Dp) {
-    Box(Modifier.size(size).background(Color(0xFF29454D), RoundedCornerShape(12.mpx)), contentAlignment = Alignment.Center) {
-        tv.own.owntv.ui.components.OwnTVIcon(
+private fun SmartResumeIdentity(item: SmartResume, height: Dp) {
+    // The title's own poster, portrait, as on the shelves below; the icon only when it has none. On the
+    // beta the card showed an icon although the same poster stood in the row underneath.
+    Box(Modifier.size(height * 2 / 3, height).clip(RoundedCornerShape(10.mpx)).background(MinTvLogoWell), contentAlignment = Alignment.Center) {
+        val poster = item.poster
+        if (!poster.isNullOrBlank()) coil3.compose.AsyncImage(poster, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        else tv.own.owntv.ui.components.OwnTVIcon(
             if (item.kind == SmartResumeKind.EPISODE) tv.own.owntv.ui.components.OwnTVIcon.SERIES else tv.own.owntv.ui.components.OwnTVIcon.MOVIES,
-            MinTvTeal, Modifier.size(size * .6f))
+            MinTvTeal, Modifier.size(height * .4f))
     }
 }
