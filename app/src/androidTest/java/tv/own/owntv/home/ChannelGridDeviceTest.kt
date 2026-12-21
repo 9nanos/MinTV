@@ -39,16 +39,16 @@ class ChannelGridDeviceTest {
         MaterialTheme {
             val scope = rememberCoroutineScope()
             val grid = rememberLazyGridState()
-            val targets = remember { List(12) { FocusRequester() } }
+            val targets = remember { List(14) { FocusRequester() } }
             val cancellation = remember { SourcePressCancellation() }
             var column by remember { mutableIntStateOf(0) }
             var pending by remember { mutableIntStateOf(-1) }
             LazyVerticalGrid(GridCells.Fixed(CHANNEL_GRID_COLUMNS), state = grid,
                 modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(18.mpx), verticalArrangement = Arrangement.spacedBy(22.mpx)) {
-                items(12, key = { it }) { index ->
+                items(14, key = { it }) { index ->
                     SwedishChannelCard("Synthetic $index", ChannelQuality.HD, null, 0, { plays++ },
                         Modifier.testTag("grid-$index").focusRequester(targets[index])
-                            .channelGridNavigation(index, 12, { column }, { next, direction ->
+                            .channelGridNavigation(index, 14, { column }, { next, direction ->
                                 if (direction == ChannelGridDirection.LEFT || direction == ChannelGridDirection.RIGHT) column = next % CHANNEL_GRID_COLUMNS
                                 pending = next
                                 scope.launch {
@@ -67,16 +67,17 @@ class ChannelGridDeviceTest {
     } }
     @Test fun verticalMovesKeepColumnAcrossPartialRowAndHorizontalNeverWraps() {
         mount()
-        repeat(4) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
-        compose.onNodeWithTag("grid-4").assertIsFocused()
+        // Six columns, 14 channels: rows of 6, 6 and 2.
+        repeat(5) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        compose.onNodeWithTag("grid-5").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        compose.onNodeWithTag("grid-4").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        compose.onNodeWithTag("grid-9").assertIsFocused().assertIsDisplayed()
+        compose.onNodeWithTag("grid-5").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithTag("grid-11").assertIsFocused().assertIsDisplayed()
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        compose.onNodeWithTag("grid-13").assertIsFocused().assertIsDisplayed()
         press(KeyEvent.KEYCODE_DPAD_UP)
-        compose.onNodeWithTag("grid-9").assertIsFocused().assertIsDisplayed()
+        compose.onNodeWithTag("grid-11").assertIsFocused().assertIsDisplayed()
         assertEquals(0, plays)
     }
     @Test fun shortOkPlaysAndHeldOkOnlyOpensExistingSourceAction() {

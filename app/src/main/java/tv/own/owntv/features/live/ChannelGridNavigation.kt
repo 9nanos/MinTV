@@ -3,7 +3,7 @@ package tv.own.owntv.features.live
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.*
 
-internal const val CHANNEL_GRID_COLUMNS = 5
+internal const val CHANNEL_GRID_COLUMNS = 6
 internal enum class ChannelGridDirection { LEFT, RIGHT, UP, DOWN }
 
 /** Logical rows, not Compose's nearest rectangle. Null means the edge, never wrap a row. */
