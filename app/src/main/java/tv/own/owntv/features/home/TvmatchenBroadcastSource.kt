@@ -49,28 +49,7 @@ internal class TvmatchenBroadcastSource(context: Context, client: OkHttpClient) 
             retryAt = preferences.getLong("broadcast-retry", 0), failures = preferences.getInt("broadcast-failures", 0).coerceIn(0, 4))
         runCatching {
             require(cache.baseFile.length() in 1..100_000)
-            val root = JSONObject(cache.openRead().bufferedReader().use { it.readText() })
-            require(root.getString("termsHash") == TvmatchenHtml.reviewedTermsHash)
-            state.robots = root.getString("robots").also { require(it.length <= 32_768) }
-            state.robotsAt = root.getLong("robotsAt"); state.termsAt = root.getLong("termsAt")
-            state.listingAt = root.getLong("listingAt")
-            val index = root.getJSONObject("index"); require(index.length() <= 32)
-            state.index = index.keys().asSequence().associateWith { key ->
-                val paths = index.getJSONArray(key); require(paths.length() <= 3)
-                (0 until paths.length()).map { paths.getString(it).also { path -> require(path.matches(Regex("/match/[a-z0-9-]{1,140}-[0-9]{1,10}"))) } }
-            }
-            val values = root.getJSONArray("assignments"); require(values.length() <= 16)
-            for (i in 0 until values.length()) {
-                val v = values.getJSONObject(i); val items = v.getJSONArray("channels"); require(items.length() in 1..8)
-                state.assignments += BroadcastAssignment(BroadcastFixture("SHL", v.getString("home"), v.getString("away"),
-                    LocalDate.parse(v.getString("date")), Instant.ofEpochMilli(v.getLong("faceoff"))),
-                    (0 until items.length()).map { j -> items.getJSONObject(j).let { BroadcastChannel(it.getString("name"), it.getBoolean("linear")) } },
-                    Instant.ofEpochMilli(v.getLong("at")), Instant.ofEpochMilli(v.getLong("expires")), "TVmatchen")
-            }
-            val attempted = root.getJSONObject("attempted"); require(attempted.length() <= 16)
-            attempted.keys().forEach { state.attempted[it] = attempted.getLong(it) }
-        }.onFailure {
-            state.robotsAt = 0; state.termsAt = 0; state.listingAt = 0; state.index = emptyMap(); state.assignments.clear(); state.attempted.clear()
+            readBroadcastCache(cache.openRead().bufferedReader().use { it.readText() }, state)
         }
         return ExperimentalBroadcastReader(BroadcastPageReader { path, limit ->
             client.companionRequest(Request.Builder().url("https://www.tvmatchen.nu$path")
@@ -94,4 +73,41 @@ internal class TvmatchenBroadcastSource(context: Context, client: OkHttpClient) 
             try { stream.write(bytes); cache.finishWrite(stream) } catch (e: Exception) { cache.failWrite(stream); throw e }
         }, report = { lookupStatus.value = it })
     }
+}
+
+private val broadcastPathPattern = Regex("/match/[a-z0-9-]{1,140}-[0-9]{1,10}")
+
+/**
+ * Fills [state] from the cached JSON. The header (reviewed terms, robots.txt and the timestamps that
+ * pace requests) is all-or-nothing: if it cannot be read, nothing from the cache is used. Index
+ * entries, assignments and attempts are read one by one, so one broken row is dropped on its own and
+ * does not make the next read fetch robots.txt and the terms again (B26b).
+ */
+internal fun readBroadcastCache(raw: String, state: BroadcastReadState) {
+    val root = runCatching { JSONObject(raw) }.getOrNull() ?: return
+    val header = runCatching {
+        require(root.getString("termsHash") == TvmatchenHtml.reviewedTermsHash)
+        val robots = root.getString("robots").also { require(it.length <= 32_768) }
+        listOf(root.getLong("robotsAt"), root.getLong("termsAt"), root.getLong("listingAt")) to robots
+    }.getOrNull() ?: return
+    val index = root.optJSONObject("index")?.takeIf { it.length() <= 32 }
+    val paths = index?.keys()?.asSequence()?.mapNotNull { key -> runCatching {
+        val list = index.getJSONArray(key); require(list.length() <= 3)
+        key to (0 until list.length()).map { list.getString(it).also { path -> require(path.matches(broadcastPathPattern)) } }
+    }.getOrNull() }?.toMap().orEmpty()
+    val values = root.optJSONArray("assignments")?.takeIf { it.length() <= 16 }
+    val assignments = (0 until (values?.length() ?: 0)).mapNotNull { i -> runCatching {
+        val v = values!!.getJSONObject(i); val items = v.getJSONArray("channels"); require(items.length() in 1..8)
+        BroadcastAssignment(BroadcastFixture("SHL", v.getString("home"), v.getString("away"),
+            LocalDate.parse(v.getString("date")), Instant.ofEpochMilli(v.getLong("faceoff"))),
+            (0 until items.length()).map { j -> items.getJSONObject(j).let { BroadcastChannel(it.getString("name"), it.getBoolean("linear")) } },
+            Instant.ofEpochMilli(v.getLong("at")), Instant.ofEpochMilli(v.getLong("expires")), "TVmatchen")
+    }.getOrNull() }
+    val attempted = root.optJSONObject("attempted")?.takeIf { it.length() <= 16 }
+    val attempts = attempted?.keys()?.asSequence()?.mapNotNull { key ->
+        attempted.opt(key).let { it as? Number }?.toLong()?.let { key to it }
+    }?.toMap().orEmpty()
+    val (stamps, robots) = header
+    state.robots = robots; state.robotsAt = stamps[0]; state.termsAt = stamps[1]; state.listingAt = stamps[2]
+    state.index = paths; state.assignments += assignments; state.attempted += attempts
 }
