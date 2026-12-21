@@ -2415,6 +2415,34 @@
 1	url	app/src/main/java/tv/own/owntv/features/sporthub/OpenLigaTransport.kt	https://api.openligadb.de/getmatchdata/${league.sourceSlug}/$season
 1	url	app/src/main/java/tv/own/owntv/features/sporthub/OpenLigaTransport.kt	https://sportsevents24.com/api/v1/events?tournament_id=${league.sourceSlug}&limit=100&from=${window.from}&to=${window.to}
 1	protocol	app/src/main/java/tv/own/owntv/features/sporthub/OpenLigaTransport.kt	pl
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	APR
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	AUG
+3	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	America/New_York
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	BST
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	CEST
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	CET
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	DEC
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	EDT
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	EST
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	ET
+3	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	Europe/London
+2	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	Europe/Paris
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	FEB
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	GMT
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	JAN
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	JUL
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	JUN
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	MAR
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	MAY
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	NOV
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	OCT
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	SEP
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	UK
+3	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	UTC
+1	regex	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	\\s*\\|\\s*
+1	regex	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	\\s+(?:VS\\.?|V\\.?)\\s+
+1	regex	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	^(?:PPV|EVENT)\\s*\\d{1,3}$
+1	regex	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	^(?:[A-Za-z]{3}\\s+)?(\\d{1,2})\\s+([A-Za-z]{3})\\s+(\\d{1,2}):(\\d{2})(?:\\s+([A-Za-z]{2,4}))?$
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsCalendarScreen.kt	${scoreText(m.sport, m.home?.score)} – ${scoreText(m.sport, m.away?.score)}
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsCalendarScreen.kt	${sportEmoji(s)} ${bySport[s].orEmpty().size}
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsCalendarScreen.kt	${sportEmoji(sport)} ${name.uppercase(locale)}
