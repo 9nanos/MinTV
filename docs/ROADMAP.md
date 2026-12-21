@@ -155,6 +155,11 @@ med PR-nummer.
   flik eller om Tillbaka kräver mer än ett tryck. Kvar: dialoger och undersidor.
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
+  Del 1 klar 2026-12-21: `XmltvParserReadsTest` (14 tester) kör Cores riktiga XMLTV-läsare på
+  välformade flöden: kanalnamn och logga (bara http/https), kanalfiltret (skiftläge och mellanslag),
+  titel/beskrivning och detaljraden (kategorier, år, längd, åldersgräns, avsnitt). Källval/reservström
+  hade redan tester (`ReserveStreamTest`, `ChannelReliabilityTest`). Kvar: `ReserveStreamSwitcher`
+  (Compose-delen) och tablåsynkens fönster/rensning i Core.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
   sommartidsbytet visas morgondagen som "Idag" (`guideDayOffset`, test med
   `@Ignore` i `GuideDaysTest`).
@@ -284,6 +289,8 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **D11 del 1 (P2)** Cores XMLTV-läsare testas på välformade flöden i appens JVM-tester
+  (`XmltvParserReadsTest`): logga, kanalfilter, titel, beskrivning och detaljraden. PR #NN, 2026-12-21.
 - [x] **B27 (P2)** TMDB-genrerna lästes med fyra kopior av samma kod (två på Hem, Film, Serier)
   som på Android visade en JSON-`null` som genren "null". Nu en funktion, `MetadataStrings.list`,
   som hoppar över poster som inte är text; test `MetadataStringsTest`. PR #163, 2026-12-20.
