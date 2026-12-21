@@ -208,6 +208,9 @@ fun StagePopupOption(
     chosen: Boolean = false,
     leading: (@Composable RowScope.(focused: Boolean) -> Unit)? = null,
     trailing: (@Composable RowScope.(focused: Boolean) -> Unit)? = null,
+    /** A short status line under the subtitle, in its own colour ("Usually steady" in Ok green). */
+    status: String? = null,
+    statusColor: Color = Color.Unspecified,
 ) {
     val a = stageAccent
     StageSurface(
@@ -236,6 +239,9 @@ fun StagePopupOption(
                 )
                 if (subtitle != null) {
                     Text(subtitle, style = stageText(15, 500), color = StageColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+                if (status != null) {
+                    Text(status, style = stageText(15, 700), color = if (statusColor == Color.Unspecified) StageColors.Muted else statusColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (value != null) {

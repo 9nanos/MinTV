@@ -850,7 +850,7 @@ private fun SeriesGrid(
                             items(count = series.itemCount, key = series.itemKey { it.id }, contentType = series.itemContentType { "series" }) { index ->
                                 val show = series[index] ?: return@items
                                 VodListRow(
-                                    title = show.name,
+                                    title = tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                     line = vodLine(show.year, show.rating, null),
                                     posterUrl = posterOf(show),
                                     placeholder = OwnTVIcon.SERIES,
@@ -1029,7 +1029,7 @@ private fun SeriesGrid(
             }
         }
         VodOptionsMenu(
-            title = s.name,
+            title = tv.own.owntv.features.metadata.VodTitles.display(s.name),
             subtitle = listOfNotNull(
                 s.year?.toString(),
                 s.categoryId?.let { id -> categoryEntries.firstOrNull { it.item.key == LiveKey.Folder(id) }?.label },
@@ -1237,7 +1237,7 @@ private fun buildSeriesDetails(
         rating?.let { stringResource(if (ratingFromTmdb) R.string.mintv_tmdb_rating else R.string.mintv_provider_rating) },
     ).joinToString(stringResource(R.string.content_metadata_separator))
     return tv.own.owntv.features.shell.components.MediaDetailsUi(
-        title = s.name,
+        title = tv.own.owntv.features.metadata.VodTitles.display(s.name),
         backdropUrl = backdrop,
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         posterUrl = poster,
@@ -1515,7 +1515,7 @@ private fun EpisodeView(
                     modifier = Modifier.fillMaxWidth(0.6f).height(150.mpx),
                 )
             } else {
-                tv.own.owntv.features.shell.components.VodHeroTitle(series.name, Modifier.heightIn(max = 170.mpx))
+                tv.own.owntv.features.shell.components.VodHeroTitle(tv.own.owntv.features.metadata.VodTitles.display(series.name), Modifier.heightIn(max = 170.mpx))
             }
             VodMeta(
                 parts = listOfNotNull(
@@ -1822,7 +1822,7 @@ private fun EpisodeView(
         val title = epName(ep, seasonMeta[ep.id])
         VodOptionsMenu(
             title = stringResource(R.string.content_episode_numbered, localizedInteger(ep.episodeNumber, grouping = false), title),
-            subtitle = series.name + " · " + if (ep.seasonNumber == 0) stringResource(R.string.content_season_specials) else stringResource(R.string.content_season, ep.seasonNumber),
+            subtitle = tv.own.owntv.features.metadata.VodTitles.display(series.name) + " · " + if (ep.seasonNumber == 0) stringResource(R.string.content_season_specials) else stringResource(R.string.content_season, ep.seasonNumber),
             posterUrl = episodeStillUrl(ep, seasonMeta[ep.id], series, "w300"),
             x = 1290f,
             menu = ContentMenu.EPISODE,
@@ -1893,7 +1893,7 @@ private fun EpisodeView(
             }
         }
         VodOptionsMenu(
-            title = series.name,
+            title = tv.own.owntv.features.metadata.VodTitles.display(series.name),
             subtitle = listOfNotNull(info.year?.toString(), categoryName).joinToString(" · ").ifBlank { null },
             posterUrl = info.posterUrl,
             x = 1300f,
@@ -1935,7 +1935,7 @@ private fun EpisodeView(
             )
         }
     }
-    trailerVideoKey?.let { key -> TrailerPlayerScreen(videoKey = key, title = series.name, onExit = { trailerVideoKey = null }) }
+    trailerVideoKey?.let { key -> TrailerPlayerScreen(videoKey = key, title = tv.own.owntv.features.metadata.VodTitles.display(series.name), onExit = { trailerVideoKey = null }) }
 
     // Per-episode "Delete subtitles" popup — individual deletion; closes when none remain.
     if (showEpisodeDeleteSubs) {
@@ -2006,7 +2006,7 @@ internal fun seriesTitleInfo(
     val providerPoster = series.posterUrl?.takeIf { it.isNotBlank() }
     val tmdbPoster = tv.own.owntv.core.metadata.MetadataImages.poster(meta?.posterPath)
     return VodTitleInfo(
-        title = series.name,
+        title = tv.own.owntv.features.metadata.VodTitles.display(series.name),
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         backdropUrl = tv.own.owntv.core.metadata.MetadataImages.backdrop(meta?.backdropPath, size = "w1280")
             ?: series.backdropUrl?.takeIf { it.isNotBlank() },

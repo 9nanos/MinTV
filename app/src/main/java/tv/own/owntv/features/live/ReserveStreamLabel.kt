@@ -1,8 +1,5 @@
 package tv.own.owntv.features.live
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,14 +9,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
-import tv.own.owntv.features.home.TvText
 import tv.own.owntv.player.OwnTVPlayer
-import tv.own.owntv.ui.theme.mpx
 
 /** Which version held per channel, for as long as the app runs. */
 private val reserveMemory = ReserveMemory()
@@ -37,10 +34,13 @@ internal fun ReserveStreamSwitcher(
     versions: suspend (ChannelEntity) -> List<ChannelEntity>,
     tune: (ChannelEntity) -> Unit,
     modifier: Modifier = Modifier,
+    /** F3c: the live engine's count of frozen pictures this tune (Core's `LivePreviewEngine.frozenPictures`). */
+    frozen: kotlinx.coroutines.flow.StateFlow<Int>? = null,
     enabled: Boolean = ReserveStream.enabledByDefault(BuildConfig.FLAVOR),
 ) {
     if (!enabled) return
     val connectivity: tv.own.owntv.core.network.ConnectivityObserver = org.koin.compose.koinInject()
+    val reliability: ChannelReliabilityStore = org.koin.compose.koinInject()
     var session by remember { mutableStateOf<ReserveStream.Session?>(null) }
     var label by remember { mutableStateOf(false) }
     val id = channel?.id
@@ -56,11 +56,26 @@ internal fun ReserveStreamSwitcher(
         if (player.error.value == null) reserveMemory.remember(run.originId, id)
     }
 
-    /** Tunes the next version of [playing], if this run has one left. */
-    suspend fun switchFrom(playing: ChannelEntity) {
+    // F9: any live channel that plays this long without trouble is remembered as one that holds.
+    LaunchedEffect(id, tunedLive) {
+        val playing = channel ?: return@LaunchedEffect
+        if (!tunedLive) return@LaunchedEffect
+        delay(ReserveStream.HELD_MS)
+        if (player.error.value == null && !player.buffering.value) {
+            withContext(Dispatchers.IO) { reliability.record(playing, ReliabilityEvent.HELD) }
+        }
+    }
+
+    /** Remembers why [playing] failed (F9), then tunes its next version, steadiest first, if this run has one left. */
+    suspend fun switchFrom(playing: ChannelEntity, why: ReliabilityEvent) {
         val run = session?.takeIf { it.owns(playing.id) } ?: ReserveStream.start(playing.id)
         val all = try { versions(playing) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
-        val target = ReserveStream.next(run, all.map { it.id }, reserveMemory.held(run.originId)) ?: return
+        val ordered = withContext(Dispatchers.IO) {
+            reliability.record(playing, why)
+            val now = System.currentTimeMillis()
+            ChannelReliability.order(all) { reliability.score(it, now) }
+        }
+        val target = ReserveStream.next(run, ordered.map { it.id }, reserveMemory.held(run.originId)) ?: return
         session = ReserveStream.advance(run, target)
         tune(all.first { it.id == target })
         label = true
@@ -73,7 +88,7 @@ internal fun ReserveStreamSwitcher(
             if (!ReserveStream.switches(failure)) return@collectLatest
             delay(ReserveStream.SETTLE_MS)
             if (player.error.value != failure) return@collectLatest
-            switchFrom(playing)
+            switchFrom(playing, ReliabilityEvent.FAIL)
         }
     }
 
@@ -89,11 +104,23 @@ internal fun ReserveStreamSwitcher(
                 val start = stallStart ?: now.also { stallStart = it }
                 delay((watch.longStallMs(start) - (now - start)).coerceAtLeast(0L))
                 // An error has its own path above; a lost connection is not the stream's fault.
-                if (player.buffering.value && player.error.value == null && connectivity.isOnlineNow()) switchFrom(playing)
+                if (player.buffering.value && player.error.value == null && connectivity.isOnlineNow()) switchFrom(playing, ReliabilityEvent.STALL)
             } else {
                 val start = stallStart ?: return@collectLatest
                 stallStart = null
-                if (watch.ended(start, now) && player.error.value == null && connectivity.isOnlineNow()) switchFrom(playing)
+                if (watch.ended(start, now) && player.error.value == null && connectivity.isOnlineNow()) switchFrom(playing, ReliabilityEvent.STALL)
+            }
+        }
+    }
+
+    // F3c: a picture that froze twice on one tune (the clock still running) is the stream, not the
+    // decoder, often enough: try another version before the engine gives up on ExoPlayer.
+    LaunchedEffect(id, tunedLive, frozen) {
+        val playing = channel ?: return@LaunchedEffect
+        if (!tunedLive || frozen == null) return@LaunchedEffect
+        frozen.collectLatest { hits ->
+            if (ReserveStream.switchesOnFreeze(hits) && player.error.value == null && connectivity.isOnlineNow()) {
+                switchFrom(playing, ReliabilityEvent.STALL)
             }
         }
     }
@@ -101,11 +128,5 @@ internal fun ReserveStreamSwitcher(
     LaunchedEffect(label) {
         if (label) { delay(ReserveStream.LABEL_MS); label = false }
     }
-    if (label) {
-        TvText(
-            stringResource(R.string.mintv_reserve_switched), size = 20, lines = 1,
-            modifier = modifier.background(androidx.compose.ui.graphics.Color(0xCC000000), RoundedCornerShape(8.mpx))
-                .padding(horizontal = 16.mpx, vertical = 8.mpx),
-        )
-    }
+    if (label) tv.own.owntv.ui.components.OsdToast(stringResource(R.string.mintv_reserve_switched), modifier)
 }

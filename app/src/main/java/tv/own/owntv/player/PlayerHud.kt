@@ -105,7 +105,12 @@ class HudSources(
     val load: suspend () -> List<tv.own.owntv.core.live.ChannelVersion>,
     val playingId: Long,
     val onPick: (tv.own.owntv.core.database.entity.ChannelEntity) -> Unit,
+    /** A version's status line (F9: "Usually steady"); read off the main thread. */
+    val noteFor: (tv.own.owntv.core.database.entity.ChannelEntity) -> HudSourceNote? = { null },
 )
+
+/** One status line in "Sources": the text, and whether it is good news (Ok green) or a warning (Warn amber). */
+class HudSourceNote(@androidx.annotation.StringRes val text: Int, val steady: Boolean)
 
 /** The guide's answer for "Go back to…"'s first row; held in a box so "answered: no row" differs from "not answered yet". */
 private class Lookup(val start: tv.own.owntv.core.live.CatchupProgrammeStart?)
