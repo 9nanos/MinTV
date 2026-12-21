@@ -34,6 +34,8 @@ internal fun ReserveStreamSwitcher(
     versions: suspend (ChannelEntity) -> List<ChannelEntity>,
     tune: (ChannelEntity) -> Unit,
     modifier: Modifier = Modifier,
+    /** F3c: the live engine's count of frozen pictures this tune (Core's `LivePreviewEngine.frozenPictures`). */
+    frozen: kotlinx.coroutines.flow.StateFlow<Int>? = null,
     enabled: Boolean = ReserveStream.enabledByDefault(BuildConfig.FLAVOR),
 ) {
     if (!enabled) return
@@ -107,6 +109,18 @@ internal fun ReserveStreamSwitcher(
                 val start = stallStart ?: return@collectLatest
                 stallStart = null
                 if (watch.ended(start, now) && player.error.value == null && connectivity.isOnlineNow()) switchFrom(playing, ReliabilityEvent.STALL)
+            }
+        }
+    }
+
+    // F3c: a picture that froze twice on one tune (the clock still running) is the stream, not the
+    // decoder, often enough: try another version before the engine gives up on ExoPlayer.
+    LaunchedEffect(id, tunedLive, frozen) {
+        val playing = channel ?: return@LaunchedEffect
+        if (!tunedLive || frozen == null) return@LaunchedEffect
+        frozen.collectLatest { hits ->
+            if (ReserveStream.switchesOnFreeze(hits) && player.error.value == null && connectivity.isOnlineNow()) {
+                switchFrom(playing, ReliabilityEvent.STALL)
             }
         }
     }

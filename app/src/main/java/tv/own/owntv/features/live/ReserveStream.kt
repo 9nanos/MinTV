@@ -48,6 +48,11 @@ internal object ReserveStream {
         return order.firstOrNull { it !in session.tried }
     }
 
+    /** F3c: freezes of one tune before the reserve is tried; the first is left to the engine's own reconnect. */
+    const val FREEZES_BEFORE_SWITCH = 2
+
+    fun switchesOnFreeze(hits: Int): Boolean = hits == FREEZES_BEFORE_SWITCH
+
     fun advance(session: Session, to: Long) = session.copy(tried = session.tried + to, hops = session.hops + 1)
 
     private const val QA_FLAVOR = "qa"
