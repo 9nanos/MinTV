@@ -98,10 +98,13 @@ internal fun MinTvContentHome(
     var readRetry by remember(activeProfileId) { mutableIntStateOf(0) }
     LaunchedEffect(activeProfileId, context, metadata, movieVisibility, seriesVisibility, profileSettings, sourceAccess, active, favoriteIds, readRetry) {
         if (!active) return@LaunchedEffect
+        HomeStartupStamps.once(HomeStartupStamps.ACTIVE)
         val profile = activeProfileId ?: return@LaunchedEffect
         if (profileSettings == null || movieVisibility == null || seriesVisibility == null || sourceAccess?.profile != profile) return@LaunchedEffect
+        HomeStartupStamps.once(HomeStartupStamps.INPUTS)
         val expected = metadata?.takeIf { it.profileId == profile && context.first == profile && it.sourceIds == context.second }
             ?: return@LaunchedEffect
+        HomeStartupStamps.once(HomeStartupStamps.CONTEXT)
         try {
             val choices = store.choices(profile)
             val allGroups = store.library(profile, expected.sourceIds, choices.copy(hidden = emptySet())).groups
@@ -129,6 +132,7 @@ internal fun MinTvContentHome(
                 watchedAt = row.watchedAt
                 break
             }
+            HomeStartupStamps.once(HomeStartupStamps.CHANNELS)
             val resumes = readSmartResumes(db, settings, custom, profile)
             val access = sourceAccess ?: return@LaunchedEffect
             val hasSources = access.live.isNotEmpty() || access.movies.isNotEmpty() || access.series.isNotEmpty()
@@ -140,6 +144,7 @@ internal fun MinTvContentHome(
                         SwedishChannels.recognize(channel.name)?.identity !in choices.hidden
                     }?.let { smartHomeFavorite(it, logicalBySource) }
                 })
+                HomeStartupStamps.once(HomeStartupStamps.SNAPSHOT)
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) {
@@ -257,4 +262,20 @@ internal fun homeSectionLabel(section: HomeSection) = when (section) {
     HomeSection.TWITCH -> R.string.mintv_home_label_twitch
     HomeSection.NOW -> R.string.mintv_v08_now
     HomeSection.APPS -> R.string.mintv_home_label_external_apps
+}
+
+/**
+ * Startup timeline only: the first time Home's snapshot read gets past each of its waits, so the gap
+ * between the first frame and fully-drawn can be split into "inputs still arriving" and "the read itself".
+ * Once per process; a later profile switch or key change does not stamp again.
+ */
+private object HomeStartupStamps {
+    const val ACTIVE = 0
+    const val INPUTS = 1
+    const val CONTEXT = 2
+    const val CHANNELS = 3
+    const val SNAPSHOT = 4
+    private val labels = arrayOf("home-read-active", "home-read-inputs", "home-read-context", "home-read-channels", "home-snapshot")
+    private val done = java.util.concurrent.atomic.AtomicIntegerArray(labels.size)
+    fun once(step: Int) { if (done.compareAndSet(step, 0, 1)) tv.own.owntv.core.util.Perf.stamp(labels[step]) }
 }
