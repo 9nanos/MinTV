@@ -270,7 +270,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   avsnitten och hoppar över introt själv från tredje avsnittet
   ([idérunda 3](vision/iderunda-3.md)).
 - [ ] **F9 (P2)** Kanalens pålitlighetsminne: fel och buffring per kanalversion
-  sorterar Källor och reservordningen.
+  sorterar Källor och reservordningen. Del 1 (QA): `ChannelReliability` +
+  `ChannelReliabilityStore` minns 14 dagar per version (håller/buffrar/fel),
+  reservströmmen väljer stabilaste först, Källor sorteras och visar "Brukar
+  hålla"/"Brukar strula". Kvar: släppa ur QA efter ett par veckors användning,
+  ev. visa i kanallistan.
 - [ ] **F10 (P2)** Serien i tablån: "I tablån i kväll" för serier du följer,
   med påminnelse eller catch-up.
 - [ ] **F11 (P2)** Guidens klocka rättar sig själv: föreslå rättning när XMLTV
