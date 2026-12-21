@@ -1301,7 +1301,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport Vinter
 3	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Viaplay
 1	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Viaplay Sport
-2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Värmland
+3	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Värmland
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\\s+
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\\s+(SE|SWE|SVERIGE|SWEDEN)$
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	^(SE|SWE|SVERIGE|SWEDEN|[A-Z]{2})\\s*[:|]\\s*

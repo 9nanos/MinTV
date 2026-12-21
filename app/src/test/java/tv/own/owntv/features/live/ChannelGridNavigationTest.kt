@@ -27,3 +27,9 @@ class ChannelGridNavigationTest {
         assertEquals((0..24).toSet(), seen)
     }
 }
+
+class SwedishRegionTest {
+    @Test fun regionalServiceNamesItsRegion() = assertEquals("Värmland", swedishRegion("SVT1 Värmland"))
+    @Test fun nationalChannelHasNoRegion() = assertNull(swedishRegion("SVT1"))
+    @Test fun otherSuffixesAreNotRegions() = assertNull(swedishRegion("TV4 Sport Live 1"))
+}

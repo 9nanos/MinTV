@@ -51,9 +51,12 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
                     size = TvType.Body, bold = true, lines = 1)
                 // The chosen quality stays visible (a manual UHD pick must show), in the meta line.
                 val qualityTag = if (quality != ChannelQuality.UNKNOWN && !compact) stringResource(R.string.mintv_v08_separator) + quality.name else null
-                TvText(label + qualityTag.orEmpty() + current?.now?.let {
+                // A regional service (SVT1 Värmland) has the national logo, so its region leads the line in
+                // the accent; on the beta the two SVT1 cards looked the same.
+                val region = swedishRegion(label)
+                TvText((region ?: label) + qualityTag.orEmpty() + current?.now?.let {
                     stringResource(R.string.mintv_v08_separator) + stringResource(R.string.content_live_time_range_plain, time(it.startMs), time(it.stopMs))
-                }.orEmpty(), size = TvType.Meta, color = MinTvMuted, lines = 1)
+                }.orEmpty(), size = TvType.Meta, color = if (region != null) tv.own.owntv.ui.theme.stageAccent.accent else MinTvMuted, lines = 1, bold = region != null)
                 val next = current?.next
                 if (!compact && next != null) TvText(stringResource(R.string.mintv_live_next,
                     time(next.startMs) + stringResource(R.string.mintv_v08_separator) + next.title), size = TvType.Meta, color = MinTvMuted, lines = 1)

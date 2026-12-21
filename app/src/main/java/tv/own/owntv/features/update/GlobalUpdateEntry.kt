@@ -43,13 +43,14 @@ internal fun UpdateEntryPresentation(state: MinTvUpdater.State, channel: String,
         state is MinTvUpdater.State.Downloading -> stringResource(R.string.v016_update_entry_progress, state.percent)
         state == MinTvUpdater.State.Verifying || state == MinTvUpdater.State.Installing -> stringResource(R.string.v016_update_entry_working)
         state == MinTvUpdater.State.Installed -> stringResource(R.string.v016_update_entry_installed)
-        // Min TV 0.21: always says what it does, so updating is one press from anywhere in the top bar.
-        else -> stringResource(R.string.mintv_v021_update_chip, BuildConfig.VERSION_NAME)
+        // Redesign 2026-12-21: "Update · v0.26" read as if a new version were waiting. With nothing new
+        // the entry shows only the installed version, muted; OK still opens the update check.
+        else -> stringResource(R.string.mintv_update_chip_idle, BuildConfig.VERSION_NAME)
     }
     val description = stringResource(R.string.v016_update_entry_description, channel, label)
     StageSurface(action, 12.mpx, modifier.height(44.mpx).widthIn(max = 360.mpx)
         .testTag("header-update").semantics { contentDescription = description }) { focused ->
-        TvText(label, size = TvType.Meta, color = if (focused) stageAccent.onAccent else if (available) stageAccent.accent else StageColors.Text,
+        TvText(label, size = TvType.Meta, color = if (focused) stageAccent.onAccent else if (available) stageAccent.accent else StageColors.Muted,
             lines = 1, modifier = Modifier.padding(horizontal = 10.mpx))
     }
 }
