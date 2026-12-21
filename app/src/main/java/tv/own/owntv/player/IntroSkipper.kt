@@ -39,22 +39,26 @@ internal fun IntroSkipper(
         var skippedAt = 0L
         var settled = false
         var prev = player.position.value
+        val burst = SeekBurst()
         player.position.collect { pos ->
             val now = SystemClock.elapsedRealtime()
             val target = autoTarget
+            val jump = if (target == null) burst.onSample(prev, pos, now)?.takeIf { IntroRules.isIntroJump(it.first, it.second) } else null
             when {
                 // Straight back after our own skip: the viewer wanted the intro. Forget this series.
                 target != null && now - skippedAt < IntroRules.REGRET_MS && pos < target - IntroRules.MIN_JUMP_MS / 2 -> {
                     store.forget(series); window = null; autoTarget = null; settled = true
                 }
-                // The viewer's own jump past the intro teaches it (never our own skip).
-                !settled && target == null && IntroRules.isIntroJump(prev, pos) -> {
-                    val jumps = IntroRules.record(store.jumps(series), IntroJump(episode, prev, pos))
+                // The viewer's own jump past the intro teaches it (never our own skip). Several presses of
+                // the seek step a moment apart count as one jump.
+                !settled && target == null && jump != null -> {
+                    val (from, to) = jump
+                    val jumps = IntroRules.record(store.jumps(series), IntroJump(episode, from, to))
                     store.save(series, jumps)
                     window = IntroRules.learned(jumps)
                     settled = true
                 }
-                !settled && target == null && player.isPlaying.value &&
+                !settled && target == null && !burst.pending() && player.isPlaying.value &&
                     window?.let { IntroRules.shouldSkip(it, pos) } == true -> {
                     val to = window!!.toMs
                     autoTarget = to; skippedAt = now; settled = true
