@@ -281,7 +281,34 @@ class TmdbProvider(
             trailerKey = parseTrailerKey(o, preferredLang),
             logoPath = parseLogoPath(o, preferredLang),
             originalLanguage = o.optString("original_language").takeIf { it.isNotBlank() && it != "null" },
+            collection = parseCollectionRef(o.optJSONObject("belongs_to_collection")),
         )
+    }
+
+    override suspend fun searchCollection(query: String): List<CollectionRef>? {
+        val q = query.trim()
+        if (q.isEmpty()) return emptyList()
+        val ep = resolveEndpoint()
+        val url = buildString {
+            append(ep.baseUrl).append("/3/search/collection")
+            append("?query=").append(enc(q))
+            append(ep.langParam())
+            ep.apiKey?.takeIf { it.isNotBlank() }?.let { append("&api_key=").append(enc(it)) }
+        }
+        val json = fetch(ep, url, "search collection") ?: return null
+        return runCatching { parseCollectionSearch(json) }.getOrNull()
+    }
+
+    override suspend fun collection(id: Int): MovieCollection? {
+        if (id <= 0) return null
+        val ep = resolveEndpoint()
+        val url = buildString {
+            append(ep.baseUrl).append("/3/collection/").append(id)
+            append("?").append(ep.langParam().removePrefix("&"))
+            ep.apiKey?.takeIf { it.isNotBlank() }?.let { append("&api_key=").append(enc(it)) }
+        }
+        val json = fetch(ep, url, "collection id=$id") ?: return null
+        return runCatching { parseCollection(json) }.getOrNull()
     }
 
     /**
@@ -435,4 +462,40 @@ class TmdbProvider(
             }
         }
     }
+
+}
+
+internal fun parseCollectionRef(o: JSONObject?): CollectionRef? {
+    o ?: return null
+    val id = o.optInt("id", 0)
+    val name = o.optString("name").takeIf { it.isNotBlank() && it != "null" } ?: return null
+    if (id <= 0) return null
+    return CollectionRef(id, name, o.optString("poster_path").takeIf { it.isNotBlank() && it != "null" })
+}
+
+internal fun parseCollectionSearch(body: String): List<CollectionRef> {
+    val results = JSONObject(body).optJSONArray("results") ?: return emptyList()
+    return (0 until results.length()).mapNotNull { i ->
+        results.optJSONObject(i)?.takeUnless { it.optBoolean("adult", false) }?.let(::parseCollectionRef)
+    }
+}
+
+internal fun parseCollection(body: String): MovieCollection? {
+    val o = JSONObject(body)
+    val ref = parseCollectionRef(o) ?: return null
+    val parts = o.optJSONArray("parts")
+    val list = (0 until (parts?.length() ?: 0)).mapNotNull { i ->
+        val p = parts!!.optJSONObject(i) ?: return@mapNotNull null
+        if (p.optBoolean("adult", false)) return@mapNotNull null
+        val id = p.optInt("id", 0).takeIf { it > 0 } ?: return@mapNotNull null
+        CollectionPart(
+            tmdbId = id,
+            title = p.optString("title").ifBlank { "?" },
+            originalTitle = p.optString("original_title").takeIf { it.isNotBlank() && it != "null" },
+            year = p.optString("release_date").take(4).toIntOrNull(),
+            posterPath = p.optString("poster_path").takeIf { it.isNotBlank() && it != "null" },
+        )
+    }.sortedWith(compareBy<CollectionPart> { it.year ?: Int.MAX_VALUE }.thenBy { it.tmdbId })
+    return MovieCollection(ref.id, ref.name, ref.posterPath,
+        o.optString("backdrop_path").takeIf { it.isNotBlank() && it != "null" }, list)
 }
