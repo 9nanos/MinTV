@@ -35,7 +35,15 @@ internal object VodTitles {
     // colon also ends real titles ("Alien: Romulus" never matches, "UK: Alien" does).
     private val barPrefix = Regex("^\\s*(?:[A-Z]{2,3}|4K|8K)\\s*\\|\\s*")
     private val colonPrefix = Regex("^\\s*(?:SE|SV|EN|UK|US|NO|DK|FI|DE|FR|NL|4K|FHD|UHD|HD)\\s*:\\s*")
-    private val bracketTag = Regex("(?i)\\s*[\\[(](?:4K|8K|FHD|UHD|HD|SD|HDR|HDR10|DV|HEVC|H264|H265|X264|X265|MULTI-SUB|DUAL-AUDIO|1080p|2160p|720p)[\\])]")
+    private val bracketTag = Regex("(?i)\\s*[\\[(](?:4K|8K|FHD|UHD|HD|SD|HDR|HDR10|DV|HEVC|H264|H265|X264|X265|MULTI-SUBS?|MULTI-AUDIO|DUAL-AUDIO|1080p|2160p|720p)[\\])]")
+    // Square-bracketed language codes ("[EN]", "[SE]", "[NORDIC]") and a bracketed year ("[2024]"): the year
+    // is shown in the card's own line, never lost. Round brackets keep a year: "(2024)" is the title's style.
+    private val bracketLanguage = Regex("(?i)\\s*\\[(?:SE|SV|SWE|EN|ENG|UK|US|NO|DK|DA|FI|DE|FR|ES|IT|NL|PL|TR|AR|NORDIC|MULTI)\\]")
+    private val bracketYear = Regex("\\s*\\[(?:19|20)\\d\\d\\]")
+    private val anyYear = Regex("[\\[(]((?:19|20)\\d\\d)[\\])]")
+
+    /** The year a provider wrote in the name, "[2024]" or "(2024)", for cards whose catalog row has none. */
+    fun year(raw: String): Int? = anyYear.findAll(raw).lastOrNull()?.groupValues?.get(1)?.toIntOrNull()
     private val trailingTag = Regex("(?i)\\s+[-|]?\\s*(?:4K|8K|UHD|FHD|HDR|HEVC|H265)$")
     private val spaces = Regex("\\s+")
 
@@ -61,7 +69,7 @@ internal object VodTitles {
             if (next == title) break
             title = next
         }
-        title = title.replace(bracketTag, " ")
+        title = title.replace(bracketTag, " ").replace(bracketLanguage, " ").replace(bracketYear, " ")
         while (true) {
             val next = title.replace(trailingTag, "")
             if (next == title) break

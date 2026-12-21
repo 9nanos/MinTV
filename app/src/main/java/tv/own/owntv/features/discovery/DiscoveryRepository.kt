@@ -141,7 +141,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             currentCoroutineContext().ensureActive()
             var count = 0
             db.readCatalog(
-                "SELECT c.id,c.sourceId,c.remoteId,c.name,c.posterUrl,c.year,c.addedAt,c.rating,c.categoryId,m.tmdbId,mc.genresJson,EXISTS (SELECT 1 FROM playback_progress p WHERE p.profileId=? AND p.mediaType=? AND p.itemId=c.id AND p.durationMs>0 AND p.positionMs >= p.durationMs * 0.9),mc.posterPath,c.sortOrder FROM $table c$join WHERE c.sourceId IN ($marks) AND c.id > ? ORDER BY c.id LIMIT 400",
+                "SELECT c.id,c.sourceId,c.remoteId,c.name,c.posterUrl,c.year,c.addedAt,c.rating,c.categoryId,m.tmdbId,mc.genresJson,EXISTS (SELECT 1 FROM playback_progress p WHERE p.profileId=? AND p.mediaType=? AND p.itemId=c.id AND p.durationMs>0 AND p.positionMs >= p.durationMs * 0.9),mc.posterPath,c.sortOrder,c.backdropUrl,mc.backdropPath FROM $table c$join WHERE c.sourceId IN ($marks) AND c.id > ? ORDER BY c.id LIMIT 400",
                 (listOf<Any>(profile, media.name, metadataType, cachePrefix) + scopedSources + last).toTypedArray()) { cursor ->
                 while (cursor.moveToNext()) {
                     last = cursor.getLong(0); scanned++; count++
@@ -156,12 +156,18 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                         .takeIf { it.length <= 1024 && it.matches(posterPathPattern) && !it.contains("..") }
                         ?.let { "https://image.tmdb.org/t/p/w342$it" }
                     val poster = if (config.mode.tmdbWins) cachedPoster ?: providerPoster else providerPoster ?: cachedPoster
+                    val providerBackdrop = if (cursor.isNull(14)) null else cursor.getString(14).trim()
+                        .takeIf { it.length <= 1024 && (it.startsWith("https://") || it.startsWith("http://")) }
+                    val cachedBackdrop = if (!metadataEnabled || cursor.isNull(15)) null else cursor.getString(15)
+                        .takeIf { it.length <= 1024 && it.matches(posterPathPattern) && !it.contains("..") }
+                        ?.let { "https://image.tmdb.org/t/p/w780$it" }
                     val card = DiscoveryCard(last, cursor.getLong(1), key, type, cust.itemNames[key] ?: name,
-                        poster, if (cursor.isNull(5)) null else cursor.getInt(5),
+                        poster, if (cursor.isNull(5)) tv.own.owntv.features.metadata.VodTitles.year(name) else cursor.getInt(5),
                         if (cursor.isNull(6)) null else cursor.getLong(6), if (cursor.isNull(7)) null else cursor.getDouble(7),
                         if (metadataEnabled) genres(if (cursor.isNull(10)) null else cursor.getString(10)) else emptySet(), if (cursor.isNull(9)) null else cursor.getInt(9), cursor.getInt(11) == 1,
                         if (cursor.isNull(8)) null else cursor.getLong(8), cursor.getInt(13)).let { c ->
-                        c.copy(badge = PosterBadges.of(type, c.addedAt, c.completed, since, badgeNow, lastWatched[c.id], newEpisodes[c.id] ?: 0))
+                        c.copy(badge = PosterBadges.of(type, c.addedAt, c.completed, since, badgeNow, lastWatched[c.id], newEpisodes[c.id] ?: 0),
+                            backdrop = cachedBackdrop ?: providerBackdrop)
                     }
                     collector.add(card)
                     if (card.id in favoriteRank) favoriteCards += card

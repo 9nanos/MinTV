@@ -14,7 +14,9 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     /** The poster's one context mark ("Ny", "Nytt avsnitt", "3 nya"); null for none. */
     val badge: PosterBadge? = null,
     /** A watched season that the provider has added since (C13b): the card says so. */
-    val arrivedSeason: Int? = null)
+    val arrivedSeason: Int? = null,
+    /** A wide still for a hero that follows focus: TMDB's backdrop when metadata is on, else the provider's. */
+    val backdrop: String? = null)
 internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE }
 internal data class DiscoveryRow(val kind: DiscoveryKind, val cards: List<DiscoveryCard>, val genre: String? = null,
     val folder: ProviderFolder? = null) {
@@ -113,7 +115,8 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
     private fun external(candidate: TrendingCandidate, wished: Boolean) = DiscoveryCard(-candidate.tmdbId.toLong(), -1,
         "tmdb:${candidate.type}:${candidate.tmdbId}", candidate.type, candidate.localizedTitle,
         candidate.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" }, candidate.year, null, null, emptySet(),
-        candidate.tmdbId, external = true, wished = wished)
+        candidate.tmdbId, external = true, wished = wished,
+        backdrop = candidate.backdropPath?.let { "https://image.tmdb.org/t/p/w780$it" })
     /** Wishes the provider has now, so the repository can stamp when each was first found. */
     fun foundWishes(): Set<Int> = wishedFound.keys.toSet()
     fun rows(): List<DiscoveryRow> = buildList {
