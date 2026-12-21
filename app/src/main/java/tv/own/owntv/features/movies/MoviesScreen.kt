@@ -1251,19 +1251,10 @@ private fun buildMovieDetails(
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         posterUrl = poster,
         metaLine = metaLine(movie, meta, tmdbWins),
-        genres = jsonList(meta?.genresJson),
+        genres = tv.own.owntv.features.metadata.MetadataStrings.list(meta?.genresJson),
         plot = plot,
         cast = tv.own.owntv.core.metadata.MetadataCast.parse(meta?.castJson),
     )
-}
-
-/** Parse a stored JSON array of strings (genres/cast) back to a list; empty on null/blank/bad JSON. */
-private fun jsonList(json: String?): List<String> {
-    if (json.isNullOrBlank()) return emptyList()
-    return runCatching {
-        val arr = org.json.JSONArray(json)
-        (0 until arr.length()).mapNotNull { arr.optString(it).takeIf { s -> s.isNotBlank() } }
-    }.getOrDefault(emptyList())
 }
 
 /**
@@ -1285,7 +1276,7 @@ internal fun movieTitleInfo(
             ?: movie.backdropUrl?.takeIf { it.isNotBlank() },
         posterUrl = if (tmdbWins) tmdbPoster ?: providerPoster else providerPoster ?: tmdbPoster,
         year = if (tmdbWins) meta?.year ?: movie.year else movie.year ?: meta?.year,
-        genres = jsonList(meta?.genresJson),
+        genres = tv.own.owntv.features.metadata.MetadataStrings.list(meta?.genresJson),
         runtimeSecs = movie.durationSecs?.takeIf { it > 0 },
         rating = if (tmdbWins) meta?.rating?.takeIf { it > 0 } ?: movie.rating?.takeIf { it > 0 }
             else movie.rating?.takeIf { it > 0 } ?: meta?.rating?.takeIf { it > 0 },

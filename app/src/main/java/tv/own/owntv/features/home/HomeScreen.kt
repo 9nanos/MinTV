@@ -1497,18 +1497,10 @@ private fun TrendingHomeItem.toDetailsUi(meta: MetadataCacheEntity?, tmdbWins: B
             providerPoster ?: MetadataImages.poster(meta?.posterPath ?: snapshot.posterPath, size = "w500")
         },
         metaLine = listOfNotNull(snapshot.year?.toString(), snapshot.rating?.let { stringResource(R.string.content_rating, it) }).joinToString(" · "),
-        genres = trendingJsonList(meta?.genresJson),
+        genres = tv.own.owntv.features.metadata.MetadataStrings.list(meta?.genresJson),
         plot = if (tmdbWins) tmdbPlot ?: providerPlot else providerPlot ?: tmdbPlot,
         cast = tv.own.owntv.core.metadata.MetadataCast.parse(meta?.castJson),
     )
-}
-
-private fun trendingJsonList(json: String?): List<String> {
-    if (json.isNullOrBlank()) return emptyList()
-    return runCatching {
-        val array = org.json.JSONArray(json)
-        (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotBlank) }
-    }.getOrDefault(emptyList())
 }
 
 @Composable
