@@ -1,6 +1,6 @@
 # Min TV – långsiktig roadmap
 
-Senast uppdaterad: 2026-12-20. Underhålls av Claude.
+Senast uppdaterad: 2026-12-21. Underhålls av Claude.
 
 Den här filen är arbetskön för det schemalagda arbetet. Var tredje timme tas
 **den första ogjorda punkten** (P0 före P1 före P2, uppifrån och ned) och görs
@@ -27,11 +27,17 @@ med PR-nummer.
 
 ## Pågår i andra trådar (rör inte)
 
-- #41 Tester för frostad bakgrund och CH+/CH−, plus buggfixar
-- #43 Sport: påminn mig om matchen, bevaka laget
-- #44 Film/Serier: förhandsladda affischer
-- #42 Release notes 0.25.1 (release kräver ägarens godkännande)
-- B7 Nätverkskrasch i OwnTV_Core (egen tråd)
+Ägarens prioritet från 2026-12-21, i den här ordningen. Schemalagda körningar
+tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
+
+1. **Omdesign av hela UI:t med flytande hyllor.** Allt ska göras om. Ägs av
+   designtråden.
+2. **Innehållet i hyllorna:** avdelare, titeltvätt, svenska grupper, dubbletter
+   och tomma PPV-platser. Ägs av visionärtråden (PR #174).
+3. **Fasta sportkanaler under TV:** kanalerna som visat ishockey (SHL, JVM med
+   förmatcher), PGA-golf, dart-VM och längdskidor de senaste två veckorna bakåt
+   och framåt, enligt tv.nu och tvmatchen.se, matchade mot IPTV-listan och
+   alltid synliga i Sport under TV. Egen tråd.
 
 ---
 
