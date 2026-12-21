@@ -1597,12 +1597,12 @@ internal fun EpgOffsetDialog(
         }
         Text(
             stringResource(if (currentMinutes == null) R.string.content_epg_offset_following_global else R.string.content_epg_offset_channel_only, liveEpgShiftLabel(globalMinutes)),
-            style = tv.own.owntv.ui.theme.stageText(15, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(top = 12.mpx),
+            style = tv.own.owntv.ui.theme.stageText(20, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(top = 12.mpx),
         )
         suggested?.let {
             Text(
                 stringResource(R.string.mintv_guide_clock_suggested, liveEpgShiftLabel(it)),
-                style = tv.own.owntv.ui.theme.stageText(15, 600), color = tv.own.owntv.ui.theme.stageAccent.accent,
+                style = tv.own.owntv.ui.theme.stageText(20, 600), color = tv.own.owntv.ui.theme.stageAccent.accent,
                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 8.mpx),
             )

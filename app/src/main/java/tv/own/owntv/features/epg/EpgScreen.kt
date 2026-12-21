@@ -668,7 +668,7 @@ fun EpgScreen(
             Spacer(Modifier.weight(1f))
             matchSummary?.takeIf { review.isEmpty() }?.let {
                 Text(
-                    epgMatchSummaryText(it), style = stageText(16, 600), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    epgMatchSummaryText(it), style = stageText(20, 600), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     // A capped width, not a weight: a second weight split the line and moved Auto-match off the edge.
                     modifier = Modifier.widthIn(max = 620.mpx), textAlign = TextAlign.End,
                 )
