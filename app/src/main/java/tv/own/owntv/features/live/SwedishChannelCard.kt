@@ -33,11 +33,11 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
         border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) {
         // Redesign 2026-12-21: a small card, logo beside the programme, so a whole collection (14
-        // channels, sport up to 25) fits on one screen. Quality and regional versions live under Hold OK.
-        Row(Modifier.fillMaxWidth().padding(6.mpx), horizontalArrangement = Arrangement.spacedBy(14.mpx),
+        // channels, sport up to 25) fits on one screen. Next is in the guide; the title gets the room.
+        Row(Modifier.fillMaxWidth().padding(6.mpx), horizontalArrangement = Arrangement.spacedBy(12.mpx),
             verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(76.mpx).background(MinTvLogoWell, RoundedCornerShape(12.mpx)), contentAlignment = Alignment.Center) {
-                ChannelLogoTile(current?.logo, Modifier.size(64.mpx), fill = Color.Transparent) {
+            Box(Modifier.size(60.mpx).background(MinTvLogoWell, RoundedCornerShape(12.mpx)), contentAlignment = Alignment.Center) {
+                ChannelLogoTile(current?.logo, Modifier.size(50.mpx), fill = Color.Transparent) {
                     TvText(label, size = TvType.Label, bold = true, lines = 2)
                 }
                 if (favorite) {
@@ -48,7 +48,8 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.mpx)) {
                 TvText(current?.now?.title ?: if (compact) label else stringResource(R.string.v016_guide_missing_short),
-                    size = TvType.Body, bold = true, lines = 1)
+                    // Two lines for what is on (owner, 2026-12-21): the title is what the card is for.
+                    size = TvType.Body, bold = true, lines = if (compact) 1 else 2)
                 // The chosen quality stays visible (a manual UHD pick must show), in the meta line.
                 val qualityTag = if (quality != ChannelQuality.UNKNOWN && !compact) stringResource(R.string.mintv_v08_separator) + quality.name else null
                 // A regional service (SVT1 Värmland) has the national logo, so its region leads the line in
@@ -57,9 +58,6 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
                 TvText((region ?: label) + qualityTag.orEmpty() + current?.now?.let {
                     stringResource(R.string.mintv_v08_separator) + stringResource(R.string.content_live_time_range_plain, time(it.startMs), time(it.stopMs))
                 }.orEmpty(), size = TvType.Meta, color = if (region != null) tv.own.owntv.ui.theme.stageAccent.accent else MinTvMuted, lines = 1, bold = region != null)
-                val next = current?.next
-                if (!compact && next != null) TvText(stringResource(R.string.mintv_live_next,
-                    time(next.startMs) + stringResource(R.string.mintv_v08_separator) + next.title), size = TvType.Meta, color = MinTvMuted, lines = 1)
                 current?.now?.let { programme -> ProgrammeProgress(programme.progress(at), Modifier.fillMaxWidth()) }
             }
         }

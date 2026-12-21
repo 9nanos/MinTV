@@ -67,17 +67,17 @@ class ChannelGridDeviceTest {
     } }
     @Test fun verticalMovesKeepColumnAcrossPartialRowAndHorizontalNeverWraps() {
         mount()
-        // Six columns, 14 channels: rows of 6, 6 and 2.
-        repeat(5) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
-        compose.onNodeWithTag("grid-5").assertIsFocused()
+        // Five columns, 14 channels: rows of 5, 5 and 4.
+        repeat(4) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        compose.onNodeWithTag("grid-4").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        compose.onNodeWithTag("grid-5").assertIsFocused()
+        compose.onNodeWithTag("grid-4").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_DOWN)
-        compose.onNodeWithTag("grid-11").assertIsFocused().assertIsDisplayed()
+        compose.onNodeWithTag("grid-9").assertIsFocused().assertIsDisplayed()
         press(KeyEvent.KEYCODE_DPAD_DOWN)
         compose.onNodeWithTag("grid-13").assertIsFocused().assertIsDisplayed()
         press(KeyEvent.KEYCODE_DPAD_UP)
-        compose.onNodeWithTag("grid-11").assertIsFocused().assertIsDisplayed()
+        compose.onNodeWithTag("grid-9").assertIsFocused().assertIsDisplayed()
         assertEquals(0, plays)
     }
     @Test fun shortOkPlaysAndHeldOkOnlyOpensExistingSourceAction() {
