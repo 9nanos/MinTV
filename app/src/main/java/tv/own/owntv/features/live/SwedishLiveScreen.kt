@@ -110,8 +110,8 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
             (name.collection == collection || collection == SwedishCollection.SPORT && SwedishChannels.inSport(name) ||
                 collection == SwedishCollection.OTHER && name.collection in listOf(SwedishCollection.NEWS, SwedishCollection.CHILDREN)) && g.preferred(choices.preferred[g.identity], choices.showUhd) != null
         }.let { groups ->
-            // Dedicated sport channels first; general channels that also carry sport follow (stable sort keeps saved order).
-            if (collection == SwedishCollection.SPORT) groups.sortedBy { it.variants.first().name.collection != SwedishCollection.SPORT } else groups
+            // Sport channels, then sure match slots, general channels that carry sport and unsure slots (stable sort keeps saved order).
+            if (collection == SwedishCollection.SPORT) groups.sortedBy { SportPpvSlots.rank(it.variants.first().name) } else groups
         }
     }
     val knownGuide = remember(profile, metadata) { linkedMapOf<String, SwedishRowInfo>() }
