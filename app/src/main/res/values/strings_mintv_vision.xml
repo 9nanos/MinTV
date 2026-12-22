@@ -37,4 +37,9 @@
   <string name="mintv_wish_search_watching">Watching %1$s ✓</string>
   <string name="mintv_mine_movies_row">My films</string>
   <string name="mintv_mine_series_row">My series</string>
+  <string name="mintv_theme_swedish">Swedish</string>
+  <string name="mintv_theme_swedish_kids">Swedish for kids</string>
+  <string name="mintv_theme_christmas">Christmas</string>
+  <string name="mintv_theme_documentary">Documentaries</string>
+  <string name="mintv_theme_new">New this year and last</string>
 </resources>
