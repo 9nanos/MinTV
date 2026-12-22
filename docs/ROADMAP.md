@@ -47,9 +47,6 @@ med PR-nummer.
   att stigarna (vektorikoner och egna former: AAConvexPath, DrawAtlasPath,
   PathStencilCover, ~130 ms) ritas som rundade rektanglar eller bitmappar.
   Bekräfta med en Perfetto-spårning på Chromecast först.
-- [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
-  `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
-  läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
 
 ## Spår B – Stabilitet
 
@@ -507,6 +504,9 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   stämpeln `fully-drawn`. PR #82, 2026-12-18.
 - [x] **A5 (P1)** Hem rekomponeras inte längre var 5:e sekund, och TV-guiden inte
   vid varje knapptryck. PR #82, 2026-12-18.
+- [x] **A5b (P2)** ◀▶ i Hems rader rekomponerar inte längre hela Hem: radernas
+  fokusminne (`RowFocusMemory`) blir state först när fokus lämnar raden, och synliga
+  kanaler läses med `snapshotFlow`. PR #184, 2026-12-21.
 - [x] **A7 (P2)** −32 kB (verktygsfiler bort ur release). Native-bibliotek lämnas
   okomprimerade med flit (lagring och laddtid på TV:n). PR #82, 2026-12-18.
 - [x] **A8 (P2)** Startup A/B körs på app-PR:er och varnar vid mer än +5 %.
