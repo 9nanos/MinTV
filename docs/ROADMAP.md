@@ -63,12 +63,11 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   metadata, ingen bild, fryst första bild), testad i `FilmWatchdogTest` (9 fall). Efter att bilden
   rört sig bevakas bara arkiv (`watchArchiveStall`: klocka stilla 10 s eller tappade bildrutor).
   Luckan är B23b.
-- [ ] **B23b (P1)** Film/serier saknar bevakning efter starten: en film vars klocka står still
-  medan den "spelar" (inte buffrar, inte pausad) ligger kvar på fryst bild utan åtgärd. Förslag i
-  Core (`core/v5.2`): bryt ut `watchArchiveStall`s beslut till en ren klass med tester och låt den
-  gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
-  på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
-  för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
+- [x] **B23b (P1)** Film/serier saknar bevakning efter starten: en film vars klocka står still
+  medan den "spelar" (inte buffrar, inte pausad) låg kvar på fryst bild. Nu laddar båda motorerna om
+  på samma position efter 20 s stilla klocka (`FilmStallWatch` i mpv-spelaren, `checkFilmStall` i
+  ExoPlayer), inom samma omladdningsbudget som nätverksfel (Core #142 + #217, pinnen i B31). Kontroll
+  på riktig enhet står i #217.
 - [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
   med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
   via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
@@ -79,13 +78,6 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   test `OneAtATimeTest`). När alla reserver fallerat får kanalen tittaren valde ett sista försök (det
   räknas som ett byte); en reserv som spelar stannar och blir ihågkommen. Hela förloppet testas i
   `ReserveRecoveryTest`.
-- [x] **B28 (P1)** Skärmar som läser databasen direkt i en composable (Hems källor, synlighet och
-  profil, Film/Serier-hyllans källor och anpassningar, seriesidans påminnelser) stängde appen om
-  läsningen kastade. `Flow.loggingReadFailures(tag)` loggar och låter skärmen behålla sitt värde.
-- [ ] **B28b (P1)** Inställningarnas DataStore (`SettingsRepository.prefsFlow`/`parsedFlow`/
-  `positionFlow` i Core) har ingen `catch` för `IOException`: en oläsbar inställningsfil kastar i
-  varje inställningsflöde. Lägg standardmönstret (`IOException` → `emptyPreferences()`) i Core,
-  PR mot `core/v5.2` (#202), och flytta pinnen.
 - [x] **B30 (P1)** Kanalen ger aldrig upp: när livemotorn gett upp (8 försök eller 2 minuter) visar
   spelaren en lugn skylt med tiden för nästa försök i stället för felskärmen, och försöker själv igen
   (15 s, sedan var 30 s; en gång i minuten när fjärrkontrollen legat orörd i 10 minuter) tills kanalen
@@ -95,10 +87,20 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`ReserveStream.switchesWhenOnline`). `PatientRetry`, `PatientSign`, test
   `PatientRetryTest`. Säger leverantören att kanalen saknas i 30 minuter säger skylten att kanalen
   verkar vara borta, men provar ändå en gång i minuten (`PatientRetry.seemsGone`).
-- [ ] **B31 (P1)** Varför hackar det? Vid upprepade avbrott säger spelaren på vanlig svenska om
-  orsaken är leverantören, nätet eller boxen, men bara när mätvärdena stöder det (strömmens bitrate
-  mot vad som faktiskt kommer fram, wifi-signalen, tappade bildrutor); annars "orsaken är okänd".
-  Kräver att Core visar levererad takt och strömmens bitrate (bygger på F9-datan).
+- [x] **B31 (P1)** Varför hackar det? Vid andra avbrottet inom 5 minuter säger spelaren under
+  snurran om orsaken är leverantören ("skickar för långsamt just nu, 2 av 8 Mbit/s", när
+  anslutningen är kabel eller starkt wifi), wifi:t (svag signal och strömmen kommer för långsamt) eller
+  boxen (strömmen kommer fram men bildrutor tappas), annars att orsaken inte går att mäta. Core:
+  `DeliveryWindow` och `PlaybackEngine.deliveryReading()` (takten de senaste 16 s mot 40 s innan och
+  deklarerad bitrate). App: `StallCauses`, test `StallCauseTest`. Bara ExoPlayer-motorn mäter; mpv ger
+  "okänd".
+- [x] **B28 (P1)** Skärmar som läser databasen direkt i en composable (Hems källor, synlighet och
+  profil, Film/Serier-hyllans källor och anpassningar, seriesidans påminnelser) stängde appen om
+  läsningen kastade. `Flow.loggingReadFailures(tag)` loggar och låter skärmen behålla sitt värde.
+- [x] **B28b (P1)** Inställningarnas DataStore (`SettingsRepository`s flöden i Core) kastade i varje
+  inställningsflöde när filen inte gick att läsa. Nu ger `IOException` standardvärdena
+  (`defaultsOnReadError`, Core #202). Kommer in med Core-pinnen i B31. Samma pin tar med B29 (#204,
+  `update {}` i delade register) och B29b (#208).
 
 ## Spår C – Funktioner
 

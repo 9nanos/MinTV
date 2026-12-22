@@ -4,6 +4,10 @@
     <string name="live_patience_next">Provar igen %1$s. Byt kanal när du vill.</string>
     <string name="live_patience_trying">Provar igen…</string>
     <string name="live_patience_try_now">Försök nu</string>
+    <string name="stall_cause_provider">Leverantören skickar för långsamt just nu. Din anslutning är stark (%1$s av %2$s Mbit/s).</string>
+    <string name="stall_cause_wifi">Ditt wifi är svagt just nu.</string>
+    <string name="stall_cause_device">Boxen hinner inte med bilden just nu.</string>
+    <string name="stall_cause_unknown">Det hackar upprepade gånger, och orsaken går inte att mäta just nu.</string>
     <string name="live_patience_gone_title">Kanalen verkar vara borta</string>
     <string name="live_patience_gone_next">Leverantören har inte skickat den på över en halvtimme. Provar ändå igen %1$s, en gång i minuten.</string>
 </resources>
