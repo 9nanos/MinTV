@@ -1115,9 +1115,18 @@ class ProductionStartupTest {
             runCatching { compose.waitUntil(5_000) { focusedTag() == answer } }
             if (focusedTag() != answer) fail("Tillbaka från filmen landar inte på svaret i Sök")
 
-            // 4. Back clears the wish onto the field, and at most two more reach the top row.
+            // 4. Back clears the wish onto the field. The wish is now a recent search: picking it with ▼ and OK
+            //    lands on its answer again, never on the top row (beta 3: focus fell to Hem, ▼ scrolled Home).
             press(KeyEvent.KEYCODE_BACK)
             if (focusedTag() != "search-field") fail("Tillbaka från svaren landar inte i sökfältet")
+            repeat(12) { if (focusedTag() != "search-recent") press(KeyEvent.KEYCODE_DPAD_DOWN) }
+            if (focusedTag() != "search-recent") fail("Senaste sökningar nås inte med ▼ från sökfältet")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(10_000) { focusedTag() == answer } }
+            trace.append("senaste sökning → ${focusedTag()}\n")
+            if (focusedTag() != answer) fail("En vald senaste sökning landar inte på sitt första svar")
+            press(KeyEvent.KEYCODE_BACK)
+            if (focusedTag() != "search-field") fail("Tillbaka från den senaste sökningens svar landar inte i sökfältet")
             var backs = 0
             while (!focusedTag().startsWith("top-") && !focusedTag().startsWith("header-") && backs < 2) { press(KeyEvent.KEYCODE_BACK); backs++ }
             if (!focusedTag().startsWith("top-") && !focusedTag().startsWith("header-")) fail("Tillbaka från sökfältet når inte toppraden")
