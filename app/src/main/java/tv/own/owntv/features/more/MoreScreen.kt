@@ -270,7 +270,7 @@ private fun ProfileRow(name: String, playlistLabel: String, playlists: Int, avat
             Text(name, style = stageText(24, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 playlistLabel + stringResource(R.string.content_epg_bits_separator) + pluralStringResource(R.plurals.more_playlist_count, playlists, playlists),
-                style = stageText(15.5f, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = stageText(20, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
         StageSurface(
@@ -279,7 +279,7 @@ private fun ProfileRow(name: String, playlistLabel: String, playlists: Int, avat
             contentAlignment = Alignment.Center,
         ) { focused ->
             Text(
-                stringResource(R.string.more_profile_switch), style = stageText(15, 700),
+                stringResource(R.string.more_profile_switch), style = stageText(18, 700),
                 color = if (focused) stageAccent.onAccent else StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 16.mpx),
             )
