@@ -88,6 +88,10 @@ internal fun rememberPatientWait(
             wait = PatientWait(nextAtWallMs = System.currentTimeMillis() + delayMs)
             android.util.Log.i(PATIENT_TAG, "attempt $attempt in ${delayMs / 1000}s")
             kotlinx.coroutines.withTimeoutOrNull(delayMs) { nudge.receive() }
+            // Someone else may already be retrying: both engines reconnect by themselves when the network
+            // comes back, and the reserve stream (F3) or StallWatch may have tuned another version. A
+            // second retry on top would restart their attempt, so only retry a failure that is still up.
+            if (!PatientRetry.keepsTrying(currentFailure, isLive)) continue
             wait = wait?.copy(trying = true)
             currentRetry()
             // Give the engine a moment to take the failure away; a retry that fails at once leaves the same

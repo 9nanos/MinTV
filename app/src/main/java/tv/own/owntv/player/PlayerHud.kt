@@ -927,7 +927,7 @@ fun PlayerHud(
                 }
                 if (providerBackOff == null) stallCause?.let { cause ->
                     Spacer(Modifier.height(10.dp))
-                    StallCauseLine(cause, Modifier.fillMaxWidth(0.7f))
+                    StallCauseLine(cause, Modifier.fillMaxWidth(0.6f))
                 }
                 providerBackOff?.let { wait ->
                     Spacer(Modifier.height(14.dp))
