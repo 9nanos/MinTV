@@ -78,7 +78,7 @@ med PR-nummer.
   det per kanal (krymper ett steg efter 6 timmar utan hack). Ingen reserv när strömmen kommer under sin
   bitrate. En kanal som ExoPlayer på boxen inte hinner med (tappar bildrutor) startar på mpv i 7 dagar.
   Friska kanaler har ingen förbuffring och zappar som förut. Användarens eget val gäller alltid.
-  Core #218 (`SteadyBuffer`, `LiveRouting`); kvar: pinnen till #218:s merge-commit och kontroll på tv.
+  Core #218 (`SteadyBuffer`, `LiveRouting`), pinnen 6bab1cf; kvar: kontroll på tv.
 
 ## Spår C – Funktioner
 
