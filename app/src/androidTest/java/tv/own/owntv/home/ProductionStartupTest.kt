@@ -240,12 +240,28 @@ class ProductionStartupTest {
                 val bitmap = instrumentation.uiAutomation.takeScreenshot()
                 // Sample the coloured video outside the central pause button and HUD scrims;
                 // a visible control over a black surface is not decoded-picture evidence.
-                assertTrue("Synthetic moving video must render after real TV grid disposal",
-                    listOf(bitmap.width / 4, bitmap.width * 3 / 4).all { x ->
-                        val pixel = bitmap.getPixel(x, bitmap.height / 2)
-                        val rgb = listOf(android.graphics.Color.red(pixel), android.graphics.Color.green(pixel), android.graphics.Color.blue(pixel))
-                        rgb.max() - rgb.min() > 24
-                    })
+                fun colouredVideo(shot: android.graphics.Bitmap) = listOf(shot.width / 4, shot.width * 3 / 4).all { x ->
+                    val pixel = shot.getPixel(x, shot.height / 2)
+                    val rgb = listOf(android.graphics.Color.red(pixel), android.graphics.Color.green(pixel), android.graphics.Color.blue(pixel))
+                    rgb.max() - rgb.min() > 24
+                }
+                if (!colouredVideo(bitmap)) {
+                    // The check still fails here; the evidence tells a late first frame (coloured a few
+                    // seconds on) from a picture that never comes (black surface, sound only).
+                    val sampled = listOf(bitmap.width / 4, bitmap.width * 3 / 4).joinToString { x ->
+                        Integer.toHexString(bitmap.getPixel(x, bitmap.height / 2))
+                    }
+                    Thread.sleep(3_000)
+                    val later = instrumentation.uiAutomation.takeScreenshot()
+                    val directory = File(app.getExternalFilesDir(null), "startup-screenshots").apply { mkdirs() }
+                    File(directory, "v014-black-${bitmap.width}x${bitmap.height}.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                    File(directory, "v014-black-plus3s-${later.width}x${later.height}.png").outputStream().use { later.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                    entryEvidence("Black picture after entry (pixels $sampled; coloured 3 s later: ${colouredVideo(later)}; state then ${vm.previewEngine.state.value})")
+                    instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream",
+                        "Engine log (last 40):\n" + tv.own.owntv.player.LiveDiagnosticsLog.snapshot().lines().takeLast(40).joinToString("\n")) })
+                    later.recycle()
+                }
+                assertTrue("Synthetic moving video must render after real TV grid disposal", colouredVideo(bitmap))
                 val images = File(app.getExternalFilesDir(null), "startup-screenshots").apply { mkdirs() }
                 File(images, "v014-svt1-entry-${bitmap.width}x${bitmap.height}.png").outputStream().use { assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }; bitmap.recycle()
                 for (origin in tv.own.owntv.player.LiveEntryOrigin.entries) for (channel in channels) {
