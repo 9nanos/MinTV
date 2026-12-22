@@ -73,6 +73,10 @@ med PR-nummer.
   `positionFlow` i Core) har ingen `catch` för `IOException`: en oläsbar inställningsfil kastar i
   varje inställningsflöde. Lägg standardmönstret (`IOException` → `emptyPreferences()`) i Core,
   PR mot `core/v5.2` (#202), och flytta pinnen.
+- [x] **B34 (P2)** `runCatching` fångar allt, även avbrottet som skickas när man lämnar en skärm. Runt
+  ett avbrytbart anrop (databas, flödets `first()`, `delay`) fortsatte arbetet då ändå: inaktuella
+  resultat skrevs och fokus flyttades på en skärm som inte fanns. 22 ställen använder nu
+  `runCatchingCancellable`; vakt-test `RunCatchingCancellationGuardTest`.
 
 ## Spår C – Funktioner
 

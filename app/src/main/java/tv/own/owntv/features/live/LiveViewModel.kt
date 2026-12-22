@@ -2156,7 +2156,7 @@ class LiveViewModel(
             if (ctx.value != owner || settings.activeProfileIdNow() != owner.profileId || homeChannel(channel.id, owner.profileId) == null) return@launch
             val pid = owner.profileId
             // Entry diagnostics deliberately omit profile and provider identifiers.
-            runCatching {
+            tv.own.owntv.core.coroutines.runCatchingCancellable {
                 historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.LIVE, itemId = channel.id))
             }.onFailure { t ->
                 Log.w(TAG, "Live history write failed")
@@ -2236,7 +2236,7 @@ class LiveViewModel(
         val key = (custom.value.epgMatchResolver.epgIdFor(ch) ?: ch.epgChannelId)
             ?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return false
         val span = tv.own.owntv.features.epg.archivePageSpan(ch, System.currentTimeMillis())
-        return runCatching { epgDao.hasProgrammesBetween(key, span.first, span.last) }.getOrDefault(false)
+        return tv.own.owntv.core.coroutines.runCatchingCancellable { epgDao.hasProgrammesBetween(key, span.first, span.last) }.getOrDefault(false)
     }
 
     /** Start of the archive programme on screen, so the Archive page can open on it; null while live. */

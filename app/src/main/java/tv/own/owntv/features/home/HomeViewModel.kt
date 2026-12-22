@@ -400,7 +400,7 @@ class HomeViewModel(
      */
     suspend fun startPreview(hero: HeroItem) {
         val source = withContext(Dispatchers.IO) {
-            runCatching { sourceDao.getById(hero.sourceId) }.getOrNull()
+            tv.own.owntv.core.coroutines.runCatchingCancellable { sourceDao.getById(hero.sourceId) }.getOrNull()
         }
         heroPreviewEngine.play(
             hero.streamUrl, hero.seekToMs, source?.userAgent,

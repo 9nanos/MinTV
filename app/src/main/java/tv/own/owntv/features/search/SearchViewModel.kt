@@ -283,7 +283,7 @@ class SearchViewModel internal constructor(
         val found = searchReader.search(pid, ctx.value, q)
         val results = withSeries(withAsked(found, pid, q), pid, q)
         // C14b Profilens lins: each title's copy in the profile's languages comes first.
-        val lens = runCatching {
+        val lens = tv.own.owntv.core.coroutines.runCatchingCancellable {
             tv.own.owntv.features.discovery.CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first())
         }.getOrDefault(tv.own.owntv.features.discovery.CopyLens.NONE)
         return results.copy(
