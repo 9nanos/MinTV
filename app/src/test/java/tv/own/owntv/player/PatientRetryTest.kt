@@ -38,6 +38,17 @@ class PatientRetryTest {
         assertEquals(60_000L, PatientRetry.delayMs(attempt = 9, sinceLastKeyMs = 3 * 60 * 60_000L))
     }
 
+    @Test fun aMissingChannelSaysItSeemsGoneAfterHalfAnHourButKeepsTryingOnceAMinute() {
+        val half = PatientRetry.GONE_AFTER_MS
+        assertFalse(PatientRetry.seemsGone(PlaybackFailure.Channel, half - 1))
+        assertTrue(PatientRetry.seemsGone(PlaybackFailure.Channel, half))
+        assertTrue(PatientRetry.seemsGone(PlaybackFailure.StreamUnavailable(customUserAgentHint = false), 2 * half))
+        // The line or the box, not the channel: never called gone.
+        assertFalse(PatientRetry.seemsGone(PlaybackFailure.LostConnection, 10 * half))
+        assertFalse(PatientRetry.seemsGone(PlaybackFailure.NoInternet, 10 * half))
+        assertEquals(60_000L, PatientRetry.delayMs(attempt = 2, sinceLastKeyMs = 0L, seemsGone = true))
+    }
+
     @Test fun neverGivesUp() {
         // No attempt number ends the schedule: every delay is a finite, positive wait.
         for (attempt in 1..1_000) assertTrue(PatientRetry.delayMs(attempt, 0L) in 1L..PatientRetry.IDLE_DELAY_MS)

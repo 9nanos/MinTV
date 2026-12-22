@@ -8,4 +8,6 @@
     <string name="stall_cause_wifi">Your Wi-Fi is weak right now.</string>
     <string name="stall_cause_device">This box can\'t keep up with the picture right now.</string>
     <string name="stall_cause_unknown">It keeps stalling, and the cause can\'t be measured right now.</string>
+    <string name="live_patience_gone_title">The channel seems to be gone</string>
+    <string name="live_patience_gone_next">The provider hasn\'t sent it for over half an hour. Still trying again at %1$s, once a minute.</string>
 </resources>
