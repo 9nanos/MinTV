@@ -3188,6 +3188,8 @@
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/CustomizePinSettings.kt	settings_lock_menus_
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/CustomizePinSettings.kt	settings_lock_pin_
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/CustomizePinSettings.kt	settings_pin_
+1	log	core/src/main/java/tv/own/owntv/core/settings/PreferencesReads.kt	Settings file unreadable; using defaults
+1	log	core/src/main/java/tv/own/owntv/core/settings/PreferencesReads.kt	SettingsRepository
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/ProfilePositions.kt	${base}_
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/ProfilePositions.kt	${it}_
 1	preference-key	core/src/main/java/tv/own/owntv/core/settings/ProfilePositions.kt	${shared}_$profileId
