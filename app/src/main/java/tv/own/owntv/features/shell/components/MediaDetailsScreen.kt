@@ -114,6 +114,7 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
     val scope = rememberCoroutineScope()
     val partFocus = remember { FocusRequester() }
     var pageFocused by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var playFocused by remember { androidx.compose.runtime.mutableStateOf(false) }
     val openable = onOpenPart != null && details.series?.parts?.any { it.movieId != null } == true
     // Filmserier: where the series grid sits on screen; once it is in view, ▼ steps into its posters.
     var gridTop by remember { androidx.compose.runtime.mutableStateOf(Float.MAX_VALUE) }
@@ -148,7 +149,14 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
         // back at the top with Play focused — instead of leaving focus on a poster that just went away.
         LaunchedEffect(details.title) {
             scroll.scrollTo(0)
-            kotlinx.coroutines.delay(60); runCatching { (if (onPlay != null) playFocus else focus).requestFocus() }
+            // The window may not take focus on its first frames, and the default then lands on Back (seen
+            // on a TV, beta 5): ask again until Play (or the page) really holds it, for at most a second.
+            val target = if (onPlay != null) playFocus else focus
+            for (attempt in 0 until 20) {
+                kotlinx.coroutines.delay(if (attempt == 0) 60L else 50L)
+                runCatching { target.requestFocus() }
+                if (if (onPlay != null) playFocused else pageFocused) break
+            }
         }
         Box(modifier.fillMaxSize().background(page).trapAllFocusExit()) {
             if (!details.backdropUrl.isNullOrBlank()) {
@@ -216,7 +224,7 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                     .padding(start = 120.mpx, end = 120.mpx, top = 18.mpx, bottom = 28.mpx)
                     .onKeyEvent(onKey), horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
                     tv.own.owntv.ui.stage.StageTool(playLabel ?: stringResource(R.string.content_play),
-                        boxed = true, modifier = Modifier.focusRequester(playFocus).testTag("details-play"), onClick = play)
+                        boxed = true, modifier = Modifier.focusRequester(playFocus).onFocusChanged { playFocused = it.isFocused }.testTag("details-play"), onClick = play)
                     tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_back), boxed = true, onClick = onExit)
                 }
             }

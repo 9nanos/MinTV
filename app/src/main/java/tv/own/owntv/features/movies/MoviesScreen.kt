@@ -227,6 +227,14 @@ fun MoviesScreen(
             vm.consumeDetailsRequest()
         }
     }
+    // OK on a film in Search opens its page (plot, series), not only the list it is in.
+    val searchOpened by vm.searchOpened.collectAsStateWithLifecycle()
+    LaunchedEffect(searchOpened) {
+        searchOpened?.let { id ->
+            requestedCatalog.getById(id)?.let { movie -> vm.onMovieFocused(movie); contextMovieId = movie.id; detailsMovie = movie }
+            vm.consumeOpenFromSearch()
+        }
+    }
     var contextMovieIndex by remember { mutableStateOf(-1) }
     val contextFocus = remember { FocusRequester() }
     val selectedProgress by vm.selectedProgress.collectAsStateWithLifecycle()
