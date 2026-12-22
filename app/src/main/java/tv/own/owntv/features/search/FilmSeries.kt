@@ -93,14 +93,26 @@ internal object FilmSeriesMatch {
             if (current) null else ids.firstOrNull { it in openable })
     }
 
+    /** The one collection part [row] is, among [collections] (by [match]'s rule, series name included); null for none or several. */
+    fun partOf(row: Row, collections: List<MovieCollection>): Pair<MovieCollection, CollectionPart>? =
+        collections.distinctBy { it.id }.flatMap { c ->
+            match(c.parts, listOf(row), c.name).filter { it.second.isNotEmpty() }.map { c to it.first }
+        }.singleOrNull()
+
     /** A catalog row as the matcher sees it. */
     data class Row(val id: Long, val name: String, val year: Int?, val tmdbId: Int?)
 
-    /** Each part with the catalog rows that are it, parts in release order; one row joins one part at most. */
-    fun match(parts: List<CollectionPart>, rows: List<Row>): List<Pair<CollectionPart, List<Long>>> {
+    /**
+     * Each part with the catalog rows that are it, parts in release order; one row joins one part at most.
+     * With [seriesName] a provider's "James Bond Octopussy [1983]" is Octopussy too: the series' short name
+     * before the part's own title, the same year. Nothing else may stand before it.
+     */
+    fun match(parts: List<CollectionPart>, rows: List<Row>, seriesName: String? = null): List<Pair<CollectionPart, List<Long>>> {
         val used = HashSet<Long>()
+        val series = seriesName?.let { fold(shortName(it)) }?.takeIf { it.length >= 3 }
         return parts.map { part ->
-            val titles = listOfNotNull(part.title, part.originalTitle).map(::fold).filter { it.isNotEmpty() }.toSet()
+            val own = listOfNotNull(part.title, part.originalTitle).map(::fold).filter { it.isNotEmpty() }
+            val titles = (own + (if (series == null) emptyList() else own.map { "$series $it" })).toSet()
             val ids = rows.filter { row ->
                 row.id !in used && (row.tmdbId == part.tmdbId || (row.tmdbId == null && row.year != null && part.year != null &&
                     row.year == part.year && fold(VodTitles.display(row.name)) in titles))
@@ -149,7 +161,7 @@ internal class FilmSeriesReader(
                 val collection = collection(ref.id) ?: continue
                 if (collection.parts.size < 2) continue
                 val parts = FilmSeriesMatch.narrow(collection.parts, years, named?.second?.mapTo(HashSet()) { it.tmdbId })
-                val found = held(profileId, sources, parts, minimum = if (parts.size < collection.parts.size) 1 else 2) ?: continue
+                val found = held(profileId, sources, parts, minimum = if (parts.size < collection.parts.size) 1 else 2, seriesName = collection.name) ?: continue
                 val name = named?.let { context.getString(R.string.mintv_series_with_person, FilmSeriesMatch.shortName(collection.name), it.first.name) }
                     ?: collection.name
                 return@withContext FoundSeries(name, found.first, found.second)
@@ -163,9 +175,10 @@ internal class FilmSeriesReader(
 
     /** The catalog's films among [parts] this profile may see, in [parts]' order, and how many [parts] it
      *  lacks; null below [minimum] films. */
-    private suspend fun held(profileId: Long, sources: ActiveProfileSources, parts: List<CollectionPart>, minimum: Int): Pair<List<MovieEntity>, Int>? {
+    private suspend fun held(profileId: Long, sources: ActiveProfileSources, parts: List<CollectionPart>, minimum: Int,
+        seriesName: String? = null): Pair<List<MovieEntity>, Int>? {
         if (parts.isEmpty()) return null
-        val matched = FilmSeriesMatch.match(parts, rows(sources.movieSourceIds, parts))
+        val matched = FilmSeriesMatch.match(parts, rows(sources.movieSourceIds, parts), seriesName)
         val ids = matched.flatMap { it.second }
         if (matched.count { it.second.isNotEmpty() } < minimum) return null
         val byId = db.movieDao().getByIds(ids).associateBy { it.id }
@@ -278,6 +291,21 @@ internal class FilmSeriesReader(
     }
 
     /**
+     * The series a film with no TMDB match is part of, from the collections already cached (a search for
+     * "bond" caches the James Bond one): a provider's "James Bond Octopussy [1983]" that TMDB's search
+     * cannot name is still the collection's Octopussy by title and year. No network; null when no cached
+     * collection holds it.
+     */
+    suspend fun forCatalogFilm(movie: MovieEntity): MediaSeriesUi? = withContext(Dispatchers.IO) {
+        if (!settings.metadataConfig().enabled) return@withContext null
+        val row = FilmSeriesMatch.Row(movie.id, movie.name, movie.year ?: movie.parsedYear ?: VodTitles.year(movie.name), null)
+        val collections = prefs.all.keys.filter { it.startsWith("c") }.mapNotNull { k -> prefs.getString(k, null)?.let(::decode)?.second }
+        val part = FilmSeriesMatch.partOf(row, collections) ?: return@withContext null
+        prefs.edit().putString("m${part.second.tmdbId}", "${now()}:${part.first.id}").apply()
+        forFilm(part.second.tmdbId)
+    }
+
+    /**
      * The series film [tmdbId] is part of, for its details page: every film of it, which ones the provider
      * has and which this profile finished. One metered lookup the first time a film is opened, then cached.
      */
@@ -292,7 +320,7 @@ internal class FilmSeriesReader(
         val collection = cachedFor(tmdbId)?.takeIf { it.parts.size >= 2 } ?: return@withContext null
         val sources = activeProfileSources(settings, db.sourceDao()).first()
         val found = if (sources.movieSourceIds.isEmpty()) collection.parts.map { it to emptyList<Long>() }
-            else FilmSeriesMatch.match(collection.parts, rows(sources.movieSourceIds, collection.parts))
+            else FilmSeriesMatch.match(collection.parts, rows(sources.movieSourceIds, collection.parts), collection.name)
         val byId = db.movieDao().getByIds(found.flatMap { it.second }).associateBy { it.id }
         // A copy in a hidden/locked/adult category is dropped entirely: not "have", not openable.
         val openable = visible(sources.profileId, sources.movieSourceIds, byId.values)
