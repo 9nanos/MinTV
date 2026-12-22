@@ -36,6 +36,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDirection
@@ -240,6 +241,7 @@ internal fun ProgrammeDayPage(
     tv.own.owntv.ui.components.OwnTVPopup(onDismissRequest = onDismiss, stageLayout = true, stageScaled = false) {
         Box(
             Modifier.fillMaxSize().background(page)
+                .testTag("guide-programme-page")
                 .focusRequester(focus)
                 .onPreviewKeyEvent { e ->
                     val up = e.type == KeyEventType.KeyUp

@@ -175,8 +175,11 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   `EveningChannelStore` på IO först när guidens egen laddning är klar. OK på filmen som går
   nu startar kanalen som i fliken (session, beräknad position, spelaren som film); OK på
   andra program gör ingenting, ingen meny eller dagsida. Test: `EveningScheduleWindowTest`,
-  `GuideEveningRowsTest`. Kvar: fokus tillbaka på kvällsraden efter spelaren i guiden,
-  D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
+  `GuideEveningRowsTest`. Del 6 (QA): Tillbaka från spelaren när filmen startades från en
+  kvällsrad i guiden landar fokus på samma kvällsrad (via `EveningPlayback.lastPlayedKey`)
+  och cellen som går nu; fokus på kvällsrad följer nyckeln, inte index, så en omladdning med
+  annat antal kanaler flyttar inte fokus fel (`guideEveningRowIndex`, `guideFocusIndex`, test
+  `GuideEveningRowsTest`). Kvar: D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
   (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
@@ -262,6 +265,14 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   efter ägarens ord.
 - [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
+  Del 1 (Guide): `ProductionStartupTest#guideProgrammeBackLandsOnTheSameCell` i riktiga appen med
+  premiumfixturen: Guide-knappen → ▼ till en kanalrad som inte är först → ▶ till en annan programcell än
+  den guiden öppnade på → Info öppnar programsidan → Tillbaka landar på samma kanalrad och samma program,
+  och ▼/▲ visar att fokus är levande. Körs i production-startup-regressions (`guide-back-1080p`, krävs).
+  Nya testTags: `guide-row-<kanal-id>`, `guide-programme`, `guide-programme-page`. Sportnavets
+  återställning efter en match försöker nu igen när `requestFocus()` svarar false (som Kalendern).
+  Kvar (Sport): ingen seedad matchdata för Sport-navet (`SportsViewModel` läser Cores sportkälla över
+  nätet); kräver en syntetisk källa eller seedad cache innan Sport → match → Tillbaka kan testas.
 
 ## Spår F – Vision 2027
 
