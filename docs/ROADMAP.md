@@ -66,6 +66,13 @@ med PR-nummer.
 - [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
   med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
   via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
+- [x] **B28 (P1)** Skärmar som läser databasen direkt i en composable (Hems källor, synlighet och
+  profil, Film/Serier-hyllans källor och anpassningar, seriesidans påminnelser) stängde appen om
+  läsningen kastade. `Flow.loggingReadFailures(tag)` loggar och låter skärmen behålla sitt värde.
+- [ ] **B28b (P1)** Inställningarnas DataStore (`SettingsRepository.prefsFlow`/`parsedFlow`/
+  `positionFlow` i Core) har ingen `catch` för `IOException`: en oläsbar inställningsfil kastar i
+  varje inställningsflöde. Lägg standardmönstret (`IOException` → `emptyPreferences()`) i Core,
+  PR mot `core/v5.2` (#202), och flytta pinnen.
 
 ## Spår C – Funktioner
 
