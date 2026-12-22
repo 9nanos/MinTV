@@ -45,6 +45,7 @@ import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.customize.SectionCustomizations
 import tv.own.owntv.core.content.movieCountFlow
+import tv.own.owntv.features.catalog.readCatalog
 import tv.own.owntv.core.categorylock.clearWhenSealed
 import tv.own.owntv.core.categorylock.lockAwareCountsByContexts
 import tv.own.owntv.core.categorylock.visibleOnceRead
@@ -113,6 +114,7 @@ class MovieViewModel(
     private val externalPlayerLauncher: tv.own.owntv.core.player.ExternalPlayerLauncher,
     private val streamUrlResolver: tv.own.owntv.core.stalker.StreamUrlResolver,
     private val subtitleController: tv.own.owntv.core.subtitles.SubtitleController,
+    private val db: tv.own.owntv.core.database.OwnTVDatabase,
 ) : ViewModel() {
     // viewModelScope with a logging exception handler: a failing database, Core or network call in
     // one of the launches below is logged instead of crashing the app. Same job, so leaving the
@@ -482,7 +484,7 @@ class MovieViewModel(
             }.flow.map { paging ->
                 val cust = cs.cust
                 val movedFrom = cust.movedFromOrigin
-                if (cust.hiddenItems.isEmpty() && cust.itemNames.isEmpty() && cs.hiddenCats.isEmpty() && movedFrom.isEmpty() && cust.sealedCategories.isEmpty()) paging
+                val visible = if (cust.hiddenItems.isEmpty() && cust.itemNames.isEmpty() && cs.hiddenCats.isEmpty() && movedFrom.isEmpty() && cust.sealedCategories.isEmpty()) paging
                 else paging.filter { m ->
                     CustomizeKeys.movie(m) !in cust.hiddenItems && !cust.seals(args.key) && !cust.sealsItemIn(m.categoryId) &&
                         (m.categoryId == null || m.categoryId !in cs.hiddenCats) &&
@@ -494,6 +496,10 @@ class MovieViewModel(
                     // Bulk-renamed titles (Customize items screen) show here like Live TV does.
                     cust.itemNames[CustomizeKeys.movie(m)]?.let { m.copy(name = it) } ?: m
                 }
+                // C14 rutnätet: in All films each film shows once, the first visible copy. After the hidden
+                // filter, so hiding one copy never hides the film.
+                if (args.key != LiveKey.All && args.key != LiveKey.Catchup) visible
+                else GridCopies().let { copies -> visible.filter { m -> copies.keep(m.id, m.titleSignature, m.parsedYear ?: m.year) } }
             }
         }
         .cachedIn(scope)
@@ -1161,8 +1167,30 @@ class MovieViewModel(
         }
     }
 
-    private fun countFlow(key: LiveKey, c: Ctx, hiddenCats: Set<Long>, sealedCats: Set<Long>): Flow<Int> =
-        movieCountFlow(key, c.profileId, c.sourceIds, hiddenCats, movieDao, customCategoryDao, sealedCats)
+    private fun countFlow(key: LiveKey, c: Ctx, hiddenCats: Set<Long>, sealedCats: Set<Long>): Flow<Int> {
+        val total = movieCountFlow(key, c.profileId, c.sourceIds, hiddenCats, movieDao, customCategoryDao, sealedCats)
+        if (key != LiveKey.All && key != LiveKey.Catchup) return total
+        // C14 rutnätet: All films counts each film once, like the grid shows it. Re-read when the count
+        // changes (the movies table changed); one indexed pass over (sourceId, titleSignature, parsedYear).
+        return total.mapLatest { n -> (n - gridCopies(c.sourceIds, hiddenCats)).coerceAtLeast(0) }
+    }
+
+    private suspend fun gridCopies(sourceIds: List<Long>, hiddenCats: Set<Long>): Int = try {
+        val ids = sourceIds.ifEmpty { listOf(-1L) }
+        val args = ArrayList<Any>()
+        args.add(SIGNATURE_JOIN)
+        args.addAll(ids)
+        args.add(NO_SIGNATURE)
+        val hidden = if (hiddenCats.isEmpty()) "" else {
+            args.addAll(hiddenCats)
+            " AND (categoryId IS NULL OR categoryId NOT IN (${hiddenCats.joinToString(",") { "?" }}))"
+        }
+        val sql = "SELECT COUNT(*) - COUNT(DISTINCT titleSignature || ? || COALESCE(parsedYear, year)) FROM movies" +
+            " WHERE sourceId IN (${ids.joinToString(",") { "?" }}) AND titleSignature != ? AND COALESCE(parsedYear, year) IS NOT NULL" + hidden
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            db.readCatalog(sql, args.toTypedArray()) { cursor -> if (cursor.moveToNext()) cursor.getInt(0) else 0 }
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { 0 }
 
     // "Remember last category — Movies" (Settings → Browsing & lists, on by default), each profile its own.
     // Only a category the user picks is saved; the restore runs at start and again after each profile or
@@ -1192,6 +1220,9 @@ class MovieViewModel(
     }
 
     private companion object {
+        /** C14 rutnätet: bound into the copy count, so the SQL itself holds no quoted literal. */
+        const val SIGNATURE_JOIN = ":"
+        const val NO_SIGNATURE = ""
         /** How long the restore waits for the remembered folder to reach a new rail. */
         const val RESTORE_WAIT_MS = 5_000L
         const val TAG = "OwnTVHome"

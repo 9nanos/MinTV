@@ -47,9 +47,6 @@ med PR-nummer.
   att stigarna (vektorikoner och egna former: AAConvexPath, DrawAtlasPath,
   PathStencilCover, ~130 ms) ritas som rundade rektanglar eller bitmappar.
   Bekräfta med en Perfetto-spårning på Chromecast först.
-- [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
-  `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
-  läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
 
 ## Spår B – Stabilitet
 
@@ -112,7 +109,9 @@ med PR-nummer.
   läser språk- och kvalitetstaggar ("SE|", "4K|", [MULTI]) och låter kopian på
   profilens språk (spelarens ljud- och textspråk, sedan appens) leda i Film- och
   Serier-raderna. C14b del 1: i sökträffarna står en titels kopior ihop med
-  profilens bästa kopia först. Kvar: rutnätet, och att läsa Cores
+  profilens bästa kopia först. C14 rutnätet: Alla filmer visar varje film en
+  gång (`GridCopies`, titelsignatur + år, första synliga kopian) och antalet
+  räknar filmer, inte kopior. Kvar: att läsa Cores
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
   Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
   även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
@@ -507,6 +506,9 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   stämpeln `fully-drawn`. PR #82, 2026-12-18.
 - [x] **A5 (P1)** Hem rekomponeras inte längre var 5:e sekund, och TV-guiden inte
   vid varje knapptryck. PR #82, 2026-12-18.
+- [x] **A5b (P2)** ◀▶ i Hems rader rekomponerar inte längre hela Hem: radernas
+  fokusminne (`RowFocusMemory`) blir state först när fokus lämnar raden, och synliga
+  kanaler läses med `snapshotFlow`. PR #184, 2026-12-21.
 - [x] **A7 (P2)** −32 kB (verktygsfiler bort ur release). Native-bibliotek lämnas
   okomprimerade med flit (lagring och laddtid på TV:n). PR #82, 2026-12-18.
 - [x] **A8 (P2)** Startup A/B körs på app-PR:er och varnar vid mer än +5 %.
