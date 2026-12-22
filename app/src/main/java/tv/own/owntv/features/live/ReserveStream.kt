@@ -10,7 +10,8 @@ import tv.own.owntv.player.PlaybackFailure
  *
  * Safe by design:
  * - Only failures that belong to the stream itself switch. A lost connection (the network, not the
- *   stream) and decoder trouble (the device) never do: another stream would fail the same way.
+ *   stream) and decoder trouble (the device) never do: another stream would fail the same way. The
+ *   exception is a lost connection while the box is online ([switchesWhenOnline], B30).
  * - At most [MAX_HOPS] switches per channel the user chose. A pick of any other channel starts over.
  * - It remembers which version held for a channel this session and tries that one first next time.
  * - Prototype: on by default only in the QA build ([enabledByDefault]).
@@ -29,6 +30,14 @@ internal object ReserveStream {
         PlaybackFailure.Channel, PlaybackFailure.StreamLink, PlaybackFailure.NotStreaming -> true
         else -> false
     }
+
+    /**
+     * B30: a lost connection switches too, but only while the box itself is online ([online]). The engine
+     * has then spent its whole reconnect ladder (~2 minutes) on this stream while the home network worked,
+     * so the stream is what failed, and another version is worth more than waiting for this one.
+     */
+    fun switchesWhenOnline(failure: PlaybackFailure?, online: Boolean): Boolean =
+        switches(failure) || (online && failure == PlaybackFailure.LostConnection)
 
     /** One run of switches, from the channel the user chose. */
     data class Session(val originId: Long, val tried: Set<Long>, val hops: Int = 0) {
