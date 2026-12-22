@@ -1296,7 +1296,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	(?i)hockey|\\bshl\\b|\\bu20\\b|\\bjvm\\b|\\bwjc\\b|junior|golf|\\bpga\\b|\\btgl\\b|\\bdart|\\bpdc\\b|längd|langd|\\bski|tour de ski|vasalopp
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	ppv:
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	ppv:$stableKey
-2	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	${cursor.getLong(1)}:${if (cursor.isNull(2)) raw else cursor.getString(2)}
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	${row.sourceId}:${row.remoteId ?: raw}
 1	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	(?:stockholm|skane|skåne|goteborg|göteborg|\\+1|english|norsk|dansk)
 1	sql	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	,
 1	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	:$it
