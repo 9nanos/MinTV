@@ -161,7 +161,9 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   nu/sedan och minuter kvar; OK startar filmen på beräknad position, "Se från början"
   från 0. Tablån är `EveningSchedule` (seedad blandning från fast epok), test:
   `EveningScheduleTest`, `EveningChannelsTest`. Del 2: rad på Hem (QA), sist på Hem,
-  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`).
+  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`). Raden är borttagen från Hem
+  2026-12-22: Hem ska rymmas på en skärm utan att man bläddrar (ägaren); kvällskanalerna finns i TV-fliken.
+  `ProductionStartupTest` fäller om Hem går att bläddra nedåt i 1080p (premiumfixturen).
   Del 3 (QA): spelaren vet att filmen kommer från en kvällskanal (`EveningPlayback`-session,
   sätts av kanalrutan i fliken och på Hem, rensas av varje annan filmstart); spelarens
   överlägg visar kanal, "Nu: … · X min kvar" och "Sedan: …" och har "Se från början";

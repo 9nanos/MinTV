@@ -93,10 +93,9 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
             previousKeys = keys; previousResumes = resumeKeys
         }
     }
-    // Kvällens kanal (QA prototype, roadmap C17): section 5, the last row. Waits for the first idle main thread.
-    val evening = if (tv.own.owntv.BuildConfig.EVENING_CHANNELS) tv.own.owntv.features.eveningchannel.rememberEveningHome(profile, eveningSources) else null
-    val sectionIndices = smartHomeSectionIndices(channels.isNotEmpty(), favorites.isNotEmpty(), resumes.isNotEmpty(), showTwitch || showApps)
-    val indices = sectionIndices + if (evening != null) tv.own.owntv.features.eveningchannel.eveningHomeSectionIndex(sectionIndices, evening.shown) else -1
+    // Kvällens kanal (QA, C17) is no longer a row here: Home fits one screen without scrolling (owner), and the
+    // evening channels live in the TV tab. [eveningSources] stays so the shell's call is unchanged.
+    val indices = smartHomeSectionIndices(channels.isNotEmpty(), favorites.isNotEmpty(), resumes.isNotEmpty(), showTwitch || showApps) + -1
     LaunchedEffect(indices, current != null) {
         if (current != null && indices.getOrNull(nav.selected) == -1) {
             nav.selected = 0; list.scrollToItem(0)
@@ -198,7 +197,7 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
             rowsAhead = 5, scale = coil3.size.Scale.FIT, allowHardware = false, afterIdle = true)
         LazyColumn(state = list, contentPadding = PaddingValues(start = contentStart, end = 64.mpx, bottom = 36.mpx),
             verticalArrangement = Arrangement.spacedBy(16.mpx),
-            modifier = Modifier.fillMaxSize().padding(top = reservedTop).clip(androidx.compose.ui.graphics.RectangleShape)
+            modifier = Modifier.fillMaxSize().padding(top = reservedTop).clip(androidx.compose.ui.graphics.RectangleShape).testTag("smart-home-list")
                 .onPreviewKeyEvent { event ->
                     if (event.key !in listOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)) pendingSourcePress.cancel()
                     val delta = when (event.key) { Key.DirectionDown -> 1; Key.DirectionUp -> -1; else -> 0 }
@@ -285,9 +284,6 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
                         }
                     }
                 }
-            }
-            if (tv.own.owntv.BuildConfig.EVENING_CHANNELS && evening != null) item(key = "smart-evening") {
-                tv.own.owntv.features.eveningchannel.EveningHomeRow(evening, nav.section(5), { nav.selected = 5 }, onPlayMovie)
             }
         }
     }
