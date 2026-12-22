@@ -1117,6 +1117,10 @@ class ProductionStartupTest {
             press(KeyEvent.KEYCODE_DPAD_CENTER)
             runCatching { compose.waitUntil(5_000) { selected("MOVIES") } }
             if (!selected("MOVIES")) fail("OK på svaret öppnade inte Film")
+            // The film's list takes focus (on the film, or its first title while it is looked for), never the top row.
+            runCatching { compose.waitUntil(10_000) { focusedTag().let { it != "?" && !it.startsWith("top-") && !it.startsWith("header-") } || focused().singleOrNull()?.let { n -> generateSequence(n) { it.parent }.none { p -> p.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith("top-") == true } } == true } }
+            trace.append("Film öppnad → ${focusedTag()}\n")
+            if (focusedTag().startsWith("top-") || focusedTag().startsWith("header-")) fail("Svaret öppnade Film men fokus ligger i toppraden")
             press(KeyEvent.KEYCODE_BACK)
             runCatching { compose.waitUntil(5_000) { focusedTag() == answer } }
             if (focusedTag() != answer) fail("Tillbaka från filmen landar inte på svaret i Sök")

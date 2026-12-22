@@ -353,11 +353,15 @@ fun MoviesScreen(
         if (selectedKey != r.key) return@LaunchedEffect
         if (rememberMovies) perCategoryMovieIds[selectedKey] = r.id
         var found = false
+        var placeholder = false
         for (attempt in 0 until 50) {
+            // The page that opened this went away under focus: hold it on the list's first title while the
+            // movie itself is looked for, so Back still means "back to Search" and not the top row.
+            if (!placeholder && !gridPaneFocused && movies.itemCount > 0) placeholder = runCatching { firstItemFocus.requestFocus() }.getOrDefault(false)
             if (movies.itemCount > 0) {
                 val idx = movies.itemSnapshotList.indexOfFirst { it?.id == r.id }
                 if (idx >= 0) {
-                    if (!gridPaneFocused) scrollToIndex(idx)
+                    if (!gridPaneFocused || placeholder) scrollToIndex(idx)
                     withFrameNanos { }
                     if (runCatching { selFocus.requestFocus() }.getOrDefault(false)) found = true
                     if (found && attempt >= 8) break
