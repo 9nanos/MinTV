@@ -225,7 +225,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             }.sortedBy { it.airing?.startMs }
         } else emptyList()
         val onAirRow = if (airing.isEmpty()) emptyList() else listOf(DiscoveryRow(DiscoveryKind.ON_AIR, airing))
-        val seriesRows = FilmSeriesShelf.rows(seriesCollections, seriesCards)
+        val seriesRows = FilmSeriesShelf.rows(seriesCollections, seriesCards, showMissing = metadataEnabled && !owner.isKids,
+            thisYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR))
         // Films not yet looked up: learn their collections in the background and redraw once one is new.
         if (seriesSeeds.isNotEmpty()) filmSeries?.learn(seriesSeeds.take(12)) { revision.value += 1 }
         val rows = LivingShelf.arrange(onAirRow + personal + seriesRows + folderCollector.rows() + collector.rows() + themes.rows(), System.currentTimeMillis())

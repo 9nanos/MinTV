@@ -249,7 +249,9 @@ internal fun DiscoveryPosterRow(row: DiscoveryRow, type: MetadataType, rankedAt:
                 val key = "${row.key}:${card.stableKey}"
                 val focus = remember(targets, key) { targets?.getOrPut(key) { FocusRequester() } }
                 StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(card.name), rating = card.rating?.takeIf { it > 0 }?.let { tv.own.owntv.features.shell.components.vodRating(it) },
-                    line = listOfNotNull(card.year?.toString(),
+                    // A film of the series the provider lacks says so instead of its year: it is never read as playable.
+                    line = if (card.external && row.kind == DiscoveryKind.COLLECTION) stringResource(R.string.mintv_details_series_missing)
+                    else listOfNotNull(card.year?.toString(),
                         if (card.variants.isNotEmpty()) pluralStringResource(R.plurals.mintv_vod_variants, card.variants.size + 1, card.variants.size + 1) else null,
                         card.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(stringResource(R.string.mintv_team_separator)),
                     width = 176.mpx, height = 264.mpx, onClick = { onSelect(card) },

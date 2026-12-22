@@ -1,6 +1,8 @@
 package tv.own.owntv.features.discovery
 
 import java.util.Locale
+import tv.own.owntv.core.metadata.CollectionPart
+import tv.own.owntv.core.metadata.MetadataType
 import tv.own.owntv.core.metadata.MovieCollection
 import tv.own.owntv.features.search.FilmSeriesMatch
 
@@ -30,22 +32,38 @@ internal object FilmSeriesShelf {
         }
     }
 
+    /** At most this many films the provider lacks follow the playable ones in a series row. */
+    const val MAX_MISSING = 6
+
     /**
      * One row per collection, in the order the collections are given (the profile's most recent first): each
      * part once, with the copy the catalog lists first. A row needs two films here and one not yet seen.
+     *
+     * With [showMissing] (never in a children's profile), the released films of the series the provider lacks
+     * follow AFTER the playable ones, as external cards: they read "Saknas hos dig" and OK watches them, so
+     * nothing in the row looks playable that is not. [thisYear] keeps out films not yet released.
      */
-    fun rows(collections: List<MovieCollection>, cards: List<DiscoveryCard>): List<DiscoveryRow> {
+    fun rows(collections: List<MovieCollection>, cards: List<DiscoveryCard>, showMissing: Boolean = false, thisYear: Int = Int.MAX_VALUE): List<DiscoveryRow> {
         if (cards.isEmpty()) return emptyList()
         val byId = cards.groupBy { it.id }
         val matchRows = cards.distinctBy { it.id }.map { FilmSeriesMatch.Row(it.id, it.name, it.year, it.tmdbId) }
         return collections.distinctBy { it.id }.asSequence().mapNotNull { collection ->
-            val parts = FilmSeriesMatch.match(collection.parts, matchRows).filter { it.second.isNotEmpty() }
-            val shown = parts.map { (_, ids) ->
+            val matched = FilmSeriesMatch.match(collection.parts, matchRows)
+            val shown = matched.filter { it.second.isNotEmpty() }.map { (_, ids) ->
                 val copies = ids.flatMap { byId[it].orEmpty() }
                 copies.first().copy(completed = copies.any { it.completed })
             }
-            if (shown.size < 2 || shown.all { it.completed }) null
-            else DiscoveryRow(DiscoveryKind.COLLECTION, shown, label = FilmSeriesMatch.shortName(collection.name), collectionId = collection.id)
+            if (shown.size < 2 || shown.all { it.completed }) return@mapNotNull null
+            val missing = if (!showMissing) emptyList() else matched
+                .filter { (part, ids) -> ids.isEmpty() && part.year != null && part.year!! <= thisYear }
+                .take(MAX_MISSING).map { (part, _) -> missingCard(part) }
+            DiscoveryRow(DiscoveryKind.COLLECTION, shown + missing, label = FilmSeriesMatch.shortName(collection.name), collectionId = collection.id)
         }.take(MAX_ROWS).toList()
     }
+
+    /** The same shape as the "Saknas hos dig" row's cards: negative id, no source, OK watches it. */
+    private fun missingCard(part: CollectionPart) = DiscoveryCard(-part.tmdbId.toLong(), -1,
+        "tmdb:" + MetadataType.MOVIE + ":" + part.tmdbId, MetadataType.MOVIE, part.title,
+        part.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" }, part.year, null, null, emptySet(),
+        part.tmdbId, external = true)
 }
