@@ -252,8 +252,17 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
             while (knownGuide.size > SWEDISH_EPG_CACHE) knownGuide.remove(knownGuide.keys.first())
         }
     }
-    LaunchedEffect(restoreFocus, loaded, groups) {
-        if (restoreFocus && loaded) {
+    LaunchedEffect(restoreFocus, loaded, groups, showEvening) {
+        // Kvällens kanal (QA only) shows instead of the grid: back from its film, focus its entry tile
+        // (the channel played last) rather than a grid channel that is not on screen.
+        if (restoreFocus && showEvening) {
+            repeat(30) {
+                if (eveningEntry.requestSafely()) { onRestored(); return@LaunchedEffect }
+                withFrameNanos { }
+            }
+            categoryFocus.requestSafely()
+            onRestored()
+        } else if (restoreFocus && loaded) {
             restoreChannel()
             onRestored()
         }
