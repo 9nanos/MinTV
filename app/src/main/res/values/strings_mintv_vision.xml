@@ -49,4 +49,8 @@
   <string name="mintv_theme_new">New this year and last</string>
   <string name="mintv_series_with_person">%1$s with %2$s</string>
   <string name="mintv_details_ends_at">%1$s · ends %2$s</string>
+  <string name="mintv_wish_from_year">From %1$s</string>
+  <string name="mintv_wish_years">%1$s–%2$s</string>
+  <string name="mintv_wish_rating">Rated %1$s+</string>
+  <string name="mintv_wish_short">Short</string>
 </resources>
