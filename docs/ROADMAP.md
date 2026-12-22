@@ -258,9 +258,16 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   visar "Se på PPV 3". Bygger på Mina lag på TV.
 - [ ] **F5 (P2)** Kvällens kanal: egna linjära kanaler ur VOD-biblioteket
   ("Skräck", "Svenskt", "Ikväll för dig") med uträknad tablå och "Se från början".
-- [ ] **F6 (P1)** Serier som följer dig: raden "Nya avsnitt" för serier i
+- [x] **F6 (P1)** Serier som följer dig: raden "Nya avsnitt" för serier i
   historiken, och avsnittstext och stillbild från TMDB när leverantören saknar
-  dem (hänger ihop med E2).
+  dem (hänger ihop med E2). Fanns redan: raden i `NewEpisodeSelection` /
+  `NewEpisodesRow`; seriesidans avsnittslista och rutnät läser hela säsongen
+  ur TMDB-cachen (`SeriesViewModel.seasonEpisodeMeta`: cache direkt, en
+  säsongsbegäran först efter dröjning och bara för ofullständig säsong, inget
+  när metadata är avslaget) och `SeriesScreen` fyller tom avsnittstext med
+  TMDB:s (leverantören vinner utom i läget TMDB först) och stillbild via
+  `episodeStillUrl`; avsnittets detaljkort (`buildEpisodeDetails`) och Hems
+  hjälte för serier gör samma reserv.
 - [ ] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
   "svensk thriller" med lokala regler över metadata, utan moln-AI. Del 1:
   `AskMinTv` tolkar genre, årtionde/år, språk, betyg ("bra"), "kort" och
