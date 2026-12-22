@@ -67,7 +67,8 @@ internal fun rememberDiscovery(type: MetadataType, visible: Boolean = true, enab
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     val active = enabled && lifecycle == Lifecycle.State.RESUMED
     val metadataMode by settings.metadataMode.collectAsStateWithLifecycle(tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
-    val custom by remember(context.profileId, type) { customize.observe(context.profileId,
+    // observeVisible: locking or opening a category with the PIN rebuilds the shelves.
+    val custom by remember(context.profileId, type) { customize.observeVisible(context.profileId,
         if (type == MetadataType.MOVIE) MediaType.MOVIE else MediaType.SERIES).loggingReadFailures(DISCOVERY_TAG) }
         .collectAsStateWithLifecycle(SectionCustomizations())
     var shelf by remember(context, type, custom, metadataMode) { mutableStateOf(DiscoveryShelf()) }
@@ -272,7 +273,7 @@ internal fun DiscoveryPosterRow(row: DiscoveryRow, type: MetadataType, rankedAt:
 
 /** The heading of a discovery row: the provider folder or genre name, else what the row is. */
 @Composable
-internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = row.folder?.name ?: row.genre ?: stringResource(when (row.kind) {
+internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = row.folder?.name ?: row.label ?: row.genre ?: stringResource(when (row.kind) {
     DiscoveryKind.FAVORITES -> R.string.mintv_v021_favorites_row
     DiscoveryKind.HISTORY -> R.string.mintv_v021_history_row
     DiscoveryKind.PROVIDER -> R.string.mintv_provider_folder
@@ -286,6 +287,7 @@ internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = 
     DiscoveryKind.MISSING -> R.string.mintv_wish_missing_row
     DiscoveryKind.NEW_SINCE -> R.string.mintv_new_since_row
     DiscoveryKind.ON_AIR -> R.string.mintv_onair_row
+    DiscoveryKind.COLLECTION -> R.string.mintv_film_series_row
     DiscoveryKind.MINE -> if (type == MetadataType.MOVIE) R.string.mintv_mine_movies_row else R.string.mintv_mine_series_row
     DiscoveryKind.THEME -> when (row.theme) {
         ShelfTheme.SWEDISH -> R.string.mintv_theme_swedish

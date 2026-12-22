@@ -31,7 +31,8 @@ internal data class NativeVodSnapshot(val profile: Long?, val type: MetadataType
  * "Show all" beside one poster (as on the beta) only promised more than there was.
  */
 internal fun DiscoveryRow.opensAll(): Boolean = folder != null ||
-    ((kind == DiscoveryKind.FAVORITES || kind == DiscoveryKind.HISTORY) && cards.size >= PERSONAL_ROW_LIMIT)
+    ((kind == DiscoveryKind.FAVORITES || kind == DiscoveryKind.HISTORY) && cards.size >= PERSONAL_ROW_LIMIT) ||
+    (kind == DiscoveryKind.MINE && showAllAs != null)
 
 internal const val PERSONAL_ROW_LIMIT = 20
 
