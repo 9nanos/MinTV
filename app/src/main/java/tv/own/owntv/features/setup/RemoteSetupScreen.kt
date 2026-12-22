@@ -146,4 +146,4 @@ private fun RemotePanel(state: CompanionServerState) {
     Box(Modifier.size(18.mpx))
 }
 
-private val PanelText: Color @Composable get() = stageTone(Color(0xFFD3DCD8), StageColors.Body)
+private val PanelText: Color @Composable get() = stageTone(Color(0xFFD3DAE5), StageColors.Body)

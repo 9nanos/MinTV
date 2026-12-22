@@ -1,6 +1,7 @@
 package tv.own.owntv.features.search
 
 import android.content.Context
+import tv.own.owntv.R
 import java.text.Normalizer
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
@@ -20,7 +21,10 @@ import tv.own.owntv.core.database.entity.MovieEntity
 import tv.own.owntv.core.metadata.CollectionPart
 import tv.own.owntv.core.metadata.CollectionRef
 import tv.own.owntv.core.metadata.MetadataProvider
+import tv.own.owntv.core.metadata.MetadataSearchResult
+import tv.own.owntv.core.metadata.MetadataType
 import tv.own.owntv.core.metadata.MovieCollection
+import tv.own.owntv.core.metadata.PersonRef
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.metadata.MetadataImages
 import tv.own.owntv.core.repository.ActiveProfileSources
@@ -62,6 +66,9 @@ internal object FilmSeriesMatch {
     /** "James Bond Collection" / "James Bond-samlingen" → "James Bond"; the name as-is if nothing is left. */
     fun shortName(name: String): String = name.trim().replace(tail, "").trim().ifEmpty { name.trim() }
 
+    /** A search that can be a person's whole name: two to four words, folded; null otherwise. */
+    fun personQuery(text: String): String? = fold(text).takeIf { it.split(' ').size in 2..4 && it.length >= 5 }
+
     /**
      * The details page's series grid: every part, the open film marked, and each other film the provider
      * has (and does not hide) carrying the copy that OK opens. Parts the provider lacks open nothing.
@@ -75,6 +82,10 @@ internal object FilmSeriesMatch {
         movies.filter { CustomizeKeys.movie(it) !in hiddenItems && (it.categoryId == null || it.categoryId !in forbiddenCategories) }
             .mapTo(HashSet()) { it.id }
 
+    /** [parts] released in [years] and, when [onlyTmdbIds] is given, among those films (a person's). */
+    fun narrow(parts: List<CollectionPart>, years: IntRange?, onlyTmdbIds: Set<Int>?): List<CollectionPart> =
+        parts.filter { p -> (years == null || p.year?.let { it in years } == true) && (onlyTmdbIds == null || p.tmdbId in onlyTmdbIds) }
+
     fun detailsParts(matched: List<Pair<CollectionPart, List<Long>>>, openTmdbId: Int, openable: Set<Long>, seen: Set<Long>,
         poster: (String?) -> String?): List<MediaSeriesPart> = matched.map { (part, ids) ->
         val current = part.tmdbId == openTmdbId
@@ -82,14 +93,36 @@ internal object FilmSeriesMatch {
             if (current) null else ids.firstOrNull { it in openable })
     }
 
+    /**
+     * Series names a provider may have put before a title: its first two words, then its first word,
+     * each only with words left after it ("A B C" → "A B", "A"). Nothing for a one- or two-letter word.
+     */
+    fun seriesGuesses(title: String): List<String> {
+        val words = fold(title).split(' ').filter { it.isNotEmpty() }
+        return listOf(2, 1).filter { n -> words.size > n && words.take(n).sumOf { it.length } >= 3 }
+            .map { n -> words.take(n).joinToString(" ") }
+    }
+
+    /** The one collection part [row] is, among [collections] (by [match]'s rule, series name included); null for none or several. */
+    fun partOf(row: Row, collections: List<MovieCollection>): Pair<MovieCollection, CollectionPart>? =
+        collections.distinctBy { it.id }.flatMap { c ->
+            match(c.parts, listOf(row), c.name).filter { it.second.isNotEmpty() }.map { c to it.first }
+        }.singleOrNull()
+
     /** A catalog row as the matcher sees it. */
     data class Row(val id: Long, val name: String, val year: Int?, val tmdbId: Int?)
 
-    /** Each part with the catalog rows that are it, parts in release order; one row joins one part at most. */
-    fun match(parts: List<CollectionPart>, rows: List<Row>): List<Pair<CollectionPart, List<Long>>> {
+    /**
+     * Each part with the catalog rows that are it, parts in release order; one row joins one part at most.
+     * With [seriesName] a provider's "James Bond Octopussy [1983]" is Octopussy too: the series' short name
+     * before the part's own title, the same year. Nothing else may stand before it.
+     */
+    fun match(parts: List<CollectionPart>, rows: List<Row>, seriesName: String? = null): List<Pair<CollectionPart, List<Long>>> {
         val used = HashSet<Long>()
+        val series = seriesName?.let { fold(shortName(it)) }?.takeIf { it.length >= 3 }
         return parts.map { part ->
-            val titles = listOfNotNull(part.title, part.originalTitle).map(::fold).filter { it.isNotEmpty() }.toSet()
+            val own = listOfNotNull(part.title, part.originalTitle).map(::fold).filter { it.isNotEmpty() }
+            val titles = (own + (if (series == null) emptyList() else own.map { "$series $it" })).toSet()
             val ids = rows.filter { row ->
                 row.id !in used && (row.tmdbId == part.tmdbId || (row.tmdbId == null && row.year != null && part.year != null &&
                     row.year == part.year && fold(VodTitles.display(row.name)) in titles))
@@ -101,7 +134,7 @@ internal object FilmSeriesMatch {
 }
 
 internal class FilmSeriesReader(
-    context: Context,
+    private val context: Context,
     private val db: OwnTVDatabase,
     private val settings: SettingsRepository,
     private val provider: MetadataProvider,
@@ -112,29 +145,120 @@ internal class FilmSeriesReader(
     private val learning = AtomicBoolean(false)
     private val prefs = context.getSharedPreferences("mintv_film_series", Context.MODE_PRIVATE)
     private val lock = Mutex()
+    private val titleSearches = object : LinkedHashMap<String, Pair<Long, List<MetadataSearchResult>>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, List<MetadataSearchResult>>>) = size > 32
+    }
+    private val peopleSearches = object : LinkedHashMap<String, Pair<Long, List<PersonRef>>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, List<PersonRef>>>) = size > 32
+    }
     private val searches = object : LinkedHashMap<String, Pair<Long, List<CollectionRef>>>(32, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, List<CollectionRef>>>) = size > 64
     }
 
     suspend fun find(profileId: Long, sources: ActiveProfileSources, query: String): FoundSeries? = withContext(Dispatchers.IO) {
         if (profileId < 0 || sources.profileId != profileId || sources.movieSourceIds.isEmpty()) return@withContext null
-        val q = FilmSeriesMatch.fold(query)
-        if (q.length < 3 || q.all { it.isDigit() || it == ' ' }) return@withContext null
         if (!settings.metadataConfig().enabled) return@withContext null
-        val refs = collections(q)?.filter { FilmSeriesMatch.queryNames(q, it.name) }?.take(2) ?: return@withContext null
-        for (ref in refs) {
-            val collection = collection(ref.id) ?: continue
-            if (collection.parts.size < 2) continue
-            val matched = FilmSeriesMatch.match(collection.parts, rows(sources.movieSourceIds, collection.parts))
-            val ids = matched.flatMap { it.second }
-            if (matched.count { it.second.isNotEmpty() } < 2) continue
-            val byId = db.movieDao().getByIds(ids).associateBy { it.id }
-            val allowed = visible(profileId, sources.movieSourceIds, byId.values)
-            val movies = ids.mapNotNull { byId[it] }.filter { it.id in allowed }
-            if (movies.size < 2) continue
-            return@withContext FoundSeries(collection.name, movies, matched.count { it.second.isEmpty() })
+        // Fråga MinTV: "Bond med Daniel Craig", "filmer med Tom Hanks från 90-talet". The person and the
+        // time narrow the series; what is left names it. A plain "bond" or "tom hanks" reads as before.
+        val ask = AskMinTv.parse(query)
+        val years = ask?.yearFrom?.let { from -> from..(ask.yearTo ?: from) }
+        val subject = AskMinTv.subject(query)
+        val named = AskMinTv.personCandidate(query)?.let { personWork(it) }
+        val q = FilmSeriesMatch.fold(subject)
+        if (q.length >= 3 && !q.all { it.isDigit() || it == ' ' }) {
+            val refs = collections(q)?.filter { FilmSeriesMatch.queryNames(q, it.name) }?.take(2).orEmpty()
+            for (ref in refs) {
+                val collection = collection(ref.id) ?: continue
+                if (collection.parts.size < 2) continue
+                val parts = FilmSeriesMatch.narrow(collection.parts, years, named?.second?.mapTo(HashSet()) { it.tmdbId })
+                val found = held(profileId, sources, parts, minimum = if (parts.size < collection.parts.size) 1 else 2, seriesName = collection.name) ?: continue
+                val name = named?.let { context.getString(R.string.mintv_series_with_person, FilmSeriesMatch.shortName(collection.name), it.first.name) }
+                    ?: collection.name
+                return@withContext FoundSeries(name, found.first, found.second)
+            }
         }
-        null
+        if (q.isNotEmpty() && named == null && years == null) return@withContext person(profileId, sources, query)
+        val work = named ?: return@withContext null
+        val parts = FilmSeriesMatch.narrow(work.second, years, null)
+        held(profileId, sources, parts, minimum = if (years != null) 1 else 2)?.let { FoundSeries(work.first.name, it.first, 0) }
+    }
+
+    /** The catalog's films among [parts] this profile may see, in [parts]' order, and how many [parts] it
+     *  lacks; null below [minimum] films. */
+    private suspend fun held(profileId: Long, sources: ActiveProfileSources, parts: List<CollectionPart>, minimum: Int,
+        seriesName: String? = null): Pair<List<MovieEntity>, Int>? {
+        if (parts.isEmpty()) return null
+        val matched = FilmSeriesMatch.match(parts, rows(sources.movieSourceIds, parts), seriesName)
+        val ids = matched.flatMap { it.second }
+        if (matched.count { it.second.isNotEmpty() } < minimum) return null
+        val byId = db.movieDao().getByIds(ids).associateBy { it.id }
+        val allowed = visible(profileId, sources.movieSourceIds, byId.values)
+        val movies = ids.mapNotNull { byId[it] }.filter { it.id in allowed }
+        return if (movies.size < minimum) null else movies to matched.count { it.second.isEmpty() }
+    }
+
+    /**
+     * Personer: "tom hanks" or "filmer med Tom Hanks" finds the films the catalog has with them, acted or
+     * directed, best known first. Only a person whose whole name is the query (accents aside) counts, and
+     * the name needs two words, so "bond" never turns into somebody called Bond.
+     */
+    private suspend fun person(profileId: Long, sources: ActiveProfileSources, name: String): FoundSeries? {
+        val work = personWork(AskMinTv.personCandidate(name) ?: name) ?: return null
+        return held(profileId, sources, work.second, minimum = 2)?.let { FoundSeries(work.first.name, it.first, 0) }
+    }
+
+    /** The person [name] names exactly (TMDB), and their films, best known first. */
+    private suspend fun personWork(name: String): Pair<PersonRef, List<CollectionPart>>? {
+        val wanted = FilmSeriesMatch.personQuery(name) ?: return null
+        val ref = people(wanted)?.firstOrNull { FilmSeriesMatch.fold(it.name) == wanted } ?: return null
+        val films = personFilms(ref.id)?.parts?.take(PERSON_FILMS)?.takeIf { it.isNotEmpty() } ?: return null
+        return ref to films
+    }
+
+    /**
+     * Samma film, annan titel: "sagan om ringen" finds the provider's "The Lord of the Rings", and the other
+     * way round. TMDB's search knows a film's title in the metadata language and its original title; a hit
+     * counts only when every word of the search starts a word of one of them, and the catalog copy must be
+     * the same film by the strict matcher (verified id, or title and year). At most six films are tried.
+     */
+    suspend fun otherTitles(profileId: Long, sources: ActiveProfileSources, query: String): List<MovieEntity> = withContext(Dispatchers.IO) {
+        if (profileId < 0 || sources.profileId != profileId || sources.movieSourceIds.isEmpty()) return@withContext emptyList()
+        val q = FilmSeriesMatch.fold(query)
+        if (q.length < 4 || q.all { it.isDigit() || it == ' ' }) return@withContext emptyList()
+        if (!settings.metadataConfig().enabled) return@withContext emptyList()
+        val films = titles(q)?.filter { r -> FilmSeriesMatch.queryNames(q, r.title) || r.originalTitle?.let { FilmSeriesMatch.queryNames(q, it) } == true }
+            ?.take(TITLE_HITS)?.map { CollectionPart(it.tmdbId, it.title, it.originalTitle, it.year, null) }
+        if (films.isNullOrEmpty()) return@withContext emptyList()
+        val ids = FilmSeriesMatch.match(films, rows(sources.movieSourceIds, films)).flatMap { it.second }
+        if (ids.isEmpty()) return@withContext emptyList()
+        val byId = db.movieDao().getByIds(ids).associateBy { it.id }
+        val allowed = visible(profileId, sources.movieSourceIds, byId.values)
+        ids.mapNotNull { byId[it] }.filter { it.id in allowed }
+    }
+
+    private suspend fun titles(q: String): List<MetadataSearchResult>? = lock.withLock {
+        titleSearches[q]?.takeIf { now() - it.first < SEARCH_TTL_MS }?.let { return@withLock it.second }
+        val found = provider.searchMovie(q, null, false) ?: return@withLock null
+        titleSearches[q] = now() to found
+        found
+    }
+
+    private suspend fun people(q: String): List<PersonRef>? = lock.withLock {
+        peopleSearches[q]?.takeIf { now() - it.first < SEARCH_TTL_MS }?.let { return@withLock it.second }
+        val found = provider.searchPerson(q) ?: return@withLock null
+        peopleSearches[q] = now() to found
+        found
+    }
+
+    /** A person's films, cached like a collection (key p<id>): the film list is a collection of their own. */
+    private suspend fun personFilms(id: Int): MovieCollection? = lock.withLock {
+        val key = "p$id"
+        prefs.getString(key, null)?.let(::decode)?.takeIf { now() - it.first < COLLECTION_TTL_MS }?.let { return@withLock it.second }
+        val fetched = provider.personFilms(id) ?: return@withLock null
+        val asCollection = MovieCollection(id, "", null, null, fetched.films.take(PERSON_FILMS))
+        prefs.edit().putString(key, encode(now(), asCollection)).apply()
+        prune("p", MAX_PEOPLE)
+        asCollection
     }
 
     /**
@@ -177,6 +301,36 @@ internal class FilmSeriesReader(
     }
 
     /**
+     * The series a film with no TMDB match is part of, from the collections already cached (a search for
+     * "bond" caches the James Bond one): a provider's "James Bond Octopussy [1983]" that TMDB's search
+     * cannot name is still the collection's Octopussy by title and year. When no cached collection holds
+     * it, the name's first words are asked as a collection ([FilmSeriesMatch.seriesGuesses], at most two
+     * metered searches, a dated film only); null when that finds none either.
+     */
+    suspend fun forCatalogFilm(movie: MovieEntity): MediaSeriesUi? = withContext(Dispatchers.IO) {
+        if (!settings.metadataConfig().enabled) return@withContext null
+        val row = FilmSeriesMatch.Row(movie.id, movie.name, movie.year ?: movie.parsedYear ?: VodTitles.year(movie.name), null)
+        val collections = prefs.all.keys.filter { it.startsWith("c") }.mapNotNull { k -> prefs.getString(k, null)?.let(::decode)?.second }
+        val part = FilmSeriesMatch.partOf(row, collections) ?: guessed(row) ?: return@withContext null
+        prefs.edit().putString("m${part.second.tmdbId}", "${now()}:${part.first.id}").apply()
+        forFilm(part.second.tmdbId)
+    }
+
+    /** [forCatalogFilm]'s lookup when nothing cached holds [row]: its first words as a TMDB collection. */
+    private suspend fun guessed(row: FilmSeriesMatch.Row): Pair<MovieCollection, CollectionPart>? {
+        if (row.year == null) return null
+        for (guess in FilmSeriesMatch.seriesGuesses(VodTitles.display(row.name))) {
+            val q = FilmSeriesMatch.fold(guess)
+            val refs = collections(q)?.filter { FilmSeriesMatch.queryNames(q, it.name) }?.take(2) ?: return null
+            for (ref in refs) {
+                val collection = collection(ref.id) ?: continue
+                FilmSeriesMatch.partOf(row, listOf(collection))?.let { return it }
+            }
+        }
+        return null
+    }
+
+    /**
      * The series film [tmdbId] is part of, for its details page: every film of it, which ones the provider
      * has and which this profile finished. One metered lookup the first time a film is opened, then cached.
      */
@@ -191,7 +345,7 @@ internal class FilmSeriesReader(
         val collection = cachedFor(tmdbId)?.takeIf { it.parts.size >= 2 } ?: return@withContext null
         val sources = activeProfileSources(settings, db.sourceDao()).first()
         val found = if (sources.movieSourceIds.isEmpty()) collection.parts.map { it to emptyList<Long>() }
-            else FilmSeriesMatch.match(collection.parts, rows(sources.movieSourceIds, collection.parts))
+            else FilmSeriesMatch.match(collection.parts, rows(sources.movieSourceIds, collection.parts), collection.name)
         val byId = db.movieDao().getByIds(found.flatMap { it.second }).associateBy { it.id }
         // A copy in a hidden/locked/adult category is dropped entirely: not "have", not openable.
         val openable = visible(sources.profileId, sources.movieSourceIds, byId.values)
@@ -199,6 +353,39 @@ internal class FilmSeriesReader(
         val seen = finished(sources.profileId, matched.flatMap { it.second })
         MediaSeriesUi(FilmSeriesMatch.shortName(collection.name),
             FilmSeriesMatch.detailsParts(matched, tmdbId, openable, seen) { MetadataImages.poster(it, "w342") })
+    }
+
+    /**
+     * Mer som den här: the films TMDB recommends for film [tmdbId] that the provider has, strictly matched,
+     * in TMDB's order, at most [SIMILAR_SHOWN]. One metered call per film, cached 30 days (key r<id>).
+     */
+    suspend fun similar(tmdbId: Int): List<MediaSeriesPart> = withContext(Dispatchers.IO) {
+        if (tmdbId <= 0 || !settings.metadataConfig().enabled) return@withContext emptyList()
+        val films = recommended(tmdbId)?.parts?.filter { it.tmdbId != tmdbId }.orEmpty()
+        if (films.isEmpty()) return@withContext emptyList()
+        val sources = activeProfileSources(settings, db.sourceDao()).first()
+        if (sources.movieSourceIds.isEmpty()) return@withContext emptyList()
+        val matched = FilmSeriesMatch.match(films, rows(sources.movieSourceIds, films)).filter { it.second.isNotEmpty() }
+        val byId = db.movieDao().getByIds(matched.flatMap { it.second }).associateBy { it.id }
+        val allowed = visible(sources.profileId, sources.movieSourceIds, byId.values)
+        val seen = finished(sources.profileId, allowed.toList())
+        matched.mapNotNull { (part, ids) ->
+            val visible = ids.mapNotNull { byId[it] }.filter { it.id in allowed }
+            if (visible.isEmpty()) null
+            else MediaSeriesPart(part.title, part.year, MetadataImages.poster(part.posterPath, "w342"), true,
+                visible.any { it.id in seen }, false)
+        }.take(SIMILAR_SHOWN)
+    }
+
+    private suspend fun recommended(tmdbId: Int): MovieCollection? = lock.withLock {
+        val key = "r$tmdbId"
+        prefs.getString(key, null)?.let(::decode)?.takeIf { now() - it.first < COLLECTION_TTL_MS }?.let { return@withLock it.second }
+        val found = provider.recommendations(MetadataType.MOVIE, tmdbId) ?: return@withLock null
+        val asCollection = MovieCollection(tmdbId, "", null, null,
+            found.take(SIMILAR_ASKED).map { CollectionPart(it.tmdbId, it.title, it.originalTitle, it.year, it.posterPath) })
+        prefs.edit().putString(key, encode(now(), asCollection)).apply()
+        prune("r", MAX_COLLECTIONS)
+        asCollection
     }
 
     /** [FilmSeriesMatch.allowed] for [profileId]: its hidden items, hidden and locked categories, and
@@ -275,11 +462,11 @@ internal class FilmSeriesReader(
         }
     }
 
-    private fun prune() {
-        val all = prefs.all.keys.filter { it.startsWith("c") }
-        if (all.size <= MAX_COLLECTIONS) return
+    private fun prune(prefix: String = "c", max: Int = MAX_COLLECTIONS) {
+        val all = prefs.all.keys.filter { it.startsWith(prefix) }
+        if (all.size <= max) return
         val oldest = all.mapNotNull { k -> prefs.getString(k, null)?.let(::decode)?.let { k to it.first } }.sortedBy { it.second }
-        prefs.edit().apply { oldest.take(all.size - MAX_COLLECTIONS).forEach { remove(it.first) } }.apply()
+        prefs.edit().apply { oldest.take(all.size - max).forEach { remove(it.first) } }.apply()
     }
 
     private fun encode(at: Long, c: MovieCollection): String = JSONObject()
@@ -306,6 +493,11 @@ internal class FilmSeriesReader(
         const val MAX_COLLECTIONS = 60
         const val MAX_MEMBERSHIPS = 400
         const val LEARN_PER_RUN = 4
+        const val MAX_PEOPLE = 30
+        const val TITLE_HITS = 6
+        const val SIMILAR_ASKED = 40
+        const val SIMILAR_SHOWN = 12
+        const val PERSON_FILMS = 120
         const val SCAN_LIMIT = 200
         const val MOVIE_KEY_PREFIX = "movie:"
         const val MOVIE_TYPE = "movie"

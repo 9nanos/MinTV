@@ -3,6 +3,7 @@
 package tv.own.owntv.features.settings
 
 import tv.own.owntv.core.brand.AppIcon
+import kotlinx.coroutines.flow.update
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -1432,7 +1433,7 @@ class SettingsViewModel(
         if (source.id in _deletingSourceIds.value) return
         scope.launch {
             Log.d(TAG, "delete sourceId=${source.id}")
-            _deletingSourceIds.value = _deletingSourceIds.value + source.id
+            _deletingSourceIds.update { current -> current + source.id }
             try {
                 catalogSyncScheduler.cancelSync(source.id)
                 stalkerAuth.invalidate(source.id)
@@ -1444,7 +1445,7 @@ class SettingsViewModel(
                     refreshActiveTvHome(allowBrowsableRequest = true)
                 }
             } finally {
-                _deletingSourceIds.value = _deletingSourceIds.value - source.id
+                _deletingSourceIds.update { current -> current - source.id }
             }
         }
     }

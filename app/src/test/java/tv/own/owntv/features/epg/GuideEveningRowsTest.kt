@@ -42,4 +42,41 @@ class GuideEveningRowsTest {
         assertEquals(0, guideRowIndex(channels, 7L, 3, extraRows = 2))
         assertEquals(3, guideRowIndex(channels, null, 9, extraRows = 2))
     }
+
+    @Test fun eveningKeyMapsToItsRowAfterTheChannels() {
+        val keys = listOf("swedish", "horror", "decade:1980")
+        assertEquals(5, guideEveningRowIndex(5, keys, "swedish"))
+        assertEquals(7, guideEveningRowIndex(5, keys, "decade:1980"))
+        assertEquals(1, guideEveningRowIndex(0, keys, "horror"))
+    }
+
+    @Test fun unknownOrMissingEveningKeyHasNoRow() {
+        assertEquals(null, guideEveningRowIndex(5, listOf("swedish"), null))
+        assertEquals(null, guideEveningRowIndex(5, listOf("swedish"), "horror"))
+        assertEquals(null, guideEveningRowIndex(5, emptyList(), "swedish"))
+    }
+
+    @Test fun eveningFocusFollowsTheKeyWhenTheRowsChange() {
+        val a = ChannelEntity(id = 7, sourceId = 1, name = "a", streamUrl = "u")
+        val b = ChannelEntity(id = 8, sourceId = 1, name = "b", streamUrl = "u")
+        val c = ChannelEntity(id = 9, sourceId = 1, name = "c", streamUrl = "u")
+        // Focused on "horror" at row 3 (two channels, then swedish, horror).
+        assertEquals(3, guideFocusIndex(listOf(a, b), null, 3, listOf("swedish", "horror"), "horror"))
+        // A reload with one more channel moves the row down with it, not the old index.
+        assertEquals(4, guideFocusIndex(listOf(a, b, c), null, 3, listOf("swedish", "horror"), "horror"))
+        // And a reordered lineup follows the key too.
+        assertEquals(2, guideFocusIndex(listOf(a, b), null, 3, listOf("horror", "swedish"), "horror"))
+        // The evening channel gone: the ordinary fallback, clamped to the rows there are.
+        assertEquals(2, guideFocusIndex(listOf(a, b), null, 3, listOf("swedish"), "horror"))
+    }
+
+    @Test fun withoutEveningRowsFocusIsTheOrdinaryRule() {
+        val a = ChannelEntity(id = 7, sourceId = 1, name = "a", streamUrl = "u")
+        val b = ChannelEntity(id = 8, sourceId = 1, name = "b", streamUrl = "u")
+        for (fallback in listOf(0, 1, 5)) for (id in listOf<Long?>(null, 7L, 8L, 99L)) {
+            assertEquals(guideRowIndex(listOf(a, b), id, fallback), guideFocusIndex(listOf(a, b), id, fallback, emptyList(), null))
+        }
+        // A channel row's id wins over a stale fallback, as before.
+        assertEquals(1, guideFocusIndex(listOf(a, b), 8L, 3, listOf("swedish"), null))
+    }
 }

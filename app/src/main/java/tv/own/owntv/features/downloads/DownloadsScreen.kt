@@ -263,7 +263,7 @@ fun DownloadsScreen(
             if (storage?.usingFallback == true) {
                 Text(
                     stringResource(R.string.content_storage_folder_fallback),
-                    style = stageText(16, 500), color = WarnColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = stageText(18, 500), color = WarnColor, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 6.mpx),
                 )
             }
@@ -316,7 +316,7 @@ fun DownloadsScreen(
             }
             Text(
                 root.trimEnd('/') + "/" + sub,
-                style = stageText(16, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = stageText(18, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 textAlign = androidx.compose.ui.text.style.TextAlign.End,
                 modifier = Modifier.padding(start = fx(1100), top = 178.mpx + warnShift).width(fx(1856) - fx(1100) - 14.mpx),
             )
@@ -438,8 +438,8 @@ private fun LazyListScope.downloadGroup(
 internal fun StageListLabel(text: String, first: Boolean) {
     Text(
         text.uppercase(),
-        style = stageText(12.5f, 800, 0.13.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(start = 20.mpx, top = if (first) 0.mpx else 8.mpx).height(26.mpx),
+        style = stageText(18, 800, 0.13.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(start = 20.mpx, top = if (first) 0.mpx else 8.mpx).height(30.mpx),
     )
 }
 
@@ -534,7 +534,7 @@ private fun DownloadStatusText(d: DownloadEntity, live: DownloadActivityTracker.
                     fraction?.let { withStyle(SpanStyle(color = StageColors.Text, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)) { append(stringResource(R.string.content_progress_percent, (it * 100).toInt())) } }
                     rest.forEachIndexed { i, s -> if (i > 0 || fraction != null) append(sep); append(s) }
                 },
-                style = stageText(17, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
+                style = stageText(18, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 10.mpx),
             )
             StageProgress(fraction ?: 0f, Modifier.fillMaxWidth())
@@ -544,7 +544,7 @@ private fun DownloadStatusText(d: DownloadEntity, live: DownloadActivityTracker.
 
 @Composable
 internal fun StatusLine(text: String, color: Color = StageColors.Muted) {
-    Text(text, style = stageText(17, 500), color = color, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
+    Text(text, style = stageText(18, 500), color = color, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
 }
 
 /** `.ok`: "✓ Ready to watch", 17/700 in green. */
@@ -552,7 +552,7 @@ internal fun StatusLine(text: String, color: Color = StageColors.Muted) {
 internal fun StageReady() {
     Row(horizontalArrangement = Arrangement.spacedBy(8.mpx), verticalAlignment = Alignment.CenterVertically) {
         tv.own.owntv.ui.components.OwnTVIcon(OwnTVIcon.CHECK, StageColors.Ok, Modifier.size(17.mpx))
-        Text(stringResource(R.string.content_downloads_ready), style = stageText(17, 700), color = StageColors.Ok, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.content_downloads_ready), style = stageText(18, 700), color = StageColors.Ok, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -608,9 +608,9 @@ internal fun StageDownloadRow(
                 Box(Modifier.size(190.mpx, 107.mpx).clip(RoundedCornerShape(14.mpx))) { art() }
                 Column(Modifier.weight(1f)) {
                     Text(title, style = stageText(24, 700), color = if (hasFocus) StageColors.FxText else StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(line, style = stageText(17, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx))
+                    Text(line, style = stageText(18, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx))
                     path?.takeIf { it.isNotBlank() }?.let {
-                        Text(StorageAccess.folderLabel(it) ?: it, style = stageText(15, 500), color = StageColors.Dim, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx))
+                        Text(StorageAccess.folderLabel(it) ?: it, style = stageText(18, 500), color = StageColors.Dim, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx))
                     }
                 }
             }
@@ -627,7 +627,7 @@ internal fun StageDownloadRow(
                                 val c = if (focused) stageAccent.onAccent else StageColors.Text
                                 Row(Modifier.padding(horizontal = 16.mpx), horizontalArrangement = Arrangement.spacedBy(9.mpx), verticalAlignment = Alignment.CenterVertically) {
                                     tv.own.owntv.ui.components.OwnTVIcon(a.icon, c, Modifier.size(18.mpx))
-                                    Text(a.text, style = stageText(16, 700), color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(a.text, style = stageText(18, 700), color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -672,7 +672,7 @@ private fun RecordingsCard(recordings: List<RecordingEntity>, recorded: Int, onO
                     Text(next.title, style = stageText(20, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
                         recordingWhen(next.programmeStartMs) + stringResource(R.string.content_epg_bits_separator) + next.channelName,
-                        style = stageText(16, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = stageText(18, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

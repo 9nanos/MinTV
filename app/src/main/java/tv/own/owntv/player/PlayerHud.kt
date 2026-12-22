@@ -305,6 +305,19 @@ fun PlayerHud(
     val reportResources = androidx.compose.ui.platform.LocalResources.current
     var wakeTick by remember { mutableIntStateOf(0) }
     val forceShow = error != null || dialog != HudDialog.NONE
+    // B30 "Kanalen ger aldrig upp": the latest key press, for the retry schedule only. A plain array, not
+    // state: a key press must not recompose the HUD.
+    val lastKeyAt = remember { longArrayOf(android.os.SystemClock.elapsedRealtime()) }
+    // B31 "Varför hackar det?": on a repeated stall, the cause in plain words when measurements back one.
+    val stallCause = rememberStallCause(player, isLive, stalledSinceMs, directTuneContextKey)
+    val patient = rememberPatientWait(
+        failure = error,
+        isLive = isLive,
+        isPlaying = isPlaying,
+        channelKey = directTuneContextKey,
+        lastKeyAtMs = { lastKeyAt[0] },
+        retry = { player.retry() },
+    )
     // First Back hides the controls (instead of leaving the channel); with the controls already hidden
     // this handler is disabled, so Back falls through to the shell, which exits the player. Also disabled
     // while an error/dialog is up (a dialog handles its own Back; an error should exit).
@@ -489,6 +502,7 @@ fun PlayerHud(
     Box(
         modifier = modifier.fillMaxSize()
             .onPreviewKeyEvent { e ->
+            lastKeyAt[0] = android.os.SystemClock.elapsedRealtime()
             // ---- Direct-tune digit capture (before the existing KeyDown guard) ----
             // Number keys are consumed globally here, HUD visible or not: on a TV remote a digit press
             // during live playback can only mean "tune to this channel", and swallowing both KeyDown and
@@ -823,6 +837,15 @@ fun PlayerHud(
 
         // Status overlay (always shown).
         when {
+            // B30: a channel down at the provider gets a calm sign and MinTV keeps trying by itself, instead
+            // of an error that waits for Retry (see PatientRetry).
+            patient.wait != null && !isPlaying && (error == null || PatientRetry.keepsTrying(error, isLive)) ->
+                PatientSign(
+                    wait = patient.wait,
+                    onRetryNow = patient.retryNow,
+                    retryFocus = retryFocus,
+                    modifier = Modifier.align(Alignment.Center),
+                )
             error != null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.player_playback_error), style = tv.own.owntv.ui.theme.stageText(40, 600), color = Color.White)
                 Spacer(Modifier.height(8.dp))
@@ -901,6 +924,10 @@ fun PlayerHud(
                             modifier = Modifier.fillMaxWidth(0.7f),
                         )
                     }
+                }
+                if (providerBackOff == null) stallCause?.let { cause ->
+                    Spacer(Modifier.height(10.dp))
+                    StallCauseLine(cause, Modifier.fillMaxWidth(0.6f))
                 }
                 providerBackOff?.let { wait ->
                     Spacer(Modifier.height(14.dp))
