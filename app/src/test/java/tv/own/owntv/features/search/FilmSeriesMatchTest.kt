@@ -42,4 +42,12 @@ class FilmSeriesMatchTest {
         assertEquals("James Bond", FilmSeriesMatch.shortName("James Bond-samlingen"))
         assertEquals("Collection", FilmSeriesMatch.shortName("Collection"))
     }
+
+    @Test fun onlyAWholeNameCanBeAPerson() {
+        assertEquals("tom hanks", FilmSeriesMatch.personQuery("Tom Hanks"))
+        assertEquals("penelope cruz", FilmSeriesMatch.personQuery("Penélope Cruz"))
+        assertEquals(null, FilmSeriesMatch.personQuery("bond"))
+        assertEquals(null, FilmSeriesMatch.personQuery("a b"))
+        assertEquals("Tom Hanks", AskMinTv.parse("filmer med Tom Hanks")?.person)
+    }
 }
