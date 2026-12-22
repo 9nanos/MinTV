@@ -83,7 +83,7 @@ internal fun ProgrammeStripCanvas(
     val px = with(density) { 1.mpx.toPx() }
     val pxPerMin = with(density) { GuideGridDefaults.PxPerMin.toPx() }
     val titleStyle = tv.own.owntv.ui.theme.stageText(18, 700).copy(textDirection = TextDirection.Content)
-    val timeStyle = tv.own.owntv.ui.theme.stageText(14, 400).copy(fontFeatureSettings = "tnum", textDirection = TextDirection.Content)
+    val timeStyle = tv.own.owntv.ui.theme.stageText(18, 400).copy(fontFeatureSettings = "tnum", textDirection = TextDirection.Content)
     val formatTime = rememberSystemTimeFormatter()
     val rangeTemplate = stringResource(R.string.content_live_time_range_plain)
     val labels = remember(programmes, formatTime, rangeTemplate) {
@@ -260,7 +260,7 @@ internal fun ProgrammeDetailDialog(
                     Spacer(Modifier.height(14.mpx))
                     Text(
                         stringResource(R.string.recording_clash_with, clashWith),
-                        style = if (compact) tv.own.owntv.ui.theme.stageText(15, 500) else tv.own.owntv.ui.theme.stageText(18, 400),
+                        style = if (compact) tv.own.owntv.ui.theme.stageText(18, 500) else tv.own.owntv.ui.theme.stageText(18, 400),
                         color = StageColors.Danger,
                     )
                 }
