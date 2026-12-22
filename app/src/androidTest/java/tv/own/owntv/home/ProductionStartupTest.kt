@@ -944,6 +944,9 @@ class ProductionStartupTest {
         assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
         val now = System.currentTimeMillis()
         db.favoriteDao().add(FavoriteEntity(profileId = 7, mediaType = MediaType.SERIES, itemId = 6001))
+        // Only a favourite: a started show is left out of "On TV tonight" and Mine, so its only card would be
+        // Continue watching.
+        db.progressDao().clear(7, MediaType.EPISODE, 6002)
         // After "Syntetiskt nästa program 2" on the same channel; the fixture's +60 min offset makes it later still.
         db.epgDao().upsertProgrammes(listOf(EpgProgrammeEntity(sourceId = 101, epgChannelId = "missing-guide-2",
             startMs = now + 45 * 60_000, stopMs = now + 105 * 60_000, title = "Syntetisk serie")))
