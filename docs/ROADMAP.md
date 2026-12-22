@@ -230,6 +230,14 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   efter ägarens ord.
 - [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
+  Del 1 (Guide): `ProductionStartupTest#guideProgrammeBackLandsOnTheSameCell` i riktiga appen med
+  premiumfixturen: Guide-knappen → ▼ till en kanalrad som inte är först → ▶ till en annan programcell än
+  den guiden öppnade på → Info öppnar programsidan → Tillbaka landar på samma kanalrad och samma program,
+  och ▼/▲ visar att fokus är levande. Körs i production-startup-regressions (`guide-back-1080p`, krävs).
+  Nya testTags: `guide-row-<kanal-id>`, `guide-programme`, `guide-programme-page`. Sportnavets
+  återställning efter en match försöker nu igen när `requestFocus()` svarar false (som Kalendern).
+  Kvar (Sport): ingen seedad matchdata för Sport-navet (`SportsViewModel` läser Cores sportkälla över
+  nätet); kräver en syntetisk källa eller seedad cache innan Sport → match → Tillbaka kan testas.
 
 ## Spår F – Vision 2027
 

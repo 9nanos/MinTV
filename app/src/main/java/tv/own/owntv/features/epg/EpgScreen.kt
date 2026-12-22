@@ -50,6 +50,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -639,7 +640,7 @@ fun EpgScreen(
                     title = shown?.title ?: chName,
                     details = if (shown == null) stringResource(R.string.content_epg_no_programme) else programmeDetailsLine(shown),
                     synopsis = shown?.description,
-                    modifier = Modifier.padding(start = 46.mpx, top = 76.mpx).widthIn(max = 1080.mpx),
+                    modifier = Modifier.testTag("guide-programme").padding(start = 46.mpx, top = 76.mpx).widthIn(max = 1080.mpx),
                 )
             } else {
                 // An evening channel's row: the film under the cursor, from the same tablå as its cells.
@@ -1163,6 +1164,7 @@ internal fun GuideRowStrip(
                 .weight(1f)
                 .fillMaxHeight()
                 .focusRequester(focusRequester)
+                .testTag("guide-row-${channel.id}")
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
                 .onPreviewKeyEvent { e ->
                     val progs = programmes.orEmpty()

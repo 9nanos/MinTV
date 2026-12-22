@@ -70,6 +70,9 @@ adb shell am force-stop "$qa"
 # Remote-only journey through every main tab (D-pad and Back only, no touch, no focus requests).
 run_case remoteOnlyJourneyKeepsFocusOnEveryMainTab remote-journey-1080p 7 true
 adb shell am force-stop "$qa"
+# Roadmap E8b: Guide → a programme cell → Info → Back lands on the same channel row and programme.
+run_case guideProgrammeBackLandsOnTheSameCell guide-back-1080p 7 true
+adb shell am force-stop "$qa"
 adb shell wm size 1280x720
 # Native 720p TV scale (213 dpi). The original 720p/320 dpi stress cold start above stays mandatory.
 adb shell wm density 213
@@ -85,10 +88,10 @@ adb shell wm density 213
 run_case liveEntryMatrixKeepsRealDecoderAliveAcrossFullscreenDisposal playback-entry-720p
 python3 - <<'PYREQUIRED'
 from pathlib import Path
-required=['seedPersistedQaData','cold-en-1080p-profile7','cold-en-720p-profile8','selectSwedishLocale','cold-sv-1080p-profile7','populatePremiumHomeFixture','premium-sv-1080p','remote-journey-1080p','premium-sv-720p','playback-entry-1080p','playback-entry-720p']
+required=['seedPersistedQaData','cold-en-1080p-profile7','cold-en-720p-profile8','selectSwedishLocale','cold-sv-1080p-profile7','populatePremiumHomeFixture','premium-sv-1080p','remote-journey-1080p','guide-back-1080p','premium-sv-720p','playback-entry-1080p','playback-entry-720p']
 for name in required:
     assert 'OK (1 test)' in Path('startup-evidence',name+'.txt').read_text(), name
-print('PASS: 11 real QA instrumentation executions; actual playback entry matrix, five cold starts, two profiles, 1080p/720p, English/Swedish; persistent data verified; no owner device.')
+print('PASS: 12 real QA instrumentation executions; actual playback entry matrix, five cold starts, two profiles, 1080p/720p, English/Swedish; persistent data verified; no owner device.')
 PYREQUIRED
 # R8 release-build gate: the shrunk/optimized APK that ships, not the debug build above.
 bash tools/run-release-startup-smoke.sh
