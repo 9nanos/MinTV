@@ -66,6 +66,13 @@ med PR-nummer.
 - [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
   med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
   via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
+- [x] **B28 (P1)** Skärmar som läser databasen direkt i en composable (Hems källor, synlighet och
+  profil, Film/Serier-hyllans källor och anpassningar, seriesidans påminnelser) stängde appen om
+  läsningen kastade. `Flow.loggingReadFailures(tag)` loggar och låter skärmen behålla sitt värde.
+- [ ] **B28b (P1)** Inställningarnas DataStore (`SettingsRepository.prefsFlow`/`parsedFlow`/
+  `positionFlow` i Core) har ingen `catch` för `IOException`: en oläsbar inställningsfil kastar i
+  varje inställningsflöde. Lägg standardmönstret (`IOException` → `emptyPreferences()`) i Core,
+  PR mot `core/v5.2` (#202), och flytta pinnen.
 
 ## Spår C – Funktioner
 
@@ -326,6 +333,12 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B27 (P1)** En databasläsning som kastar (stängd eller skadad databas, en återställning som
+  byter den) kraschade hela appen från vilken skärm som helst: `stateIn`/`shareIn`/`launchIn` gick på
+  den nakna `viewModelScope`. Alla ViewModels delar nu loggningsskopet (`loggingFailures`), skärmen
+  behåller sitt senaste värde, och `ViewModelLaunchGuardTest` fäller nya nakna anrop. Även hjälparna
+  som fick `viewModelScope` (`LiveEntryGate`, `LiveTimeshift`, `LiveCategoryMemory`, `CategoryRelock`,
+  `CategoryLockFlow`, `cachedIn`) får loggningsskopet; vakten tillåter bara `viewModelScope.loggingFailures`.
 - [x] **E1c del 1 (P2)** Kanaler: en sökning som inte hittar något visar `StatePanel` med
   "Inga kanaler hittades för …", en mening om att sökningen bara gäller kategorin och knappen
   "Rensa sökningen" (fokus går först till sökfältet). Låst kategori och läsfel behåller sina

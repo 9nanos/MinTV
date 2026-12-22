@@ -244,7 +244,7 @@ private fun InfoBox(title: String, content: @Composable () -> Unit) {
     val r = 24.mpx
     Column(
         Modifier.fillMaxWidth()
-            .background(Color(0xFF12181B).copy(alpha = 0.72f), RoundedCornerShape(r))
+            .background(tv.own.owntv.features.home.MinTvCard, RoundedCornerShape(r))
             .drawBehind { drawInnerRing(Color.White.copy(alpha = 0.06f), 1.mpx.toPx(), r.toPx()) }
             .padding(horizontal = 24.mpx, vertical = 22.mpx),
     ) {
