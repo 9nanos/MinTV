@@ -181,9 +181,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   meta 20, upp till två knappar, märke för fel/offline) i TV-guiden, Nedladdningar/Inspelningar,
   Mer (favoriter, historik) och Sport-kalendern.
 - [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: arkivets tomläge i programlistan
-  (`LiveScreen`, en text i en dialog som redan har rubrik), EPG-matchningens tomma sökning,
-  undertextpopuperna (`Message`, upp till tre knappar: designfråga) och kategoritomläget i
-  Film & serier (bara efter ägarens ord). Kanalsökningen är klar (E1c del 1).
+  (`LiveScreen`, en text i en dialog som redan har rubrik), undertextpopuperna (`Message`, upp
+  till tre knappar: designfråga) och kategoritomläget i Film & serier (bara efter ägarens ord).
+  Kanalsökningen (del 1) och EPG-matchningen (del 2) är klara.
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
@@ -310,6 +310,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **E1c del 2 (P2)** Matcha EPG-dialogen (Kanaler och Guiden): en sökning som inte hittar
+  någon guidekanal visar `StatePanel` med "Rensa sökningen", saknad guide visar panelen utan knapp,
+  och ett läsfel visar ett felläge med "Försök igen" i stället för att se ut som en tom sökning
+  (förut slukade `runCatching` felet, och även avbrott). Test `EpgMatchEmptyStateTest`. PR #NN, 2026-12-22.
 - [x] **E1c del 1 (P2)** Kanaler: en sökning som inte hittar något visar `StatePanel` med
   "Inga kanaler hittades för …", en mening om att sökningen bara gäller kategorin och knappen
   "Rensa sökningen" (fokus går först till sökfältet). Låst kategori och läsfel behåller sina
