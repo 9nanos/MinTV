@@ -169,6 +169,11 @@ med PR-nummer.
   Del 1 (#62): `remoteOnlyJourneyKeepsFocusOnEveryMainTab` går igenom alla sex
   flikar med bara D-pad och Tillbaka och larmar om fokus försvinner, hamnar på fel
   flik eller om Tillbaka kräver mer än ett tryck. Kvar: dialoger och undersidor.
+  Del 4 (#223): resorna `series-onair-1080p` och `ask-mintv-1080p` (seriesidans
+  tablåknapp → fokus på kanalen i TV-fliken; Sök → film → Tillbaka till Sök).
+  Lagsidan-resan (`lagsidan-remote-1080p`) lyftes ut ur #223 eftersom det först var oklart
+  om felet låg i testet eller appen. Orsaken visade sig vara testdatan (kanalens id krockade
+  med fixturens kanaler); rättningen läggs i en egen PR efter pausen.
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
