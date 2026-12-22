@@ -29,7 +29,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
     private val wishlist: WishlistStore, private val visits: VisitStore, private val shadows: FavoriteShadowStore,
     private val seasonWatches: tv.own.owntv.features.series.SeasonWatchStore,
     private val onAir: tv.own.owntv.features.series.SeriesOnAirReader? = null,
-    private val filmSeries: tv.own.owntv.features.search.FilmSeriesReader? = null) {
+    private val filmSeries: tv.own.owntv.features.search.FilmSeriesReader? = null,
+    private val syncs: tv.own.owntv.core.sync.SyncActivityTracker? = null) {
     private val mutex = Mutex()
     private var retryAt = 0L
     private val revision = MutableStateFlow(0L)
@@ -204,8 +205,12 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         // C11 del 2: only after a complete scan of a non-empty catalog, never for kids profiles.
         if (metadataEnabled && !owner.isKids && ended && scanned > 0) {
             val now = System.currentTimeMillis()
-            val favoriteWorks = favoriteCards.mapNotNull { it.copy(external = true).toWish(now) }
-            val lost = shadows.reconcile(profile, type, favoriteWorks, presentWorks, now)
+            // C11 del 3: the titles started and not finished are followed too, so they never vanish silently.
+            val followed = (favoriteCards + historyCards.filterNot { it.completed }).distinctBy { it.id }
+            val favoriteWorks = followed.mapNotNull { it.copy(external = true).toWish(now) }
+            val syncing = syncs?.active?.value?.keys?.any { it in scopedSources } == true
+            val syncedAt = scopedSources.minOf { db.sourceDao().getById(it)?.lastSyncAt ?: 0L }
+            val lost = shadows.reconcile(profile, type, favoriteWorks, presentWorks, now, syncing, syncedAt)
             if (lost.isNotEmpty()) { wishlist.addAll(profile, lost); revision.value += 1 }
         }
         if (wishes.isNotEmpty()) wishlist.markFound(profile, type, collector.foundWishes(), System.currentTimeMillis())
