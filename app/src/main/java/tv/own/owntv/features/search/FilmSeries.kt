@@ -62,6 +62,17 @@ internal object FilmSeriesMatch {
     /** "James Bond Collection" / "James Bond-samlingen" → "James Bond"; the name as-is if nothing is left. */
     fun shortName(name: String): String = name.trim().replace(tail, "").trim().ifEmpty { name.trim() }
 
+    /**
+     * The details page's series grid: every part, the open film marked, and each other film the provider
+     * has (and does not hide) carrying the copy that OK opens. Parts the provider lacks open nothing.
+     */
+    fun detailsParts(matched: List<Pair<CollectionPart, List<Long>>>, openTmdbId: Int, openable: Set<Long>, seen: Set<Long>,
+        poster: (String?) -> String?): List<MediaSeriesPart> = matched.map { (part, ids) ->
+        val current = part.tmdbId == openTmdbId
+        MediaSeriesPart(part.title, part.year, poster(part.posterPath), ids.isNotEmpty(), ids.any { it in seen }, current,
+            if (current) null else ids.firstOrNull { it in openable })
+    }
+
     /** A catalog row as the matcher sees it. */
     data class Row(val id: Long, val name: String, val year: Int?, val tmdbId: Int?)
 
@@ -173,10 +184,11 @@ internal class FilmSeriesReader(
         val matched = if (sources.movieSourceIds.isEmpty()) collection.parts.map { it to emptyList<Long>() }
             else FilmSeriesMatch.match(collection.parts, rows(sources.movieSourceIds, collection.parts))
         val seen = finished(sources.profileId, matched.flatMap { it.second })
-        MediaSeriesUi(FilmSeriesMatch.shortName(collection.name), matched.map { (part, ids) ->
-            MediaSeriesPart(part.title, part.year, MetadataImages.poster(part.posterPath, "w342"), ids.isNotEmpty(),
-                ids.any { it in seen }, part.tmdbId == tmdbId)
-        })
+        val cust = customize.observeVisible(sources.profileId, MediaType.MOVIE).first()
+        val byId = db.movieDao().getByIds(matched.flatMap { it.second }).associateBy { it.id }
+        val openable = byId.values.filter { CustomizeKeys.movie(it) !in cust.hiddenItems }.mapTo(HashSet()) { it.id }
+        MediaSeriesUi(FilmSeriesMatch.shortName(collection.name),
+            FilmSeriesMatch.detailsParts(matched, tmdbId, openable, seen) { MetadataImages.poster(it, "w342") })
     }
 
     private suspend fun finished(profileId: Long, ids: List<Long>): Set<Long> {
