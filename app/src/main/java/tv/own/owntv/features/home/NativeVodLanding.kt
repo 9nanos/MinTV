@@ -46,13 +46,36 @@ internal const val VOD_SEARCH_KEY = "vod-search"
  * personal title (on beta 3 a favourite filled the scene while the rows below repeated it).
  */
 internal fun vodSceneStart(rows: List<DiscoveryRow>, resumes: List<SmartResume>, type: MetadataType): Pair<DiscoveryCard, DiscoveryRow>? {
-    val mine = rows.firstOrNull { it.kind == DiscoveryKind.MINE }
-    val lead = resumes.firstOrNull()
-    val first = rows.firstOrNull { it.cards.isNotEmpty() }
-    // Continue watching is the first row when it stands alone, or the head of "My series" when that row leads.
-    if (lead != null && (mine == null || first === mine)) return lead.sceneCard(type) to (mine ?: DiscoveryRow(DiscoveryKind.HISTORY, emptyList()))
-    return first?.let { it.cards.first() to it }
+    // Continue watching always comes first: as the head of "My series", or as its own row above everything.
+    resumes.firstOrNull()?.let { return it.sceneCard(type) to (vodMergedMine(rows, resumes) ?: DiscoveryRow(DiscoveryKind.HISTORY, emptyList())) }
+    return rows.firstOrNull { it.cards.isNotEmpty() }?.let { it.cards.first() to it }
 }
+
+/** The landing's rows, and when the titles that left "Tonight on TV" are on air (keyed by title id). */
+internal data class VodPage(val rows: List<DiscoveryRow>, val airings: Map<Long, SeriesAiring>)
+
+/**
+ * Each personal title once (owner, beta 3): "My series" goes first, and "Tonight on TV" or the wish list no
+ * longer stand above it repeating what the user watches. A personal title leaves "Tonight on TV"; its airing
+ * moves onto its own card instead ("21:00 på SVT1"), so nothing is lost. Other shelves keep their titles.
+ */
+internal fun vodPage(rows: List<DiscoveryRow>, resumes: List<SmartResume>): VodPage {
+    val mine = rows.firstOrNull { it.kind == DiscoveryKind.MINE }
+    val resumed = resumes.mapTo(HashSet()) { it.seriesId ?: it.itemId }
+    val personal = resumed + mine?.cards.orEmpty().map { it.id }
+    if (personal.isEmpty()) return VodPage(rows, emptyMap())
+    val airings = rows.filter { it.kind == DiscoveryKind.ON_AIR }.flatMap { it.cards }
+        .mapNotNull { c -> c.airing?.takeIf { c.id in personal }?.let { c.id to it } }.toMap()
+    val rest = rows.filterNot { it === mine }.mapNotNull { row ->
+        if (row.kind != DiscoveryKind.ON_AIR) row else row.copy(cards = row.cards.filterNot { it.id in personal }).takeIf { it.cards.isNotEmpty() }
+    }
+    val lead = mine?.let { m -> m.copy(cards = m.cards.map { c -> airings[c.id]?.let { c.copy(airing = it) } ?: c }) }
+    return VodPage(listOfNotNull(lead) + rest, airings)
+}
+
+/** "My series" takes the continue-watching cards only when it is the page's first row with titles. */
+internal fun vodMergedMine(rows: List<DiscoveryRow>, resumes: List<SmartResume>): DiscoveryRow? =
+    rows.firstOrNull { it.cards.isNotEmpty() }?.takeIf { it.kind == DiscoveryKind.MINE && resumes.isNotEmpty() }
 
 /** A continue-watching title as the scene shows it: the series (or film) name and its poster. */
 internal fun SmartResume.sceneCard(type: MetadataType) = DiscoveryCard(id = seriesId ?: itemId, sourceId = 0, stableKey = key,
@@ -70,15 +93,19 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
     onResume: (SmartResume) -> Unit, modifier: Modifier = Modifier) {
     val movie = data.type == MetadataType.MOVIE
     val resumes = data.resumes.take(6)
-    val empty = resumes.isEmpty() && data.rows.isEmpty()
+    val page = androidx.compose.runtime.remember(data.rows, resumes) { vodPage(data.rows, resumes) }
+    val pageRows = page.rows
+    val empty = resumes.isEmpty() && pageRows.isEmpty()
     // Redesign step 3: with "My movies/series" on the page, continue-watching posters open that row instead
     // of a row of their own, so the same title never stands in two rows and a discovery shelf fits above the fold.
-    val mine = data.rows.firstOrNull { it.kind == DiscoveryKind.MINE }?.takeIf { resumes.isNotEmpty() }
+    // Only when that row leads the page: with "Tonight on TV" or the wish list above it, Continue watching keeps
+    // its own row on top, so focus and the scene still start on what the user is watching.
+    val mine = vodMergedMine(pageRows, resumes)
     val rows = buildList {
         // Not a horizontal rail: an unattached LazyListState would make the row navigation wait for a first layout forever.
         if (empty) add(NativeRow(VOD_SEARCH_KEY, listOf(VOD_SEARCH_KEY), horizontalRail = false))
         if (resumes.isNotEmpty() && mine == null) add(NativeRow("vod-continue", resumes.map { "vod-resume-${it.key}" }))
-        data.rows.forEach { row ->
+        pageRows.forEach { row ->
             val lead = if (row === mine) resumes.map { "vod-resume-${it.key}" } else emptyList()
             add(NativeRow(vodRowId(row), lead + row.cards.map { vodCardKey(row, it) } + listOfNotNull(vodAllKey(row).takeIf { row.opensAll() })))
         }
@@ -86,7 +113,7 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
     val nav = rememberNativeRowsNavigation(rows, data.profile, first, onEntry, onHeader)
     // The scene follows the poster that has focus; before any has, it shows the first shelf's first title.
     var sceneCard by androidx.compose.runtime.remember(data.type) { androidx.compose.runtime.mutableStateOf<Pair<DiscoveryCard, DiscoveryRow>?>(null) }
-    val scene = sceneCard ?: vodSceneStart(data.rows, resumes, data.type)
+    val scene = sceneCard ?: vodSceneStart(pageRows, resumes, data.type)
     BoxWithConstraints(modifier.fillMaxSize().background(DesignLabBackground)) {
         val resumeWidth = (maxWidth - 164.mpx) / 3
         Column(Modifier.fillMaxSize()) {
@@ -112,20 +139,20 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                     }
                 }
             }
-            items(data.rows, key = { vodRowId(it) }, contentType = { "vod-row" }) { row ->
+            items(pageRows, key = { vodRowId(it) }, contentType = { "vod-row" }) { row ->
                 Column(verticalArrangement = Arrangement.spacedBy(10.mpx)) {
                     TvText(discoveryRowTitle(row, data.type), size = 26, bold = true)
                     // Design review: the instruction lives above the row, never under each card, so OK is never read as "play".
                     if (row.kind == DiscoveryKind.MISSING) TvText(stringResource(R.string.mintv_wish_missing_hint), size = 20, color = MinTvMuted, lines = 1)
                     LazyRow(state = nav.rails.getValue(vodRowId(row)), horizontalArrangement = Arrangement.spacedBy(20.mpx), contentPadding = PaddingValues(8.mpx)) {
                         if (row === mine) items(resumes, key = { "resume-" + it.key }, contentType = { "poster" }) { item ->
-                            VodResumePoster(item, movie, { onResume(item) }, nav.item("vod-resume-${item.key}").testTag("vod-resume-${item.key}")
+                            VodResumePoster(item, page.airings[item.seriesId ?: item.itemId], movie, { onResume(item) }, nav.item("vod-resume-${item.key}").testTag("vod-resume-${item.key}")
                                 .onFocusChanged { if (it.isFocused) sceneCard = item.sceneCard(data.type) to row })
                         }
                         items(row.cards, key = { it.stableKey }, contentType = { "poster" }) { card ->
                             val key = vodCardKey(row, card)
                             StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(card.name), rating = card.rating?.takeIf { it > 0 }?.let(::vodRating),
-                                line = when { card.lost -> stringResource(R.string.mintv_wish_lost); card.arrivedSeason != null -> stringResource(R.string.mintv_season_arrived, card.arrivedSeason); card.airing != null && row.kind == DiscoveryKind.ON_AIR -> airingLine(card.airing); else -> card.year?.toString() }, width = 150.mpx, height = 225.mpx, onClick = { onTitle(card) },
+                                line = when { card.lost -> stringResource(R.string.mintv_wish_lost); card.arrivedSeason != null -> stringResource(R.string.mintv_season_arrived, card.arrivedSeason); card.airing != null && (row.kind == DiscoveryKind.ON_AIR || row.kind == DiscoveryKind.MINE) -> airingLine(card.airing); else -> card.year?.toString() }, width = 150.mpx, height = 225.mpx, onClick = { onTitle(card) },
                                 modifier = nav.item(key).testTag(key).onFocusChanged { if (it.isFocused) sceneCard = card to row }) {
                                 VodPosterArt(card.poster, if (movie) OwnTVIcon.MOVIES else OwnTVIcon.SERIES)
                                 // One badge at most: only watched titles outside the library carry it, still and in the accent.
@@ -150,9 +177,10 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
 
 /** A continue-watching title as a shelf poster: its own artwork, the accent progress bar, minutes left. */
 @Composable
-private fun VodResumePoster(item: SmartResume, movie: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun VodResumePoster(item: SmartResume, airing: SeriesAiring?, movie: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val left = ((item.duration - item.position).coerceAtLeast(0) / 60_000L).toInt()
-    val line = if (item.season != null && item.episode != null) stringResource(R.string.mintv_smart_episode_remaining, item.season, item.episode, left)
+    // On TV tonight says more than minutes left; the bar still shows how far the user got.
+    val line = airing?.let { airingLine(it) } ?: if (item.season != null && item.episode != null) stringResource(R.string.mintv_smart_episode_remaining, item.season, item.episode, left)
         else stringResource(R.string.mintv_smart_remaining, left)
     StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(item.seriesTitle ?: item.title), line = line,
         progress = (item.position.toDouble() / item.duration).toFloat().coerceIn(0f, 1f), width = 150.mpx, height = 225.mpx,

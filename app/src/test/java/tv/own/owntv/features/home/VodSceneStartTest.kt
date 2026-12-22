@@ -37,6 +37,30 @@ class VodSceneStartTest {
         assertEquals(personal.distinct(), personal)
     }
 
+    @Test fun tonightOnTvNoLongerRepeatsAPersonalTitleAboveMySeries() {
+        val tonight = tv.own.owntv.features.discovery.SeriesAiring(1_000, 2_000, "Kanal 5")
+        val rows = listOf(DiscoveryRow(DiscoveryKind.ON_AIR, listOf(card(7, "Example Deck").copy(airing = tonight),
+            card(8, "Other Show").copy(airing = tonight), card(30, "Quiz Night").copy(airing = tonight)))) + page()
+        val result = vodPage(rows, listOf(started))
+        // My series leads; tonight keeps only what is not already there; the airings move onto the personal cards.
+        assertEquals(listOf(DiscoveryKind.MINE, DiscoveryKind.ON_AIR, DiscoveryKind.RECENT), result.rows.map { it.kind })
+        assertEquals(listOf(30L), result.rows[1].cards.map { it.id })
+        assertEquals(tonight, result.rows[0].cards.single { it.id == 8L }.airing)
+        assertEquals(tonight, result.airings[7L])
+        // Focus and the scene start on the continue card at the head of My series.
+        assertEquals(result.rows[0], vodMergedMine(result.rows, listOf(started)))
+        assertEquals(7L, vodSceneStart(result.rows, listOf(started), MetadataType.TV)!!.first.id)
+        // Each title once above the rest: continue card, My series, then tonight's other shows.
+        val top = listOf(7L) + result.rows[0].cards.map { it.id } + result.rows[1].cards.map { it.id }
+        assertEquals(top.distinct(), top)
+    }
+
+    @Test fun tonightOnTvWithOnlyPersonalTitlesDisappears() {
+        val tonight = tv.own.owntv.features.discovery.SeriesAiring(1_000, 2_000, "Kanal 5")
+        val rows = listOf(DiscoveryRow(DiscoveryKind.ON_AIR, listOf(card(7, "Example Deck").copy(airing = tonight)))) + page()
+        assertEquals(listOf(DiscoveryKind.MINE, DiscoveryKind.RECENT), vodPage(rows, listOf(started)).rows.map { it.kind })
+    }
+
     @Test fun withoutContinueTheSceneShowsTheFirstShelf() {
         val scene = vodSceneStart(page(), emptyList(), MetadataType.TV)!!
         assertEquals(8L, scene.first.id)
