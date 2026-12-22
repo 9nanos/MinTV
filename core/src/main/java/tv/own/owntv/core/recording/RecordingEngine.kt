@@ -155,7 +155,9 @@ class RecordingEngine(
             }
         }
         active[row.id] = job
-        job.invokeOnCompletion { active.remove(row.id, job) }
+        // A LAZY job cancelled before it starts never runs its finally; the claim must still go back,
+        // or the playlist counts a recording that never ran. Releasing twice is harmless.
+        job.invokeOnCompletion { active.remove(row.id, job); streams.release(claim) }
         job.start()
     }
 

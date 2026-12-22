@@ -3,6 +3,7 @@ package tv.own.owntv.core.sync
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * App-wide "a catalog sync is running" signal for the shell's unobtrusive status pill. Every sync —
@@ -25,16 +26,17 @@ class SyncActivityTracker {
     val lastCompleted: StateFlow<CompletedSync?> = _lastCompleted.asStateFlow()
 
     fun started(sourceId: Long, sourceName: String) {
-        _active.value = _active.value + (sourceId to ActiveSync(sourceId, sourceName))
+        _active.update { it + (sourceId to ActiveSync(sourceId, sourceName)) }
     }
 
     fun progress(sourceId: Long, stage: ImportStage) {
-        val existing = _active.value[sourceId] ?: return
-        _active.value = _active.value + (sourceId to existing.copy(stage = stage))
+        // Only a sync still running: a late report must not bring back one that has finished, which
+        // left "Updating…" on screen for good. Read and write in one step, as syncs run in parallel.
+        _active.update { m -> m[sourceId]?.let { m + (sourceId to it.copy(stage = stage)) } ?: m }
     }
 
     fun finished(sourceId: Long, sourceName: String, result: SyncResult) {
-        _active.value = _active.value - sourceId
+        _active.update { it - sourceId }
         _lastCompleted.value = CompletedSync(sourceId, sourceName, result, android.os.SystemClock.elapsedRealtime())
     }
 

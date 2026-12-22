@@ -3,6 +3,7 @@ package tv.own.owntv.core.recording
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /** What one running recording is currently doing, for the pill and the player's REC indicator. */
 data class RecordingProgress(
@@ -31,11 +32,11 @@ class RecordingActivityTracker {
     val active: StateFlow<Map<Long, RecordingProgress>> = _active.asStateFlow()
 
     fun progress(progress: RecordingProgress) {
-        _active.value = _active.value + (progress.id to progress)
+        _active.update { it + (progress.id to progress) }
     }
 
     /** This one ended — finished, failed or stopped by hand. The pill simply drops its line. */
     fun finished(id: Long) {
-        _active.value = _active.value - id
+        _active.update { it - id }
     }
 }
