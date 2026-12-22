@@ -73,6 +73,11 @@ interface PlaybackEngine {
      * try; the player shows a one-time hint. Once per channel per app session, false again on every tune.
      */
     val smoothnessHint: StateFlow<Boolean> get() = FALSE_FLOW
+    /**
+     * B31: how fast the stream arrived just now and before, read once when the player wants to say why a
+     * live channel keeps stalling. Null when this engine does not measure it (mpv, films).
+     */
+    fun deliveryReading(): DeliveryReading? = null
     /** Stop the video decoder/output but keep audio playing at position (Audio Mode enter). No-op if
      *  already audio-only. Audio is uninterrupted — mpv drops the video track (`vid=no`), ExoPlayer
      *  releases its surface. */
