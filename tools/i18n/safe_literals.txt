@@ -1255,6 +1255,12 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/ReserveStream.kt	qa
 1	technical	app/src/main/java/tv/own/owntv/features/live/ScheduleRecordingDialog.kt	:
 1	technical	app/src/main/java/tv/own/owntv/features/live/ScheduleRecordingDialog.kt	EEEMMMd
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	${event.home} – ${event.away}
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	(?i)handboll|handball|fotboll|football|soccer|\\bmff\\b|\\bnfl\\b|\\bnba\\b|basket|\\bufc\\b|boxing|\\bmma\\b|tennis|padel|innebandy|bandy|\\bf1\\b|rugby|cricket
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	(?i)hockey|\\bshl\\b|\\bu20\\b|\\bjvm\\b|\\bwjc\\b|junior|golf|\\bpga\\b|\\btgl\\b|\\bdart|\\bpdc\\b|längd|langd|\\bski|tour de ski|vasalopp
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	ppv:
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	ppv:$stableKey
 2	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	${cursor.getLong(1)}:${if (cursor.isNull(2)) raw else cursor.getString(2)}
 1	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	(?:stockholm|skane|skåne|goteborg|göteborg|\\+1|english|norsk|dansk)
 1	sql	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	,
@@ -1699,8 +1705,8 @@
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	▲
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	★
 2	empty	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	\0
-1	log	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	Search could not read the library
 2	protocol	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	#
+1	log	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	Search could not read the library
 2	log	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	SearchViewModel
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	m${item.id}
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	popular
