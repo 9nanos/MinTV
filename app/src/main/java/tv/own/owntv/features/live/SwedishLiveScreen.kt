@@ -110,8 +110,8 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
             (name.collection == collection || collection == SwedishCollection.SPORT && SwedishChannels.inSport(name) ||
                 collection == SwedishCollection.OTHER && name.collection in listOf(SwedishCollection.NEWS, SwedishCollection.CHILDREN)) && g.preferred(choices.preferred[g.identity], choices.showUhd) != null
         }.let { groups ->
-            // Dedicated sport channels first; general channels that also carry sport follow (stable sort keeps saved order).
-            if (collection == SwedishCollection.SPORT) groups.sortedBy { it.variants.first().name.collection != SwedishCollection.SPORT } else groups
+            // Sport channels, then sure match slots, general channels that carry sport and unsure slots (stable sort keeps saved order).
+            if (collection == SwedishCollection.SPORT) groups.sortedBy { SportPpvSlots.rank(it.variants.first().name) } else groups
         }
     }
     val knownGuide = remember(profile, metadata) { linkedMapOf<String, SwedishRowInfo>() }
@@ -252,8 +252,17 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
             while (knownGuide.size > SWEDISH_EPG_CACHE) knownGuide.remove(knownGuide.keys.first())
         }
     }
-    LaunchedEffect(restoreFocus, loaded, groups) {
-        if (restoreFocus && loaded) {
+    LaunchedEffect(restoreFocus, loaded, groups, showEvening) {
+        // Kvällens kanal (QA only) shows instead of the grid: back from its film, focus its entry tile
+        // (the channel played last) rather than a grid channel that is not on screen.
+        if (restoreFocus && showEvening) {
+            repeat(30) {
+                if (eveningEntry.requestSafely()) { onRestored(); return@LaunchedEffect }
+                withFrameNanos { }
+            }
+            categoryFocus.requestSafely()
+            onRestored()
+        } else if (restoreFocus && loaded) {
             restoreChannel()
             onRestored()
         }

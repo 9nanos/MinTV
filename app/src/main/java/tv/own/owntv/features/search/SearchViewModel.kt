@@ -76,6 +76,7 @@ class SearchViewModel internal constructor(
     private val wishlist: tv.own.owntv.features.discovery.WishlistStore,
     private val customize: CustomizationStore,
     private val askReader: AskReader,
+    private val filmSeries: FilmSeriesReader,
 ) : ViewModel() {
     /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
     private val scope = viewModelScope.loggingFailures("SearchViewModel")
@@ -86,7 +87,7 @@ class SearchViewModel internal constructor(
     // Per-section Off flags split the id sets so an Off section never surfaces in results.
     private val ctx: StateFlow<ActiveProfileSources> = activeProfileSources(settings, sourceDao)
         .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, ActiveProfileSources(-1L, emptyList()))
+        .stateIn(scope, SharingStarted.Eagerly, ActiveProfileSources(-1L, emptyList()))
 
     /**
      * The category ids this profile may not see, per section — one set, rebuilt only when the profile,
@@ -107,7 +108,7 @@ class SearchViewModel internal constructor(
         }
         .distinctUntilChanged()
         .flowOn(Dispatchers.IO)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** One section's categories (from the profile's playlists) with its visible customizations. */
     private fun sectionOf(profileId: Long, sourceIds: List<Long>, type: MediaType): Flow<Pair<List<CategoryEntity>, SectionCustomizations>> =
@@ -139,7 +140,7 @@ class SearchViewModel internal constructor(
             if (q.length < 2) flowOf(SearchOutcome())
             else keptOutcome(flowOf(searchOutcome(::logReadFailure) { search(q) }))
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchOutcome())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SearchOutcome())
 
     // C15 Bevaka från sökningen: only when the catalog has no film or series for a typed query, one TMDB
     // search per settled query, never for kids profiles or with metadata off. Nothing is sent but the query.
@@ -158,7 +159,7 @@ class SearchViewModel internal constructor(
                 tv.own.owntv.features.discovery.WishSuggestions.pick(movies, series, wishlist.read(pid), System.currentTimeMillis())
             }.getOrDefault(emptyList())
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     internal fun toggleWish(suggestion: tv.own.owntv.features.discovery.WishSuggestion) {
         scope.launch {
@@ -187,7 +188,7 @@ class SearchViewModel internal constructor(
         hiddenRecent,
     ) { stored, hidden -> RecentSearchHistory.shown(stored, hidden) }
         .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Channels for the empty page: recently watched, then favourites, from the profile's playlists and
      *  never from a hidden, locked or (kids) adult category. Loaded only while Search is on screen. */
@@ -205,7 +206,7 @@ class SearchViewModel internal constructor(
             }
         }
         .flowOn(Dispatchers.IO)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Empties the active profile's recents (core removes that profile's key). */
     fun clearRecentSearches() {
@@ -234,7 +235,7 @@ class SearchViewModel internal constructor(
             if (i == null) flowOf(SearchOutcome())
             else keptOutcome(flowOf(searchOutcome(::logReadFailure) { searchReader.curated(c.profileId, c, i) }))
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchOutcome())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SearchOutcome())
 
     private fun logReadFailure(e: Exception) {
         Log.w("SearchViewModel", "Search could not read the library", e)
@@ -264,10 +265,23 @@ class SearchViewModel internal constructor(
         )
     }
 
+    /** Filmserier: the film series a search names ("bond"), shown first under the series' own name. */
+    private val _series = MutableStateFlow<SeriesHits?>(null)
+    internal val series: StateFlow<SeriesHits?> = _series.asStateFlow()
+
+    private suspend fun withSeries(found: SearchResults, pid: Long, q: String): SearchResults {
+        _series.value = null
+        val hit = try { filmSeries.find(pid, ctx.value, q) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { null } ?: return found
+        _series.value = SeriesHits(hit.name, hit.movies.map { it.id }, hit.missing)
+        return found.copy(movies = (hit.movies + found.movies).distinctBy { it.id })
+    }
+
     private suspend fun search(q: String): SearchResults {
         val pid = currentProfileId() ?: return SearchResults()
         val found = searchReader.search(pid, ctx.value, q)
-        val results = withAsked(found, pid, q)
+        val results = withSeries(withAsked(found, pid, q), pid, q)
         // C14b Profilens lins: each title's copy in the profile's languages comes first.
         val lens = runCatching {
             tv.own.owntv.features.discovery.CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first())
@@ -293,7 +307,7 @@ class SearchViewModel internal constructor(
     /** Which playlist a row comes from, as on the browse screens; empty with one playlist. */
     val playlistMarks: StateFlow<Map<Long, PlaylistMark>> = ctx
         .map { aps -> if (aps.sources.size < 2) emptyMap() else aps.sources.withIndex().associate { (i, s) -> s.id to PlaylistMark.of(s.name, i) } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Category names for the movie and series rows ("2005 · ★ 6.2 · Disney+ Movies"). */
     val categoryNames: StateFlow<Map<Long, String>> = combine(searchOutcome, curatedOutcome) { found, picked ->
@@ -314,10 +328,10 @@ class SearchViewModel internal constructor(
                 emptyMap()
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val metadataMode: StateFlow<tv.own.owntv.core.metadata.MetadataMode> = settings.metadataMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
 
     /** The focused movie or series, for the poster panel's TMDB details (backdrop, genres, cast). */
     private val _focusedVod = MutableStateFlow<Any?>(null)
@@ -335,7 +349,7 @@ class SearchViewModel internal constructor(
             }.getOrNull()
             emit(key to cache)
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     private companion object {
         const val POPULAR_CHANNELS = 5
