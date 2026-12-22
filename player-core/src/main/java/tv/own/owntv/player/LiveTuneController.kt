@@ -1063,6 +1063,7 @@ class LiveTuneController(
         drmConfig = channel.drmConfig,
         manifestType = channel.manifestType,
         directSource = channel.directSource,
+        channelKey = tv.own.owntv.core.customize.CustomizeKeys.channel(channel),
     )
 
     /** Routing decisions go to logcat unconditionally (`adb logcat -s LiveEngine`) and to the
