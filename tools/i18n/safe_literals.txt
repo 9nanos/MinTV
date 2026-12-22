@@ -1454,6 +1454,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	profile-content-${selected.name}
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	profile-page-${it.name}
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	▶
+1	protocol	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	$signature:$year
 5	empty	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	${StorageAccess.sanitize(movie.name)}.${movie.containerExt ?: StorageAccess.extOf(movie.streamUrl)}
 1	technical	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	MOVIE

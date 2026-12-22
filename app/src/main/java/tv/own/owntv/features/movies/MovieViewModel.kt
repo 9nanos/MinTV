@@ -479,7 +479,12 @@ class MovieViewModel(
             // a customization change re-creates the pager (same pattern as Live TV).
             Pager(PagingConfig(pageSize = 60, prefetchDistance = 30, initialLoadSize = 90, maxSize = 300)) {
                 pagingSource(args.key, args.ctx, args.query, args.sort)
-            }.flow.map { paging ->
+            }.flow.map { raw ->
+                // C14 rutnätet: in All films each film shows once, whichever copy comes first.
+                val paging = if (args.key == LiveKey.All || args.key == LiveKey.Catchup) {
+                    val copies = GridCopies()
+                    raw.filter { m -> copies.keep(m.id, m.titleSignature, m.parsedYear ?: m.year) }
+                } else raw
                 val cust = cs.cust
                 val movedFrom = cust.movedFromOrigin
                 if (cust.hiddenItems.isEmpty() && cust.itemNames.isEmpty() && cs.hiddenCats.isEmpty() && movedFrom.isEmpty() && cust.sealedCategories.isEmpty()) paging
