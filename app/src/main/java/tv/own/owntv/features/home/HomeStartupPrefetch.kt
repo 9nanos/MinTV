@@ -10,13 +10,14 @@ import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.features.profiles.StartupSeed
 
-/** Home's four small first-read inputs, as its own flows would emit them for [profile]. */
+/** Home's small first-read inputs, as its own flows would emit them for [profile]. */
 internal data class HomeStartupInputs(
     val profile: Long,
     val access: SmartSourceAccess,
     val movies: SectionCustomizations,
     val series: SectionCustomizations,
     val profileEntity: ProfileEntity,
+    val row: tv.own.owntv.features.live.SwedishRowContext,
 )
 
 /**
@@ -39,6 +40,8 @@ internal object HomeStartupPrefetch {
             custom.observe(profile, MediaType.MOVIE).first(),
             custom.observe(profile, MediaType.SERIES).first(),
             entity,
+            tv.own.owntv.features.live.SwedishRowContext(profile, sources.liveSourceIds,
+                custom.observe(profile, MediaType.LIVE).first(), settings.epgOffsetMinutes.first()),
         ))
     }
 }

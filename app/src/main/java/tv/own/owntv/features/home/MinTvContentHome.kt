@@ -62,8 +62,11 @@ internal fun MinTvContentHome(
             SmartSourceAccess(it.profileId, it.liveSourceIds, it.movieSourceIds, it.seriesSourceIds)
         }.distinctUntilChanged().loggingReadFailures(HOME_TAG)
     }.collectAsStateWithLifecycle(initialValue = seed?.access)
-    val context by liveVm.homeLibraryContext.collectAsStateWithLifecycle()
-    val metadata by liveVm.swedishRowContext.collectAsStateWithLifecycle()
+    // Until LiveViewModel's own flows have emitted, the seed stands in for them (same values, same profile).
+    val liveContext by liveVm.homeLibraryContext.collectAsStateWithLifecycle()
+    val context = if (liveContext.first < 0 && seed != null) seed.profile to seed.row.sourceIds else liveContext
+    val liveMetadata by liveVm.swedishRowContext.collectAsStateWithLifecycle()
+    val metadata = liveMetadata ?: seed?.row
     val movieVisibility by remember(activeProfileId) { custom.observe(activeProfileId ?: -1, MediaType.MOVIE).loggingReadFailures(HOME_TAG) }
         .collectAsStateWithLifecycle(initialValue = seed?.movies)
     val seriesVisibility by remember(activeProfileId) { custom.observe(activeProfileId ?: -1, MediaType.SERIES).loggingReadFailures(HOME_TAG) }
