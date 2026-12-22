@@ -1085,7 +1085,9 @@ fun MoviesScreen(
     }
 
     // Windowed TMDB details popup — read-only, Back exits.
-    detailsMovie?.let { m ->
+    // Keyed on the film: opening another film of the series starts a fresh page (Play focused, scrolled
+    // to the top) instead of keeping the old one, whose focused series poster would vanish under the focus.
+    detailsMovie?.let { m -> androidx.compose.runtime.key(m.id) {
         val cache = selectedMovieMeta?.takeIf { it.movieId == m.id }?.cache
         // Filmserier: the rest of the series, read once the page is open (cached after the first time).
         val filmSeries: tv.own.owntv.features.search.FilmSeriesReader = koinInject()
@@ -1116,7 +1118,7 @@ fun MoviesScreen(
                 }
             },
         )
-    }
+    } }
 
     // "Set TMDB name" override dialog. Prefill once per target (saved override, else cleaned title).
     LaunchedEffect(setTmdbNameMovie) {

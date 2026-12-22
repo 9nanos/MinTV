@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import tv.own.owntv.core.database.entity.MovieEntity
 import tv.own.owntv.core.metadata.CollectionPart
 
 class FilmSeriesMatchTest {
@@ -73,5 +74,18 @@ class FilmSeriesMatchTest {
         assertEquals(null, grid[2].movieId) // missing at the provider: nothing to open
         assertTrue(grid[3].have)
         assertEquals(null, grid[3].movieId) // its only copy is hidden
+    }
+
+    @Test fun aCopyInAHiddenOrLockedCategoryIsNeitherShownNorOpenable() {
+        fun movie(id: Long, cat: Long?) = MovieEntity(id = id, sourceId = 1, name = "Film $id", streamUrl = "http://127.0.0.1/m$id", categoryId = cat)
+        val movies = listOf(movie(1, 10), movie(2, 20), movie(3, null), movie(4, 10))
+        // Category 20 is hidden, locked or adult in a children's profile; film 4 is hidden one by one.
+        val allowed = FilmSeriesMatch.allowed(movies, hiddenItems = setOf("1:Film 4"), forbiddenCategories = setOf(20L))
+        assertEquals(setOf(1L, 3L), allowed)
+        val matched = listOf(parts[0] to listOf(1L), parts[1] to listOf(2L), parts[2] to listOf(4L))
+            .map { (p, ids) -> p to ids.filter { it in allowed } }
+        val shown = FilmSeriesMatch.detailsParts(matched, openTmdbId = 1, openable = allowed, seen = emptySet()) { null }
+        assertEquals(listOf(true, false, false), shown.map { it.have })
+        assertTrue(shown.none { it.movieId == 2L || it.movieId == 4L })
     }
 }

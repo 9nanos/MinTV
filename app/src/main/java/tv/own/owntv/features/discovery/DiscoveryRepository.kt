@@ -74,7 +74,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         val table = if (type == MetadataType.MOVIE) "movies" else "series"
         val metadataType = if (type == MetadataType.MOVIE) "movie" else "tv"
         val owner = db.profileDao().getById(profile) ?: return@withContext DiscoveryShelf()
-        val cust = customize.observe(profile, media).first()
+        // observeVisible: a locked category (PIN, not opened this session) counts as hidden here too.
+        val cust = customize.observeVisible(profile, media).first()
         val cats = db.categoryDao().observe(scopedSources, media).first()
         val forbidden = tv.own.owntv.core.content.AdultCategoryClassifier.hiddenCategoryIds(cats, cust.hiddenCategories, owner.isKids)
         val config = settings.metadataConfig()
@@ -279,7 +280,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         val category = entity?.categoryId ?: series?.categoryId
         if (source != card.sourceId || key != card.stableKey || card.categoryId != null && category != card.categoryId) return@withContext false
         if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(profile, category, db.profileDao(), db.categoryDao())) return@withContext false
-        val cust = customize.observe(profile, media).first()
+        // observeVisible: a locked category (PIN, not opened this session) counts as hidden here too.
+        val cust = customize.observeVisible(profile, media).first()
         if (key in cust.hiddenItems) return@withContext false
         if (card.folderKey != null) {
             val actualFolder = category?.let { db.categoryDao().getById(it) } ?: return@withContext false

@@ -107,15 +107,18 @@ class DiscoveryPresentationTest {
     /** Sök → the film → the next film of the series: ▼ from Play reaches the series' posters, OK opens one. */
     @Test fun seriesOnTheFilmPageOpensTheNextFilmWithTheRemote(){
         var opened:tv.own.owntv.features.shell.components.MediaSeriesPart?=null;var played=false
-        val parts=listOf(
-            tv.own.owntv.features.shell.components.MediaSeriesPart("Synthetic first",1962,null,have=true,seen=true,current=true),
-            tv.own.owntv.features.shell.components.MediaSeriesPart("Synthetic second",1963,null,have=true,seen=false,current=false,movieId=42),
+        fun parts(current:Int)=listOf(
+            tv.own.owntv.features.shell.components.MediaSeriesPart("Synthetic first",1962,null,have=true,seen=true,current=current==1,movieId=if(current==1)null else 41),
+            tv.own.owntv.features.shell.components.MediaSeriesPart("Synthetic second",1963,null,have=true,seen=false,current=current==2,movieId=if(current==2)null else 42),
             tv.own.owntv.features.shell.components.MediaSeriesPart("Synthetic missing",1964,null,have=false,seen=false,current=false))
+        val showing=androidx.compose.runtime.mutableIntStateOf(1)
         compose.setContent {MaterialTheme {
+            val current=showing.intValue
+            // Same window, new film: the way the film page swaps to another film of the series.
             tv.own.owntv.features.shell.components.MediaDetailsScreen(
-                tv.own.owntv.features.shell.components.MediaDetailsUi("Synthetic first",
-                    series=tv.own.owntv.features.shell.components.MediaSeriesUi("Synthetic",parts)),
-                onExit={},onPlay={played=true},onOpenPart={opened=it})
+                tv.own.owntv.features.shell.components.MediaDetailsUi(if(current==1)"Synthetic first" else "Synthetic second",
+                    series=tv.own.owntv.features.shell.components.MediaSeriesUi("Synthetic",parts(current))),
+                onExit={},onPlay={played=true},onOpenPart={opened=it;it.movieId?.let{id->showing.intValue=(id-40).toInt()}})
         }}
         compose.waitForIdle();Thread.sleep(300);compose.waitForIdle()
         val part=compose.onNodeWithTag("details-series-part-42")
@@ -123,5 +126,11 @@ class DiscoveryPresentationTest {
         part.assertIsFocused()
         key(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(42L,opened!!.movieId);assertFalse(played)
+        // The second film's page starts over: Play has the focus, not the poster that went away.
+        compose.waitForIdle();Thread.sleep(300);compose.waitForIdle()
+        compose.onNodeWithTag("details-play").assertIsFocused()
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        compose.waitForIdle()
+        assertTrue(played)
     }
 }
