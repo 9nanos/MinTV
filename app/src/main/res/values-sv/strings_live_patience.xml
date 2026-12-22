@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="live_patience_title">Kanalen svarar inte just nu</string>
-    <string name="live_patience_next">MinTV provar igen %1$s av sig själv. Byt kanal när du vill.</string>
+    <string name="live_patience_next">Provar igen %1$s. Byt kanal när du vill.</string>
     <string name="live_patience_trying">Provar igen…</string>
     <string name="live_patience_try_now">Försök nu</string>
 </resources>

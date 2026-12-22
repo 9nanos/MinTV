@@ -1,6 +1,9 @@
 package tv.own.owntv.player
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,6 +19,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import tv.own.owntv.R
+import tv.own.owntv.features.home.TvType
+import tv.own.owntv.ui.theme.mpx
 import tv.own.owntv.ui.components.OwnTVIcon
 import tv.own.owntv.ui.format.rememberSystemTimeFormatter
 
@@ -32,7 +37,10 @@ internal fun PatientSign(
     modifier: Modifier = Modifier,
 ) {
     val time = rememberSystemTimeFormatter()
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        modifier.fillMaxWidth(0.6f).signPlate(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Text(
             stringResource(R.string.live_patience_title),
             style = tv.own.owntv.ui.theme.stageText(36, 600),
@@ -45,12 +53,11 @@ internal fun PatientSign(
         Text(
             if (wait.trying) stringResource(R.string.live_patience_trying)
             else stringResource(R.string.live_patience_next, time(wait.nextAtWallMs)),
-            style = tv.own.owntv.ui.theme.stageText(25, 400),
-            color = Color.White.copy(alpha = 0.8f),
+            style = tv.own.owntv.ui.theme.stageText(TvType.Title, 400),
+            color = tv.own.owntv.ui.theme.StageColors.Muted,
             textAlign = TextAlign.Center,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(0.7f),
         )
         Spacer(Modifier.height(18.dp))
         tv.own.owntv.ui.stage.StageButton(
@@ -58,6 +65,14 @@ internal fun PatientSign(
             onClick = onRetryNow,
             modifier = Modifier.focusRequester(retryFocus),
             icon = OwnTVIcon.PLAY,
+            tinted = true,
         )
     }
 }
+
+/** The dark plate under the player's own notices: readable over a bright still picture (design review). */
+internal fun Modifier.signPlate(): Modifier =
+    background(SignPlate, RoundedCornerShape(tv.own.owntv.ui.theme.StageRadii.Plate))
+        .padding(horizontal = 32.mpx, vertical = 24.mpx)
+
+private val SignPlate = Color(0xE6000000)
