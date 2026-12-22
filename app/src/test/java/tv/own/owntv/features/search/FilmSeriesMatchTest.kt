@@ -136,4 +136,16 @@ class FilmSeriesMatchTest {
         assertEquals(null, FilmSeriesMatch.partOf(FilmSeriesMatch.Row(1, "Max Danger Remade [2015]", 2015, null), listOf(danger, other)))
         assertEquals(null, FilmSeriesMatch.partOf(FilmSeriesMatch.Row(1, "Something Else [1983]", 1983, null), listOf(danger, other)))
     }
+
+    /** The first Bond-like film opened before any search: its first words are asked as the collection. */
+    @Test fun anUncachedSeriesIsGuessedFromTheNamesFirstWords() {
+        assertEquals(listOf("max danger", "max"), FilmSeriesMatch.seriesGuesses("Max Danger Remade"))
+        assertEquals(listOf("max"), FilmSeriesMatch.seriesGuesses("Max Danger"))
+        assertEquals(emptyList<String>(), FilmSeriesMatch.seriesGuesses("Remade"))
+        assertEquals(emptyList<String>(), FilmSeriesMatch.seriesGuesses("Up"))
+        // What the guess finds must still name the collection and hold the film by title and year.
+        assertTrue(FilmSeriesMatch.queryNames("max danger", "Max Danger Collection"))
+        val danger = tv.own.owntv.core.metadata.MovieCollection(7, "Max Danger Collection", null, null, parts)
+        assertEquals(4, FilmSeriesMatch.partOf(FilmSeriesMatch.Row(1, "Max Danger Remade [Multi-Subs] [1983]", 1983, null), listOf(danger))?.second?.tmdbId)
+    }
 }

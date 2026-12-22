@@ -1716,7 +1716,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	sv
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	swe
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	tv
-6	empty	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	\0
+7	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	$series $it
 2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:$id
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:${part.first.id}

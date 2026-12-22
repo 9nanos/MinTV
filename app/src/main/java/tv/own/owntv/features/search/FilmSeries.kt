@@ -93,6 +93,16 @@ internal object FilmSeriesMatch {
             if (current) null else ids.firstOrNull { it in openable })
     }
 
+    /**
+     * Series names a provider may have put before a title: its first two words, then its first word,
+     * each only with words left after it ("A B C" → "A B", "A"). Nothing for a one- or two-letter word.
+     */
+    fun seriesGuesses(title: String): List<String> {
+        val words = fold(title).split(' ').filter { it.isNotEmpty() }
+        return listOf(2, 1).filter { n -> words.size > n && words.take(n).sumOf { it.length } >= 3 }
+            .map { n -> words.take(n).joinToString(" ") }
+    }
+
     /** The one collection part [row] is, among [collections] (by [match]'s rule, series name included); null for none or several. */
     fun partOf(row: Row, collections: List<MovieCollection>): Pair<MovieCollection, CollectionPart>? =
         collections.distinctBy { it.id }.flatMap { c ->
@@ -293,16 +303,31 @@ internal class FilmSeriesReader(
     /**
      * The series a film with no TMDB match is part of, from the collections already cached (a search for
      * "bond" caches the James Bond one): a provider's "James Bond Octopussy [1983]" that TMDB's search
-     * cannot name is still the collection's Octopussy by title and year. No network; null when no cached
-     * collection holds it.
+     * cannot name is still the collection's Octopussy by title and year. When no cached collection holds
+     * it, the name's first words are asked as a collection ([FilmSeriesMatch.seriesGuesses], at most two
+     * metered searches, a dated film only); null when that finds none either.
      */
     suspend fun forCatalogFilm(movie: MovieEntity): MediaSeriesUi? = withContext(Dispatchers.IO) {
         if (!settings.metadataConfig().enabled) return@withContext null
         val row = FilmSeriesMatch.Row(movie.id, movie.name, movie.year ?: movie.parsedYear ?: VodTitles.year(movie.name), null)
         val collections = prefs.all.keys.filter { it.startsWith("c") }.mapNotNull { k -> prefs.getString(k, null)?.let(::decode)?.second }
-        val part = FilmSeriesMatch.partOf(row, collections) ?: return@withContext null
+        val part = FilmSeriesMatch.partOf(row, collections) ?: guessed(row) ?: return@withContext null
         prefs.edit().putString("m${part.second.tmdbId}", "${now()}:${part.first.id}").apply()
         forFilm(part.second.tmdbId)
+    }
+
+    /** [forCatalogFilm]'s lookup when nothing cached holds [row]: its first words as a TMDB collection. */
+    private suspend fun guessed(row: FilmSeriesMatch.Row): Pair<MovieCollection, CollectionPart>? {
+        if (row.year == null) return null
+        for (guess in FilmSeriesMatch.seriesGuesses(VodTitles.display(row.name))) {
+            val q = FilmSeriesMatch.fold(guess)
+            val refs = collections(q)?.filter { FilmSeriesMatch.queryNames(q, it.name) }?.take(2) ?: return null
+            for (ref in refs) {
+                val collection = collection(ref.id) ?: continue
+                FilmSeriesMatch.partOf(row, listOf(collection))?.let { return it }
+            }
+        }
+        return null
     }
 
     /**
