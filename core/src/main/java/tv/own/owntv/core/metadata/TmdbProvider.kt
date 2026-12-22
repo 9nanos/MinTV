@@ -89,9 +89,30 @@ class TmdbProvider(
         // is the single choke point every metered call passes through, so one line here answers "what
         // actually consumed my allowance". Compiled out of shipping builds.
         if (CoreBuildInfo.devTools && ep.metered) Log.i(SPEND_TAG, "spend: $label")
+        val who = ep.fingerprint()
+        if (refusals.paused(who)) return null
         return runCatching { http.getText(url, headers = ep.headers) }
-            .onFailure { Log.w(TAG, "TMDB $label failed: ${it.message}") }
+            .onSuccess { refusals.clear(who) }
+            .onFailure { e ->
+                val code = (e as? tv.own.owntv.core.network.HttpClient.HttpStatusException)?.code
+                if (code != null && refusals.record(who, code)) {
+                    // One line per pause, not one per call: the service said no to this app (no key, a wrong
+                    // key, a closed edge). Nothing more is asked of it for a while; a new key or server is.
+                    Log.e(TAG, "metadata service refused this app (HTTP $code, ${ep.tierName()}); pausing lookups for 30 min")
+                } else if (code == null || code !in REFUSED) Log.w(TAG, "TMDB $label failed: ${e.message}")
+            }
             .getOrNull()
+    }
+
+    private val refusals = RefusalPause()
+
+    /** Which endpoint a refusal belongs to: base and key together, never logged or stored. */
+    private fun Endpoint.fingerprint(): Int = listOf(baseUrl, apiKey, headers).hashCode()
+
+    private fun Endpoint.tierName(): String = when {
+        apiKey != null -> "own key"
+        metered -> if (headers.isEmpty()) "shared service without edge key" else "shared service"
+        else -> "own server"
     }
 
     /** `&language=<code>`, or "" when no language is configured (TMDB falls back to en-US). */
@@ -423,6 +444,9 @@ class TmdbProvider(
         const val MAX_BUNDLED_SEASONS = 10
 
         /** Direct TMDB API base (Tier 2, user's own key). */
+        /** HTTP codes that mean "this app may not ask": see [RefusalPause]. */
+        private val REFUSED = setOf(401, 403)
+
         const val TMDB_DIRECT_BASE = "https://api.themoviedb.org"
 
         /** Tier 0 default caching Worker — maintainer's key lives in the Worker secret,
@@ -432,8 +456,9 @@ class TmdbProvider(
          *  a build that carries the key can use it. */
         const val DEFAULT_WORKER_BASE = "https://tmdb.owntv.me"
 
-        /** The original, unprotected address. Kept as the fallback for builds with no edge key — fork CI
-         *  and fresh clones have no secret and would otherwise get a 403 for every lookup. */
+        /** The original address, used by builds with no edge key (fork CI, fresh clones, and so far every
+         *  signed MinTV beta). It refuses every call too (HTTP 403, seen 2026-12-22), so such a build gets
+         *  no TMDB data unless the user adds a key or a server; [RefusalPause] stops it asking meanwhile. */
         const val LEGACY_WORKER_BASE = "https://owntv-tmdb-meta.xiannero.workers.dev"
 
         /** Protected base when this build carries the edge key, the open legacy one when it does not. */

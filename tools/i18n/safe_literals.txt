@@ -2391,6 +2391,7 @@
 2	protocol	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	?query=
 1	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	Director
 1	log	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	OwnTVSpend
+1	log	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	TMDB $label failed: ${e.message}
 1	log	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	TMDB Trending parse failed type=$type page=$page
 1	protocol	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	Teaser
 1	log	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	TmdbProvider
@@ -2425,6 +2426,7 @@
 1	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	key
 1	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	known_for_department
 1	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	logos
+1	log	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	metadata service refused this app (HTTP $code, ${ep.tierName()}); pausing lookups for 30 min
 1	protocol	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	movie
 8	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	name
 26	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	null
@@ -2433,6 +2435,8 @@
 1	technical	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	original_name
 3	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	original_title
 4	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	overview
+1	log	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	own key
+1	log	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	own server
 1	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	parts
 2	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	popularity
 6	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	poster_path
@@ -2444,6 +2448,8 @@
 1	url	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	season/$it
 1	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	season/$season
 1	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	season_number
+1	log	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	shared service
+1	log	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	shared service without edge key
 1	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	site
 1	log	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	spend: $label
 1	json	core/src/main/java/tv/own/owntv/core/metadata/TmdbProvider.kt	still_path
