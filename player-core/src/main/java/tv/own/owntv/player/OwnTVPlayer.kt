@@ -1326,6 +1326,46 @@ class OwnTVPlayer(
     /** HUD "Cancel" on the next-episode countdown: skip the automatic advance for the current item. */
     fun cancelAutoNext() { item.autoNextCancelled = true }
 
+    // "Nästa avsnitt utan väntan" ([NextUpPrep]): the next queue item's address, minted during the
+    // credits. Main-thread state; the resolve itself runs on IO.
+    private var nextUpPrepared: NextUpPrep.Prepared<PlaylistItem>? = null
+    private var nextUpPreparing: PlaylistItem? = null
+
+    /** Called on each position update: once the current item is within [NextUpPrep.AHEAD_MS] of its
+     *  end, prepare what the advance will need — the next item's fresh URL, or its host's DNS. Never
+     *  opens the next stream: one connection to the provider at a time. */
+    private fun maybePrepareNext() {
+        val next = playlist.getOrNull(playlistIndex + 1)
+        if (!NextUpPrep.due(
+                isLive = isLiveContent, autoPlayNext = autoPlayNext, cancelled = item.autoNextCancelled,
+                stopsAtItemEnd = stopAtItemEnd, hasNext = next != null,
+                durationMs = _duration.value, positionMs = _position.value,
+            )
+        ) return
+        if (next == null || nextUpPreparing === next) return
+        nextUpPreparing = next
+        val resolve = next.resolveUrl
+        scope.launch {
+            if (resolve == null) {
+                // Stable URL: nothing to mint. Warm the resolver cache only — DNS, not the provider.
+                val host = NextUpPrep.hostOf(next.url) ?: return@launch
+                withContext(Dispatchers.IO) { runCatching { java.net.InetAddress.getAllByName(host) } }
+                return@launch
+            }
+            val url = try {
+                withContext(Dispatchers.IO) { resolve() }
+            } catch (e: Exception) {
+                // Harmless: the advance resolves as it always did.
+                android.util.Log.w(TAG, "next-up prepare failed: ${e.message}")
+                return@launch
+            }
+            if (nextUpPreparing === next) {
+                nextUpPrepared = NextUpPrep.Prepared(next, url, android.os.SystemClock.elapsedRealtime())
+                android.util.Log.i(TAG, "next-up address ready ahead of the credits' end")
+            }
+        }
+    }
+
     // Emitted when the LAST item of an episode queue finishes naturally and auto-play is on, so the
     // series ViewModel can continue into the next season (it has the full series; the player only has
     // the current season's queue). Within-season advance is handled by the player itself.
@@ -1871,6 +1911,7 @@ class OwnTVPlayer(
             _position.value = positionMs
             if (durationMs > 0) _duration.value = durationMs
             _bufferedMs.value = bufferedMs
+            maybePrepareNext()
         }
         override fun onFirstFrame() {
             _buffering.value = false; setFreezeFrame(null)
@@ -3077,6 +3118,15 @@ class OwnTVPlayer(
         reconnectUrlProvider = resolve?.let { tv.own.owntv.core.stalker.ReconnectUrlProvider { it() } }
         if (resolve == null) {
             loadUrl(item.url, item.meta, isLive = false, startPositionMs, startPaused = startPaused)
+            return
+        }
+        // Minted during the previous item's credits: load it now. One use only; a stale or foreign
+        // one is dropped and the item resolves as before.
+        val prepared = NextUpPrep.take(nextUpPrepared, item, android.os.SystemClock.elapsedRealtime())
+        nextUpPrepared = null
+        nextUpPreparing = null
+        if (prepared != null) {
+            loadUrl(prepared, item.meta, isLive = false, startPositionMs, startPaused = startPaused)
             return
         }
         val gen = loadGeneration
@@ -5104,6 +5154,7 @@ class OwnTVPlayer(
                 if (value > 0 && load.fileLoaded) _playbackStarted.value = true
                 logLiveFirstPosition()
                 maybeRefineFilmCache()
+                maybePrepareNext()
             }
             "duration" -> _duration.value = value * 1000
             // Seconds of demuxed data ahead of the playhead → an absolute media time, so the HUD's ghost
