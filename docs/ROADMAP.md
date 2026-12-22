@@ -135,8 +135,15 @@ med PR-nummer.
   två årtiondekanaler ("80-talet", "2000-talet") efter de övriga, ur filmens år (`year`,
   annars `parsedYear`), minst 8 filmer var, de med flest filmer. Tillbaka från spelaren
   landar fokus i fliken på kanalen som spelades sist (även efter zapp). Test:
-  `EveningChannelsTest`, `EveningPlaybackTest`. Kvar: kanalerna i Live TV-guiden som
-  EPG-rader, D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV
+  `EveningChannelsTest`, `EveningPlaybackTest`. Del 5 (QA): kanalerna i guiden, som sista
+  rader under "Alla kanaler" utan sökning, med guidens egna rader, celler, markör och
+  fokus (`GuideRowStrip`, delad med vanliga rader). Programmen är tablåns filmer i guidens
+  fönster (`EveningSchedule.between`, beräknas när raden komponeras); kanalerna läses via
+  `EveningChannelStore` på IO först när guidens egen laddning är klar. OK på filmen som går
+  nu startar kanalen som i fliken (session, beräknad position, spelaren som film); OK på
+  andra program gör ingenting, ingen meny eller dagsida. Test: `EveningScheduleWindowTest`,
+  `GuideEveningRowsTest`. Kvar: fokus tillbaka på kvällsraden efter spelaren i guiden,
+  D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
   (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
