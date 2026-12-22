@@ -3,6 +3,7 @@ package tv.own.owntv.core.sync
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /** App-wide observational state for the post-catalog Now Trending build. */
 class TrendingActivityTracker {
@@ -49,7 +50,7 @@ class TrendingActivityTracker {
     val lastCompleted: StateFlow<CompletedBuild?> = _lastCompleted.asStateFlow()
 
     fun started(sourceId: Long, sourceName: String) {
-        _active.value = _active.value + (sourceId to ActiveBuild(sourceId, sourceName))
+        _active.update { it + (sourceId to ActiveBuild(sourceId, sourceName)) }
     }
 
     fun progress(
@@ -71,9 +72,10 @@ class TrendingActivityTracker {
         seasonsProcessed: Int? = null,
         seasonsTotal: Int? = null,
     ) {
-        val current = _active.value[sourceId] ?: return
-        _active.value = _active.value + (
-            sourceId to current.copy(
+        // Only a build still running, read and written in one step (see SyncActivityTracker.progress).
+        _active.update { m ->
+            val current = m[sourceId] ?: return@update m
+            m + (sourceId to current.copy(
                 stage = stage,
                 candidates = candidates ?: current.candidates,
                 movieCandidates = movieCandidates ?: current.movieCandidates,
@@ -90,8 +92,8 @@ class TrendingActivityTracker {
                 seriesMatches = seriesMatches ?: current.seriesMatches,
                 seasonsProcessed = seasonsProcessed ?: current.seasonsProcessed,
                 seasonsTotal = seasonsTotal ?: current.seasonsTotal,
-            )
-        )
+            ))
+        }
     }
 
     fun finished(
@@ -101,8 +103,8 @@ class TrendingActivityTracker {
         eligible: Boolean,
         preservedFailure: Boolean = false,
     ) {
-        val active = _active.value[sourceId]
-        _active.value = _active.value - sourceId
+        var active: ActiveBuild? = null
+        _active.update { m -> active = m[sourceId]; m - sourceId }
         _lastCompleted.value = CompletedBuild(
             sourceId = sourceId,
             sourceName = sourceName,
@@ -122,6 +124,6 @@ class TrendingActivityTracker {
     }
 
     fun dismiss(sourceId: Long) {
-        _active.value = _active.value - sourceId
+        _active.update { it - sourceId }
     }
 }

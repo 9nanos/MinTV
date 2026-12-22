@@ -11,6 +11,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -231,7 +232,7 @@ class DownloadEngine(
         // (portal down / bad auth) is a retryable attempt like any HTTP failure.
         val resolved = resolveTarget(d)
         val busyKey = resolved.sourceId?.takeIf { resolved.maxConnections == 1 }
-        busyKey?.let { _singleStreamBusy.value = _singleStreamBusy.value + it }
+        busyKey?.let { key -> _singleStreamBusy.update { it + key } }
         try {
             val existing = DownloadResume.resumeOffset(target)
             // Asking for `bytes=0-` even for a fresh file is what tells us whether the server can
@@ -257,7 +258,7 @@ class DownloadEngine(
                 first.close()
             }
         } finally {
-            busyKey?.let { _singleStreamBusy.value = _singleStreamBusy.value - it }
+            busyKey?.let { key -> _singleStreamBusy.update { it - key } }
         }
     }
 

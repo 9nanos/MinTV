@@ -3,6 +3,7 @@ package tv.own.owntv.core.live
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -39,11 +40,15 @@ class OpenStreamRegistry {
     /** Take a connection. The caller keeps the returned claim and hands it back to [release]. */
     fun claim(sourceId: Long, purpose: StreamPurpose): Claim {
         val claim = Claim(ids.incrementAndGet(), sourceId, purpose)
-        _claims.value = _claims.value + claim
+        // Recordings claim and release on a worker thread while Multiview does it on the main one. A
+        // read-then-write here could drop a release, and the ghost claim then refused tiles and
+        // recordings until the app was restarted; [update] retries until its change lands.
+        _claims.update { it + claim }
         return claim
     }
 
+    /** Hand a claim back. Releasing the same claim twice is harmless. */
     fun release(claim: Claim) {
-        _claims.value = _claims.value.filterNot { it.id == claim.id }
+        _claims.update { claims -> claims.filterNot { it.id == claim.id } }
     }
 }
