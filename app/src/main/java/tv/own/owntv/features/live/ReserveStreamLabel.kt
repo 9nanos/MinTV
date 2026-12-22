@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.collectLatest
 import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
-import tv.own.owntv.player.OwnTVPlayer
+import tv.own.owntv.player.PlaybackEngine
 
 /** Which version held per channel, for as long as the app runs. */
 private val reserveMemory = ReserveMemory()
@@ -28,7 +28,8 @@ private val reserveMemory = ReserveMemory()
  */
 @Composable
 internal fun ReserveStreamSwitcher(
-    player: OwnTVPlayer,
+    /** The engine the live channel plays on now: ExoPlayer's live engine or mpv (B33: both are watched). */
+    player: PlaybackEngine,
     channel: ChannelEntity?,
     tunedLive: Boolean,
     versions: suspend (ChannelEntity) -> List<ChannelEntity>,
@@ -49,7 +50,7 @@ internal fun ReserveStreamSwitcher(
     LaunchedEffect(id) { if (id != null && session?.owns(id) != true) session = null }
 
     // A reserve that keeps playing is the one to try first next time.
-    LaunchedEffect(id, session) {
+    LaunchedEffect(id, session, player) {
         val run = session ?: return@LaunchedEffect
         if (id == null || id == run.originId) return@LaunchedEffect
         delay(ReserveStream.HELD_MS)
@@ -57,7 +58,7 @@ internal fun ReserveStreamSwitcher(
     }
 
     // F9: any live channel that plays this long without trouble is remembered as one that holds.
-    LaunchedEffect(id, tunedLive) {
+    LaunchedEffect(id, tunedLive, player) {
         val playing = channel ?: return@LaunchedEffect
         if (!tunedLive) return@LaunchedEffect
         delay(ReserveStream.HELD_MS)
@@ -74,10 +75,14 @@ internal fun ReserveStreamSwitcher(
     suspend fun switchNow(playing: ChannelEntity, why: ReliabilityEvent) {
         val run = session?.takeIf { it.owns(playing.id) } ?: ReserveStream.start(playing.id)
         val all = try { versions(playing) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
+        // B33: a stream that arrives below its bitrate needs a lighter version, not a steadier one.
+        val starved = why == ReliabilityEvent.STALL && tv.own.owntv.player.StallCauses.starved(
+            try { player.deliveryReading() } catch (e: CancellationException) { throw e } catch (_: Exception) { null },
+        )
         val ordered = withContext(Dispatchers.IO) {
             reliability.record(playing, why)
             val now = System.currentTimeMillis()
-            ChannelReliability.order(all) { reliability.score(it, now) }
+            ReserveStream.lighterFirst(ChannelReliability.order(all) { reliability.score(it, now) }, playing.name, starved) { it.name }
         }
         val target = ReserveStream.next(run, ordered.map { it.id }, reserveMemory.held(run.originId), playing.id) ?: return
         session = ReserveStream.advance(run, target)
@@ -88,7 +93,7 @@ internal fun ReserveStreamSwitcher(
     /** Remembers why [playing] failed (F9), then tunes its next version, steadiest first, if this run has one left. */
     suspend fun switchFrom(playing: ChannelEntity, why: ReliabilityEvent) = oneSwitch.run { switchNow(playing, why) }
 
-    LaunchedEffect(id, tunedLive) {
+    LaunchedEffect(id, tunedLive, player) {
         val playing = channel ?: return@LaunchedEffect
         if (!tunedLive) return@LaunchedEffect
         player.error.collectLatest { failure ->
@@ -100,7 +105,7 @@ internal fun ReserveStreamSwitcher(
     }
 
     // F3b: a stream that keeps buffering moves too — one long stall, or repeated short ones.
-    LaunchedEffect(id, tunedLive) {
+    LaunchedEffect(id, tunedLive, player) {
         val playing = channel ?: return@LaunchedEffect
         if (!tunedLive) return@LaunchedEffect
         val watch = StallWatch(android.os.SystemClock.elapsedRealtime())
@@ -122,7 +127,7 @@ internal fun ReserveStreamSwitcher(
 
     // F3c: a picture that froze twice on one tune (the clock still running) is the stream, not the
     // decoder, often enough: try another version before the engine gives up on ExoPlayer.
-    LaunchedEffect(id, tunedLive, frozen) {
+    LaunchedEffect(id, tunedLive, frozen, player) {
         val playing = channel ?: return@LaunchedEffect
         if (!tunedLive || frozen == null) return@LaunchedEffect
         frozen.collectLatest { hits ->

@@ -50,6 +50,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -279,10 +280,15 @@ fun EpgScreen(
     LaunchedEffect(liveMode, liveSelected) { if (liveMode) vm.placeCategoryFilter(liveSelected) }
     // Kvällens kanal (QA only, C17 part 5): the evening channels as the last rows, under All channels
     // with no search. Read after the guide's own first load; a standard build has none of it.
-    val evening = if (tv.own.owntv.BuildConfig.EVENING_CHANNELS) rememberGuideEvening(liveVm, !state.loading, onFullscreenMovie) else null
+    // Opening the player from an evening row marks the next return for that row (part 6).
+    val evening = if (tv.own.owntv.BuildConfig.EVENING_CHANNELS) {
+        rememberGuideEvening(liveVm, !state.loading) { vm.focusEveningOnReturn = true; onFullscreenMovie() }
+    } else null
     val eveningRows = if (evening != null && query.isEmpty() && (categoryKey == null || categoryKey == LiveKey.All)) evening.channels else emptyList()
     // Read through State where focus code runs later (entry hooks, derived index), so it never sees an old count.
     val eveningCount = androidx.compose.runtime.rememberUpdatedState(eveningRows.size)
+    // The evening rows' keys in their order: focus on an evening row follows its key, not its index.
+    val eveningKeys = androidx.compose.runtime.rememberUpdatedState(remember(eveningRows) { eveningRows.map { it.key } })
     LaunchedEffect(Unit) {
         // The opening category: Live TV's when the Guide follows it, otherwise the Guide's own — restored
         // against the complete rail so a deleted folder falls back to All. Min TV's foreground clock loop
@@ -349,9 +355,11 @@ fun EpgScreen(
     fun rowFocus(i: Int): FocusRequester = rowRequesters.getOrPut(i) { FocusRequester() }
     var focusedRow by remember { mutableIntStateOf(0) }
     var focusedChannelId by remember { mutableStateOf<Long?>(null) }
+    // The focused evening row's key (QA only); null on every ordinary row, so a standard build never sets it.
+    var focusedEveningKey by remember { mutableStateOf<String?>(null) }
     // Entry hooks and popup-return callbacks must read the latest index, not capture an old value.
     val focusedIndex by remember {
-        derivedStateOf { guideRowIndex(state.channels, focusedChannelId, focusedRow, eveningCount.value) }
+        derivedStateOf { guideFocusIndex(state.channels, focusedChannelId, focusedRow, eveningKeys.value, focusedEveningKey) }
     }
     var gridHasFocus by remember { mutableStateOf(false) }
     val cursorTime = guideCursor
@@ -413,13 +421,33 @@ fun EpgScreen(
     // (a menu, Settings) goes back to the channel last tuned here and leaves the preview as it was.
     // The playing channel's category is opened once; if the channel is still not listed, the old target is used.
     var categoryOpenedFor by remember { mutableStateOf<Long?>(null) }
-    LaunchedEffect(restoreFocus, state.loading, state.channels) {
+    LaunchedEffect(restoreFocus, state.loading, state.channels, evening?.loaded) {
         if (!restoreFocus || state.loading) return@LaunchedEffect
         // Nothing to focus in an empty grid: drop the mark rather than carry it into the next mount,
         // where it would open a category for a channel this screen never showed.
         if (state.channels.isEmpty()) {
             vm.focusPlayingOnLoad = false
             return@LaunchedEffect
+        }
+        // Kvällens kanal (QA only, part 6): back from a film started on an evening row, that row (by its
+        // key) and the cell on now. Waits for the evening rows' read; without the row, the usual target.
+        if (evening != null && vm.focusPlayingOnLoad && vm.focusEveningOnReturn) {
+            if (!evening.loaded) return@LaunchedEffect // runs again when the evening rows are read
+            val key = tv.own.owntv.features.eveningchannel.EveningPlayback.lastPlayedKey.value
+            val eveningIdx = guideEveningRowIndex(state.channels.size, eveningKeys.value, key)
+            vm.focusEveningOnReturn = false
+            if (eveningIdx != null) {
+                vm.focusPlayingOnLoad = false
+                categoryOpenedFor = null
+                focusedRow = eveningIdx
+                focusedChannelId = null
+                focusedEveningKey = key
+                guideTime = guideTime.now(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime())
+                delay(80)
+                focusGrid(eveningIdx)
+                onRestored()
+                return@LaunchedEffect
+            }
         }
         val playing = previewChannel.takeIf { vm.focusPlayingOnLoad && previewEnabled }
         val playingIdx = playing?.let { ch -> state.channels.indexOfFirst { it.id == ch.id } } ?: -1
@@ -442,6 +470,7 @@ fun EpgScreen(
         }
         focusedRow = idx
         focusedChannelId = state.channels[idx].id
+        focusedEveningKey = null
         delay(80)
         focusGrid(idx)
         onRestored()
@@ -611,7 +640,7 @@ fun EpgScreen(
                     title = shown?.title ?: chName,
                     details = if (shown == null) stringResource(R.string.content_epg_no_programme) else programmeDetailsLine(shown),
                     synopsis = shown?.description,
-                    modifier = Modifier.padding(start = 46.mpx, top = 76.mpx).widthIn(max = 1080.mpx),
+                    modifier = Modifier.testTag("guide-programme").padding(start = 46.mpx, top = 76.mpx).widthIn(max = 1080.mpx),
                 )
             } else {
                 // An evening channel's row: the film under the cursor, from the same tablå as its cells.
@@ -733,6 +762,7 @@ fun EpgScreen(
                             onFocused = { index, channel ->
                                 focusedRow = index
                                 focusedChannelId = channel.id
+                                focusedEveningKey = null
                                 if (cursorTime !in state.windowStart until state.windowEnd) {
                                     guideTime = guideTime.now(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime())
                                 }
@@ -839,10 +869,11 @@ fun EpgScreen(
                                         cursorTime = focus.cursorTime,
                                         cellMode = focus.cellMode,
                                         onEnterCell = remember { { inCellMode = true } },
-                                        onFocused = remember(index) {
+                                        onFocused = remember(index, ch.key) {
                                             {
                                                 focusedRow = index
                                                 focusedChannelId = null
+                                                focusedEveningKey = ch.key
                                                 if (guideTime.cursor !in state.windowStart until state.windowEnd) {
                                                     guideTime = guideTime.now(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime())
                                                 }
@@ -902,6 +933,7 @@ fun EpgScreen(
                     sheetOpen = false
                     focusedRow = 0
                     focusedChannelId = null
+                    focusedEveningKey = null
                     scope.launch { runCatching { rowListState.scrollToItem(0) } }
                     focusGrid(0)
                 },
@@ -1132,6 +1164,7 @@ internal fun GuideRowStrip(
                 .weight(1f)
                 .fillMaxHeight()
                 .focusRequester(focusRequester)
+                .testTag("guide-row-${channel.id}")
                 .onFocusChanged { focused = it.isFocused; if (it.isFocused) onFocused() }
                 .onPreviewKeyEvent { e ->
                     val progs = programmes.orEmpty()

@@ -74,18 +74,88 @@ internal object VodTitles {
      */
     fun withAccents(raw: String, tmdbTitle: String?): String {
         val tmdb = tmdbTitle?.trim()?.takeIf { it.isNotEmpty() } ?: return raw
-        val shown = display(raw)
-        if (shown == tmdb || fold(shown) != fold(tmdb)) return raw
-        val at = raw.indexOf(shown)
-        if (at < 0 || raw.indexOf(shown, at + 1) >= 0) return raw
-        return raw.replaceRange(at, at + shown.length, tmdb)
+        val fixed = repaired(raw)
+        val shown = display(fixed)
+        if (shown == tmdb || !lostLettersOnly(shown, tmdb, whole = true)) return fixed
+        val at = fixed.indexOf(shown)
+        if (at < 0 || fixed.indexOf(shown, at + 1) >= 0) return fixed
+        return fixed.replaceRange(at, at + shown.length, tmdb)
     }
+
+    /**
+     * True when [providerName] is [correct] (or, with [prefix], starts a word with it) with only accented
+     * letters broken: shown without the accent ("Snostormen"), as "?" or "\uFFFD" ("Sn?stormen"), as
+     * UTF-8 read as Latin-1 ("SnÃ¶stormen") or dropped ("Snstormen"). Search uses it to find the
+     * provider's spelling from the right one; at most a quarter of the letters, and three, may be lost.
+     */
+    fun brokenSpellingOf(providerName: String, correct: String, prefix: Boolean = false): Boolean {
+        val shown = display(repaired(providerName))
+        val want = correct.trim()
+        if (want.length < 3) return false
+        if (!prefix) return lostLettersOnly(shown, want, whole = true)
+        return shown.indices.any { at ->
+            (at == 0 || !shown[at - 1].isLetterOrDigit()) && lostLettersOnly(shown.substring(at), want, whole = false)
+        }
+    }
+
+    /** UTF-8 that a provider re-read as Latin-1 or CP1252, put back: "SnÃ¶stormen" → "Snöstormen". */
+    fun repaired(raw: String): String {
+        if (raw.indexOf(LEAD) < 0) return raw
+        var out = raw
+        for ((broken, right) in mojibake) out = out.replace(broken, right)
+        return out
+    }
+
+    // The two-byte UTF-8 form of a letter starts with 0xC3, which Latin-1 shows as "Ã".
+    private val LEAD = 0xC3.toChar()
+    // CP1252 shows four of the second bytes as punctuation instead of Latin-1's control codes.
+    private val cp1252 = mapOf(0x84 to 0x201E, 0x85 to 0x2026, 0x89 to 0x2030, 0x96 to 0x2013)
+    private val mojibake: List<Pair<String, String>> =
+        intArrayOf(0xE5, 0xE4, 0xF6, 0xE9, 0xFC, 0xF8, 0xE6, 0xC5, 0xC4, 0xD6, 0xC9).flatMap { code ->
+            val right = code.toChar().toString()
+            val second = right.toByteArray(Charsets.UTF_8)[1].toInt() and 0xFF
+            listOfNotNull(second, cp1252[second]).distinct().map { charArrayOf(LEAD, it.toChar()).concatToString() to right }
+        }
+
+    /**
+     * [shown] equals [title] letter by letter, except where [title] has an accented letter that [shown]
+     * lost: written plain, as "?" or "\uFFFD", or left out. With [whole] false [shown] may go on after
+     * [title] ends. The lost letters are at most three and a quarter of the title, so "Sn" never becomes
+     * "Snöstormen".
+     */
+    private fun lostLettersOnly(shown: String, title: String, whole: Boolean): Boolean {
+        val a = shown.lowercase(java.util.Locale.ROOT)
+        val b = title.lowercase(java.util.Locale.ROOT)
+        val budget = minOf(3, b.count { it.isLetter() } / 4)
+        // lost[i][j]: fewest lost letters to match a[i..] against b[j..]; MAX when it cannot.
+        val none = Int.MAX_VALUE
+        val lost = Array(a.length + 1) { IntArray(b.length + 1) { none } }
+        for (i in a.length downTo 0) for (j in b.length downTo 0) {
+            lost[i][j] = when {
+                j == b.length -> if (i == a.length || !whole) 0 else none
+                else -> {
+                    val c = b[j]
+                    val accented = c.code in 0xC0..0x24F && c.isLetter()
+                    var best = none
+                    if (i < a.length && (a[i] == c || accented && base(a[i]) == base(c))) best = lost[i + 1][j + 1]
+                    if (accented && i < a.length && (a[i] == '?' || a[i].code == 0xFFFD)) best = minOf(best, lost[i + 1][j + 1].plusOne())
+                    if (accented) best = minOf(best, lost[i][j + 1].plusOne())
+                    best
+                }
+            }
+        }
+        return lost[0][0] <= budget
+    }
+
+    private fun Int.plusOne() = if (this == Int.MAX_VALUE) this else this + 1
+
+    private fun base(c: Char): String = fold(c.toString())
 
     private fun fold(text: String): String =
         java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD).replace(marks, "").lowercase(java.util.Locale.ROOT)
 
     fun display(raw: String): String {
-        var title = raw.trim()
+        var title = repaired(raw).trim()
         while (true) {
             val next = title.replaceFirst(barPrefix, "").replaceFirst(colonPrefix, "")
             if (next == title) break

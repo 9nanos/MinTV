@@ -89,7 +89,7 @@ fun DnsSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val explanation = stringResource(R.string.settings_dns_explanation)
     val limits = stringResource(R.string.settings_dns_limitations)
     val notes: @Composable () -> Unit = {
-        Text(limits, style = tv.own.owntv.ui.theme.stageText(16, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(top = 14.mpx))
+        Text(limits, style = tv.own.owntv.ui.theme.stageText(18, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(top = 14.mpx))
     }
     val rows = if (toggleOn) 5 else 1
     StageFullPage(

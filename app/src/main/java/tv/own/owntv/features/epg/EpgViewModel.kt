@@ -612,10 +612,16 @@ class EpgViewModel(
      *  hold it, and arms its preview. */
     var focusPlayingOnLoad: Boolean = false
 
+    /** Kvällens kanal (QA only, C17 part 6): the last film started here came from an evening row, so the
+     *  next return from the player focuses that row (by EveningPlayback.lastPlayedKey). Any channel or
+     *  catch-up tuned from the guide clears it. Never set in a standard build. */
+    var focusEveningOnReturn: Boolean = false
+
     /** Record that this channel was tuned from the guide, so focus returns to its row on Back.
      *  Call this before delegating playback to liveVm, so lastTunedChannelId is set correctly. */
     fun noteChannelTuned(channel: ChannelEntity) {
         lastTunedChannelId = channel.id
+        focusEveningOnReturn = false
     }
 
     // Two more live-start paths used to live here — a `play(channel)` that tuned a Guide channel

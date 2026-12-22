@@ -112,6 +112,7 @@ class MovieViewModel(
     private val contentOrderDao: ContentOrderDao,
     private val customCategoryDao: CustomCategoryDao,
     private val metadata: tv.own.owntv.core.metadata.MetadataRepository,
+    private val tmdbTitles: tv.own.owntv.features.metadata.TmdbTitles,
     private val externalPlayerLauncher: tv.own.owntv.core.player.ExternalPlayerLauncher,
     private val streamUrlResolver: tv.own.owntv.core.stalker.StreamUrlResolver,
     private val subtitleController: tv.own.owntv.core.subtitles.SubtitleController,
@@ -364,6 +365,17 @@ class MovieViewModel(
 
     fun onPosterlessVisible(movies: List<MovieEntity>) { _posterProbe.value = movies }
 
+    /**
+     * The right title for on-screen tiles whose provider name lost its å, ä or ö ("Snostormen",
+     * "Sn?stormen", "Snstormen"): the cached TMDB title of a safe match, else nothing and the tile
+     * keeps the provider's name. Same debounced, cache-only read as the poster fallback.
+     */
+    private val _titleProbe = MutableStateFlow<List<MovieEntity>>(emptyList())
+    val fixedTitles: StateFlow<Map<Long, tv.own.owntv.features.metadata.TmdbTitles.Fix>> = tmdbTitles.known(tv = false)
+    private val titleChecked = HashSet<Long>()
+
+    fun onTitlesVisible(movies: List<MovieEntity>) { _titleProbe.value = movies }
+
     /** Source mode — the detail pane uses it to flip provider/TMDB field precedence. */
     val metadataMode: StateFlow<tv.own.owntv.core.metadata.MetadataMode> = settings.metadataMode
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
@@ -432,6 +444,22 @@ class MovieViewModel(
                     // Bounded: a session spent browsing a 170k catalog would otherwise grow this forever.
                     val base = if (_cachedPosters.value.size > 500) emptyMap() else _cachedPosters.value
                     _cachedPosters.value = base + found
+                }
+        }
+        scope.launch {
+            var seenTick = -1L
+            combine(_titleProbe, _metaRefreshTick) { probe, tick -> probe to tick }
+                .debounce(250)
+                .collectLatest { (probe, tick) ->
+                    // A details page that just cached a TMDB title asks again for what is on screen.
+                    if (tick != seenTick) { seenTick = tick; titleChecked.clear() }
+                    val wanted = probe.filter { titleChecked.add(it.id) }
+                    if (wanted.isEmpty()) return@collectLatest
+                    val rows = wanted.map { tv.own.owntv.features.metadata.TmdbTitles.Row(it.id, it.sourceId, it.remoteId, it.name) }
+                    try { tmdbTitles.check(rows, tv = false) }
+                    catch (e: kotlinx.coroutines.CancellationException) { wanted.forEach { titleChecked.remove(it.id) }; throw e }
+                    catch (_: Exception) { }
+                    if (titleChecked.size > 2000) titleChecked.clear()
                 }
         }
     }

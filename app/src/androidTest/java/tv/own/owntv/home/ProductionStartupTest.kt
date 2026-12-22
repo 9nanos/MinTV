@@ -235,17 +235,41 @@ class ProductionStartupTest {
                 awaitPlaying("TV grid disposal")
                 assertEquals(channels[0].id, vm.previewChannel.value?.id)
                 // Wait real frames past disposal, not just synchronous engine-command acknowledgement.
-                Thread.sleep(700)
-                assertEquals(tv.own.owntv.player.LivePreviewEngine.State.PLAYING, vm.previewEngine.state.value)
-                val bitmap = instrumentation.uiAutomation.takeScreenshot()
                 // Sample the coloured video outside the central pause button and HUD scrims;
                 // a visible control over a black surface is not decoded-picture evidence.
-                assertTrue("Synthetic moving video must render after real TV grid disposal",
-                    listOf(bitmap.width / 4, bitmap.width * 3 / 4).all { x ->
-                        val pixel = bitmap.getPixel(x, bitmap.height / 2)
-                        val rgb = listOf(android.graphics.Color.red(pixel), android.graphics.Color.green(pixel), android.graphics.Color.blue(pixel))
-                        rgb.max() - rgb.min() > 24
-                    })
+                fun colouredVideo(shot: android.graphics.Bitmap) = listOf(shot.width / 4, shot.width * 3 / 4).all { x ->
+                    val pixel = shot.getPixel(x, shot.height / 2)
+                    val rgb = listOf(android.graphics.Color.red(pixel), android.graphics.Color.green(pixel), android.graphics.Color.blue(pixel))
+                    rgb.max() - rgb.min() > 24
+                }
+                // PLAYING is the engine's word; the picture is the full-screen surface's. On the emulator the
+                // decoder restarts on the new surface after the TV grid is disposed, which sometimes took longer
+                // than a fixed 700 ms (the 720p case on CI): wait for the first coloured frame on screen, bounded,
+                // and fail as before if the picture stays black. Each sample also checks the engine stays PLAYING.
+                Thread.sleep(700)
+                val firstLook = android.os.SystemClock.elapsedRealtime()
+                var bitmap = instrumentation.uiAutomation.takeScreenshot()
+                while (!colouredVideo(bitmap) && android.os.SystemClock.elapsedRealtime() - firstLook < FIRST_PICTURE_WAIT_MS) {
+                    assertEquals(tv.own.owntv.player.LivePreviewEngine.State.PLAYING, vm.previewEngine.state.value)
+                    bitmap.recycle()
+                    Thread.sleep(250)
+                    bitmap = instrumentation.uiAutomation.takeScreenshot()
+                }
+                assertEquals(tv.own.owntv.player.LivePreviewEngine.State.PLAYING, vm.previewEngine.state.value)
+                instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream",
+                    "First coloured frame after ${android.os.SystemClock.elapsedRealtime() - firstLook} ms: ${colouredVideo(bitmap)}") })
+                if (!colouredVideo(bitmap)) {
+                    // Still black after the whole wait: a picture that never came (black surface, sound only).
+                    val sampled = listOf(bitmap.width / 4, bitmap.width * 3 / 4).joinToString { x ->
+                        Integer.toHexString(bitmap.getPixel(x, bitmap.height / 2))
+                    }
+                    val directory = File(app.getExternalFilesDir(null), "startup-screenshots").apply { mkdirs() }
+                    File(directory, "v014-black-${bitmap.width}x${bitmap.height}.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                    entryEvidence("Black picture ${FIRST_PICTURE_WAIT_MS} ms after entry (pixels $sampled; state ${vm.previewEngine.state.value})")
+                    instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream",
+                        "Engine log (last 40):\n" + tv.own.owntv.player.LiveDiagnosticsLog.snapshot().lines().takeLast(40).joinToString("\n")) })
+                }
+                assertTrue("Synthetic moving video must render after real TV grid disposal", colouredVideo(bitmap))
                 val images = File(app.getExternalFilesDir(null), "startup-screenshots").apply { mkdirs() }
                 File(images, "v014-svt1-entry-${bitmap.width}x${bitmap.height}.png").outputStream().use { assertTrue(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) }; bitmap.recycle()
                 for (origin in tv.own.owntv.player.LiveEntryOrigin.entries) for (channel in channels) {
@@ -562,6 +586,8 @@ class ProductionStartupTest {
                 // Min TV 0.21: Film and Serier are top tabs of their own; no Film/Serier sub-navigation.
                 compose.onNodeWithTag("top-MOVIES").performClick()
                 compose.onNodeWithTag("sub-MOVIES").assertDoesNotExist()
+                // The owner reviews every tab from these captures: Film with its scene and shelves too.
+                nativeCapture("movies")
                 compose.onNodeWithTag("top-SERIES").performClick()
                 compose.onNodeWithTag("top-SERIES").assertIsSelected()
                 compose.onNodeWithTag("sub-SERIES").assertDoesNotExist()
@@ -932,4 +958,116 @@ class ProductionStartupTest {
             instrumentation.sendStatus(0, status)
         }
     }
+
+    /**
+     * Roadmap E8b: TV Guide → a programme that is not the one the guide opened on → Info opens its page →
+     * Back lands on the same cell: the same channel row, the same programme under the cursor, and live
+     * remote focus. Premium fixture (two synthetic programmes per channel, +60 min offset), real shell.
+     */
+    @Test fun guideProgrammeBackLandsOnTheSameCell(): Unit = runBlocking {
+        assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
+        val intent = app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!
+        ActivityScenario.launch<MainActivity>(intent).use {
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            compose.waitUntil(30_000) { runCatching { compose.onNodeWithTag("top-HOME").assertIsFocused(); true }.getOrDefault(false) }
+            val trace = StringBuilder()
+            val tagKey = androidx.compose.ui.semantics.SemanticsProperties.TestTag
+            fun tagOf(node: androidx.compose.ui.semantics.SemanticsNode): String? =
+                generateSequence(node) { it.parent }.firstNotNullOfOrNull { it.config.getOrNull(tagKey) }
+            // While the programme page (its own dialog window) is open, both windows report a focused node.
+            fun focusedTags(): List<String> = compose.onAllNodes(isFocused(), useUnmergedTree = true)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).mapNotNull(::tagOf)
+            fun focusedRow(): String? = focusedTags().firstOrNull { it.startsWith("guide-row-") }
+            // The title in the block above the grid: the programme under the focused row's cursor.
+            fun shownTitle(): String? = compose.onAllNodes(hasAnyAncestor(hasTestTag("guide-programme")), useUnmergedTree = true)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .mapNotNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") { t -> t.text } }
+                .firstOrNull { it.startsWith("Syntet") }
+            fun pageOpen() = compose.onAllNodesWithTag("guide-programme-page").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            fun fail(message: String): Nothing =
+                throw AssertionError("$message\nFOKUS NU: ${focusedTags()} · titel: ${shownTitle()}\nSPÅR:\n$trace")
+            fun press(code: Int) {
+                compose.waitForIdle()
+                instrumentation.sendKeyDownUpSync(code)
+                compose.waitForIdle()
+                trace.append("${KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")} → ${focusedTags()} · ${shownTitle()}\n")
+            }
+            fun await(what: String, timeout: Long = 5_000, condition: () -> Boolean) {
+                if (runCatching { compose.waitUntil(timeout, condition) }.isFailure) fail("Väntade förgäves: $what")
+            }
+            fun within(timeout: Long, condition: () -> Boolean) = runCatching { compose.waitUntil(timeout, condition) }.isSuccess
+
+            // The top row's Guide button, as in remoteOnlyJourneyKeepsFocusOnEveryMainTab: ▶ past the tabs.
+            var hops = 0
+            while (focusedTags().singleOrNull() != "header-guide" && hops < 10) { press(KeyEvent.KEYCODE_DPAD_RIGHT); hops++ }
+            if (focusedTags().singleOrNull() != "header-guide") fail("▶ från Hem når inte Guide-knappen")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            await("guidens rader", 15_000) {
+                compose.onAllNodes(SemanticsMatcher("guide row") { it.config.getOrNull(tagKey)?.startsWith("guide-row-") == true })
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            }
+            var downs = 0
+            while (focusedRow() == null && downs < 4) { press(KeyEvent.KEYCODE_DPAD_DOWN); downs++; within(2_000) { focusedRow() != null } }
+            if (focusedRow() == null) fail("▼ från Guide-knappen når inte guidens rader")
+
+            // The first row with the synthetic programmes, from the row the guide opened on (it may restore
+            // focus to the channel played last, which can be the list's last row; rows step asynchronously).
+            var steps = 0
+            while (!within(3_000) { shownTitle() != null } && steps < 15) {
+                val from = focusedRow()
+                press(KeyEvent.KEYCODE_DPAD_DOWN); steps++
+                await("▼ flyttar till nästa kanalrad") { focusedRow().let { it != null && it != from } }
+            }
+            val row = focusedRow() ?: fail("Ingen rad i fokus")
+            val opening = shownTitle() ?: fail("Ingen kanal med syntetiska program bland de ${steps + 1} första raderna")
+
+            // ▶ enters the programme cells at the guide's own time; one more step reaches another programme,
+            // the next one, or the previous one when the one on now is the row's last.
+            press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            if (!within(2_000) { shownTitle().let { it != null && it != opening } }) {
+                repeat(2) { press(KeyEvent.KEYCODE_DPAD_LEFT) }
+                await("en annan programcell än den guiden öppnade på") { shownTitle().let { it != null && it != opening } }
+            }
+            val title = shownTitle()!!
+            if (focusedRow() != row) fail("◀/▶ i programcellerna bytte kanalrad")
+            trace.append("cell: $row · $title (öppnade på $opening)\n")
+
+            // Info opens the programme's page, on that programme.
+            press(KeyEvent.KEYCODE_INFO)
+            await("programsidan öppnas") { pageOpen() }
+            await("programsidan tar fjärrkontrollen") { "guide-programme-page" in focusedTags() }
+            // The day's programmes are read after the page opens (placeholders first).
+            await("programsidan visar $title") {
+                compose.onAllNodes(hasAnyAncestor(hasTestTag("guide-programme-page")) and hasText(title), useUnmergedTree = true)
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            }
+
+            // Back closes it and lands on the same cell: same channel row, same programme under the cursor.
+            press(KeyEvent.KEYCODE_BACK)
+            await("programsidan stängs") { !pageOpen() }
+            await("Tillbaka landar på samma kanalrad $row") { focusedTags() == listOf(row) }
+            await("Tillbaka behåller programmet $title") { shownTitle() == title }
+            trace.append("tillbaka: ${focusedTags()} · ${shownTitle()}\n")
+
+            // The restored focus is live remote focus: ▼ leaves the row and ▲ comes back to it (on the list's
+            // last row, ▲ leaves and ▼ comes back).
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            if (within(2_000) { focusedRow().let { it != null && it != row } }) {
+                press(KeyEvent.KEYCODE_DPAD_UP)
+                await("▲ tillbaka till $row") { focusedRow() == row }
+            } else {
+                press(KeyEvent.KEYCODE_DPAD_UP)
+                await("▲ efter Tillbaka flyttar till raden ovanför") { focusedRow().let { it != null && it != row } }
+                press(KeyEvent.KEYCODE_DPAD_DOWN)
+                await("▼ tillbaka till $row") { focusedRow() == row }
+            }
+            val status = android.os.Bundle().apply { putString("stream", "\nGUIDE TILLBAKA\n$trace") }
+            instrumentation.sendStatus(0, status)
+        }
+    }
 }
+
+/** How long the live entry check waits for the full-screen surface's first coloured frame after PLAYING. */
+private const val FIRST_PICTURE_WAIT_MS = 5_000L

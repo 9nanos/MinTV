@@ -96,7 +96,7 @@ internal fun EveningChannelsSection(
     val listState = rememberLazyListState()
     LaunchedEffect(list, entryKey) {
         val index = list?.indexOfFirst { it.key == entryKey } ?: -1
-        if (index > 0) listState.scrollToItem(index)
+        if (index > 0) listState.scrollToItem(index + 1) // +1: the explanation line is item 0
     }
     Column(modifier.testTag("evening-channels"), verticalArrangement = Arrangement.spacedBy(18.mpx)) {
         when {
@@ -110,6 +110,10 @@ internal fun EveningChannelsSection(
             )
             list.isEmpty() -> StatePanel(stringResource(R.string.mintv_evening_empty_title), body = stringResource(R.string.mintv_evening_empty_body))
             else -> LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(18.mpx)) {
+                item(key = "evening-about") {
+                    Text(stringResource(R.string.mintv_evening_about), style = stageText(TvType.Meta, 500), color = StageColors.Muted,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
                 items(list, key = { it.key }) { channel ->
                     val on = EveningSchedule.at(channel.films, channel.seed, now) ?: return@items
                     val first = channel.key == entryKey
