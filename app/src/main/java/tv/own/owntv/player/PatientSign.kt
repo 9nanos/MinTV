@@ -42,7 +42,7 @@ internal fun PatientSign(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            stringResource(R.string.live_patience_title),
+            stringResource(if (wait.seemsGone) R.string.live_patience_gone_title else R.string.live_patience_title),
             style = tv.own.owntv.ui.theme.stageText(36, 600),
             color = Color.White,
             textAlign = TextAlign.Center,
@@ -52,6 +52,7 @@ internal fun PatientSign(
         Spacer(Modifier.height(10.dp))
         Text(
             if (wait.trying) stringResource(R.string.live_patience_trying)
+            else if (wait.seemsGone) stringResource(R.string.live_patience_gone_next, time(wait.nextAtWallMs))
             else stringResource(R.string.live_patience_next, time(wait.nextAtWallMs)),
             style = tv.own.owntv.ui.theme.stageText(TvType.Title, 400),
             color = tv.own.owntv.ui.theme.StageColors.Muted,

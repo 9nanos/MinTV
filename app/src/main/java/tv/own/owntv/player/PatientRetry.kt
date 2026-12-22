@@ -28,6 +28,9 @@ internal object PatientRetry {
     const val IDLE_AFTER_MS = 10 * 60_000L
     const val IDLE_DELAY_MS = 60_000L
 
+    /** After this long, a channel the provider reports as missing is probably gone for good, and the sign says so. */
+    const val GONE_AFTER_MS = 30 * 60_000L
+
     /** Whether [failure] on a live channel is one that MinTV keeps retrying by itself. */
     fun keepsTrying(failure: PlaybackFailure?, isLive: Boolean): Boolean = isLive && when (failure) {
         PlaybackFailure.LostConnection,
@@ -45,14 +48,25 @@ internal object PatientRetry {
      * How long to wait before automatic attempt [attempt] (1-based). [sinceLastKeyMs] is the time since the
      * viewer last pressed a key on the remote.
      */
-    fun delayMs(attempt: Int, sinceLastKeyMs: Long): Long {
-        if (sinceLastKeyMs >= IDLE_AFTER_MS) return IDLE_DELAY_MS
+    fun delayMs(attempt: Int, sinceLastKeyMs: Long, seemsGone: Boolean = false): Long {
+        if (seemsGone || sinceLastKeyMs >= IDLE_AFTER_MS) return IDLE_DELAY_MS
         return ACTIVE_DELAYS_MS[(attempt - 1).coerceIn(0, ACTIVE_DELAYS_MS.lastIndex)]
+    }
+
+    /**
+     * Whether a channel that has failed with [failure] for [outageMs] seems to be gone for good: the provider
+     * says the channel or stream does not exist, and has kept saying so for [GONE_AFTER_MS]. The sign then
+     * says it plainly instead of promising a quick comeback, while MinTV still tries once a minute.
+     * A lost connection or a missing network is never "gone": that is the line or the box, not the channel.
+     */
+    fun seemsGone(failure: PlaybackFailure?, outageMs: Long): Boolean = outageMs >= GONE_AFTER_MS && when (failure) {
+        PlaybackFailure.Channel, is PlaybackFailure.StreamUnavailable -> true
+        else -> false
     }
 }
 
 /** The calm sign's state: when the next automatic attempt starts ([nextAtWallMs], wall clock), or that one is running. */
-internal data class PatientWait(val nextAtWallMs: Long, val trying: Boolean = false)
+internal data class PatientWait(val nextAtWallMs: Long, val trying: Boolean = false, val seemsGone: Boolean = false)
 
 /**
  * Runs [PatientRetry] for the HUD: while [failure] is one that keeps trying, waits the scheduled time and
@@ -79,13 +93,16 @@ internal fun rememberPatientWait(
     androidx.compose.runtime.LaunchedEffect(isPlaying, channelKey) { if (isPlaying) wait = null }
     androidx.compose.runtime.LaunchedEffect(channelKey, isLive) {
         var attempt = 0
+        var outageSinceMs = 0L
         while (true) {
             androidx.compose.runtime.snapshotFlow { currentFailure }
                 .first { PatientRetry.keepsTrying(it, isLive) }
-            if (wait == null) attempt = 0 // played in between: a new outage
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (wait == null) { attempt = 0; outageSinceMs = now } // played in between: a new outage
             attempt++
-            val delayMs = PatientRetry.delayMs(attempt, android.os.SystemClock.elapsedRealtime() - lastKeyAtMs())
-            wait = PatientWait(nextAtWallMs = System.currentTimeMillis() + delayMs)
+            val gone = PatientRetry.seemsGone(currentFailure, now - outageSinceMs)
+            val delayMs = PatientRetry.delayMs(attempt, now - lastKeyAtMs(), seemsGone = gone)
+            wait = PatientWait(nextAtWallMs = System.currentTimeMillis() + delayMs, seemsGone = gone)
             android.util.Log.i(PATIENT_TAG, "attempt $attempt in ${delayMs / 1000}s")
             kotlinx.coroutines.withTimeoutOrNull(delayMs) { nudge.receive() }
             // Someone else may already be retrying: both engines reconnect by themselves when the network

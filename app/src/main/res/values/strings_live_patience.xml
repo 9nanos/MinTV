@@ -4,4 +4,6 @@
     <string name="live_patience_next">Trying again at %1$s. Switch channel whenever you like.</string>
     <string name="live_patience_trying">Trying again…</string>
     <string name="live_patience_try_now">Try now</string>
+    <string name="live_patience_gone_title">The channel seems to be gone</string>
+    <string name="live_patience_gone_next">The provider hasn\'t sent it for over half an hour. Still trying again at %1$s, once a minute.</string>
 </resources>
