@@ -83,7 +83,7 @@ internal fun ProgrammeStripCanvas(
     val px = with(density) { 1.mpx.toPx() }
     val pxPerMin = with(density) { GuideGridDefaults.PxPerMin.toPx() }
     val titleStyle = tv.own.owntv.ui.theme.stageText(18, 700).copy(textDirection = TextDirection.Content)
-    val timeStyle = tv.own.owntv.ui.theme.stageText(14, 400).copy(fontFeatureSettings = "tnum", textDirection = TextDirection.Content)
+    val timeStyle = tv.own.owntv.ui.theme.stageText(18, 400).copy(fontFeatureSettings = "tnum", textDirection = TextDirection.Content)
     val formatTime = rememberSystemTimeFormatter()
     val rangeTemplate = stringResource(R.string.content_live_time_range_plain)
     val labels = remember(programmes, formatTime, rangeTemplate) {
@@ -160,10 +160,10 @@ internal fun ProgrammeStripCanvas(
             val smallColor = if (focused) Color.Black.copy(alpha = 0.6f) else dimColor.copy(alpha = fade)
             val iconColor = if (focused) a.onAccent else a.accent.copy(alpha = fade)
             val title = measurer.measure(p.title, titleStyle.copy(color = titleColor), overflow = TextOverflow.Ellipsis, maxLines = 1, softWrap = false, constraints = Constraints(maxWidth = textW))
-            drawText(title, topLeft = Offset(tx + 14 * px, 8 * px))
+            drawText(title, topLeft = Offset(tx + 14 * px, 6 * px))
             // The small line: icons first, 8 apart, then the time.
             var cx = tx + 14 * px
-            val lineTop = 8 * px + title.size.height + 3 * px
+            val lineTop = 6 * px + title.size.height + 1 * px // two 18 px lines in a 56 px row (E12c)
             val icon = 14 * px
             fun glyph(g: OwnTVIcon, c: Color, filled: Boolean = false) {
                 if (cx + icon > x + w - 14 * px) return
@@ -260,7 +260,7 @@ internal fun ProgrammeDetailDialog(
                     Spacer(Modifier.height(14.mpx))
                     Text(
                         stringResource(R.string.recording_clash_with, clashWith),
-                        style = if (compact) tv.own.owntv.ui.theme.stageText(15, 500) else tv.own.owntv.ui.theme.stageText(18, 400),
+                        style = if (compact) tv.own.owntv.ui.theme.stageText(18, 500) else tv.own.owntv.ui.theme.stageText(18, 400),
                         color = StageColors.Danger,
                     )
                 }
