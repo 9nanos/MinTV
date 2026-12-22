@@ -55,19 +55,21 @@ internal fun MinTvContentHome(
     val db: OwnTVDatabase = koinInject()
     val store: SwedishChannelStore = koinInject()
     val custom: CustomizationStore = koinInject()
+    // Roadmap A2h: start from the inputs read at process start, when they are for this profile.
+    val seed = remember { HomeStartupPrefetch.inputs.take() }?.takeIf { it.profile == activeProfileId }
     val sourceAccess by remember(settings, db) {
         activeProfileSources(settings, db.sourceDao()).map {
             SmartSourceAccess(it.profileId, it.liveSourceIds, it.movieSourceIds, it.seriesSourceIds)
         }.distinctUntilChanged().loggingReadFailures(HOME_TAG)
-    }.collectAsStateWithLifecycle(initialValue = null)
+    }.collectAsStateWithLifecycle(initialValue = seed?.access)
     val context by liveVm.homeLibraryContext.collectAsStateWithLifecycle()
     val metadata by liveVm.swedishRowContext.collectAsStateWithLifecycle()
     val movieVisibility by remember(activeProfileId) { custom.observe(activeProfileId ?: -1, MediaType.MOVIE).loggingReadFailures(HOME_TAG) }
-        .collectAsStateWithLifecycle(initialValue = null)
+        .collectAsStateWithLifecycle(initialValue = seed?.movies)
     val seriesVisibility by remember(activeProfileId) { custom.observe(activeProfileId ?: -1, MediaType.SERIES).loggingReadFailures(HOME_TAG) }
-        .collectAsStateWithLifecycle(initialValue = null)
+        .collectAsStateWithLifecycle(initialValue = seed?.series)
     val profileSettings by remember(activeProfileId) { db.profileDao().observeById(activeProfileId ?: -1).loggingReadFailures(HOME_TAG) }
-        .collectAsStateWithLifecycle(initialValue = null)
+        .collectAsStateWithLifecycle(initialValue = seed?.profileEntity)
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     val active = previewEnabled && lifecycle == Lifecycle.State.RESUMED
     var snapshot by remember(activeProfileId, context, metadata, movieVisibility, seriesVisibility, profileSettings, sourceAccess) { mutableStateOf<SmartHomeSnapshot?>(null) }

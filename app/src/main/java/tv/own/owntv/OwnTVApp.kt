@@ -173,6 +173,10 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
                     koin.get<tv.own.owntv.core.database.dao.ProfileDao>().getAllOnce(),
                 )
                 Perf.stamp("profile-prefetched")
+                tv.own.owntv.features.home.HomeStartupPrefetch.read(
+                    koin.get(), koin.get(), koin.get<tv.own.owntv.core.customize.CustomizationStore>(),
+                )
+                Perf.stamp("home-inputs-prefetched")
             }
         }
         // A chosen icon colour ("Later", the first-run pick, a restore) reaches the launcher when the app
