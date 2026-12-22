@@ -80,6 +80,19 @@ med PR-nummer.
   `positionFlow` i Core) har ingen `catch` för `IOException`: en oläsbar inställningsfil kastar i
   varje inställningsflöde. Lägg standardmönstret (`IOException` → `emptyPreferences()`) i Core,
   PR mot `core/v5.2` (#202), och flytta pinnen.
+- [x] **B30 (P1)** Kanalen ger aldrig upp: när livemotorn gett upp (8 försök eller 2 minuter) visar
+  spelaren en lugn skylt med tiden för nästa försök i stället för felskärmen, och försöker själv igen
+  (15 s, sedan var 30 s; en gång i minuten när fjärrkontrollen legat orörd i 10 minuter) tills kanalen
+  spelar eller tittaren byter kanal. Varje försök öppnar samma ström igen, så leverantörens gräns för
+  samtidiga anslutningar påverkas inte. Inspelningskonflikter, avkodarfel och trasiga filer behåller
+  sin felskärm. Reservström (F3) byter först, nu även vid tappad anslutning när boxen är online
+  (`ReserveStream.switchesWhenOnline`). `PatientRetry`, `PatientSign`, test
+  `PatientRetryTest`. Säger leverantören att kanalen saknas i 30 minuter säger skylten att kanalen
+  verkar vara borta, men provar ändå en gång i minuten (`PatientRetry.seemsGone`).
+- [ ] **B31 (P1)** Varför hackar det? Vid upprepade avbrott säger spelaren på vanlig svenska om
+  orsaken är leverantören, nätet eller boxen, men bara när mätvärdena stöder det (strömmens bitrate
+  mot vad som faktiskt kommer fram, wifi-signalen, tappade bildrutor); annars "orsaken är okänd".
+  Kräver att Core visar levererad takt och strömmens bitrate (bygger på F9-datan).
 
 ## Spår C – Funktioner
 

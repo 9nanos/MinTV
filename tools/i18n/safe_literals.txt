@@ -2925,6 +2925,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/player/MediaSpecDisplayText.kt	mpv
 1	empty	app/src/main/java/tv/own/owntv/player/MiniPlayer.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/MiniPlayer.kt	miniControls
+1	log	app/src/main/java/tv/own/owntv/player/PatientRetry.kt	PatientRetry
+1	log	app/src/main/java/tv/own/owntv/player/PatientRetry.kt	attempt $attempt in ${delayMs / 1000}s
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerClock.kt	EEEdMMM
 8	empty	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	$k: $v

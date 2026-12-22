@@ -92,9 +92,9 @@ internal fun ReserveStreamSwitcher(
         val playing = channel ?: return@LaunchedEffect
         if (!tunedLive) return@LaunchedEffect
         player.error.collectLatest { failure ->
-            if (!ReserveStream.switches(failure)) return@collectLatest
+            if (!ReserveStream.switchesWhenOnline(failure, connectivity.isOnlineNow())) return@collectLatest
             delay(ReserveStream.SETTLE_MS)
-            if (player.error.value != failure) return@collectLatest
+            if (player.error.value != failure || !ReserveStream.switchesWhenOnline(failure, connectivity.isOnlineNow())) return@collectLatest
             switchFrom(playing, ReliabilityEvent.FAIL)
         }
     }
