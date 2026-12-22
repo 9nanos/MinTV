@@ -46,4 +46,15 @@ class GridCopiesTest {
         println("GridCopies: ${perItemNs} ns per item")
         assertTrue("$perItemNs ns per item", perItemNs < 5_000)
     }
+
+    @Test fun theCopyCountLeavesOutCategoriesTheProfileCannotSee() {
+        val (open, openArgs) = GridCopies.countQuery(listOf(1L, 2L), emptySet())
+        assertFalse(open.contains("categoryId"))
+        assertEquals(listOf<Any>(GridCopies.SIGNATURE_JOIN, 1L, 2L, GridCopies.NO_SIGNATURE), openArgs.toList())
+        // A locked (PIN) category 30 and a hidden 40: their copies are out of the count, as they are out of the total.
+        val (locked, lockedArgs) = GridCopies.countQuery(listOf(1L), setOf(30L, 40L))
+        assertTrue(locked.endsWith("categoryId NOT IN (?,?))"))
+        assertEquals(listOf<Any>(GridCopies.SIGNATURE_JOIN, 1L, GridCopies.NO_SIGNATURE, 30L, 40L), lockedArgs.toList())
+        assertEquals(lockedArgs.size, locked.count { it == '?' })
+    }
 }

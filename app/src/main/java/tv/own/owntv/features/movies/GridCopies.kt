@@ -24,5 +24,28 @@ internal class GridCopies(private val max: Int = MAX_KEYS) {
 
     companion object {
         const val MAX_KEYS = 200_000
+        /** Bound into the copy count, so the SQL itself holds no quoted literal. */
+        const val SIGNATURE_JOIN = ":"
+        const val NO_SIGNATURE = ""
+
+        /**
+         * How many movies of [sourceIds] the grid folds away as copies, counted only among what the profile
+         * may see: [unseen] are the hidden, adult (children's profile) and locked categories, which the
+         * total leaves out too, so a copy there is never subtracted from a count it was never in.
+         */
+        fun countQuery(sourceIds: List<Long>, unseen: Set<Long>): Pair<String, Array<Any>> {
+            val ids = sourceIds.ifEmpty { listOf(-1L) }
+            val args = ArrayList<Any>()
+            args.add(SIGNATURE_JOIN)
+            args.addAll(ids)
+            args.add(NO_SIGNATURE)
+            val hidden = if (unseen.isEmpty()) "" else {
+                args.addAll(unseen)
+                " AND (categoryId IS NULL OR categoryId NOT IN (${unseen.joinToString(",") { "?" }}))"
+            }
+            val sql = "SELECT COUNT(*) - COUNT(DISTINCT titleSignature || ? || COALESCE(parsedYear, year)) FROM movies" +
+                " WHERE sourceId IN (${ids.joinToString(",") { "?" }}) AND titleSignature != ? AND COALESCE(parsedYear, year) IS NOT NULL" + hidden
+            return sql to args.toTypedArray()
+        }
     }
 }

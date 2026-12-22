@@ -1168,27 +1168,20 @@ class MovieViewModel(
     }
 
     private fun countFlow(key: LiveKey, c: Ctx, hiddenCats: Set<Long>, sealedCats: Set<Long>): Flow<Int> {
-        val total = movieCountFlow(key, c.profileId, c.sourceIds, hiddenCats, movieDao, customCategoryDao, sealedCats)
-        if (key != LiveKey.All && key != LiveKey.Catchup) return total
+        if (key != LiveKey.All && key != LiveKey.Catchup) return movieCountFlow(key, c.profileId, c.sourceIds, hiddenCats, movieDao, customCategoryDao, sealedCats)
+        val unseen = hiddenCats + sealedCats
+        val total = movieCountFlow(key, c.profileId, c.sourceIds, unseen, movieDao, customCategoryDao, sealedCats)
         // C14 rutnätet: All films counts each film once, like the grid shows it. Re-read when the count
         // changes (the movies table changed); one indexed pass over (sourceId, titleSignature, parsedYear).
-        return total.mapLatest { n -> (n - gridCopies(c.sourceIds, hiddenCats)).coerceAtLeast(0) }
+        // Only what this profile sees: copies in hidden, adult (children's profile) or locked categories are
+        // neither in the total nor folded, so they are never subtracted twice.
+        return total.mapLatest { n -> (n - gridCopies(c.sourceIds, unseen)).coerceAtLeast(0) }
     }
 
-    private suspend fun gridCopies(sourceIds: List<Long>, hiddenCats: Set<Long>): Int = try {
-        val ids = sourceIds.ifEmpty { listOf(-1L) }
-        val args = ArrayList<Any>()
-        args.add(SIGNATURE_JOIN)
-        args.addAll(ids)
-        args.add(NO_SIGNATURE)
-        val hidden = if (hiddenCats.isEmpty()) "" else {
-            args.addAll(hiddenCats)
-            " AND (categoryId IS NULL OR categoryId NOT IN (${hiddenCats.joinToString(",") { "?" }}))"
-        }
-        val sql = "SELECT COUNT(*) - COUNT(DISTINCT titleSignature || ? || COALESCE(parsedYear, year)) FROM movies" +
-            " WHERE sourceId IN (${ids.joinToString(",") { "?" }}) AND titleSignature != ? AND COALESCE(parsedYear, year) IS NOT NULL" + hidden
+    private suspend fun gridCopies(sourceIds: List<Long>, unseen: Set<Long>): Int = try {
+        val (sql, args) = GridCopies.countQuery(sourceIds, unseen)
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            db.readCatalog(sql, args.toTypedArray()) { cursor -> if (cursor.moveToNext()) cursor.getInt(0) else 0 }
+            db.readCatalog(sql, args) { cursor -> if (cursor.moveToNext()) cursor.getInt(0) else 0 }
         }
     } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { 0 }
 
@@ -1220,9 +1213,6 @@ class MovieViewModel(
     }
 
     private companion object {
-        /** C14 rutnätet: bound into the copy count, so the SQL itself holds no quoted literal. */
-        const val SIGNATURE_JOIN = ":"
-        const val NO_SIGNATURE = ""
         /** How long the restore waits for the remembered folder to reach a new rail. */
         const val RESTORE_WAIT_MS = 5_000L
         const val TAG = "OwnTVHome"
