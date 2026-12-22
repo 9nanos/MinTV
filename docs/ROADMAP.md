@@ -148,10 +148,13 @@ med PR-nummer.
   Grön i home-device-regressions. #62 lägger också till
   `ProductionStartupTest#remoteOnlyJourneyKeepsFocusOnEveryMainTab` (alla sex flikar,
   bara D-pad och Tillbaka, i riktiga appen).
-- [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
-  1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
-  Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
-  att vanliga enhetstester inte beror på Robolectric.
+- [ ] **D5 (P2)** Skärmdumpstester för Hem, TV och Sport i 1080p och 720p.
+  Del 1: infrastruktur med Compose Preview Screenshot Testing (layoutlib, egen
+  källmängd `src/screenshotTest`, inget Robolectric) och referensbilder av
+  StatePanel (fel), StageButton (vila) och StageTile (vila/fokus) med påhittad
+  data; rådgivande workflow `screenshots.yml`. Se docs/testing/screenshots.md.
+  Kvar: hela vyer efter designtrådens besked om vilka som är stabila, 720p,
+  fokuserad StageButton (kräver interaktionstest), D7d.
 - [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.

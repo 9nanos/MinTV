@@ -14,4 +14,6 @@ plugins {
     alias(libs.plugins.baselineprofile) apply false
     // Unit-test coverage — applied by :app.
     alias(libs.plugins.kover) apply false
+    // D5 screenshot tests — applied by :app.
+    alias(libs.plugins.compose.screenshot) apply false
 }
