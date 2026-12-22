@@ -203,6 +203,11 @@ fun SearchScreen(
 
     val searching = query.trim().length >= 2
     val showingResults = searching || intent != null
+    // A recent search picked on the launcher: the launcher (and the row that had focus) goes away, so
+    // focus waits on the field and moves to the first result once that query's results are in. Without
+    // it focus fell out of Search onto the top bar, and ▼ then scrolled Home (beta 3).
+    var recentPicked by remember { mutableStateOf<String?>(null) }
+    var fieldHasFocus by remember { mutableStateOf(false) }
     val shown = if (searching) results.only(kinds) else curated
     // The library could not be read: the error panel with "Try again" replaces the results (B24).
     val readFailed = if (searching) searchOutcome.failed else intent != null && curatedOutcome.failed
@@ -285,6 +290,17 @@ fun SearchScreen(
             runCatching { retryFocus.requestFocus() }
         }
     }
+    // A picked recent search lands on its first result, unless the user has moved on or typed meanwhile.
+    val firstResult = entries.firstOrNull { it.isResult() }?.key
+    LaunchedEffect(recentPicked, firstResult) {
+        val picked = recentPicked ?: return@LaunchedEffect
+        if (query != picked) { recentPicked = null; return@LaunchedEffect }
+        if (firstResult == null) return@LaunchedEffect
+        recentPicked = null
+        if (!fieldHasFocus) return@LaunchedEffect
+        withFrameNanos { }
+        runCatching { requesterFor(firstResult).requestFocus() }
+    }
     // An intent's list replaces the launcher under the cursor: land on its first row.
     LaunchedEffect(intent, entries.isNotEmpty()) {
         if (intent != null && !searching) entries.firstOrNull { it !is Entry.Heading }?.let { e ->
@@ -333,7 +349,8 @@ fun SearchScreen(
             fieldFocus = fieldFocus,
             // ▼ lands on a filter button that is on, not whichever one is nearest below.
             focusDown = if (searching) filterEntry else if (!showingResults) jumpFocus else FocusRequester.Default,
-            modifier = Modifier.padding(start = listX, top = 118.mpx).width(listW),
+            modifier = Modifier.padding(start = listX, top = 118.mpx).width(listW)
+                .onFocusChanged { fieldHasFocus = it.hasFocus },
             // Done typing: the first result, else the filter buttons; never the top bar.
             onDone = {
                 val first = entries.firstOrNull { it.isResult() }?.key
@@ -347,7 +364,11 @@ fun SearchScreen(
                 firstFocus = jumpFocus,
                 recent = recent,
                 onIntent = vm::setIntent,
-                onRecent = vm::setQuery,
+                onRecent = { term ->
+                    runCatching { fieldFocus.requestFocus() }
+                    recentPicked = term
+                    vm.setQuery(term)
+                },
                 // The button goes with the list: hand focus to the field first so it is never lost.
                 onClearRecent = {
                     runCatching { fieldFocus.requestFocus() }
@@ -430,6 +451,7 @@ fun SearchScreen(
             ) {
                 itemsIndexed(entries, key = { _, e -> e.key }) { i, e ->
                     val rowModifier = Modifier
+                        .testTag("search-row-${e.key}")
                         .focusRequester(requesterFor(e.key))
                         .onFocusChanged { if (it.isFocused) focusedKey = e.key }
                     when (e) {
@@ -816,7 +838,7 @@ private fun Launcher(
 @Composable
 private fun RecentRow(term: String, onClick: () -> Unit) {
     val a = stageAccent
-    StageSurface(onClick = onClick, radius = 15.mpx, modifier = Modifier.fillMaxWidth().height(52.mpx)) { focused ->
+    StageSurface(onClick = onClick, radius = 15.mpx, modifier = Modifier.fillMaxWidth().height(52.mpx).testTag("search-recent")) { focused ->
         Row(
             Modifier.padding(horizontal = 14.mpx),
             horizontalArrangement = Arrangement.spacedBy(12.mpx),

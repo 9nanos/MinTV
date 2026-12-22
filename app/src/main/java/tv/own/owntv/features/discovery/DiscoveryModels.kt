@@ -25,7 +25,9 @@ internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING,
 internal data class DiscoveryRow(val kind: DiscoveryKind, val cards: List<DiscoveryCard>, val genre: String? = null,
     val folder: ProviderFolder? = null, val theme: ShelfTheme? = null,
     /** A film series row's own heading ("James Bond") and TMDB collection id. */
-    val label: String? = null, val collectionId: Int? = null) {
+    val label: String? = null, val collectionId: Int? = null,
+    /** "Mina filmer/serier" only: the full list its "Show all" opens, when a list it was made from was cut off. */
+    val showAllAs: DiscoveryKind? = null) {
     val key: String get() = folder?.let { "provider:${it.stableKey}" } ?: theme?.let { "theme:$it" }
         ?: collectionId?.let { "collection:$it" } ?: "$kind:$genre"
 }
