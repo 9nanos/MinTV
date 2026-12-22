@@ -278,4 +278,10 @@ interface MetadataProvider {
 
     /** Films person [id] acted in or directed; null on failure or when the provider has none. */
     suspend fun personFilms(id: Int): PersonFilmography? = null
+
+    /**
+     * Titles TMDB recommends for title [tmdbId] of [type] ("more like this"), as search results. Same
+     * null-vs-empty contract as [searchMovie]; providers without recommendations answer an empty list.
+     */
+    suspend fun recommendations(type: MetadataType, tmdbId: Int): List<MetadataSearchResult>? = emptyList()
 }
