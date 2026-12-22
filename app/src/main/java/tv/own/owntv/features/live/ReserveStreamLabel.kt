@@ -79,7 +79,7 @@ internal fun ReserveStreamSwitcher(
             val now = System.currentTimeMillis()
             ChannelReliability.order(all) { reliability.score(it, now) }
         }
-        val target = ReserveStream.next(run, ordered.map { it.id }, reserveMemory.held(run.originId)) ?: return
+        val target = ReserveStream.next(run, ordered.map { it.id }, reserveMemory.held(run.originId), playing.id) ?: return
         session = ReserveStream.advance(run, target)
         tune(all.first { it.id == target })
         label = true

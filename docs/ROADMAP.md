@@ -70,7 +70,9 @@ med PR-nummer.
   sitt eget värde i två steg (Hem, Guiden, Film/Serier, Inställningar) använder `update {}`. Vakt:
   `StateFlowReadModifyWriteGuardTest` (appen; Core har samma vakt i B29b). Reservströmmen (F3) kunde byta
   två gånger på en gång när ett fel och ett långt hack kom samtidigt; nu ett byte i taget (`OneAtATime`,
-  test `OneAtATimeTest`).
+  test `OneAtATimeTest`). När alla reserver fallerat får kanalen tittaren valde ett sista försök (det
+  räknas som ett byte); en reserv som spelar stannar och blir ihågkommen. Hela förloppet testas i
+  `ReserveRecoveryTest`.
 
 ## Spår C – Funktioner
 
