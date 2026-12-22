@@ -48,4 +48,5 @@
   <string name="mintv_theme_documentary">Dokumentärer</string>
   <string name="mintv_theme_new">Nytt i år och i fjol</string>
   <string name="mintv_series_with_person">%1$s med %2$s</string>
+  <string name="mintv_details_ends_at">%1$s · slutar %2$s</string>
 </resources>

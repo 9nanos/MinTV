@@ -83,6 +83,8 @@ data class MediaDetailsUi(
     val series: MediaSeriesUi? = null,
     /** Mer som den här: recommended films the provider has; empty for none. */
     val similar: List<MediaSeriesPart> = emptyList(),
+    /** Seconds left to watch, from where the profile stopped; shown as "1 h 52 min · slutar 22:47". */
+    val remainingSecs: Long? = null,
 )
 
 /** A film series on the details page: its short name ("James Bond") and its films in release order. */
@@ -178,6 +180,7 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                         if (details.metaLine.isNotBlank()) {
                             Text(details.metaLine, style = stageText(22, 600), color = StageColors.ItemText, modifier = Modifier.padding(top = 12.mpx))
                         }
+                        details.remainingSecs?.let { left -> EndsAtLine(left) }
                         if (details.genres.isNotEmpty()) {
                             FlowRow(Modifier.padding(top = 16.mpx), horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
                                 details.genres.forEach { tv.own.owntv.ui.stage.StageTag(it) }
@@ -309,3 +312,21 @@ private fun CastGrid(cast: List<tv.own.owntv.core.metadata.CastMember>) {
     }
 }
 
+/** "1 h 52 min · slutar 22:47": what is left, and when it ends if started now. Moves once a minute. */
+@Composable
+private fun EndsAtLine(remainingSecs: Long) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val now by androidx.compose.runtime.produceState(System.currentTimeMillis()) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L)
+            value = System.currentTimeMillis()
+        }
+    }
+    val h = (remainingSecs / 3600).toInt()
+    val m = ((remainingSecs % 3600) / 60).toInt()
+    val left = if (h > 0) stringResource(R.string.content_duration_hours, h, m) else stringResource(R.string.content_duration_minutes, m)
+    val end = android.text.format.DateFormat.getTimeFormat(context)
+        .format(java.util.Date(tv.own.owntv.features.movies.FilmEnds.endsAtMs(now, remainingSecs)))
+    Text(stringResource(R.string.mintv_details_ends_at, left, end), style = stageText(22, 600), color = StageColors.ItemText,
+        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.mpx))
+}
