@@ -1144,6 +1144,23 @@ class LiveViewModel(
 
     fun revealDone() { _reveal.value = null }
 
+    private val _gridReveal = MutableStateFlow<ChannelEntity?>(null)
+    /** A channel the TV tab's channel grid shows and focuses ("21:00 on SVT2", Search's "Go to channel"). */
+    val gridReveal: StateFlow<ChannelEntity?> = _gridReveal.asStateFlow()
+
+    /**
+     * Open [channel] on the TV tab's channel grid: it becomes the preview and the grid focuses its card.
+     * A channel the grid does not list goes on to [revealChannel], the full library's list.
+     */
+    fun revealInGrid(channel: ChannelEntity) {
+        _search.value = ""
+        _previewArmed.value = true
+        browseTo(channel)
+        _gridReveal.value = channel
+    }
+
+    fun gridRevealDone() { _gridReveal.value = null }
+
     /** The rail entry [channel] lives in: its own category, or the landing list when that category is
      *  not in the rail — never a hidden All, which would only be moved off again a moment later. */
     suspend fun railKeyOf(channel: ChannelEntity): LiveKey {

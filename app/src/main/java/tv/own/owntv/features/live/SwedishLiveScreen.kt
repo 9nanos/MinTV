@@ -157,21 +157,23 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     }
     // A channel opened from elsewhere ("21:00 on SVT2" on a series page, Search): show its collection
     // and focus its card. Without this the page that held focus went away and focus fell to the top
-    // row's first tab, so Back then left TV for Home.
-    val reveal by vm.reveal.collectAsStateWithLifecycle()
-    LaunchedEffect(reveal, loaded, groups) {
-        val wanted = reveal ?: return@LaunchedEffect
+    // row's first tab, so Back then left TV for Home. A channel the grid does not list opens in the full
+    // library instead.
+    val gridReveal by vm.gridReveal.collectAsStateWithLifecycle()
+    LaunchedEffect(gridReveal, loaded, groups) {
+        val wanted = gridReveal ?: return@LaunchedEffect
         if (!loaded || edit) return@LaunchedEffect
         val group = library.groups.firstOrNull { g -> g.variants.any { it.id == wanted.id } }
-        if (group == null) { vm.revealDone(); return@LaunchedEffect }
+        if (group == null) { vm.gridRevealDone(); vm.revealChannel(wanted); return@LaunchedEffect }
         if (groups.none { it.identity == group.identity }) {
             val home = revealCollection(group.variants.first().name.collection)
             if (collection != home || showEvening) { collection = home; evening = false; variants = false; return@LaunchedEffect }
-            vm.revealDone(); return@LaunchedEffect
+            // Its tab does not list it (hidden): the grid's own first channel rather than the top row.
+            vm.gridRevealDone(); restoreChannel(); return@LaunchedEffect
         }
         focusId = group.identity
         restoreChannel()
-        vm.revealDone()
+        vm.gridRevealDone()
     }
     // Down may arrive before the database reader/grid is ready. Keep the intent profile/category
     // scoped; a subsequent navigation key cancels it instead of stealing focus on data arrival.

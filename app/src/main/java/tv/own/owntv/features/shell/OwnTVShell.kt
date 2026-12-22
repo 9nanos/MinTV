@@ -1401,7 +1401,7 @@ fun OwnTVShell(
                             },
                             onGoToChannel = { ch ->
                                 restoreFocus = false
-                                liveVm.revealChannel(ch)
+                                liveVm.revealInGrid(ch)
                                 searchReturn = MainSection.LIVE_TV
                                 onSelectSection(MainSection.LIVE_TV)
                             },
@@ -1448,7 +1448,7 @@ fun OwnTVShell(
                                 { vodEntry = it }, { selectFromNav(MainSection.SEARCH) }, Modifier.fillMaxSize(),
                                 onGoToChannel = { ch ->
                                     restoreFocus = false
-                                    liveVm.revealChannel(ch)
+                                    liveVm.revealInGrid(ch)
                                     onSelectSection(MainSection.LIVE_TV)
                                 })
 
@@ -1469,7 +1469,7 @@ fun OwnTVShell(
                             onEntryHook = { vodEntry = it },
                             onGoToChannel = { ch ->
                                 restoreFocus = false
-                                liveVm.revealChannel(ch)
+                                liveVm.revealInGrid(ch)
                                 onSelectSection(MainSection.LIVE_TV)
                             },
                             modifier = Modifier.fillMaxSize(),
