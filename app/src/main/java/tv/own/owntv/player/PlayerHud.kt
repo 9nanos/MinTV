@@ -40,6 +40,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -289,6 +291,9 @@ fun PlayerHud(
     // OK on the zap banner's "watch from the start" hint opens the controls on that button.
     val fromStartFocus = remember { FocusRequester() }
     var focusFromStartOnShow by remember { mutableStateOf(false) }
+    // A menu (its own window) closing hands focus back to the button that opened it, not to Play.
+    var menuWasOpen by remember { mutableStateOf(false) }
+    var hudHasFocus by remember { mutableStateOf(false) }
 
     // Next-episode countdown card (VOD queues only): appears in the last ~30s before the automatic
     // advance (which fires at duration − 8s), counts down to it, and offers Play now / Cancel.
@@ -462,7 +467,9 @@ fun PlayerHud(
     LaunchedEffect(controlsVisible, error, dialog, inert, showNextCard) {
         // Never steal focus while a dialog is open (its rows own it) or while a shell overlay is up
         // (inert — the overlay owns the D-pad); when either closes this re-runs and hands focus back.
-        if (dialog != HudDialog.NONE || inert) return@LaunchedEffect
+        if (dialog != HudDialog.NONE || inert) { if (dialog != HudDialog.NONE) menuWasOpen = true; return@LaunchedEffect }
+        val afterMenu = menuWasOpen
+        menuWasOpen = false
         // The next-episode countdown card owns focus while it's up so Play now / Cancel are reachable.
         if (showNextCard) { runCatching { nextFocus.requestFocus() }; return@LaunchedEffect }
         if (controlsVisible) {
@@ -470,6 +477,11 @@ fun PlayerHud(
             val toFromStart = focusFromStartOnShow
             focusSeekOnShow = false
             focusFromStartOnShow = false
+            if (keepsFocusAfterMenu(afterMenu, error != null, toSeek || toFromStart)) {
+                // The window refocuses the HUD a frame after the menu's own window goes.
+                withFrameNanos { }
+                if (hudHasFocus) return@LaunchedEffect
+            }
             when {
                 error != null -> runCatching { retryFocus.requestFocus() }
                 toFromStart -> runCatching { fromStartFocus.requestFocus() }.onFailure { runCatching { playFocus.requestFocus() } }
@@ -497,6 +509,7 @@ fun PlayerHud(
     }
     Box(
         modifier = modifier.fillMaxSize()
+            .onFocusChanged { hudHasFocus = it.hasFocus }
             .onPreviewKeyEvent { e ->
             // ---- Direct-tune digit capture (before the existing KeyDown guard) ----
             // Number keys are consumed globally here, HUD visible or not: on a TV remote a digit press
@@ -1051,3 +1064,11 @@ fun PlayerHud(
         HudDialog.NONE -> Unit
     }
 }
+
+/**
+ * Whether the HUD leaves focus where it is when it comes back from a menu: the button that opened the
+ * menu still has it, so it is not moved to Play. Not when an error asks for Retry, or when a key asked
+ * for a particular control.
+ */
+internal fun keepsFocusAfterMenu(afterMenu: Boolean, error: Boolean, targeted: Boolean): Boolean =
+    afterMenu && !error && !targeted
