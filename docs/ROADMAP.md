@@ -66,6 +66,13 @@ med PR-nummer.
 - [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
   med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
   via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
+- [x] **B29c (P1)** Delat tillstånd i appen: de 16 ställen där en `MutableStateFlow` ändrades utifrån
+  sitt eget värde i två steg (Hem, Guiden, Film/Serier, Inställningar) använder `update {}`. Vakt:
+  `StateFlowReadModifyWriteGuardTest` (appen; Core har samma vakt i B29b). Reservströmmen (F3) kunde byta
+  två gånger på en gång när ett fel och ett långt hack kom samtidigt; nu ett byte i taget (`OneAtATime`,
+  test `OneAtATimeTest`). När alla reserver fallerat får kanalen tittaren valde ett sista försök (det
+  räknas som ett byte); en reserv som spelar stannar och blir ihågkommen. Hela förloppet testas i
+  `ReserveRecoveryTest`.
 - [x] **B28 (P1)** Skärmar som läser databasen direkt i en composable (Hems källor, synlighet och
   profil, Film/Serier-hyllans källor och anpassningar, seriesidans påminnelser) stängde appen om
   läsningen kastade. `Flow.loggingReadFailures(tag)` loggar och låter skärmen behålla sitt värde.

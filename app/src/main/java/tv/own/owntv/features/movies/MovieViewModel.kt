@@ -3,6 +3,7 @@
 package tv.own.owntv.features.movies
 
 import tv.own.owntv.features.metadata.resolveSafeMovie
+import kotlinx.coroutines.flow.update
 import tv.own.owntv.features.metadata.cachedSafeMoviePosters
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -628,7 +629,7 @@ class MovieViewModel(
         scope.launch {
             runCatchingCancellable { metadata.clearMovie(movie) }
             resolvedMeta.remove(movie.id)
-            _cachedPosters.value = _cachedPosters.value - movie.id
+            _cachedPosters.update { current -> current - movie.id }
             _metaRefreshTick.value++
         }
     }
