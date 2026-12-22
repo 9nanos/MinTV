@@ -32,7 +32,7 @@ import tv.own.owntv.features.live.source.SourcePressCancellation
 import tv.own.owntv.ui.format.rememberSystemTimeFormatter
 import tv.own.owntv.ui.theme.mpx
 
-internal val DesignLabBackground = Color(0xFF071312)
+internal val DesignLabBackground = MinTvNavy // one page colour on every tab (redesign); was a teal black
 
 internal data class SmartChannel(val key: String, val label: String, val channel: ChannelEntity)
 internal data class SmartHomeSnapshot(val profile: Long, val hasSources: Boolean,
@@ -63,8 +63,8 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
     val list = rememberLazyListState()
     val rail = rememberLazyListState()
     val favoritesRail = rememberLazyListState()
-    var favoriteKey by rememberSaveable(profile) { mutableStateOf<String?>(null) }
-    val entryFavorite = favoriteKey?.takeIf { key -> favorites.any { it.key == key } } ?: favorites.firstOrNull()?.key
+    val favoriteFocus = rememberSaveable(profile, saver = RowFocusMemory.Saver) { RowFocusMemory(null) }
+    val entryFavorite = favoriteFocus.entry?.takeIf { key -> favorites.any { it.key == key } } ?: favorites.firstOrNull()?.key
     val scope = rememberCoroutineScope()
     var movement by remember(profile) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var pendingSection by remember(profile) { mutableIntStateOf(0) }
@@ -76,17 +76,18 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
         sourceFromCompanion = companion; onSource(channel, down)
     }
     val nav = rememberHomeDpadNavigation(firstFocus, 6, profile, firstSection = 0)
-    var channelKey by rememberSaveable(profile) { mutableStateOf<String?>(null) }
-    var resumeKey by rememberSaveable(profile) { mutableStateOf<String?>(null) }
+    // Roadmap A5b: the rows' focus memory is not read in composition on every ◀▶ (see RowFocusMemory).
+    val channelFocus = rememberSaveable(profile, saver = RowFocusMemory.Saver) { RowFocusMemory(null) }
+    val resumeFocus = rememberSaveable(profile, saver = RowFocusMemory.Saver) { RowFocusMemory(null) }
     val keys = channels.map { it.key }
     val resumeKeys = resumes.map { it.key }
     var previousKeys by rememberSaveable(profile) { mutableStateOf(keys) }
     var previousResumes by rememberSaveable(profile) { mutableStateOf(resumeKeys) }
-    val entryChannel = smartFocusKey(channelKey, previousKeys, keys)
-    val entryResume = smartFocusKey(resumeKey, previousResumes, resumeKeys)
+    val entryChannel = smartFocusKey(channelFocus.entry, previousKeys, keys)
+    val entryResume = smartFocusKey(resumeFocus.entry, previousResumes, resumeKeys)
     SideEffect {
         if (current != null) {
-            channelKey = entryChannel; resumeKey = entryResume
+            channelFocus.follow(previousKeys, keys); resumeFocus.follow(previousResumes, resumeKeys)
             previousKeys = keys; previousResumes = resumeKeys
         }
     }
@@ -108,6 +109,8 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
     fun enter(): Boolean {
         movement?.cancel()
         movement = scope.launch {
+            // A row's last card becomes its entry card here, so the FocusRequester moves before it is used.
+            if (channelFocus.commit() or resumeFocus.commit() or favoriteFocus.commit()) repeat(2) { withFrameNanos { } }
             var scrolled = false
             val section = nav.selected.takeIf { currentIndices.getOrNull(it) != -1 } ?: 0
             pendingSection = section
@@ -149,7 +152,7 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
         ContinueRemoveMenu(item.seriesTitle ?: item.title, onDismiss = { resumeMenu = null }, onRemove = {
             val next = ContinueRemoval.focusAfter(item.key, resumeKeys)
             resumeMenu = null
-            if (next != null) { resumeKey = next; nav.selected = 3 }
+            if (next != null) { resumeFocus.set(next); nav.selected = 3 }
             else nav.selected = nextHomeSection(3, 1, indices) ?: nextHomeSection(3, -1, indices) ?: 0
             onRemoveResume?.invoke(item)
             refocusAfterRemoval = true
@@ -163,12 +166,15 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
             onSourceRestored()
         }
     }
-    val visible by remember(channels) { derivedStateOf {
-        val indices = rail.layoutInfo.visibleItemsInfo.map { it.index }
-        (indices + ((indices.lastOrNull() ?: -1) + 1..(indices.lastOrNull() ?: -1) + 2))
-            .distinct().mapNotNull { channels.getOrNull(it)?.channel }
-    } }
-    LaunchedEffect(visible) { onVisibleChannels(visible) }
+    // Read off composition (A5b): scrolling the rail must not recompose Home.
+    val visibleSink by rememberUpdatedState(onVisibleChannels)
+    LaunchedEffect(channels) {
+        snapshotFlow {
+            val indices = rail.layoutInfo.visibleItemsInfo.map { it.index }
+            (indices + ((indices.lastOrNull() ?: -1) + 1..(indices.lastOrNull() ?: -1) + 2))
+                .distinct().mapNotNull { channels.getOrNull(it)?.channel }
+        }.collect { visibleSink(it) }
+    }
     BoxWithConstraints(modifier.fillMaxSize().background(DesignLabBackground)) {
         // DESIGNLABB 04: five visible native channels, with the rest available by horizontal D-pad scroll.
         val width = ((maxWidth - contentStart - 64.mpx - 10.mpx - 16.mpx * 4) / 5).coerceAtLeast(140.mpx)
@@ -235,7 +241,7 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
                 }
             }
             if (channels.isNotEmpty()) item(key = "smart-now") {
-                Column(Modifier.onFocusChanged { if (it.hasFocus) nav.selected = 1 }.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.mpx)) {
+                Column(Modifier.onFocusChanged { if (it.hasFocus) nav.selected = 1 else channelFocus.commit() }.focusGroup(), verticalArrangement = Arrangement.spacedBy(6.mpx)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         TvText(stringResource(R.string.mintv_v08_now), size = 27, bold = true, lines = 1)
                         SmartAction(stringResource(R.string.mintv_smart_all_channels), onTv, compact = true)
@@ -246,32 +252,32 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
                             SmartChannelCard(item, guide.rows[item.channel.homeEpgKey()], guide.at, { onLive(item.channel) },
                                 Modifier.width(width).then(if (item.key == entryChannel) nav.section(1) else Modifier)
                                     .then(if (onSource != null) Modifier.logicalChannelKeys({ onLive(item.channel) }, { sourceFromCompanion = false; onSource(item.channel, it) }, pendingSourcePress) else Modifier)
-                                    .testTag("smart-channel-${item.key}").onFocusChanged { if (it.isFocused) channelKey = item.key }, favorite = current?.favorites?.any { it.key == item.key } == true)
+                                    .testTag("smart-channel-${item.key}").onFocusChanged { if (it.isFocused) channelFocus.focus(item.key) }, favorite = current?.favorites?.any { it.key == item.key } == true)
                         }
                     }
 
                 }
             }
             if (resumes.isNotEmpty()) item(key = "smart-resume") {
-                Column(Modifier.onFocusChanged { if (it.hasFocus) nav.selected = 3 }.focusGroup(), verticalArrangement = Arrangement.spacedBy(8.mpx)) {
+                Column(Modifier.onFocusChanged { if (it.hasFocus) nav.selected = 3 else resumeFocus.commit() }.focusGroup(), verticalArrangement = Arrangement.spacedBy(8.mpx)) {
                     TvText(stringResource(R.string.search_continue), size = 27, bold = true, lines = 1)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                         resumes.take(3).forEach { item ->
                             SmartResumeCard(item, { onResume(item) }, onLongClick = holdAction(onRemoveResume != null && ContinueRemoval.target(item) != null, item) { resumeMenu = it },
                                 modifier = Modifier.weight(1f)
                                 .then(if (item.key == entryResume) nav.section(3) else Modifier)
-                                .testTag("smart-resume-${item.key}").onFocusChanged { if (it.isFocused) resumeKey = item.key })
+                                .testTag("smart-resume-${item.key}").onFocusChanged { if (it.isFocused) resumeFocus.focus(item.key) })
                         }
                     }
                 }
             }
             if (favorites.isNotEmpty()) item(key = "smart-favorites") {
-                Column(Modifier.onFocusChanged { if (it.hasFocus) nav.selected = 2 }.focusGroup(), verticalArrangement = Arrangement.spacedBy(8.mpx)) {
+                Column(Modifier.onFocusChanged { if (it.hasFocus) nav.selected = 2 else favoriteFocus.commit() }.focusGroup(), verticalArrangement = Arrangement.spacedBy(8.mpx)) {
                     TvText(stringResource(R.string.mintv_favorites_title), size = 27, bold = true)
                     LazyRow(state = favoritesRail, horizontalArrangement = Arrangement.spacedBy(16.mpx), contentPadding = PaddingValues(5.mpx)) {
                         items(favorites, key = { it.key }) { favorite ->
                             SmartChannelCard(favorite, guide.rows[favorite.channel.homeEpgKey()], guide.at, { onLive(favorite.channel) },
-                                Modifier.width(width).testTag("smart-favorite-${favorite.key}").onFocusChanged { if (it.isFocused) favoriteKey = favorite.key }.then(if (favorite.key == entryFavorite) nav.section(2) else Modifier)
+                                Modifier.width(width).testTag("smart-favorite-${favorite.key}").onFocusChanged { if (it.isFocused) favoriteFocus.focus(favorite.key) }.then(if (favorite.key == entryFavorite) nav.section(2) else Modifier)
                                     .then(if (onSource != null) Modifier.logicalChannelKeys({ onLive(favorite.channel) }, { sourceFromCompanion = false; onSource(favorite.channel, it) }, pendingSourcePress) else Modifier))
                         }
                     }
@@ -293,7 +299,7 @@ internal fun SmartAction(label: String, onClick: () -> Unit, modifier: Modifier 
         contentPadding = PaddingValues(horizontal = if (compact) 10.mpx else 20.mpx, vertical = 5.mpx),
         shape = ButtonDefaults.shape(RoundedCornerShape(12.mpx)),
         colors = ButtonDefaults.colors(containerColor = if (primary) accent.accent else Color.Transparent,
-            contentColor = if (primary) accent.onAccent else accent.accent, focusedContainerColor = if (primary) accent.accent else Color(0xFF29454D),
+            contentColor = if (primary) accent.onAccent else accent.accent, focusedContainerColor = if (primary) accent.accent else MinTvCardFocused,
             focusedContentColor = if (primary) accent.onAccent else Color.White),
         border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) { TvText(label, size = if (compact) 18 else 22, bold = true, lines = 1, color = LocalContentColor.current) }
@@ -398,7 +404,7 @@ private fun SmartResumeLine(item: SmartResume) {
 private fun SmartCard(play: () -> Unit, modifier: Modifier, onLongClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Button(play, modifier, onLongClick = onLongClick, contentPadding = PaddingValues(16.mpx),
         shape = ButtonDefaults.shape(RoundedCornerShape(16.mpx)),
-        colors = ButtonDefaults.colors(containerColor = Color(0xFF14242E), focusedContainerColor = Color(0xFF29454D)),
+        colors = ButtonDefaults.colors(containerColor = MinTvCard, focusedContainerColor = MinTvCardFocused),
         border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.mpx), content = content)

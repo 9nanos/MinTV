@@ -74,6 +74,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/autostart/WakeListenerService.kt	owntv_auto_start
 1	protocol	app/src/main/java/tv/own/owntv/features/catalog/CatalogRead.kt	Unsupported catalog argument
 1	log	app/src/main/java/tv/own/owntv/features/categorylock/CategoryLockViewModel.kt	CategoryLock
+1	log	app/src/main/java/tv/own/owntv/features/categorylock/CategoryLockViewModel.kt	CategoryLockViewModel
 1	log	app/src/main/java/tv/own/owntv/features/categorylock/CategoryLockViewModel.kt	home rows refresh after a lock change failed profile=$pid
 1	empty	app/src/main/java/tv/own/owntv/features/customize/CustomizeItemsScreen.kt	\0
 1	log	app/src/main/java/tv/own/owntv/features/customize/CustomizeItemsViewModel.kt	CustomizeItemsViewModel
@@ -314,6 +315,7 @@
 1	log	app/src/main/java/tv/own/owntv/features/downloads/DownloadsViewModel.kt	DownloadsViewModel
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	$p
+1	protocol	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	evening:${ch.key}
 2	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	·
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	▲ ▼
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	◀
@@ -335,6 +337,10 @@
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	totalMs=${android.os.SystemClock.elapsedRealtime() - loadStartedAt}
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	window-moved
 1	technical	app/src/main/java/tv/own/owntv/features/epg/GuideCore.kt	tnum
+1	empty	app/src/main/java/tv/own/owntv/features/epg/GuideEveningRows.kt	\0
+1	log	app/src/main/java/tv/own/owntv/features/epg/GuideEveningRows.kt	Could not read the evening channels
+1	log	app/src/main/java/tv/own/owntv/features/epg/GuideEveningRows.kt	Could not tune in an evening channel
+2	log	app/src/main/java/tv/own/owntv/features/epg/GuideEveningRows.kt	GuideEvening
 1	empty	app/src/main/java/tv/own/owntv/features/epg/GuideStage.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/epg/GuideStage.kt	EEEdMMM
 1	technical	app/src/main/java/tv/own/owntv/features/epg/GuideStage.kt	tnum
@@ -586,12 +592,13 @@
 1	log	app/src/main/java/tv/own/owntv/features/home/NativeRowsNavigation.kt	move $target: gone
 1	protocol	app/src/main/java/tv/own/owntv/features/home/NativeSportScreen.kt	sport-scores
 2	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	all
-1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	poster
+2	protocol	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	poster
+1	protocol	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	resume-
 1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-${row.key}-${card.stableKey}
 1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-${row.key}-all
 3	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-continue
-1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-resume-${it.key}
-2	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-resume-${item.key}
+2	protocol	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-resume-${it.key}
+4	protocol	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-resume-${item.key}
 1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-row
 1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-row-${row.key}
 1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-search
@@ -2179,6 +2186,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	vtt
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	webvtt
 1	technical	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	·
+1	log	app/src/main/java/tv/own/owntv/features/shell/RailCountsViewModel.kt	RailCountsViewModel
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/ShellRestore.kt	shell_section_before_settings
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/ShellRestore.kt	shell_selected_section
 8	technical	app/src/main/java/tv/own/owntv/features/shell/ShellViewModel.kt	\0

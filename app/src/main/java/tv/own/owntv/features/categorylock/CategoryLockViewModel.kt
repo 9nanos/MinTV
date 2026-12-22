@@ -3,6 +3,7 @@ package tv.own.owntv.features.categorylock
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.loggingFailures
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import tv.own.owntv.core.categorylock.CategoryLockClosed
@@ -30,8 +31,10 @@ class CategoryLockViewModel(
     limiters: PinAttemptLimiters,
     private val launcher: LauncherIntegrationRepository,
 ) : ViewModel() {
+    // The lock flow's work logs a failure instead of closing the app (B27b).
+    private val scope = viewModelScope.loggingFailures("CategoryLockViewModel")
     private val flow = CategoryLockFlow(
-        viewModelScope, settings, profileDao, categoryDao, customize, session, limiters.of(PinDoor.CATEGORY), onLocksChanged = ::refreshHomeRows,
+        scope, settings, profileDao, categoryDao, customize, session, limiters.of(PinDoor.CATEGORY), onLocksChanged = ::refreshHomeRows,
     )
 
     val ui: StateFlow<CategoryLockUi> = flow.ui

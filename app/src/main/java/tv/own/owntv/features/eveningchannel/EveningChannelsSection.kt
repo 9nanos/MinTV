@@ -171,7 +171,7 @@ internal fun ColumnScope.EveningNowLines(kind: EveningChannelKind, on: EveningNo
 internal fun minutesLeft(remainingMs: Long): Int = ((remainingMs + 59_999L) / 60_000L).toInt().coerceAtLeast(1)
 
 @Composable
-private fun eveningChannelName(kind: EveningChannelKind, decade: Int): String = when (kind) {
+internal fun eveningChannelName(kind: EveningChannelKind, decade: Int): String = when (kind) {
     EveningChannelKind.TONIGHT -> stringResource(R.string.mintv_evening_tonight)
     EveningChannelKind.HORROR -> stringResource(R.string.mintv_evening_horror)
     EveningChannelKind.SWEDISH -> stringResource(R.string.mintv_evening_swedish)

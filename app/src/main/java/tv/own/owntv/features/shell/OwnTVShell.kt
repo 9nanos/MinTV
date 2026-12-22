@@ -1483,6 +1483,7 @@ fun OwnTVShell(
 
                         nativeTvSurface(selectedSection) == NativeTvSurface.PROGRAMME_GUIDE -> EpgScreen(
                             onFullscreen = { openFullscreen() },
+                            onFullscreenMovie = { openFullscreen(MainSection.MOVIES) },
                             onPlayChannel = guidePlayChannel,
                             onPlayCatchup = guidePlayCatchup,
                             previewEnabled = playerMode == PlayerMode.NONE,
