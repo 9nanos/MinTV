@@ -3,6 +3,7 @@ package tv.own.owntv.core.customize
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -101,7 +102,7 @@ class BulkRenameSession(
         _preview.value = pending.filterNot { it.key in keys }
     }
     fun applyAll() = applyRows(_preview.value.filter { !it.unchanged }.map { it.key }.toSet())
-    fun declineRows(keys: Set<String>) { _preview.value = _preview.value.filterNot { it.key in keys } }
+    fun declineRows(keys: Set<String>) { _preview.update { rows -> rows.filterNot { it.key in keys } } }
     fun declineAll() { _preview.value = emptyList() }
     fun editRules() { _screen.value = Screen.BUILDER }
 
