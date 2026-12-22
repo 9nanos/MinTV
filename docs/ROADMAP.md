@@ -57,12 +57,11 @@ med PR-nummer.
   metadata, ingen bild, fryst första bild), testad i `FilmWatchdogTest` (9 fall). Efter att bilden
   rört sig bevakas bara arkiv (`watchArchiveStall`: klocka stilla 10 s eller tappade bildrutor).
   Luckan är B23b.
-- [ ] **B23b (P1)** Film/serier saknar bevakning efter starten: en film vars klocka står still
-  medan den "spelar" (inte buffrar, inte pausad) ligger kvar på fryst bild utan åtgärd. Förslag i
-  Core (`core/v5.2`): bryt ut `watchArchiveStall`s beslut till en ren klass med tester och låt den
-  gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
-  på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
-  för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
+- [x] **B23b (P1)** Film/serier saknar bevakning efter starten: en film vars klocka står still
+  medan den "spelar" (inte buffrar, inte pausad) låg kvar på fryst bild. Nu laddar båda motorerna om
+  på samma position efter 20 s stilla klocka (`FilmStallWatch` i mpv-spelaren, `checkFilmStall` i
+  ExoPlayer), inom samma omladdningsbudget som nätverksfel (Core #142 + #217, pinnen i B31). Kontroll
+  på riktig enhet står i #217.
 - [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
   med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
   via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
