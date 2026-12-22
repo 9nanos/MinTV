@@ -1097,8 +1097,26 @@ fun MoviesScreen(
                 try { filmSeries.forFilm(id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
             }
         }
+        val similar by androidx.compose.runtime.produceState(emptyList<tv.own.owntv.features.shell.components.MediaSeriesPart>(), cache?.tmdbId) {
+            value = cache?.tmdbId?.let { id ->
+                try { filmSeries.similar(id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+            }.orEmpty()
+        }
+        // "1 h 52 min · slutar 22:47": counted from where this profile stopped, read once per opened film.
+        val endSettings: tv.own.owntv.core.settings.SettingsRepository = koinInject()
+        val endProgress: tv.own.owntv.core.database.dao.ProgressDao = koinInject()
+        val remaining by androidx.compose.runtime.produceState<Long?>(FilmEnds.remainingSecs(m.durationSecs, null, null), m.id) {
+            val saved = try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    endProgress.get(endSettings.activeProfileIdNow(), tv.own.owntv.core.model.MediaType.MOVIE, m.id)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+            value = FilmEnds.remainingSecs(m.durationSecs, saved?.positionMs, saved?.durationMs)
+        }
         MediaDetailsScreen(
-            details = buildMovieDetails(m, cache, metadataMode.tmdbWins).copy(series = series),
+            details = buildMovieDetails(m, cache, metadataMode.tmdbWins).copy(series = series, remainingSecs = remaining,
+                // The series grid already lists its own films; "more like this" shows the rest.
+                similar = similar.filterNot { s -> series?.parts?.any { it.title == s.title && it.year == s.year } == true }),
             onExit = { detailsMovie = null; onDetailsClosed?.invoke() },
             onPlay = { detailsMovie = null; startMovie(m) },
             // Filmserier: OK on another film of the series opens that film's own details.

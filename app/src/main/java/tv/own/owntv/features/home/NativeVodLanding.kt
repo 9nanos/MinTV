@@ -1,5 +1,6 @@
 package tv.own.owntv.features.home
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
@@ -91,7 +92,7 @@ internal fun SmartResume.sceneCard(type: MetadataType) = DiscoveryCard(id = seri
 @Composable
 internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, onEntry: ((() -> Boolean)?) -> Unit,
     onHeader: () -> Unit, onSearch: () -> Unit, onShowAll: (DiscoveryRow) -> Unit, onTitle: (DiscoveryCard) -> Unit,
-    onResume: (SmartResume) -> Unit, modifier: Modifier = Modifier) {
+    onResume: (SmartResume) -> Unit, modifier: Modifier = Modifier, onResumeDetails: (SmartResume) -> Unit = {}) {
     val movie = data.type == MetadataType.MOVIE
     val resumes = data.resumes.take(6)
     val page = androidx.compose.runtime.remember(data.rows, resumes) { vodPage(data.rows, resumes) }
@@ -134,7 +135,7 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                     TvText(stringResource(R.string.search_continue), size = 26, bold = true)
                     LazyRow(state = nav.rails.getValue("vod-continue"), horizontalArrangement = Arrangement.spacedBy(18.mpx), contentPadding = PaddingValues(5.mpx)) {
                         items(resumes, key = { it.key }) { item ->
-                            SmartResumeCard(item, { onResume(item) }, nav.item("vod-resume-${item.key}").testTag("vod-resume-${item.key}").width(resumeWidth)
+                            SmartResumeCard(item, { onResume(item) }, onLongClick = item.seriesId?.let { { onResumeDetails(item) } }, modifier = nav.item("vod-resume-${item.key}").testTag("vod-resume-${item.key}").width(resumeWidth)
                                 .onFocusChanged { if (it.isFocused) sceneCard = item.sceneCard(data.type) to DiscoveryRow(DiscoveryKind.HISTORY, emptyList()) })
                         }
                     }
@@ -147,15 +148,18 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                     if (row.kind == DiscoveryKind.MISSING) TvText(stringResource(R.string.mintv_wish_missing_hint), size = 20, color = MinTvMuted, lines = 1)
                     LazyRow(state = nav.rails.getValue(vodRowId(row)), horizontalArrangement = Arrangement.spacedBy(20.mpx), contentPadding = PaddingValues(8.mpx)) {
                         if (row === mine) items(resumes, key = { "resume-" + it.key }, contentType = { "poster" }) { item ->
-                            VodResumePoster(item, page.airings[item.seriesId ?: item.itemId], movie, { onResume(item) }, nav.item("vod-resume-${item.key}").testTag("vod-resume-${item.key}")
+                            VodResumePoster(item, page.airings[item.seriesId ?: item.itemId], movie, { onResume(item) },
+                                item.seriesId?.let { { onResumeDetails(item) } }, nav.item("vod-resume-${item.key}").testTag("vod-resume-${item.key}")
                                 .onFocusChanged { if (it.isFocused) sceneCard = item.sceneCard(data.type) to row })
                         }
                         items(row.cards, key = { it.stableKey }, contentType = { "poster" }) { card ->
                             val key = vodCardKey(row, card)
                             StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(card.name), rating = card.rating?.takeIf { it > 0 }?.let(::vodRating),
-                                line = when { card.lost -> stringResource(R.string.mintv_wish_lost); card.arrivedSeason != null -> stringResource(R.string.mintv_season_arrived, card.arrivedSeason); card.airing != null && (row.kind == DiscoveryKind.ON_AIR || row.kind == DiscoveryKind.MINE) -> airingLine(card.airing); else -> card.year?.toString() }, width = 150.mpx, height = 225.mpx, onClick = { onTitle(card) },
+                                line = when { card.lost -> stringResource(R.string.mintv_wish_lost); card.external && row.kind == DiscoveryKind.COLLECTION -> stringResource(R.string.mintv_details_series_missing); card.arrivedSeason != null -> stringResource(R.string.mintv_season_arrived, card.arrivedSeason); card.airing != null && (row.kind == DiscoveryKind.ON_AIR || row.kind == DiscoveryKind.MINE) -> airingLine(card.airing); else -> card.year?.toString() }, width = 150.mpx, height = 225.mpx, onClick = { onTitle(card) },
                                 modifier = nav.item(key).testTag(key).onFocusChanged { if (it.isFocused) sceneCard = card to row }) {
-                                VodPosterArt(card.poster, if (movie) OwnTVIcon.MOVIES else OwnTVIcon.SERIES)
+                                // A film of the series the provider lacks: the poster is dimmed (not its text), seen from across the room.
+                                androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().then(if (card.external && row.kind == DiscoveryKind.COLLECTION)
+                                    Modifier.alpha(tv.own.owntv.features.discovery.FilmSeriesShelf.MISSING_POSTER_ALPHA) else Modifier)) { VodPosterArt(card.poster, if (movie) OwnTVIcon.MOVIES else OwnTVIcon.SERIES) }
                                 // One badge at most: only watched titles outside the library carry it, still and in the accent.
                                 if (card.external && card.wished) TvText(stringResource(R.string.mintv_wish_watching), size = 18,
                                     color = tv.own.owntv.ui.theme.stageAccent.onAccent, lines = 1,
@@ -178,14 +182,16 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
 
 /** A continue-watching title as a shelf poster: its own artwork, the accent progress bar, minutes left. */
 @Composable
-private fun VodResumePoster(item: SmartResume, airing: SeriesAiring?, movie: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun VodResumePoster(item: SmartResume, airing: SeriesAiring?, movie: Boolean, onClick: () -> Unit,
+    /** Hold OK on an episode: the series page (all episodes, tonight's airing, Remind me); OK itself plays on. */
+    onLongClick: (() -> Unit)?, modifier: Modifier) {
     val left = ((item.duration - item.position).coerceAtLeast(0) / 60_000L).toInt()
     // On TV tonight says more than minutes left; the bar still shows how far the user got.
     val line = airing?.let { airingLine(it) } ?: if (item.season != null && item.episode != null) stringResource(R.string.mintv_smart_episode_remaining, item.season, item.episode, left)
         else stringResource(R.string.mintv_smart_remaining, left)
     StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(item.seriesTitle ?: item.title), line = line,
         progress = (item.position.toDouble() / item.duration).toFloat().coerceIn(0f, 1f), width = 150.mpx, height = 225.mpx,
-        onClick = onClick, modifier = modifier) {
+        onClick = onClick, onLongClick = onLongClick, modifier = modifier) {
         VodPosterArt(item.poster, if (movie) OwnTVIcon.MOVIES else OwnTVIcon.SERIES)
     }
 }

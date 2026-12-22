@@ -1468,9 +1468,19 @@ internal fun EpgMatchDialog(
     onDismiss: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
-    val results by androidx.compose.runtime.produceState<List<tv.own.owntv.core.epg.GuideCandidate>?>(initialValue = null, query) {
+    // E1c: a failed read is its own state with "Try again", not an empty search; bumping this reloads.
+    var attempt by remember { mutableStateOf(0) }
+    var readFailed by remember { mutableStateOf(false) }
+    val results by androidx.compose.runtime.produceState<List<tv.own.owntv.core.epg.GuideCandidate>?>(initialValue = null, query, attempt) {
         kotlinx.coroutines.delay(250)
-        value = runCatching { loadChannels(query) }.getOrDefault(emptyList())
+        value = try {
+            loadChannels(query).also { readFailed = false }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            readFailed = true
+            emptyList()
+        }
     }
     androidx.activity.compose.BackHandler { onDismiss() }
 
@@ -1514,11 +1524,36 @@ internal fun EpgMatchDialog(
                 val list = results
                 when {
                     list == null -> tv.own.owntv.ui.components.OwnTVPlaceholderRows(3, 34.mpx, 6.mpx, Modifier.fillMaxWidth().padding(horizontal = 8.mpx))
-                    list.isEmpty() -> Text(
-                        if (query.isBlank()) stringResource(R.string.content_no_epg_data) else stringResource(R.string.content_no_guide_channels, query),
-                        style = tv.own.owntv.ui.theme.stageText(18, 500), color = tv.own.owntv.ui.theme.StageColors.Muted,
-                        modifier = Modifier.padding(horizontal = 14.mpx, vertical = 12.mpx),
-                    )
+                    list.isEmpty() -> {
+                        // E1c: the shared panel. A search that found nothing offers to clear it (focus goes to
+                        // the field first, so it is never lost when the panel goes); a failed read offers a retry.
+                        val panelModifier = Modifier.padding(horizontal = 14.mpx, vertical = 12.mpx)
+                        when (epgMatchEmptyState(query, readFailed)) {
+                            EpgMatchEmpty.READ_FAILED -> tv.own.owntv.ui.components.StatePanel(
+                                title = stringResource(R.string.state_guide_channels_failed_title),
+                                modifier = panelModifier,
+                                kind = tv.own.owntv.ui.components.StateKind.ERROR,
+                                body = stringResource(R.string.state_guide_channels_failed_body),
+                                action = tv.own.owntv.ui.components.StateAction(stringResource(R.string.state_retry), onClick = {
+                                    runCatching { searchFocus.requestFocus() }
+                                    attempt++
+                                }),
+                            )
+                            EpgMatchEmpty.NOTHING_FOUND -> tv.own.owntv.ui.components.StatePanel(
+                                title = stringResource(R.string.content_no_guide_channels, query.trim()),
+                                modifier = panelModifier,
+                                body = stringResource(R.string.state_guide_channel_search_empty_body),
+                                action = tv.own.owntv.ui.components.StateAction(stringResource(R.string.state_clear_search), onClick = {
+                                    runCatching { searchFocus.requestFocus() }
+                                    query = String()
+                                }),
+                            )
+                            EpgMatchEmpty.NO_GUIDE -> tv.own.owntv.ui.components.StatePanel(
+                                title = stringResource(R.string.content_no_epg_data),
+                                modifier = panelModifier,
+                            )
+                        }
+                    }
                     else -> LazyColumn(
                         Modifier.fillMaxWidth().height(400.mpx).onPreviewKeyEvent { e ->
                             if (e.key == Key.DirectionRight) {
@@ -1660,3 +1695,12 @@ internal fun liveEpgShiftLabel(minutes: Int): String {
 /** E1c: the channel list is empty because of a typed search, not a lock or a failed read. */
 internal fun liveSearchFoundNothing(query: String, sealed: Boolean, readFailed: Boolean): Boolean =
     query.isNotBlank() && !sealed && !readFailed
+
+/** E1c: why the Match EPG picker has no guide channels to list. */
+internal enum class EpgMatchEmpty { NO_GUIDE, NOTHING_FOUND, READ_FAILED }
+
+internal fun epgMatchEmptyState(query: String, readFailed: Boolean): EpgMatchEmpty = when {
+    readFailed -> EpgMatchEmpty.READ_FAILED
+    query.isNotBlank() -> EpgMatchEmpty.NOTHING_FOUND
+    else -> EpgMatchEmpty.NO_GUIDE
+}

@@ -15,4 +15,7 @@
   <string name="state_catalog_failed_body">Your library is still there. Try again, or restart the app if it happens again.</string>
   <string name="state_channel_search_empty_body">The search looks in this category only. Clear it to see every channel here.</string>
   <string name="state_clear_search">Clear search</string>
+  <string name="state_guide_channels_failed_title">Guide channels could not be read</string>
+  <string name="state_guide_channels_failed_body">Your guides are still there. Try again, or restart the app if it happens again.</string>
+  <string name="state_guide_channel_search_empty_body">The search looks in every guide you have added. Clear it to see all guide channels.</string>
 </resources>

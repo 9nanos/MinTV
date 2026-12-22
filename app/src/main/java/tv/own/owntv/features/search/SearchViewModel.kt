@@ -138,7 +138,17 @@ class SearchViewModel internal constructor(
         .combine(retryTick) { q, _ -> q }
         .flatMapLatest { q ->
             if (q.length < 2) flowOf(SearchOutcome())
-            else keptOutcome(flowOf(searchOutcome(::logReadFailure) { search(q) }))
+            // The catalog's own hits show at once; a film series or person found at TMDB is added when the
+            // answer comes, so a slow network never holds the list back.
+            else keptOutcome(kotlinx.coroutines.flow.flow {
+                _series.value = null
+                var local: SearchResults? = null
+                emit(searchOutcome(::logReadFailure) { localSearch(q).also { local = it }.let { lensed(it) } })
+                val base = local ?: return@flow
+                val pid = currentProfileId() ?: return@flow
+                val enriched = withSeries(base, pid, q)
+                if (enriched !== base) emit(searchOutcome(::logReadFailure) { lensed(enriched) })
+            })
         }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SearchOutcome())
 
@@ -270,18 +280,29 @@ class SearchViewModel internal constructor(
     internal val series: StateFlow<SeriesHits?> = _series.asStateFlow()
 
     private suspend fun withSeries(found: SearchResults, pid: Long, q: String): SearchResults {
-        _series.value = null
         val hit = try { filmSeries.find(pid, ctx.value, q) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (_: Exception) { null } ?: return found
+        catch (_: Exception) { null } ?: return withOtherTitles(found, pid, q)
         _series.value = SeriesHits(FilmSeriesMatch.shortName(hit.name), hit.movies.map { it.id }, hit.missing)
         return found.copy(movies = (hit.movies + found.movies).distinctBy { it.id })
     }
 
-    private suspend fun search(q: String): SearchResults {
+    /** Samma film, annan titel: when the catalog's own names find little, the film's other titles are tried. */
+    private suspend fun withOtherTitles(found: SearchResults, pid: Long, q: String): SearchResults {
+        if (found.movies.size >= OTHER_TITLES_BELOW) return found
+        val others = try { filmSeries.otherTitles(pid, ctx.value, q) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { emptyList() }
+        return if (others.isEmpty()) found else found.copy(movies = (found.movies + others).distinctBy { it.id })
+    }
+
+    /** The catalog's own hits (and Fråga MinTV's), before any TMDB lookup. */
+    private suspend fun localSearch(q: String): SearchResults {
         val pid = currentProfileId() ?: return SearchResults()
-        val found = searchReader.search(pid, ctx.value, q)
-        val results = withSeries(withAsked(found, pid, q), pid, q)
+        return withAsked(searchReader.search(pid, ctx.value, q), pid, q)
+    }
+
+    private suspend fun lensed(results: SearchResults): SearchResults {
         // C14b Profilens lins: each title's copy in the profile's languages comes first.
         val lens = runCatching {
             tv.own.owntv.features.discovery.CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first())
@@ -355,6 +376,8 @@ class SearchViewModel internal constructor(
         const val POPULAR_CHANNELS = 5
         /** Extra rows read for the popular row, so a few hidden ones do not leave it short. */
         const val POPULAR_SLACK = 15
+        /** Fewer film hits than this from the catalog's own names, and the films' other titles are tried. */
+        const val OTHER_TITLES_BELOW = 3
     }
 
     private suspend fun currentProfileId(): Long? {

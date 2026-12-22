@@ -1,5 +1,6 @@
 package tv.own.owntv.features.home
 
+import tv.own.owntv.core.coroutines.launchCatching
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -113,6 +114,18 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
             libraryKey = key; variants = null; mode = NativeVodMode.LIBRARY
         }
     }
+    /** Hold OK on a started episode: its series page, where tonight's airing and Remind me live. */
+    fun resumeDetails(item: SmartResume) {
+        val series = item.seriesId ?: return
+        val owner = profile ?: return
+        // A failed read leaves the user on the landing (logged), never closes the app (B28).
+        scope.launchCatching(RESUME_DETAILS_TAG) {
+            if (settings.activeProfileId.first() != owner) return@launchCatching
+            val show = db.seriesDao().getSeriesById(series) ?: return@launchCatching
+            seriesVm.openSeries(show); mode = NativeVodMode.SERIES_DETAILS
+        }
+    }
+
     fun title(card: DiscoveryCard) {
         if (card.external) { profile?.let { owner -> scope.launch { repository.toggleWish(card, owner) } }; return }
         if (card.variants.isNotEmpty()) { variants = card; return }
@@ -142,7 +155,7 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
     Box(modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) onChildFocused() }) {
         NativeVodLanding(NativeVodSnapshot(profile, type,
             remember(shelf.rows, resumes) { PersonalRows.tidy(shelf.rows, resumes.mapTo(HashSet()) { it.seriesId ?: it.itemId }) }, resumes, loading = foreground && shelf.rankedAt == null && shelf.rows.isEmpty() && !shelf.failed),
-            first, { landingEntry = it }, onHeader, onSearch, ::showAll, ::title, ::resume)
+            first, { landingEntry = it }, onHeader, onSearch, ::showAll, ::title, ::resume, onResumeDetails = ::resumeDetails)
         if (mode != NativeVodMode.LANDING) Box(Modifier.fillMaxSize().background(MinTvNavy)) {
             val locked = libraryKey.takeIf { mode == NativeVodMode.LIBRARY }
             if (type == MetadataType.MOVIE) MoviesScreen({ onFullscreen(MainSection.MOVIES) }, onChildFocused, lockedKey = locked,
@@ -158,3 +171,6 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
             onDismiss = { variants = null; restore = true }) }
     }
 }
+
+/** Log tag for the series read behind "hold OK on a continue card". */
+private const val RESUME_DETAILS_TAG = "NativeVodResumeDetails"
