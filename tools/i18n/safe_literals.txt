@@ -59,6 +59,7 @@
 1	performance	app/src/main/java/tv/own/owntv/OwnTVApp.kt	profile-prefetched
 1	log	app/src/main/java/tv/own/owntv/core/coroutines/LoggingExceptionHandler.kt	Uncaught failure in background work
 1	log	app/src/main/java/tv/own/owntv/core/coroutines/SafeCoroutines.kt	Background work failed
+1	log	app/src/main/java/tv/own/owntv/core/coroutines/SafeCoroutines.kt	Read failed; the screen keeps what it showed
 1	log	app/src/main/java/tv/own/owntv/core/coroutines/SafeCoroutines.kt	Uncaught failure in screen work
 3	empty	app/src/main/java/tv/own/owntv/core/i18n/LocalizedContent.kt	\0
 1	log	app/src/main/java/tv/own/owntv/di/AppModule.kt	AppScope
@@ -229,6 +230,7 @@
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:${it.stableKey}
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${row.key}:all
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	${tv.own.owntv.features.series.NEW_EPISODES_KEY}:${it.first.stableKey}
+1	log	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	DiscoveryScreen
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	all
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	categories
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryScreen.kt	continue
@@ -552,6 +554,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvCompanions.kt	TV12
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvCompanions.kt	sport-manual-picker
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvCompanions.kt	sport-match-details
+1	log	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	MinTvContentHome
 1	compiler	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	RememberReturnType
 1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-composing
 2	empty	app/src/main/java/tv/own/owntv/features/home/MinTvPresentation.kt	\0
@@ -1760,6 +1763,7 @@
 1	regex	app/src/main/java/tv/own/owntv/features/series/SeriesOnAir.kt	['’]
 1	regex	app/src/main/java/tv/own/owntv/features/series/SeriesOnAir.kt	[^\\p{L}\\p{N}]+
 1	regex	app/src/main/java/tv/own/owntv/features/series/SeriesOnAir.kt	\\s*\\((?:19|20)\\d\\d\\)\\s*$
+1	log	app/src/main/java/tv/own/owntv/features/series/SeriesOnAirButton.kt	SeriesOnAirButton
 1	protocol	app/src/main/java/tv/own/owntv/features/series/SeriesOnAirButton.kt	qa
 1	protocol	app/src/main/java/tv/own/owntv/features/series/SeriesOnAirButton.kt	series-onair
 1	protocol	app/src/main/java/tv/own/owntv/features/series/SeriesOnAirButton.kt	series-onair-remind
