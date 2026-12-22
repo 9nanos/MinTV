@@ -4,6 +4,7 @@
   <string name="mintv_evening_tonight">Ikväll för dig</string>
   <string name="mintv_evening_horror">Skräck</string>
   <string name="mintv_evening_swedish">Svenskt</string>
+  <string name="mintv_evening_decade">%1$d-talet</string>
   <string name="mintv_evening_now">Nu: %1$s</string>
   <plurals name="mintv_evening_minutes_left">
     <item quantity="one">· %d min kvar</item>

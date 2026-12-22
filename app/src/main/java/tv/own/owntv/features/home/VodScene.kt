@@ -25,12 +25,12 @@ import tv.own.owntv.features.shell.components.vodRating
 import tv.own.owntv.ui.theme.mpx
 
 /** The scene's fixed height in design pixels: the top of Movies/Series, above the shelves. */
-internal const val VOD_SCENE_HEIGHT = 300
+internal const val VOD_SCENE_HEIGHT = 220
 
 /**
  * The redesign's scene (2026-12-21): the top of Movies and Series shows the card that has focus, so
- * moving along a shelf changes the picture above it. One poster image, already in the image cache from
- * the shelf, beside its title and facts: no blur, no backdrop decoding, no animation, so a press on the
+ * moving along a shelf changes the picture above it. One image (the title's wide still, or its poster from
+ * the shelf's cache), beside its title and facts: no blur, no backdrop decoding, no animation, so a press on the
  * remote costs one recomposition of this box. Screen readers already hear the focused card itself.
  */
 @Composable
@@ -42,9 +42,11 @@ internal fun VodScene(card: DiscoveryCard?, shelf: String?, modifier: Modifier =
             TvText(card?.let { VodTitles.display(it.name) }.orEmpty(), size = TvType.Headline, bold = true, lines = 2)
             vodSceneFacts(card)?.let { TvText(it, size = TvType.Body, color = MinTvMuted, lines = 1) }
         }
-        Box(Modifier.fillMaxHeight().aspectRatio(2f / 3f).clip(RoundedCornerShape(16.mpx)).background(MinTvCard)) {
-            val poster = card?.poster
-            if (!poster.isNullOrBlank()) AsyncImage(poster, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().fillMaxHeight())
+        // A wide still when the title has one (TMDB w780 or the provider's), else the shelf's poster.
+        val backdrop = card?.backdrop?.takeIf { it.isNotBlank() }
+        val image = backdrop ?: card?.poster?.takeIf { it.isNotBlank() }
+        Box(Modifier.fillMaxHeight().aspectRatio(if (backdrop != null) 16f / 9f else 2f / 3f).clip(RoundedCornerShape(16.mpx)).background(MinTvCard)) {
+            if (image != null) AsyncImage(image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().fillMaxHeight())
         }
     }
 }

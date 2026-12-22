@@ -66,8 +66,9 @@ med PR-nummer.
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
   på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
   för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
-- [ ] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, toppflikens kanalvy) och
-  avsnittslistan i Serier: felläge med "Försök igen" när de inte går att läsa.
+- [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
+  med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
+  via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
 
 ## Spår C – Funktioner
 
@@ -121,11 +122,23 @@ med PR-nummer.
   nu/sedan och minuter kvar; OK startar filmen på beräknad position, "Se från början"
   från 0. Tablån är `EveningSchedule` (seedad blandning från fast epok), test:
   `EveningScheduleTest`, `EveningChannelsTest`. Del 2: rad på Hem (QA), sist på Hem,
-  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`). Kvar: kanalerna i Live TV-guiden
-  som EPG-rader, "Se från början" och nu/nästa i spelaren (zappa mellan
-  kvällskanalerna), fokusåterställning efter spelaren, att uppspelningen inte
-  skriver Fortsätt titta-position, fler kanaler (t.ex. årtionden via metadata),
-  och att slå på i standard.
+  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`).
+  Del 3 (QA): spelaren vet att filmen kommer från en kvällskanal (`EveningPlayback`-session,
+  sätts av kanalrutan i fliken och på Hem, rensas av varje annan filmstart); spelarens
+  överlägg visar kanal, "Nu: … · X min kvar" och "Sedan: …" och har "Se från början";
+  när filmen tar slut startar nästa film i tablån från 0; kanaluppspelning skriver
+  varken historik eller Fortsätt titta-position (`MovieViewModel.saveProgressNow`/`play`).
+  "Se från början" (i spelaren och i fliken) räknas som vanlig tittning. Test:
+  `EveningPlaybackTest`. Del 4 (QA): CH+/CH− (och mediaknapparna nästa/föregående) i
+  spelaren zappar mellan kvällskanalerna medan en kanalsession pågår, med varv runt;
+  nästa kanals film startar på beräknad position som ny session (`EveningRules.zap`,
+  `EveningChannels.neighbour`). Utan session eller utan annan kanal: oförändrat. Upp till
+  två årtiondekanaler ("80-talet", "2000-talet") efter de övriga, ur filmens år (`year`,
+  annars `parsedYear`), minst 8 filmer var, de med flest filmer. Tillbaka från spelaren
+  landar fokus i fliken på kanalen som spelades sist (även efter zapp). Test:
+  `EveningChannelsTest`, `EveningPlaybackTest`. Kvar: kanalerna i Live TV-guiden som
+  EPG-rader, D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV
+  (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
 
@@ -168,9 +181,10 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   som används på alla skärmar. Del 1: `ui/components/StatePanel.kt` (titel 26, brödtext 22,
   meta 20, upp till två knappar, märke för fel/offline) i TV-guiden, Nedladdningar/Inspelningar,
   Mer (favoriter, historik) och Sport-kalendern.
-- [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: kanalsökningen i Kanaler
-  (`LiveScreen`, "Inga kanaler för …" och arkivets tomläge i programlistan), undertextpopuperna
-  (`Message`) och kategoritomläget i Film & serier (bara efter ägarens ord).
+- [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: arkivets tomläge i programlistan
+  (`LiveScreen`, en text i en dialog som redan har rubrik), EPG-matchningens tomma sökning,
+  undertextpopuperna (`Message`, upp till tre knappar: designfråga) och kategoritomläget i
+  Film & serier (bara efter ägarens ord). Kanalsökningen är klar (E1c del 1).
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
@@ -291,6 +305,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
 - [x] **D11 del 1 (P2)** Cores XMLTV-läsare testas på välformade flöden i appens JVM-tester
   (`XmltvParserReadsTest`): logga, kanalfilter, titel, beskrivning och detaljraden. PR #178, 2026-12-21.
+- [x] **E1c del 1 (P2)** Kanaler: en sökning som inte hittar något visar `StatePanel` med
+  "Inga kanaler hittades för …", en mening om att sökningen bara gäller kategorin och knappen
+  "Rensa sökningen" (fokus går först till sökfältet). Låst kategori och läsfel behåller sina
+  egna lägen. Test `LiveSearchEmptyTest`. PR #195, 2026-12-22.
 - [x] **B19b (P1)** Process-death-jobbet är blockerande: steget har inte längre
   `continue-on-error`, och ett fel fäller jobbet `process-death-regression`. Underlag:
   alla 64 färdiga körningar sedan B19 del 1 (main och PR:er, 2026-12-20 13:00 till
