@@ -1256,8 +1256,13 @@ class ProductionStartupTest {
             runCatching { compose.waitUntil(10_000) { focusedTag().let { it != "?" && !it.startsWith("top-") && !it.startsWith("header-") } || focused().singleOrNull()?.let { n -> generateSequence(n) { it.parent }.none { p -> p.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith("top-") == true } } == true } }
             trace.append("Film öppnad → ${focusedTag()}\n")
             if (focusedTag().startsWith("top-") || focusedTag().startsWith("header-")) fail("Svaret öppnade Film men fokus ligger i toppraden")
-            press(KeyEvent.KEYCODE_BACK)
-            runCatching { compose.waitUntil(5_000) { focusedTag() == answer } }
+            // The film may open on its page over the list (Back closes the page onto the film, then Back to
+            // Search) or straight in the list: at most two presses either way.
+            var filmBacks = 0
+            while (focusedTag() != answer && filmBacks < 2) {
+                press(KeyEvent.KEYCODE_BACK); filmBacks++
+                runCatching { compose.waitUntil(5_000) { focusedTag() == answer } }
+            }
             if (focusedTag() != answer) fail("Tillbaka från filmen landar inte på svaret i Sök")
 
             // 4. Back clears the wish onto the field. The wish is now a recent search: picking it with ▼ and OK
