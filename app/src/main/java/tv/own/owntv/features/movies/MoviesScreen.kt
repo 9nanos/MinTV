@@ -1089,6 +1089,7 @@ fun MoviesScreen(
         val cache = selectedMovieMeta?.takeIf { it.movieId == m.id }?.cache
         // Filmserier: the rest of the series, read once the page is open (cached after the first time).
         val filmSeries: tv.own.owntv.features.search.FilmSeriesReader = koinInject()
+        val seriesCatalog: tv.own.owntv.core.database.dao.MovieDao = koinInject()
         val series by androidx.compose.runtime.produceState<tv.own.owntv.features.shell.components.MediaSeriesUi?>(null, cache?.tmdbId) {
             value = cache?.tmdbId?.let { id ->
                 try { filmSeries.forFilm(id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
@@ -1105,6 +1106,15 @@ fun MoviesScreen(
                 similar = similar.filterNot { s -> series?.parts?.any { it.title == s.title && it.year == s.year } == true }),
             onExit = { detailsMovie = null; onDetailsClosed?.invoke() },
             onPlay = { detailsMovie = null; startMovie(m) },
+            // Filmserier: OK on another film of the series opens that film's own details.
+            onOpenPart = { part ->
+                part.movieId?.let { id ->
+                    scope.launch {
+                        val next = seriesCatalog.getById(id) ?: return@launch
+                        vm.onMovieFocused(next); contextMovieId = next.id; detailsMovie = next
+                    }
+                }
+            },
         )
     }
 

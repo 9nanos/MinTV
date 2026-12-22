@@ -60,4 +60,18 @@ class FilmSeriesMatchTest {
         val rows = listOf(FilmSeriesMatch.Row(1, "The Lord of the Rings: The Fellowship of the Ring [2001]", 2001, null))
         assertEquals(listOf(1L), FilmSeriesMatch.match(listOf(part), rows).single().second)
     }
+
+    /** Sök → the film → the next film of the series: the details grid hands OK the next film's copy. */
+    @Test fun theDetailsGridOpensTheOtherFilmsTheProviderHas() {
+        val matched = listOf(parts[0] to listOf(10L), parts[1] to listOf(11L, 12L), parts[2] to emptyList(), parts[3] to listOf(13L))
+        val grid = FilmSeriesMatch.detailsParts(matched, openTmdbId = 1, openable = setOf(10L, 12L), seen = setOf(10L)) { it }
+        assertTrue(grid[0].current)
+        assertEquals(null, grid[0].movieId) // the open film itself
+        assertTrue(grid[0].seen)
+        assertEquals(12L, grid[1].movieId) // 11 is hidden by the profile: the next visible copy opens
+        assertFalse(grid[2].have)
+        assertEquals(null, grid[2].movieId) // missing at the provider: nothing to open
+        assertTrue(grid[3].have)
+        assertEquals(null, grid[3].movieId) // its only copy is hidden
+    }
 }

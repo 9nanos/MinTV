@@ -103,4 +103,25 @@ class DiscoveryPresentationTest {
         key(KeyEvent.KEYCODE_DPAD_DOWN);key(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(78L,selected!!.id);assertEquals("101:synthetic-b",selected!!.stableKey)
     }
+
+    /** Sök → the film → the next film of the series: ▼ from Play reaches the series' posters, OK opens one. */
+    @Test fun seriesOnTheFilmPageOpensTheNextFilmWithTheRemote(){
+        var opened:tv.own.owntv.features.shell.components.MediaSeriesPart?=null;var played=false
+        val parts=listOf(
+            tv.own.owntv.features.shell.components.MediaSeriesPart("Synthetic first",1962,null,have=true,seen=true,current=true),
+            tv.own.owntv.features.shell.components.MediaSeriesPart("Synthetic second",1963,null,have=true,seen=false,current=false,movieId=42),
+            tv.own.owntv.features.shell.components.MediaSeriesPart("Synthetic missing",1964,null,have=false,seen=false,current=false))
+        compose.setContent {MaterialTheme {
+            tv.own.owntv.features.shell.components.MediaDetailsScreen(
+                tv.own.owntv.features.shell.components.MediaDetailsUi("Synthetic first",
+                    series=tv.own.owntv.features.shell.components.MediaSeriesUi("Synthetic",parts)),
+                onExit={},onPlay={played=true},onOpenPart={opened=it})
+        }}
+        compose.waitForIdle();Thread.sleep(300);compose.waitForIdle()
+        val part=compose.onNodeWithTag("details-series-part-42")
+        repeat(6){ if(runCatching{part.assertIsFocused()}.isFailure){key(KeyEvent.KEYCODE_DPAD_DOWN);Thread.sleep(150);compose.waitForIdle()} }
+        part.assertIsFocused()
+        key(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(42L,opened!!.movieId);assertFalse(played)
+    }
 }
