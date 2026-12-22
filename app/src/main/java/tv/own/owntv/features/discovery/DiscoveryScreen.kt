@@ -66,7 +66,8 @@ internal fun rememberDiscovery(type: MetadataType, visible: Boolean = true, enab
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     val active = enabled && lifecycle == Lifecycle.State.RESUMED
     val metadataMode by settings.metadataMode.collectAsStateWithLifecycle(tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
-    val custom by remember(context.profileId, type) { customize.observe(context.profileId,
+    // observeVisible: locking or opening a category with the PIN rebuilds the shelves.
+    val custom by remember(context.profileId, type) { customize.observeVisible(context.profileId,
         if (type == MetadataType.MOVIE) MediaType.MOVIE else MediaType.SERIES) }
         .collectAsStateWithLifecycle(SectionCustomizations())
     var shelf by remember(context, type, custom, metadataMode) { mutableStateOf(DiscoveryShelf()) }
