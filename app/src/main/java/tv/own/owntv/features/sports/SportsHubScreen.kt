@@ -120,7 +120,8 @@ fun SportsHubScreen(
         val key = restoreKey ?: return@LaunchedEffect
         for (attempt in 0 until 10) {
             androidx.compose.runtime.withFrameNanos { }
-            if (runCatching { focusOf(key).requestFocus() }.isSuccess) break
+            // requestFocus() answers false while the card is not placed yet: try again next frame.
+            if (runCatching { focusOf(key).requestFocus() }.getOrDefault(false)) break
         }
     }
     val config = state.config

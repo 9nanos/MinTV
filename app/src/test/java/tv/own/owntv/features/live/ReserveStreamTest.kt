@@ -59,6 +59,25 @@ class ReserveStreamTest {
         assertNull(memory.held(1))
         assertEquals(1100L, memory.held(100))
     }
+
+    @Test fun aStarvedStreamTriesTheNearestLighterVersionFirst() {
+        // Steadiest first, as ChannelReliability ordered them.
+        val ordered = listOf("SE: TV4 4K", "SE: TV4 SD", "SE: TV4 HD", "SE: TV4 FHD")
+        assertEquals(
+            listOf("SE: TV4 FHD", "SE: TV4 HD", "SE: TV4 SD", "SE: TV4 4K"),
+            ReserveStream.lighterFirst(ordered, "SE: TV4 4K", starved = true) { it },
+        )
+        assertEquals(
+            listOf("SE: TV4 HD", "SE: TV4 SD", "SE: TV4 4K", "SE: TV4 FHD"),
+            ReserveStream.lighterFirst(ordered, "SE: TV4 FHD", starved = true) { it },
+        )
+    }
+
+    @Test fun anUnevenStreamOrAnUnknownQualityKeepsTheSteadiestFirst() {
+        val ordered = listOf("SE: TV4 HD", "SE: TV4 SD")
+        assertEquals(ordered, ReserveStream.lighterFirst(ordered, "SE: TV4 FHD", starved = false) { it })
+        assertEquals(ordered, ReserveStream.lighterFirst(ordered, "SE: TV4", starved = true) { it })
+    }
 }
 
 class StallWatchTest {

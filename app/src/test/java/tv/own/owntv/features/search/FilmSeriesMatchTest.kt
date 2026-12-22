@@ -109,4 +109,43 @@ class FilmSeriesMatchTest {
         assertEquals(listOf(2), FilmSeriesMatch.narrow(parts, 1990..1999, setOf(2, 3)).map { it.tmdbId })
         assertEquals(parts, FilmSeriesMatch.narrow(parts, null, null))
     }
+
+    /**
+     * Grundorsaken till att serien saknades på filmsidan: leverantören skriver seriens namn före titeln
+     * ("<serie> <titel> [Multi-Subs] [år]"), så varken titelmatchningen eller TMDB:s sökning kände igen filmen.
+     */
+    @Test fun theSeriesNameBeforeTheTitleStillMakesTheCopyAPart() {
+        val rows = listOf(
+            FilmSeriesMatch.Row(20, "Max Danger Tomorrow Comes [Multi-Subs] [1997]", 1997, null),
+            FilmSeriesMatch.Row(21, "Max Danger Remade [Multi-Subs] [2015]", 2015, null), // wrong year: not the part
+            FilmSeriesMatch.Row(22, "Other Hero Tomorrow Comes [1997]", 1997, null), // another name before it
+        )
+        val matched = FilmSeriesMatch.match(parts, rows, "Max Danger Collection").associate { it.first.tmdbId to it.second }
+        assertEquals(listOf(20L), matched[2])
+        assertEquals(emptyList<Long>(), matched[4])
+        // Without the series name the prefixed copy is no part, as before.
+        assertEquals(emptyList<Long>(), FilmSeriesMatch.match(parts, rows).single { it.first.tmdbId == 2 }.second)
+    }
+
+    @Test fun aFilmWithoutATmdbMatchFindsItsCachedSeriesByTitleAndYear() {
+        val danger = tv.own.owntv.core.metadata.MovieCollection(7, "Max Danger Collection", null, null, parts)
+        val other = tv.own.owntv.core.metadata.MovieCollection(8, "Quiet Films", null, null,
+            listOf(CollectionPart(9, "Calm", null, 2000, null), CollectionPart(10, "Calmer", null, 2002, null)))
+        val found = FilmSeriesMatch.partOf(FilmSeriesMatch.Row(1, "Max Danger Remade [Multi-Subs] [1983]", 1983, null), listOf(danger, other))
+        assertEquals(7 to 4, found?.let { it.first.id to it.second.tmdbId })
+        assertEquals(null, FilmSeriesMatch.partOf(FilmSeriesMatch.Row(1, "Max Danger Remade [2015]", 2015, null), listOf(danger, other)))
+        assertEquals(null, FilmSeriesMatch.partOf(FilmSeriesMatch.Row(1, "Something Else [1983]", 1983, null), listOf(danger, other)))
+    }
+
+    /** The first Bond-like film opened before any search: its first words are asked as the collection. */
+    @Test fun anUncachedSeriesIsGuessedFromTheNamesFirstWords() {
+        assertEquals(listOf("max danger", "max"), FilmSeriesMatch.seriesGuesses("Max Danger Remade"))
+        assertEquals(listOf("max"), FilmSeriesMatch.seriesGuesses("Max Danger"))
+        assertEquals(emptyList<String>(), FilmSeriesMatch.seriesGuesses("Remade"))
+        assertEquals(emptyList<String>(), FilmSeriesMatch.seriesGuesses("Up"))
+        // What the guess finds must still name the collection and hold the film by title and year.
+        assertTrue(FilmSeriesMatch.queryNames("max danger", "Max Danger Collection"))
+        val danger = tv.own.owntv.core.metadata.MovieCollection(7, "Max Danger Collection", null, null, parts)
+        assertEquals(4, FilmSeriesMatch.partOf(FilmSeriesMatch.Row(1, "Max Danger Remade [Multi-Subs] [1983]", 1983, null), listOf(danger))?.second?.tmdbId)
+    }
 }
