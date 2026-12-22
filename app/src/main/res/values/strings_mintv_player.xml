@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The player clock's column for films and episodes: when the title ends at the current speed. -->
+    <string name="mintv_clock_ends">Ends</string>
+    <!-- The audio menu's switch for volume levelling, when it turns off surround to the amplifier. -->
+    <string name="mintv_levelling_passthrough_note">Surround to the amplifier is off while this is on</string>
+</resources>

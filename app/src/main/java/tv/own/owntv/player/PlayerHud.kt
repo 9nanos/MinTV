@@ -728,7 +728,14 @@ fun PlayerHud(
                 // Hidden behind an error overlay along with the rest of the chrome: a clock ticking
                 // over a failure message just draws the eye to the wrong thing.
                 centre = if (error == null) {
-                    { PlayerClock(watchingMs = watchingWallMs?.invoke()) }
+                    {
+                        // Films and episodes: "Ends 22:47" beside the time (not on live, not on an archive).
+                        val endsAt = remember(isLive, duration, speed, watchingWallMs) {
+                            if (isLive || watchingWallMs != null || duration <= 0) null
+                            else ({ vodEndsAt(position.value, duration, speed, System.currentTimeMillis()) })
+                        }
+                        PlayerClock(watchingMs = watchingWallMs?.invoke(), endsAtMs = endsAt)
+                    }
                 } else null,
             )
 
@@ -939,8 +946,17 @@ fun PlayerHud(
                     audioTracks = player.audioTracks()
                 }
             }
+            // Settings → Volume levelling, the same stored switch. It stops passthrough while on (a processor
+            // cannot touch an encoded stream), so with passthrough set the row says so.
+            val audioSettings: tv.own.owntv.core.settings.SettingsRepository = org.koin.compose.koinInject()
+            val levelling by audioSettings.volumeLevelling.collectAsStateWithLifecycle(false)
+            val passthrough by audioSettings.audioPassthrough.collectAsStateWithLifecycle(false)
+            val audioScope = androidx.compose.runtime.rememberCoroutineScope()
             TrackDialog(
                 stringResource(R.string.player_audio_track), audioTracks,
+                levelling = levelling,
+                onToggleLevelling = { audioScope.launch { audioSettings.setVolumeLevelling(!levelling) } },
+                levellingNote = if (passthrough) stringResource(R.string.mintv_levelling_passthrough_note) else null,
                 onSelect = { player.selectAudio(it.mpvId); dialog = HudDialog.NONE }, onOff = null,
                 onDismiss = { dialog = HudDialog.NONE },
                 // A/V-sync nudge wherever the engine can actually shift audio: mpv, VOD *and* live (a live

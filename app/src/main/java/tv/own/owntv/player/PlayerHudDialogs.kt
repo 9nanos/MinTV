@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.alpha
@@ -83,6 +84,11 @@ internal fun TrackDialog(
     subDelayMs: Int = 0,
     onAdjustSubDelay: ((Int) -> Unit)? = null,
     onResetSubDelay: () -> Unit = {},
+    // Audio dialog: "Volume levelling" as a switch here too, where it is needed (a loud channel, a quiet
+    // film), not only deep in Settings. [levellingNote] says what it costs, when it costs something.
+    levelling: Boolean = false,
+    onToggleLevelling: (() -> Unit)? = null,
+    levellingNote: String? = null,
 ) {
     val focus = remember { FocusRequester() }
     BackHandler { onDismiss() }
@@ -157,6 +163,17 @@ internal fun TrackDialog(
                     current = subDelayMs,
                     onStep = onAdjustSubDelay,
                     onClick = onResetSubDelay,
+                )
+            }
+        }
+        if (onToggleLevelling != null) {
+            item {
+                tv.own.owntv.ui.stage.StagePopupOption(
+                    title = stringResource(R.string.settings_volume_leveling),
+                    subtitle = levellingNote,
+                    onClick = onToggleLevelling,
+                    modifier = Modifier.padding(top = 12.mpx).testTag("player-levelling"),
+                    leading = { f -> tv.own.owntv.ui.stage.StagePopupCheck(levelling, f) },
                 )
             }
         }

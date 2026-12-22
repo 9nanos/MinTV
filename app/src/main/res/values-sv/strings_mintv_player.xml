@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mintv_clock_ends">Slutar</string>
+    <string name="mintv_levelling_passthrough_note">Surroundljudet till förstärkaren stängs av medan det är på</string>
+</resources>
