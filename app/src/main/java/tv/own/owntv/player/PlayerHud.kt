@@ -308,6 +308,8 @@ fun PlayerHud(
     // B30 "Kanalen ger aldrig upp": the latest key press, for the retry schedule only. A plain array, not
     // state: a key press must not recompose the HUD.
     val lastKeyAt = remember { longArrayOf(android.os.SystemClock.elapsedRealtime()) }
+    // B31 "Varför hackar det?": on a repeated stall, the cause in plain words when measurements back one.
+    val stallCause = rememberStallCause(player, isLive, stalledSinceMs, directTuneContextKey)
     val patient = rememberPatientWait(
         failure = error,
         isLive = isLive,
@@ -922,6 +924,10 @@ fun PlayerHud(
                             modifier = Modifier.fillMaxWidth(0.7f),
                         )
                     }
+                }
+                if (providerBackOff == null) stallCause?.let { cause ->
+                    Spacer(Modifier.height(10.dp))
+                    StallCauseLine(cause, Modifier.fillMaxWidth(0.7f))
                 }
                 providerBackOff?.let { wait ->
                     Spacer(Modifier.height(14.dp))

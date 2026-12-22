@@ -61,3 +61,28 @@ internal fun PatientSign(
         )
     }
 }
+
+/** B31's line under the stall spinner: the measured cause, or that it cannot be told. */
+@Composable
+internal fun StallCauseLine(cause: StallCause, modifier: Modifier = Modifier) {
+    val mbit = tv.own.owntv.ui.format.rememberLocalizedDecimalFormatter(maximumFractionDigits = 1)
+    val text = when (cause) {
+        is StallCause.ProviderSlow -> stringResource(
+            R.string.stall_cause_provider,
+            mbit(cause.deliveredBps / 1_000_000.0),
+            mbit(cause.neededBps / 1_000_000.0),
+        )
+        StallCause.WeakWifi -> stringResource(R.string.stall_cause_wifi)
+        StallCause.Device -> stringResource(R.string.stall_cause_device)
+        StallCause.Unknown -> stringResource(R.string.stall_cause_unknown)
+    }
+    Text(
+        text,
+        style = tv.own.owntv.ui.theme.stageText(25, 400),
+        color = Color.White.copy(alpha = 0.85f),
+        textAlign = TextAlign.Center,
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
+}

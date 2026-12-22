@@ -4,4 +4,8 @@
     <string name="live_patience_next">MinTV tries again at %1$s by itself. Switch channel whenever you like.</string>
     <string name="live_patience_trying">Trying again…</string>
     <string name="live_patience_try_now">Try now</string>
+    <string name="stall_cause_provider">The provider is sending too slowly right now (%1$s of %2$s Mbit/s). Your connection is strong.</string>
+    <string name="stall_cause_wifi">Your Wi-Fi is weak right now.</string>
+    <string name="stall_cause_device">This box can\'t keep up with the picture right now.</string>
+    <string name="stall_cause_unknown">It keeps stalling, and the cause can\'t be measured right now.</string>
 </resources>

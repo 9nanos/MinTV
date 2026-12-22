@@ -73,10 +73,13 @@ med PR-nummer.
   samtidiga anslutningar påverkas inte. Inspelningskonflikter, avkodarfel och trasiga filer behåller
   sin felskärm. Reservström (F3) byter fortfarande först. `PatientRetry`, `PatientSign`, test
   `PatientRetryTest`.
-- [ ] **B31 (P1)** Varför hackar det? Vid upprepade avbrott säger spelaren på vanlig svenska om
-  orsaken är leverantören, nätet eller boxen, men bara när mätvärdena stöder det (strömmens bitrate
-  mot vad som faktiskt kommer fram, wifi-signalen, tappade bildrutor); annars "orsaken är okänd".
-  Kräver att Core visar levererad takt och strömmens bitrate (bygger på F9-datan).
+- [x] **B31 (P1)** Varför hackar det? Vid andra avbrottet inom 5 minuter säger spelaren under
+  snurran om orsaken är leverantören ("skickar för långsamt just nu, 2 av 8 Mbit/s", när
+  anslutningen är kabel eller starkt wifi), wifi:t (svag signal och strömmen kommer för långsamt) eller
+  boxen (strömmen kommer fram men bildrutor tappas), annars att orsaken inte går att mäta. Core:
+  `DeliveryWindow` och `PlaybackEngine.deliveryReading()` (takten de senaste 16 s mot 40 s innan och
+  deklarerad bitrate). App: `StallCauses`, test `StallCauseTest`. Bara ExoPlayer-motorn mäter; mpv ger
+  "okänd".
 
 ## Spår C – Funktioner
 
