@@ -36,6 +36,8 @@ internal fun vodShowAllKey(row: DiscoveryRow): tv.own.owntv.core.live.LiveKey? =
     row.folder != null -> tv.own.owntv.core.live.LiveKey.Folder(row.folder.id)
     row.kind == DiscoveryKind.FAVORITES -> tv.own.owntv.core.live.LiveKey.Favorites
     row.kind == DiscoveryKind.HISTORY -> tv.own.owntv.core.live.LiveKey.History
+    row.kind == DiscoveryKind.MINE && row.showAllAs == DiscoveryKind.FAVORITES -> tv.own.owntv.core.live.LiveKey.Favorites
+    row.kind == DiscoveryKind.MINE && row.showAllAs == DiscoveryKind.HISTORY -> tv.own.owntv.core.live.LiveKey.History
     else -> null
 }
 

@@ -23,7 +23,9 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
 internal data class SeriesAiring(val startMs: Long, val stopMs: Long, val channel: String)
 internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE, ON_AIR, THEME, MINE }
 internal data class DiscoveryRow(val kind: DiscoveryKind, val cards: List<DiscoveryCard>, val genre: String? = null,
-    val folder: ProviderFolder? = null, val theme: ShelfTheme? = null) {
+    val folder: ProviderFolder? = null, val theme: ShelfTheme? = null,
+    /** "Mina filmer/serier" only: the full list its "Show all" opens, when a list it was made from was cut off. */
+    val showAllAs: DiscoveryKind? = null) {
     val key: String get() = folder?.let { "provider:${it.stableKey}" } ?: theme?.let { "theme:$it" } ?: "$kind:$genre"
 }
 internal data class DiscoveryShelf(val rows: List<DiscoveryRow> = emptyList(), val rankedAt: Long? = null,
