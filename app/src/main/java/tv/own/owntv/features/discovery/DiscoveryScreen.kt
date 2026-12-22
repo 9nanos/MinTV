@@ -272,6 +272,7 @@ internal fun DiscoveryPosterRow(row: DiscoveryRow, type: MetadataType, rankedAt:
                 StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(card.name), rating = card.rating?.takeIf { it > 0 }?.let { tv.own.owntv.features.shell.components.vodRating(it) },
                     // A film of the series the provider lacks says so instead of its year: it is never read as playable.
                     line = if (card.external && row.kind == DiscoveryKind.COLLECTION) stringResource(R.string.mintv_details_series_missing)
+                    else if (card.lost) stringResource(R.string.mintv_wish_lost)
                     else listOfNotNull(card.year?.toString(),
                         if (card.variants.isNotEmpty()) pluralStringResource(R.plurals.mintv_vod_variants, card.variants.size + 1, card.variants.size + 1) else null,
                         card.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(stringResource(R.string.mintv_team_separator)),
