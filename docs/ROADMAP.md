@@ -53,10 +53,6 @@ med PR-nummer.
 
 ## Spår B – Stabilitet
 
-- [ ] **B19b (P1)** Gör process-death-jobbet blockerande (ta bort
-  `continue-on-error` och lägg checken bland de obligatoriska) när det har gått
-  igenom på main och PR:er i minst ett dygn efter B19 del 1. Räkna med
-  annoteringen "Process-death tab restore (non-blocking)" per jobb.
 - [ ] **B23 (P1)** ⏸ Frysdetektering i huvudspelaren (kräver riktig enhet och ström för att
   verifiera ett nytt ingrepp mitt i en film). Granskat 2026-12-20 (Core-pin `ad5b990`): live har
   `FrozenPictureLadder` (återanslut, ny avkodare, annan motor), `NoFrameWatchdog` och
@@ -280,6 +276,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B19b (P1)** Process-death-jobbet är blockerande: steget har inte längre
+  `continue-on-error`, och ett fel fäller jobbet `process-death-regression`. Underlag:
+  alla 64 färdiga körningar sedan B19 del 1 (main och PR:er, 2026-12-20 13:00 till
+  2026-12-22) gick igenom; den enda varningen kom från en gren som inte kompilerade.
+  Checken läggs bland de obligatoriska i branch protection efter merge. PR #PRNR, 2026-12-22.
 - [x] **B24 del 1 (P1)** Sök: ett fel när biblioteket läses (sökning eller
   hoppknapparnas listor) visar felpanelen med "Försök igen" i stället för att
   krascha appen eller se ut som "Inget hittades". Filterknapparna döljs då, så
