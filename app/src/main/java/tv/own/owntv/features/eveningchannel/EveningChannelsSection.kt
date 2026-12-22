@@ -81,6 +81,7 @@ internal fun EveningChannelsSection(
         scope.launch {
             val at = EveningSchedule.at(channel.films, channel.kind.seed, System.currentTimeMillis()) ?: return@launch
             val position = if (fromStart) 0L else at.positionMs
+            EveningPlayback.mark(at.current.film.id)
             if (movieVm.playByIdAsync(at.current.film.id, position) && !movieVm.externalPlayerOn.value) onFullscreenMovie()
         }
     }

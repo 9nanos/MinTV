@@ -378,7 +378,13 @@ class MovieViewModel(
      * minted per play and never equals the stored cmd, so those movies never saved a position at all;
      * and switching profile mid-film wrote the position into the *new* profile's Continue Watching.
      */
-    private data class PlayingRef(val movie: MovieEntity, val profileId: Long, val contentKey: String?)
+    private data class PlayingRef(
+        val movie: MovieEntity,
+        val profileId: Long,
+        val contentKey: String?,
+        /** False for a film joined from an evening channel (C17): it never writes a resume position. */
+        val keepsProgress: Boolean = true,
+    )
 
     private var playingRef: PlayingRef? = null
 
@@ -699,6 +705,8 @@ class MovieViewModel(
     }
 
     fun play(movie: MovieEntity, startPositionMs: Long = 0) {
+        // Taken here, synchronously, so the evening channel's mark belongs to exactly this start.
+        val fromChannel = tv.own.owntv.features.eveningchannel.EveningPlayback.take(movie.id)
         scope.launch {
             val pid = currentProfileId()
             if (pid != null && (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, movie.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, movie.categoryId))) return@launch
@@ -768,7 +776,7 @@ class MovieViewModel(
                 } else null,
             )
             _playingMovie.value = movie
-            playingRef = pid?.let { PlayingRef(movie, it, pinKey) }
+            playingRef = pid?.let { PlayingRef(movie, it, pinKey, keepsProgress = !fromChannel) }
             // The film's TMDB details, looked up after playback has started: its title art for the
             // player bar, and its tmdbId as a stronger match for the OpenSubtitles search.
             val details = runCatchingCancellable { metadata.resolveSafeMovie(movie) }.getOrNull() // Min TV: conservative title match
@@ -942,7 +950,7 @@ class MovieViewModel(
     fun saveProgressNow() {
         val ref = playingRef ?: return
         val m = ref.movie
-        if (player.isLiveContent || !playerIsOn(ref)) return
+        if (!ref.keepsProgress || player.isLiveContent || !playerIsOn(ref)) return
         val pos = player.position.value
         val dur = player.duration.value
         if (pos > 0 && dur > 0) {

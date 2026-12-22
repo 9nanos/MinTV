@@ -125,10 +125,11 @@ med PR-nummer.
   nu/sedan och minuter kvar; OK startar filmen på beräknad position, "Se från början"
   från 0. Tablån är `EveningSchedule` (seedad blandning från fast epok), test:
   `EveningScheduleTest`, `EveningChannelsTest`. Del 2: rad på Hem (QA), sist på Hem,
-  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`). Kvar: kanalerna i Live TV-guiden
+  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`). Del 3:
+  en film som startas från en kvällskanal skriver ingen Fortsätt titta-position
+  (`PendingChannelPlay`). Kvar: kanalerna i Live TV-guiden
   som EPG-rader, "Se från början" och nu/nästa i spelaren (zappa mellan
-  kvällskanalerna), fokusåterställning efter spelaren, att uppspelningen inte
-  skriver Fortsätt titta-position, fler kanaler (t.ex. årtionden via metadata),
+  kvällskanalerna), fokusåterställning efter spelaren, fler kanaler (t.ex. årtionden via metadata),
   och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
@@ -274,12 +275,17 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 - [ ] **F11 (P2)** Guidens klocka rättar sig själv: föreslå rättning när XMLTV
   och leverantörens korta EPG skiljer en hel/halv timme. Del 1 (QA, #157):
   Live-TV:s tidsförskjutningsdialog förväljer förslaget (`GuideClock`). Kvar:
-  samma förslag i Guidens dialog.
+  samma förslag i Guidens dialog (finns redan: `EpgViewModel.guideClockSuggestion`
+  i `EpgScreen`, kontrollerat 2026-12-22). Kvar: släppa ur QA efter test.
 
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **C17 del 3 (P2)** Kvällskanalerna: en film som startas från en kvällskanal
+  (fliken eller Hem-raden) skriver ingen Fortsätt titta-position och syns inte i Googles
+  Watch Next; samma film startad från Film sparar som vanligt. Test `PendingChannelPlayTest`.
+  PR #PRNR, 2026-12-22.
 - [x] **B24 del 1 (P1)** Sök: ett fel när biblioteket läses (sökning eller
   hoppknapparnas listor) visar felpanelen med "Försök igen" i stället för att
   krascha appen eller se ut som "Inget hittades". Filterknapparna döljs då, så

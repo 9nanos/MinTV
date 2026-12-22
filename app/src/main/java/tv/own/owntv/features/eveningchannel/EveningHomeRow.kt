@@ -109,7 +109,10 @@ internal fun EveningHomeRow(state: EveningHomeState, entry: Modifier, onFocused:
                                 .testTag("evening-home-$kind").onFocusChanged { if (it.isFocused) focusedKind = kind },
                             onClick = {
                                 val at = EveningSchedule.at(channel.films, channel.kind.seed, System.currentTimeMillis())
-                                if (at != null) onPlay(at.current.film.id, at.positionMs)
+                                if (at != null) {
+                                    EveningPlayback.mark(at.current.film.id)
+                                    onPlay(at.current.film.id, at.positionMs)
+                                }
                             },
                         ) { focused -> EveningNowLines(channel.kind, on, focused) }
                     }
