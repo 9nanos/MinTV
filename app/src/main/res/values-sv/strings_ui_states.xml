@@ -2,6 +2,9 @@
 <resources>
   <string name="state_downloads_empty_title">Inga nedladdningar</string>
   <string name="state_recordings_empty_title">Inga inspelningar</string>
+  <string name="state_search_failed_title">Sökningen kunde inte läsa biblioteket</string>
+  <string name="state_search_failed_body">Dina kanaler och titlar finns kvar. Försök igen, eller starta om appen om det händer igen.</string>
+  <string name="state_retry">Försök igen</string>
   <string name="state_discovery_empty_title">Inget att upptäcka än</string>
   <string name="state_curated_empty_title">Inga matchande kanaler</string>
   <string name="state_curated_empty_body">Öppna Alla kanaler för att söka i ditt bibliotek.</string>

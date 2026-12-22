@@ -187,9 +187,13 @@ fun StageSearchField(
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun StageKeyHints(hints: List<Pair<String, String>>, modifier: Modifier = Modifier, textSize: Int = 17) {
+fun StageKeyHints(hints: List<Pair<String, String>>, modifier: Modifier = Modifier, textSize: Int = 18) {
     androidx.compose.foundation.layout.FlowRow(
-        modifier,
+        // A plate in the page colour: the hints float over scrolling rows, and bare text printed
+        // straight over a card's title read as one jumbled line on the TV.
+        modifier
+            .background(LocalStagePalette.current.page.copy(alpha = 0.92f), RoundedCornerShape(12.mpx))
+            .padding(horizontal = 14.mpx, vertical = 8.mpx),
         horizontalArrangement = Arrangement.spacedBy(26.mpx),
         verticalArrangement = Arrangement.spacedBy(8.mpx),
     ) {
@@ -205,7 +209,7 @@ fun StageKeyHints(hints: List<Pair<String, String>>, modifier: Modifier = Modifi
                         .then(if (LocalStagePalette.current.isLight) Modifier.border(1.mpx, StageColors.Ink.copy(alpha = 0.1f), RoundedCornerShape(8.mpx)) else Modifier)
                         .padding(horizontal = 8.mpx),
                     contentAlignment = Alignment.Center,
-                ) { Text(key, style = stageText(14, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                ) { Text(key, style = stageText(18, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 Box(Modifier.size(8.mpx, 1.mpx))
                 Text(label, style = stageText(textSize, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
