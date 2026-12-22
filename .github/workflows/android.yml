@@ -457,6 +457,7 @@ jobs:
               ('tv.own.owntv.home.TwitchTokenStorageTest', 'validatedTokensStayEncryptedAndTransientRefreshDoesNotDeleteSignIn'),
               ('tv.own.owntv.home.DiscoveryPresentationTest', 'providerRowsKeepStableIdentityAndOkDoesNotAutoplayOnFocus'),
               ('tv.own.owntv.home.DiscoveryPresentationTest', 'discoveryArrivalKeepsFocusedAppsAndRemoteCanReachInsertedRows'),
+              ('tv.own.owntv.home.DiscoveryPresentationTest', 'seriesOnTheFilmPageOpensTheNextFilmWithTheRemote'),
               ('tv.own.owntv.home.HomeDpadTraversalTest', 'noTeamsChooseTeamsAndBack'),
               ('tv.own.owntv.home.HomeChannelBackFocusTest', 'okOnNonFirstChannelThenBackRestoresSameChannelFocus'),
               ('tv.own.owntv.home.HomeDpadTraversalTest', 'multipleTeamsMatchcenterAndBack'),

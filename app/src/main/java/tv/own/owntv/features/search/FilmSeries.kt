@@ -3,7 +3,10 @@ package tv.own.owntv.features.search
 import android.content.Context
 import java.text.Normalizer
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -19,7 +22,11 @@ import tv.own.owntv.core.metadata.CollectionRef
 import tv.own.owntv.core.metadata.MetadataProvider
 import tv.own.owntv.core.metadata.MovieCollection
 import tv.own.owntv.core.model.MediaType
+import tv.own.owntv.core.metadata.MetadataImages
 import tv.own.owntv.core.repository.ActiveProfileSources
+import tv.own.owntv.core.repository.activeProfileSources
+import tv.own.owntv.features.shell.components.MediaSeriesPart
+import tv.own.owntv.features.shell.components.MediaSeriesUi
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.features.catalog.readCatalog
 import tv.own.owntv.features.metadata.VodTitles
@@ -50,6 +57,31 @@ internal object FilmSeriesMatch {
         return words.all { w -> name.any { it.startsWith(w) } }
     }
 
+    private val tail = Regex("(?i)[\\s-]*(collection|samlingen|samling|filmsamling|kollektion|filmerna)$")
+
+    /** "James Bond Collection" / "James Bond-samlingen" → "James Bond"; the name as-is if nothing is left. */
+    fun shortName(name: String): String = name.trim().replace(tail, "").trim().ifEmpty { name.trim() }
+
+    /**
+     * The details page's series grid: every part, the open film marked, and each other film the provider
+     * has (and does not hide) carrying the copy that OK opens. Parts the provider lacks open nothing.
+     */
+    /**
+     * The copies this profile may see: not hidden one by one, and not in a hidden, locked or (for a
+     * children's profile) adult category. A copy in such a category is neither shown nor opened, so to
+     * the series it is the same as one the provider lacks.
+     */
+    fun allowed(movies: Collection<MovieEntity>, hiddenItems: Set<String>, forbiddenCategories: Set<Long>): Set<Long> =
+        movies.filter { CustomizeKeys.movie(it) !in hiddenItems && (it.categoryId == null || it.categoryId !in forbiddenCategories) }
+            .mapTo(HashSet()) { it.id }
+
+    fun detailsParts(matched: List<Pair<CollectionPart, List<Long>>>, openTmdbId: Int, openable: Set<Long>, seen: Set<Long>,
+        poster: (String?) -> String?): List<MediaSeriesPart> = matched.map { (part, ids) ->
+        val current = part.tmdbId == openTmdbId
+        MediaSeriesPart(part.title, part.year, poster(part.posterPath), ids.isNotEmpty(), ids.any { it in seen }, current,
+            if (current) null else ids.firstOrNull { it in openable })
+    }
+
     /** A catalog row as the matcher sees it. */
     data class Row(val id: Long, val name: String, val year: Int?, val tmdbId: Int?)
 
@@ -74,8 +106,10 @@ internal class FilmSeriesReader(
     private val settings: SettingsRepository,
     private val provider: MetadataProvider,
     private val customize: CustomizationStore,
+    private val scope: CoroutineScope,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
+    private val learning = AtomicBoolean(false)
     private val prefs = context.getSharedPreferences("mintv_film_series", Context.MODE_PRIVATE)
     private val lock = Mutex()
     private val searches = object : LinkedHashMap<String, Pair<Long, List<CollectionRef>>>(32, 0.75f, true) {
@@ -95,12 +129,111 @@ internal class FilmSeriesReader(
             val ids = matched.flatMap { it.second }
             if (matched.count { it.second.isNotEmpty() } < 2) continue
             val byId = db.movieDao().getByIds(ids).associateBy { it.id }
-            val cust = customize.observeVisible(profileId, MediaType.MOVIE).first()
-            val movies = ids.mapNotNull { byId[it] }.filter { CustomizeKeys.movie(it) !in cust.hiddenItems }
+            val allowed = visible(profileId, sources.movieSourceIds, byId.values)
+            val movies = ids.mapNotNull { byId[it] }.filter { it.id in allowed }
             if (movies.size < 2) continue
             return@withContext FoundSeries(collection.name, movies, matched.count { it.second.isEmpty() })
         }
         null
+    }
+
+    /**
+     * The cached collection film [tmdbId] belongs to, without the network: the shelf reads only this. A
+     * stale entry still counts; [learn] refreshes it.
+     */
+    fun cachedFor(tmdbId: Int): MovieCollection? {
+        val id = membership(tmdbId)?.second?.takeIf { it > 0 } ?: return null
+        return prefs.getString("c$id", null)?.let(::decode)?.second
+    }
+
+    /** Whether [tmdbId]'s membership is known and fresh (and its collection, when it has one, still cached). */
+    fun knows(tmdbId: Int): Boolean {
+        val (at, id) = membership(tmdbId) ?: return false
+        return now() - at < COLLECTION_TTL_MS && (id <= 0 || prefs.contains("c$id"))
+    }
+
+    /**
+     * Looks up which collection each film belongs to, at most [LEARN_PER_RUN] metered calls, one run at a
+     * time, in the app scope. [onLearned] runs when a new collection was cached, so the shelf can redraw.
+     */
+    fun learn(tmdbIds: List<Int>, onLearned: () -> Unit) {
+        val todo = tmdbIds.filter { it > 0 && !knows(it) }.distinct().take(LEARN_PER_RUN)
+        if (todo.isEmpty() || !learning.compareAndSet(false, true)) return
+        scope.launch(Dispatchers.IO) {
+            var learned = false
+            try {
+                for (tmdbId in todo) {
+                    val details = provider.movieDetails(tmdbId) ?: break // a failure or an empty budget: try later
+                    val id = details.collection?.id ?: 0
+                    prefs.edit().putString("m$tmdbId", "${now()}:$id").apply()
+                    if (id > 0 && collection(id) != null) learned = true
+                }
+                pruneMemberships()
+            } finally {
+                learning.set(false)
+            }
+            if (learned) onLearned()
+        }
+    }
+
+    /**
+     * The series film [tmdbId] is part of, for its details page: every film of it, which ones the provider
+     * has and which this profile finished. One metered lookup the first time a film is opened, then cached.
+     */
+    suspend fun forFilm(tmdbId: Int): MediaSeriesUi? = withContext(Dispatchers.IO) {
+        if (tmdbId <= 0 || !settings.metadataConfig().enabled) return@withContext null
+        if (!knows(tmdbId)) {
+            val details = provider.movieDetails(tmdbId) ?: return@withContext null
+            val id = details.collection?.id ?: 0
+            prefs.edit().putString("m$tmdbId", "${now()}:$id").apply()
+            if (id > 0) collection(id)
+        }
+        val collection = cachedFor(tmdbId)?.takeIf { it.parts.size >= 2 } ?: return@withContext null
+        val sources = activeProfileSources(settings, db.sourceDao()).first()
+        val found = if (sources.movieSourceIds.isEmpty()) collection.parts.map { it to emptyList<Long>() }
+            else FilmSeriesMatch.match(collection.parts, rows(sources.movieSourceIds, collection.parts))
+        val byId = db.movieDao().getByIds(found.flatMap { it.second }).associateBy { it.id }
+        // A copy in a hidden/locked/adult category is dropped entirely: not "have", not openable.
+        val openable = visible(sources.profileId, sources.movieSourceIds, byId.values)
+        val matched = found.map { (part, ids) -> part to ids.filter { it in openable } }
+        val seen = finished(sources.profileId, matched.flatMap { it.second })
+        MediaSeriesUi(FilmSeriesMatch.shortName(collection.name),
+            FilmSeriesMatch.detailsParts(matched, tmdbId, openable, seen) { MetadataImages.poster(it, "w342") })
+    }
+
+    /** [FilmSeriesMatch.allowed] for [profileId]: its hidden items, hidden and locked categories, and
+     *  for a children's profile the adult ones — the same rule as the shelves and Search. */
+    private suspend fun visible(profileId: Long, sourceIds: List<Long>, movies: Collection<MovieEntity>): Set<Long> {
+        if (movies.isEmpty()) return emptySet()
+        val cust = customize.observeVisible(profileId, MediaType.MOVIE).first()
+        val isKids = db.profileDao().getById(profileId)?.isKids ?: false
+        val forbidden = if (cust.hiddenCategories.isEmpty() && !isKids) emptySet()
+            else tv.own.owntv.core.content.AdultCategoryClassifier.hiddenCategoryIds(
+                db.categoryDao().observe(sourceIds, MediaType.MOVIE).first(), cust.hiddenCategories, isKids)
+        return FilmSeriesMatch.allowed(movies, cust.hiddenItems.keys, forbidden)
+    }
+
+    private suspend fun finished(profileId: Long, ids: List<Long>): Set<Long> {
+        if (profileId < 0 || ids.isEmpty()) return emptySet()
+        val args = mutableListOf<Any>(profileId, MediaType.MOVIE.name)
+        args.addAll(ids)
+        val sql = "SELECT itemId FROM playback_progress WHERE profileId=? AND mediaType=? AND itemId IN (${ids.joinToString(",") { "?" }})" +
+            " AND durationMs>0 AND positionMs >= durationMs * 0.9"
+        return db.readCatalog(sql, args.toTypedArray()) { cursor -> buildSet { while (cursor.moveToNext()) add(cursor.getLong(0)) } }
+    }
+
+    private fun membership(tmdbId: Int): Pair<Long, Int>? {
+        val raw = prefs.getString("m$tmdbId", null) ?: return null
+        val at = raw.substringBefore(':').toLongOrNull() ?: return null
+        val id = raw.substringAfter(':').toIntOrNull() ?: return null
+        return at to id
+    }
+
+    private fun pruneMemberships() {
+        val all = prefs.all.filterKeys { it.startsWith("m") }
+        if (all.size <= MAX_MEMBERSHIPS) return
+        val oldest = all.entries.sortedBy { (it.value as? String)?.substringBefore(':')?.toLongOrNull() ?: 0L }
+        prefs.edit().apply { oldest.take(all.size - MAX_MEMBERSHIPS).forEach { remove(it.key) } }.apply()
     }
 
     private suspend fun collections(q: String): List<CollectionRef>? = lock.withLock {
@@ -171,6 +304,8 @@ internal class FilmSeriesReader(
         const val SEARCH_TTL_MS = 7L * 24 * 60 * 60_000
         const val COLLECTION_TTL_MS = 30L * 24 * 60 * 60_000
         const val MAX_COLLECTIONS = 60
+        const val MAX_MEMBERSHIPS = 400
+        const val LEARN_PER_RUN = 4
         const val SCAN_LIMIT = 200
         const val MOVIE_KEY_PREFIX = "movie:"
         const val MOVIE_TYPE = "movie"

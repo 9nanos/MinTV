@@ -36,6 +36,8 @@ internal fun vodShowAllKey(row: DiscoveryRow): tv.own.owntv.core.live.LiveKey? =
     row.folder != null -> tv.own.owntv.core.live.LiveKey.Folder(row.folder.id)
     row.kind == DiscoveryKind.FAVORITES -> tv.own.owntv.core.live.LiveKey.Favorites
     row.kind == DiscoveryKind.HISTORY -> tv.own.owntv.core.live.LiveKey.History
+    row.kind == DiscoveryKind.MINE && row.showAllAs == DiscoveryKind.FAVORITES -> tv.own.owntv.core.live.LiveKey.Favorites
+    row.kind == DiscoveryKind.MINE && row.showAllAs == DiscoveryKind.HISTORY -> tv.own.owntv.core.live.LiveKey.History
     else -> null
 }
 
@@ -47,7 +49,8 @@ internal fun vodShowAllKey(row: DiscoveryRow): tv.own.owntv.core.live.LiveKey? =
 internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean, movieVm: MovieViewModel,
     seriesVm: SeriesViewModel, onSection: (MainSection) -> Unit, onFullscreen: (MainSection) -> Unit,
     onChildFocused: () -> Unit, onHeader: () -> Unit, onEntry: ((() -> Boolean)?) -> Unit,
-    onSearch: () -> Unit, modifier: Modifier = Modifier) {
+    onSearch: () -> Unit, modifier: Modifier = Modifier,
+    onGoToChannel: ((tv.own.owntv.core.database.entity.ChannelEntity) -> Unit)? = null) {
     val settings: SettingsRepository = koinInject()
     val db: OwnTVDatabase = koinInject()
     val custom: CustomizationStore = koinInject()
@@ -144,8 +147,10 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
             val locked = libraryKey.takeIf { mode == NativeVodMode.LIBRARY }
             if (type == MetadataType.MOVIE) MoviesScreen({ onFullscreen(MainSection.MOVIES) }, onChildFocused, lockedKey = locked,
                 onEntryHook = { childEntry = it }, onDetailsClosed = { if (mode == NativeVodMode.MOVIE_DETAILS) landing() })
+            // F10: the series page's "21:00 on SVT2" needs the way to the channel, or it is never shown.
             else SeriesScreen({ onFullscreen(MainSection.SERIES) }, onChildFocused, lockedKey = locked,
-                onEntryHook = { childEntry = it }, onSeriesClosed = { if (mode == NativeVodMode.SERIES_DETAILS) landing() })
+                onEntryHook = { childEntry = it }, onSeriesClosed = { if (mode == NativeVodMode.SERIES_DETAILS) landing() },
+                onGoToChannel = onGoToChannel)
         }
         variants?.let { card -> ProviderVariantPicker(card,
             onSelect = { variants = null; title(it.copy(variants = emptyList())) },
