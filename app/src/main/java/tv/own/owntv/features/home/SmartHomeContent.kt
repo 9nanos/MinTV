@@ -227,8 +227,9 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
                     }
                 }.onFocusChanged { if (it.hasFocus) onFocused() }.focusGroup()) {
             item(key = "smart-hero") {
-                Column(verticalArrangement = Arrangement.spacedBy(20.mpx)) {
-                TvText(stringResource(R.string.mintv_smart_evening), size = 34, bold = true)
+                // No "Din kväll" heading above the card (owner, 2026-12-22): the card's eyebrow already says
+                // what it is, and the 64 px are what Home needs to fit on one screen.
+                Column {
                 SmartHomeHero(current, guide, onLive, onResume, onEpisodes, onTv, onGuide, onSources,
                     nav.section(0), heroSource, pendingSourcePress, companionFocus, matchday) { nav.selected = 0 }
                 }
@@ -330,7 +331,9 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
                     time(it.startMs) + stringResource(R.string.mintv_v08_separator) + it.title), size = TvType.Meta, color = MinTvMuted, lines = 1) }
             }
         }
-        else Column(Modifier.onFocusChanged { if (it.hasFocus) onHeroFocus() }.weight(3.8f).heightIn(min = 220.mpx * scale).background(MinTvCard, RoundedCornerShape(24.mpx)).padding(26.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
+        else Row(Modifier.onFocusChanged { if (it.hasFocus) onHeroFocus() }.weight(3.8f).heightIn(min = 220.mpx * scale).background(MinTvCard, RoundedCornerShape(24.mpx)).padding(26.mpx).focusGroup(),
+            horizontalArrangement = Arrangement.spacedBy(28.mpx)) {
+        Column(Modifier.weight(2.4f), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
             TvText(stringResource(smartHeroEyebrow(snapshot)), size = TvType.Meta, color = MinTvTeal, bold = true, lines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.mpx)) {
                 if (resume == null && live != null) HomeChannelLogo(live.name, info?.logo ?: live.displayLogoUrl, Modifier.size(64.mpx))
@@ -352,9 +355,9 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
             } else if (live != null) Box(Modifier.fillMaxWidth().height(6.mpx)) {
                 info?.now?.let { ProgrammeProgress(it.progress(guide.at), Modifier.widthIn(max = 640.mpx)) }
             }
-            if (resume == null && live != null) TvText(
-                info?.next?.let { stringResource(R.string.mintv_live_next, time(it.startMs) + stringResource(R.string.mintv_v08_separator) + it.title) }
-                    ?: stringResource(if (info?.now == null) R.string.mintv_live_no_programme else R.string.mintv_next_not_available),
+            // What comes next stands in the side panel; here only the honest "nothing in the guide".
+            if (resume == null && live != null && info?.next == null) TvText(
+                stringResource(if (info?.now == null) R.string.mintv_live_no_programme else R.string.mintv_next_not_available),
                 size = TvType.Meta, color = MinTvMuted, lines = 1)
             Row(horizontalArrangement = Arrangement.spacedBy(14.mpx)) {
                 val action = smartHeroAction(snapshot)
@@ -365,10 +368,21 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
                         Modifier.logicalChannelKeys({ onLive(live) }, { onSource(live, it, false) }, pendingSourcePress) else Modifier), primary = true)
                 if (resume?.seriesId != null) SmartAction(stringResource(R.string.mintv_smart_episodes), { onEpisodes(resume.seriesId) })
                 else if (live != null) SmartAction(stringResource(R.string.mintv_guide), onGuide)
-                if (resume != null && live != null) SmartAction(stringResource(R.string.mintv_smart_last_tv), { onLive(live) },
-                    Modifier.testTag("smart-last-live").focusRequester(companionFocus).then(if (onSource != null)
-                        Modifier.logicalChannelKeys({ onLive(live) }, { onSource(live, it, true) }, pendingSourcePress) else Modifier))
             }
+        }
+        // The card's last third (owner: "33 % tomt till höger"): what the user may want instead, one ▶ away.
+        // A started title: the channel last watched, live, as a card. A live channel: what comes after it.
+        Column(Modifier.weight(1.2f), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
+            if (resume != null && live != null) {
+                TvText(stringResource(R.string.mintv_smart_last_tv), size = TvType.Meta, color = MinTvMuted, bold = true, lines = 1)
+                SmartChannelCard(SmartChannel("last-live", live.name, live), guide.rows[live.homeEpgKey()], guide.at, { onLive(live) },
+                    Modifier.fillMaxWidth().testTag("smart-last-live").focusRequester(companionFocus).then(if (onSource != null)
+                        Modifier.logicalChannelKeys({ onLive(live) }, { onSource(live, it, true) }, pendingSourcePress) else Modifier))
+            } else if (resume == null && live != null) info?.next?.let { next ->
+                TvText(stringResource(R.string.mintv_live_next, time(next.startMs)), size = TvType.Meta, color = MinTvMuted, bold = true, lines = 1)
+                TvText(next.title, size = TvType.Title, bold = true, lines = 2)
+            }
+        }
         }
     }
 }
@@ -381,9 +395,9 @@ private fun SmartChannelCard(item: SmartChannel, info: SwedishRowInfo?, at: Long
 
 @Composable
 internal fun SmartResumeCard(item: SmartResume, play: () -> Unit, modifier: Modifier, onLongClick: (() -> Unit)? = null) {
-    SmartCard(play, modifier.heightIn(min = 100.mpx), onLongClick) {
+    SmartCard(play, modifier.heightIn(min = 84.mpx), onLongClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.mpx)) {
-            SmartResumeIdentity(item, 96.mpx)
+            SmartResumeIdentity(item, 78.mpx)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.mpx)) {
                 TvText(item.seriesTitle ?: item.title, size = TvType.Body, bold = true, lines = 1)
                 SmartResumeLine(item)

@@ -562,6 +562,8 @@ class ProductionStartupTest {
                 // Min TV 0.21: Film and Serier are top tabs of their own; no Film/Serier sub-navigation.
                 compose.onNodeWithTag("top-MOVIES").performClick()
                 compose.onNodeWithTag("sub-MOVIES").assertDoesNotExist()
+                // The owner reviews every tab from these captures: Film with its scene and shelves too.
+                nativeCapture("movies")
                 compose.onNodeWithTag("top-SERIES").performClick()
                 compose.onNodeWithTag("top-SERIES").assertIsSelected()
                 compose.onNodeWithTag("sub-SERIES").assertDoesNotExist()
