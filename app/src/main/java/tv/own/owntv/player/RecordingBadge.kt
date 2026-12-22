@@ -24,9 +24,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import org.koin.compose.koinInject
@@ -96,8 +94,9 @@ fun RecordingBadge(modifier: Modifier = Modifier) {
         Text(
             text = stringResource(R.string.recording_badge),
             color = hudInk,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
+            style = tv.own.owntv.ui.theme.stageText(18, 700),
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
         )
     }
 }

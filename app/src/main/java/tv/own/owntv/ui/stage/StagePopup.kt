@@ -167,7 +167,7 @@ private fun StagePopupHeading(title: String?, eyebrow: String?, accent: Boolean,
             if (icon != null) OwnTVIcon(icon, if (accent) a.accent else StageColors.Dim, Modifier.size(20.mpx))
             Text(
                 eyebrow,
-                style = if (accent) stageText(19, 700) else stageText(15, 800, 0.12.em),
+                style = if (accent) stageText(19, 700) else stageText(18, 800, 0.12.em),
                 color = if (accent) a.accent else StageColors.Dim,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
@@ -238,10 +238,10 @@ fun StagePopupOption(
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 if (subtitle != null) {
-                    Text(subtitle, style = stageText(15, 500), color = StageColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(subtitle, style = stageText(18, 500), color = StageColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (status != null) {
-                    Text(status, style = stageText(15, 700), color = if (statusColor == Color.Unspecified) StageColors.Muted else statusColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(status, style = stageText(18, 700), color = if (statusColor == Color.Unspecified) StageColors.Muted else statusColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (value != null) {
@@ -300,7 +300,7 @@ fun StagePopupDivider() {
 @Composable
 fun StagePopupLabel(text: String, modifier: Modifier = Modifier) {
     Text(
-        text, style = stageText(14, 800, 0.12.em), color = StageColors.Dim,
+        text, style = stageText(18, 800, 0.12.em), color = StageColors.Dim,
         maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = modifier.padding(top = 6.mpx, bottom = 10.mpx),
     )
