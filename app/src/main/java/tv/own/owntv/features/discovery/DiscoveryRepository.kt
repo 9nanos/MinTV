@@ -28,7 +28,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
     private val customize: CustomizationStore, private val provider: MetadataProvider, private val schedule: TrendingScheduleStore,
     private val wishlist: WishlistStore, private val visits: VisitStore, private val shadows: FavoriteShadowStore,
     private val seasonWatches: tv.own.owntv.features.series.SeasonWatchStore,
-    private val onAir: tv.own.owntv.features.series.SeriesOnAirReader? = null) {
+    private val onAir: tv.own.owntv.features.series.SeriesOnAirReader? = null,
+    private val filmSeries: tv.own.owntv.features.search.FilmSeriesReader? = null) {
     private val mutex = Mutex()
     private var retryAt = 0L
     private val revision = MutableStateFlow(0L)
@@ -128,6 +129,20 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             db.readCatalog("SELECT COUNT(*) FROM episodes WHERE seriesId=? AND airDateMs>? AND airDateMs<=?",
                 arrayOf<Any>(id, watched, System.currentTimeMillis())) { cursor -> if (cursor.moveToNext()) newEpisodes[id] = cursor.getInt(0) }
         }
+        // Filmserier: the TMDB collections of the films this profile watched or saved, as far as cached.
+        val seriesSeeds = ArrayList<Int>()
+        val seedIds = (historyRank.keys.sortedBy { historyRank.getValue(it) } + favoriteRank.keys.sortedBy { favoriteRank.getValue(it) }).distinct()
+        if (type == MetadataType.MOVIE && metadataEnabled && filmSeries != null && seedIds.isNotEmpty()) {
+            val tmdbOf = HashMap<Long, Int>()
+            db.readCatalog("SELECT c.id,m.tmdbId FROM $table c$join WHERE c.id IN (${seedIds.joinToString(",") { "?" }}) AND m.tmdbId IS NOT NULL",
+                (listOf<Any>(metadataType, cachePrefix) + seedIds).toTypedArray()) { cursor ->
+                while (cursor.moveToNext()) tmdbOf[cursor.getLong(0)] = cursor.getInt(1)
+            }
+            seedIds.mapNotNullTo(seriesSeeds) { tmdbOf[it] }
+        }
+        val seriesCollections = seriesSeeds.distinct().mapNotNull { filmSeries?.cachedFor(it) }.distinctBy { it.id }
+        val seriesWanted = FilmSeriesShelf.Wanted(seriesCollections)
+        val seriesCards = ArrayList<DiscoveryCard>()
         val badgeNow = System.currentTimeMillis()
         val favoriteCards = ArrayList<DiscoveryCard>(); val historyCards = ArrayList<DiscoveryCard>()
         val wishes = if (metadataEnabled && !owner.isKids) wishlist.read(profile).filter { it.type == type } else emptyList()
@@ -174,6 +189,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                         c.copy(badge = PosterBadges.of(type, c.addedAt, c.completed, since, badgeNow, lastWatched[c.id], newEpisodes[c.id] ?: 0),
                             backdrop = cachedBackdrop ?: providerBackdrop)
                     }
+                    if (!seriesWanted.isEmpty && seriesWanted.keeps(card)) seriesCards += card
                     collector.add(card)
                     themes.add(card, folders[card.categoryId]?.name)
                     if (card.id in favoriteRank) favoriteCards += card
@@ -208,8 +224,11 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             }.sortedBy { it.airing?.startMs }
         } else emptyList()
         val onAirRow = if (airing.isEmpty()) emptyList() else listOf(DiscoveryRow(DiscoveryKind.ON_AIR, airing))
-        val rows = LivingShelf.arrange(onAirRow + personal + folderCollector.rows() + collector.rows() + themes.rows(), System.currentTimeMillis())
-        val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING && it.kind != DiscoveryKind.ON_AIR }).flatMap { it.cards }
+        val seriesRows = FilmSeriesShelf.rows(seriesCollections, seriesCards)
+        // Films not yet looked up: learn their collections in the background and redraw once one is new.
+        if (seriesSeeds.isNotEmpty()) filmSeries?.learn(seriesSeeds.take(12)) { revision.value += 1 }
+        val rows = LivingShelf.arrange(onAirRow + personal + seriesRows + folderCollector.rows() + collector.rows() + themes.rows(), System.currentTimeMillis())
+        val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING && it.kind != DiscoveryKind.ON_AIR && it.kind != DiscoveryKind.COLLECTION }).flatMap { it.cards }
             .filterNot { it.external }
             .distinctBy { it.stableKey }.take(6)
         var hero: DiscoveryHero? = null

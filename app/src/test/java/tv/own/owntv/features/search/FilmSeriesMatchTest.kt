@@ -36,4 +36,10 @@ class FilmSeriesMatchTest {
         assertEquals(listOf(12L), matched[3])
         assertEquals(emptyList<Long>(), matched[4])
     }
+
+    @Test fun theCollectionWordFallsOffTheRowHeading() {
+        assertEquals("James Bond", FilmSeriesMatch.shortName("James Bond Collection"))
+        assertEquals("James Bond", FilmSeriesMatch.shortName("James Bond-samlingen"))
+        assertEquals("Collection", FilmSeriesMatch.shortName("Collection"))
+    }
 }

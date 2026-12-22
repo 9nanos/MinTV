@@ -271,7 +271,7 @@ internal fun DiscoveryPosterRow(row: DiscoveryRow, type: MetadataType, rankedAt:
 
 /** The heading of a discovery row: the provider folder or genre name, else what the row is. */
 @Composable
-internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = row.folder?.name ?: row.genre ?: stringResource(when (row.kind) {
+internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = row.folder?.name ?: row.label ?: row.genre ?: stringResource(when (row.kind) {
     DiscoveryKind.FAVORITES -> R.string.mintv_v021_favorites_row
     DiscoveryKind.HISTORY -> R.string.mintv_v021_history_row
     DiscoveryKind.PROVIDER -> R.string.mintv_provider_folder
@@ -285,6 +285,7 @@ internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = 
     DiscoveryKind.MISSING -> R.string.mintv_wish_missing_row
     DiscoveryKind.NEW_SINCE -> R.string.mintv_new_since_row
     DiscoveryKind.ON_AIR -> R.string.mintv_onair_row
+    DiscoveryKind.COLLECTION -> R.string.mintv_film_series_row
     DiscoveryKind.THEME -> when (row.theme) {
         ShelfTheme.SWEDISH -> R.string.mintv_theme_swedish
         ShelfTheme.SWEDISH_KIDS -> R.string.mintv_theme_swedish_kids

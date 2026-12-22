@@ -274,7 +274,7 @@ class SearchViewModel internal constructor(
         val hit = try { filmSeries.find(pid, ctx.value, q) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (_: Exception) { null } ?: return found
-        _series.value = SeriesHits(hit.name, hit.movies.map { it.id }, hit.missing)
+        _series.value = SeriesHits(FilmSeriesMatch.shortName(hit.name), hit.movies.map { it.id }, hit.missing)
         return found.copy(movies = (hit.movies + found.movies).distinctBy { it.id })
     }
 

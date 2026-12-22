@@ -3,7 +3,10 @@ package tv.own.owntv.features.search
 import android.content.Context
 import java.text.Normalizer
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -50,6 +53,11 @@ internal object FilmSeriesMatch {
         return words.all { w -> name.any { it.startsWith(w) } }
     }
 
+    private val tail = Regex("(?i)[\\s-]*(collection|samlingen|samling|filmsamling|kollektion|filmerna)$")
+
+    /** "James Bond Collection" / "James Bond-samlingen" → "James Bond"; the name as-is if nothing is left. */
+    fun shortName(name: String): String = name.trim().replace(tail, "").trim().ifEmpty { name.trim() }
+
     /** A catalog row as the matcher sees it. */
     data class Row(val id: Long, val name: String, val year: Int?, val tmdbId: Int?)
 
@@ -74,8 +82,10 @@ internal class FilmSeriesReader(
     private val settings: SettingsRepository,
     private val provider: MetadataProvider,
     private val customize: CustomizationStore,
+    private val scope: CoroutineScope,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
+    private val learning = AtomicBoolean(false)
     private val prefs = context.getSharedPreferences("mintv_film_series", Context.MODE_PRIVATE)
     private val lock = Mutex()
     private val searches = object : LinkedHashMap<String, Pair<Long, List<CollectionRef>>>(32, 0.75f, true) {
@@ -101,6 +111,59 @@ internal class FilmSeriesReader(
             return@withContext FoundSeries(collection.name, movies, matched.count { it.second.isEmpty() })
         }
         null
+    }
+
+    /**
+     * The cached collection film [tmdbId] belongs to, without the network: the shelf reads only this. A
+     * stale entry still counts; [learn] refreshes it.
+     */
+    fun cachedFor(tmdbId: Int): MovieCollection? {
+        val id = membership(tmdbId)?.second?.takeIf { it > 0 } ?: return null
+        return prefs.getString("c$id", null)?.let(::decode)?.second
+    }
+
+    /** Whether [tmdbId]'s membership is known and fresh (and its collection, when it has one, still cached). */
+    fun knows(tmdbId: Int): Boolean {
+        val (at, id) = membership(tmdbId) ?: return false
+        return now() - at < COLLECTION_TTL_MS && (id <= 0 || prefs.contains("c$id"))
+    }
+
+    /**
+     * Looks up which collection each film belongs to, at most [LEARN_PER_RUN] metered calls, one run at a
+     * time, in the app scope. [onLearned] runs when a new collection was cached, so the shelf can redraw.
+     */
+    fun learn(tmdbIds: List<Int>, onLearned: () -> Unit) {
+        val todo = tmdbIds.filter { it > 0 && !knows(it) }.distinct().take(LEARN_PER_RUN)
+        if (todo.isEmpty() || !learning.compareAndSet(false, true)) return
+        scope.launch(Dispatchers.IO) {
+            var learned = false
+            try {
+                for (tmdbId in todo) {
+                    val details = provider.movieDetails(tmdbId) ?: break // a failure or an empty budget: try later
+                    val id = details.collection?.id ?: 0
+                    prefs.edit().putString("m$tmdbId", "${now()}:$id").apply()
+                    if (id > 0 && collection(id) != null) learned = true
+                }
+                pruneMemberships()
+            } finally {
+                learning.set(false)
+            }
+            if (learned) onLearned()
+        }
+    }
+
+    private fun membership(tmdbId: Int): Pair<Long, Int>? {
+        val raw = prefs.getString("m$tmdbId", null) ?: return null
+        val at = raw.substringBefore(':').toLongOrNull() ?: return null
+        val id = raw.substringAfter(':').toIntOrNull() ?: return null
+        return at to id
+    }
+
+    private fun pruneMemberships() {
+        val all = prefs.all.filterKeys { it.startsWith("m") }
+        if (all.size <= MAX_MEMBERSHIPS) return
+        val oldest = all.entries.sortedBy { (it.value as? String)?.substringBefore(':')?.toLongOrNull() ?: 0L }
+        prefs.edit().apply { oldest.take(all.size - MAX_MEMBERSHIPS).forEach { remove(it.key) } }.apply()
     }
 
     private suspend fun collections(q: String): List<CollectionRef>? = lock.withLock {
@@ -171,6 +234,8 @@ internal class FilmSeriesReader(
         const val SEARCH_TTL_MS = 7L * 24 * 60 * 60_000
         const val COLLECTION_TTL_MS = 30L * 24 * 60 * 60_000
         const val MAX_COLLECTIONS = 60
+        const val MAX_MEMBERSHIPS = 400
+        const val LEARN_PER_RUN = 4
         const val SCAN_LIMIT = 200
         const val MOVIE_KEY_PREFIX = "movie:"
         const val MOVIE_TYPE = "movie"
