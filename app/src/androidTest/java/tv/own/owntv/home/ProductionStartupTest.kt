@@ -149,6 +149,133 @@ class ProductionStartupTest {
         db.historyDao().record(WatchHistoryEntity(profileId = 7, mediaType = MediaType.LIVE, itemId = 101001))
     }
 
+    /**
+     * Filmserier with TMDB refusing every call (beta 5: HTTP 403), by remote only. A local stand-in answers
+     * 403 to all metadata calls. "bond" must still find the series: the films named "James Bond <title>"
+     * and the films whose names never say Bond, by title and year. OK on a film opens its page with Play
+     * focused and the series row listing the other films. Each step leaves a screenshot (bond-N-*.png).
+     */
+    @Test fun remoteOnlyBondSearchWithoutTmdbOpensFilmAndSeries(): Unit = runBlocking {
+        assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
+        val films = listOf(
+            MovieEntity(id = 5101, sourceId = 101, name = "James Bond A View To A Kill [Multi-Subs] [1985]", year = 1985, rating = 6.2, streamUrl = "http://127.0.0.1:9/movie/5101"),
+            MovieEntity(id = 5102, sourceId = 101, name = "James Bond Octopussy [Multi-Subs]", rating = 6.3, streamUrl = "http://127.0.0.1:9/movie/5102"),
+            MovieEntity(id = 5103, sourceId = 101, name = "James Bond Diamonds Are Forever [Multi-Subs] [1971]", year = 1971, streamUrl = "http://127.0.0.1:9/movie/5103"),
+            MovieEntity(id = 5104, sourceId = 101, name = "James Bond The Spy Who Loved Me [Multi-Subs] [1977]", year = 1977, streamUrl = "http://127.0.0.1:9/movie/5104"),
+            MovieEntity(id = 5105, sourceId = 101, name = "Tomorrow Never Dies [1997]", year = 1997, streamUrl = "http://127.0.0.1:9/movie/5105"),
+            MovieEntity(id = 5106, sourceId = 101, name = "Skyfall [EN]", year = 2012, streamUrl = "http://127.0.0.1:9/movie/5106"),
+            MovieEntity(id = 5107, sourceId = 101, name = "Skyfall Kitchen [2019]", year = 2019, streamUrl = "http://127.0.0.1:9/movie/5107"))
+        db.movieDao().insertAll(films)
+        // Every metadata call is refused, as the signed beta's service refuses it.
+        val refused = java.util.concurrent.atomic.AtomicInteger()
+        val server = java.net.ServerSocket(0, 16, java.net.InetAddress.getByName("127.0.0.1"))
+        val serving = Thread {
+            while (!server.isClosed) {
+                val socket = runCatching { server.accept() }.getOrNull() ?: break
+                runCatching {
+                    socket.use { s ->
+                        val reader = s.getInputStream().bufferedReader()
+                        while (reader.readLine()?.isNotEmpty() == true) Unit
+                        val body = """{"error":"forbidden"}"""
+                        s.getOutputStream().write(("HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\n" +
+                            "Connection: close\r\n\r\n$body").toByteArray())
+                        refused.incrementAndGet()
+                    }
+                }
+            }
+        }.apply { isDaemon = true; start() }
+        settings.setMetadataMode(tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
+        settings.setMetadataServerUrl("http://127.0.0.1:${server.localPort}")
+        val shots = File(app.getExternalFilesDir(null), "startup-screenshots").apply { mkdirs() }
+        fun shot(name: String) {
+            compose.waitForIdle()
+            val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: return
+            File(shots, "bond-$name.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            bitmap.recycle()
+        }
+        try {
+            val intent = app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!
+            ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+                compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+                compose.waitUntil(30_000) { runCatching { compose.onNodeWithTag("top-HOME").assertIsFocused(); true }.getOrDefault(false) }
+                val trace = StringBuilder()
+                fun focused() = compose.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false)
+                // The film page is a window of its own: every focused node's tags, nearest first.
+                fun focusedTags(): List<String> = focused().flatMap { n ->
+                    generateSequence(n) { it.parent }.mapNotNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) }.toList()
+                }
+                fun focusedTag(): String = focusedTags().firstOrNull() ?: "?"
+                fun has(text: String) = compose.onAllNodes(hasText(text, substring = true, ignoreCase = true))
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                fun fail(message: String): Nothing {
+                    shot("failed")
+                    throw AssertionError("$message\nFOKUS NU: ${focusedTags().take(4)}\nNEKADE ANROP: ${refused.get()}\nSPÅR:\n$trace")
+                }
+                fun press(code: Int) {
+                    compose.waitForIdle()
+                    instrumentation.sendKeyDownUpSync(code)
+                    compose.waitForIdle()
+                    runCatching { compose.waitUntil(3_000) { focused().isNotEmpty() } }
+                    trace.append("${KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")} → ${focusedTag()}\n")
+                    if (focused().isEmpty()) fail("Fokus tappades")
+                }
+
+                // 1. Search from the top row, "bond" typed as on the TV keyboard.
+                repeat(10) { if (focusedTag() != "header-search") press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+                if (focusedTag() != "header-search") fail("Sökknappen i toppraden nås inte med ▶")
+                press(KeyEvent.KEYCODE_DPAD_CENTER)
+                press(KeyEvent.KEYCODE_DPAD_DOWN)
+                if (focusedTag() != "search-field") fail("▼ från Sök når inte sökfältet")
+                val field = compose.onNode(hasSetTextAction() and (hasTestTag("search-field") or hasAnyAncestor(hasTestTag("search-field"))))
+                field.performTextInput("bond")
+
+                // 2. The series: the four "James Bond …" films and the two that never say Bond, not the namesake.
+                runCatching { compose.waitUntil(15_000) { exists("search-row-m5105") && exists("search-row-m5106") } }
+                    .onFailure { fail("Sök på \"bond\" visar inte filmerna utan Bond i namnet (Tomorrow Never Dies, Skyfall)") }
+                for (id in listOf(5101, 5102, 5103, 5104)) if (!exists("search-row-m$id")) fail("Sök på \"bond\" saknar film $id")
+                if (exists("search-row-m5107")) fail("Sök på \"bond\" tog med en annan film som heter nästan likadant (Skyfall Kitchen 2019)")
+                if (!has("James Bond")) fail("Sök visar inte filmseriens namn")
+                shot("1-sok")
+                field.performImeAction()
+                runCatching { compose.waitUntil(3_000) { focusedTag().startsWith("search-row-m") } }
+                if (!focusedTag().startsWith("search-row-m")) fail("Sök på tangentbordet flyttar inte fokus till svaren")
+                repeat(12) { if (focusedTag() != "search-row-m5101") press(KeyEvent.KEYCODE_DPAD_DOWN) }
+                if (focusedTag() != "search-row-m5101") fail("A View To A Kill nås inte med ▼ bland svaren")
+                shot("2-vald-film")
+
+                // 3. OK opens the film's page, Play focused, the series row with the other films.
+                press(KeyEvent.KEYCODE_DPAD_CENTER)
+                runCatching { compose.waitUntil(15_000) { exists("details-play") } }.onFailure { fail("OK på filmen i Sök öppnade inte filmsidan") }
+                runCatching { compose.waitUntil(5_000) { "details-play" in focusedTags() } }
+                if ("details-play" !in focusedTags()) fail("Filmsidan öppnar inte med Spela upp markerad")
+                var seriesLabel = ""
+                scenario.onActivity { seriesLabel = it.getString(R.string.mintv_details_series, "James Bond") }
+                runCatching { compose.waitUntil(15_000) { has(seriesLabel) } }.onFailure { fail("Filmsidan visar ingen rad \"$seriesLabel\"") }
+                for (title in listOf("Octopussy", "Tomorrow Never Dies", "Skyfall", "Diamonds Are Forever"))
+                    if (!has(title)) fail("Serieraden saknar $title")
+                shot("3-filmsida")
+                press(KeyEvent.KEYCODE_DPAD_DOWN)
+                shot("4-serierad")
+
+                // 4. Back closes the page; the film is still where Search put it.
+                var backs = 0
+                while (exists("details-play") && backs < 2) { press(KeyEvent.KEYCODE_BACK); backs++ }
+                if (exists("details-play")) fail("Tillbaka stänger inte filmsidan")
+                shot("5-tillbaka")
+                instrumentation.sendStatus(0, android.os.Bundle().apply {
+                    putString("stream", "\nFJÄRRKONTROLLSPÅR (Bond utan TMDB, ${refused.get()} nekade anrop)\n$trace")
+                })
+            }
+        } finally {
+            settings.setMetadataServerUrl("")
+            server.close()
+            serving.join(2_000)
+            db.openHelper.writableDatabase.execSQL("DELETE FROM movies WHERE id IN (${films.joinToString(",") { it.id.toString() }})")
+        }
+    }
+
     @Test fun liveEntryMatrixKeepsRealDecoderAliveAcrossFullscreenDisposal(): Unit = runBlocking {
         fun pressRemote(code: Int) {
             compose.waitForIdle()
