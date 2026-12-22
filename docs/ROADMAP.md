@@ -66,6 +66,17 @@ med PR-nummer.
 - [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
   med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
   via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
+- [x] **B30 (P1)** Kanalen ger aldrig upp: när livemotorn gett upp (8 försök eller 2 minuter) visar
+  spelaren en lugn skylt med tiden för nästa försök i stället för felskärmen, och försöker själv igen
+  (15 s, sedan var 30 s; en gång i minuten när fjärrkontrollen legat orörd i 10 minuter) tills kanalen
+  spelar eller tittaren byter kanal. Varje försök öppnar samma ström igen, så leverantörens gräns för
+  samtidiga anslutningar påverkas inte. Inspelningskonflikter, avkodarfel och trasiga filer behåller
+  sin felskärm. Reservström (F3) byter fortfarande först. `PatientRetry`, `PatientSign`, test
+  `PatientRetryTest`.
+- [ ] **B31 (P1)** Varför hackar det? Vid upprepade avbrott säger spelaren på vanlig svenska om
+  orsaken är leverantören, nätet eller boxen, men bara när mätvärdena stöder det (strömmens bitrate
+  mot vad som faktiskt kommer fram, wifi-signalen, tappade bildrutor); annars "orsaken är okänd".
+  Kräver att Core visar levererad takt och strömmens bitrate (bygger på F9-datan).
 
 ## Spår C – Funktioner
 
