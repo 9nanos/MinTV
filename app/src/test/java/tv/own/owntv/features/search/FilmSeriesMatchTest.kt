@@ -191,4 +191,16 @@ class FilmSeriesMatchTest {
         val shown = FilmSeriesMatch.detailsParts(matched, 1, setOf(10L), emptySet(), own = { ids -> ids.firstOrNull()?.let { "own$it" } }) { it }
         assertEquals(listOf("own10", null), shown.map { it.posterUrl })
     }
+
+    /** "Untitled …" with no year, or a film due next year, is not shown as missing; one the provider has stays. */
+    @Test fun anUnreleasedFilmIsNotMissing() {
+        val matched = listOf(
+            CollectionPart(1, "Out", null, 2021, null) to emptyList(),
+            CollectionPart(2, "Untitled", null, null, null) to emptyList(),
+            CollectionPart(3, "Next year", null, 2027, null) to emptyList(),
+            CollectionPart(4, "Early copy", null, 2027, null) to listOf(40L),
+        )
+        val shown = FilmSeriesMatch.detailsParts(matched, 1, setOf(40L), emptySet(), thisYear = 2026) { null }
+        assertEquals(listOf("Out", "Early copy"), shown.map { it.title })
+    }
 }

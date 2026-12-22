@@ -87,7 +87,9 @@ internal object FilmSeriesMatch {
         parts.filter { p -> (years == null || p.year?.let { it in years } == true) && (onlyTmdbIds == null || p.tmdbId in onlyTmdbIds) }
 
     fun detailsParts(matched: List<Pair<CollectionPart, List<Long>>>, openTmdbId: Int, openable: Set<Long>, seen: Set<Long>,
-        own: (List<Long>) -> String? = { null }, poster: (String?) -> String?): List<MediaSeriesPart> = matched.map { (part, ids) ->
+        own: (List<Long>) -> String? = { null }, thisYear: Int = Int.MAX_VALUE, poster: (String?) -> String?): List<MediaSeriesPart> =
+        // A film not out yet ("Untitled …", no year or a later one) is not "missing": it is left out until released.
+        matched.filter { (part, ids) -> ids.isNotEmpty() || (part.year?.let { it <= thisYear } == true) }.map { (part, ids) ->
         val current = part.tmdbId == openTmdbId
         MediaSeriesPart(part.title, part.year, poster(part.posterPath) ?: own(ids), ids.isNotEmpty(), ids.any { it in seen }, current,
             if (current) null else ids.firstOrNull { it in openable })
@@ -200,7 +202,10 @@ internal class FilmSeriesReader(
         val byId = db.movieDao().getByIds(ids).associateBy { it.id }
         val allowed = visible(profileId, sources.movieSourceIds, byId.values)
         val movies = ids.mapNotNull { byId[it] }.filter { it.id in allowed }
-        return if (movies.size < minimum) null else movies to matched.count { it.second.isEmpty() }
+        val thisYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+        // Missing = released and not held: a film still to come is not counted.
+        return if (movies.size < minimum) null
+            else movies to matched.count { (part, ids) -> ids.isEmpty() && part.year?.let { it <= thisYear } == true }
     }
 
     /**
@@ -368,7 +373,8 @@ internal class FilmSeriesReader(
         val seen = finished(sources.profileId, matched.flatMap { it.second })
         // A built-in series has no TMDB posters: a film the provider has shows the provider's own.
         MediaSeriesUi(FilmSeriesMatch.shortName(collection.name),
-            FilmSeriesMatch.detailsParts(matched, tmdbId, openable, seen, own = { ids -> ids.firstNotNullOfOrNull { byId[it]?.posterUrl } }) {
+            FilmSeriesMatch.detailsParts(matched, tmdbId, openable, seen, own = { ids -> ids.firstNotNullOfOrNull { byId[it]?.posterUrl } },
+                thisYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)) {
                 MetadataImages.poster(it, "w342")
             })
     }
