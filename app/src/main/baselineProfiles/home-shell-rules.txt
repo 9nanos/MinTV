@@ -19,3 +19,8 @@ HSPLtv/own/owntv/MainActivity**;->**(**)**
 HSPLtv/own/owntv/features/eveningchannel/EveningHomeRowKt**;->**(**)**
 HSPLtv/own/owntv/features/eveningchannel/EveningHomeState**;->**(**)**
 HSPLtv/own/owntv/features/eveningchannel/EveningChannelsSectionKt**;->**(**)**
+# A2g 2026-12-22: Home's first-frame icons are drawn as bitmaps (OwnTVIconRaster), from the header,
+# the channel cards' favourite star and the Twitch tile.
+HSPLtv/own/owntv/ui/components/OwnTVIcon**;->**(**)**
+HSPLtv/own/owntv/features/shell/NativeHeaderActionsKt**;->**(**)**
+HSPLtv/own/owntv/features/live/SwedishChannelCardKt**;->**(**)**

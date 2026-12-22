@@ -29,6 +29,35 @@ from slice join thread_track tt on slice.track_id = tt.id join thread using(utid
 where tt.utid in ({utids}) and depth <= 4 group by 1, 2 order by total desc limit 45"""):
     print(f"{ms(r.total)} ms total {ms(r.mx)} max n={r.n:4d}  [{r.tname}] {r.name[:110]}")
 
+# Roadmap A2g: every shader program Skia compiles on a cache miss, named by the draw op it was compiled for
+# (the nearest ancestor slice that is an op, e.g. FillRectOp, AAConvexPathOp, DrawAtlasPathOp). The first
+# frame of a fresh install compiles one program per new kind of draw; fewer names here means fewer programs.
+SHADER_SLICE = "shader_compile"
+
+
+def shader_program(ancestors):
+    """The op a shader_compile slice belongs to, from its ancestors' names (outermost first)."""
+    for name in reversed(ancestors):
+        if name and name.endswith("Op") and name != SHADER_SLICE:
+            return name
+    return next((n for n in reversed(ancestors) if n and n not in (SHADER_SLICE, "cache_miss")), "?")
+
+
+compiles = q(f"""
+select slice.id as id, slice.ts as ts, slice.dur as dur from slice join thread_track tt on slice.track_id = tt.id
+join thread using(utid) where tt.utid in ({utids}) and thread.name = 'RenderThread' and slice.name = '{SHADER_SLICE}'
+order by slice.ts""")
+programs = {}
+for c in compiles:
+    names = [a.name for a in q(f"select name from ancestor_slice({c.id}) order by depth")]
+    entry = programs.setdefault(shader_program(names), [0, 0, c.ts])
+    entry[0] += 1
+    entry[1] += c.dur
+print(f"\n== {SHADER_SLICE} on RenderThread: {len(compiles)} slices, {ms(sum(c.dur for c in compiles))} ms, "
+      f"{len(programs)} programs (A2g) ==")
+for name, (n, total, first) in sorted(programs.items(), key=lambda kv: kv[1][2]):
+    print(f"{ms(total)} ms n={n:3d} first @{ms(first - start)} ms  {name}")
+
 if main:
     frames = q(f"""
 select slice.id as id, slice.ts as ts, slice.dur as dur, slice.name as name from slice join thread_track tt on slice.track_id = tt.id

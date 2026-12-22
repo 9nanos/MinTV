@@ -438,7 +438,7 @@ private fun SmartResumeIdentity(item: SmartResume, height: Dp) {
     Box(Modifier.size(height * 2 / 3, height).clip(RoundedCornerShape(10.mpx)).background(MinTvLogoWell), contentAlignment = Alignment.Center) {
         val poster = item.poster
         if (!poster.isNullOrBlank()) coil3.compose.AsyncImage(poster, null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        else tv.own.owntv.ui.components.OwnTVIcon(
+        else tv.own.owntv.ui.components.OwnTVIconRaster(
             if (item.kind == SmartResumeKind.EPISODE) tv.own.owntv.ui.components.OwnTVIcon.SERIES else tv.own.owntv.ui.components.OwnTVIcon.MOVIES,
             MinTvTeal, Modifier.size(height * .4f))
     }

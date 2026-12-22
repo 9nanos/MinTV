@@ -53,6 +53,18 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   att stigarna (vektorikoner och egna former: AAConvexPath, DrawAtlasPath,
   PathStencilCover, ~130 ms) ritas som rundade rektanglar eller bitmappar.
   Bekräfta med en Perfetto-spårning på Chromecast först.
+  Del 1 (2026-12-22, A/B väntar): Hems första bildruta ritar fem ikoner som stigar
+  (sidhuvudets REFRESH, EPG och SEARCH, Twitch-rutans HEADPHONES, favoritstjärnan
+  på kanalkorten). De ritas nu en gång på CPU:n till en bitmapp i exakt pixelstorlek
+  (`OwnTVIconRaster`, samma ritkod som `OwnTVIcon`) och sedan som bild, så de
+  använder Texture-programmet i stället för stigprogrammen. Övriga ritningar i
+  första bildrutan är rektanglar, rundade rektanglar (även `drawPath` av en
+  rundad rektangel blir RRect i Skia), text och bilder; `CircleShape` är redan
+  `RoundedCornerShape(50 %)` i Compose. `summarize-trace.py` listar nu varje
+  `shader_compile` per ritoperation. Förväntat i Startup A/B-jobbets
+  trace-sammanfattning: `DrawAtlasPathOp` och `PathStencilCover…` borta ur
+  shader_compile-listan (2 program färre, ~40–130 ms RenderThread). Om
+  `AAConvexPathOp` står kvar kommer den från något annat än ikonerna (del 2).
 
 ## Spår B – Stabilitet
 
