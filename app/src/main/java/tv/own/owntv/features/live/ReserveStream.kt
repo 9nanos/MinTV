@@ -62,6 +62,29 @@ internal object ReserveStream {
 
     fun switchesOnFreeze(hits: Int): Boolean = hits == FREEZES_BEFORE_SWITCH
 
+    /**
+     * B33: when the stream arrived well below the bitrate it needs ([starved]), no buffer helps: it drains as
+     * fast as it fills. A lighter version of the channel does, so those versions go first, the nearest step
+     * down first (4K → FHD → HD → SD), each step keeping the steadiest-first order it came in. Quality comes
+     * from the channel's name ([SwedishChannels.recognize]); a channel whose quality the name does not tell,
+     * or a stall that is not starvation, keeps [ordered] as it is.
+     */
+    fun <T> lighterFirst(ordered: List<T>, playingName: String, starved: Boolean, name: (T) -> String): List<T> {
+        if (!starved) return ordered
+        val playingWeight = weight(playingName) ?: return ordered
+        val lighter = ordered.filter { v -> weight(name(v))?.let { it < playingWeight } == true }
+            .sortedByDescending { weight(name(it)) }
+        return lighter + ordered.filterNot { it in lighter }
+    }
+
+    private fun weight(name: String): Int? = when (SwedishChannels.recognize(name)?.quality) {
+        ChannelQuality.UHD -> 4
+        ChannelQuality.FHD -> 3
+        ChannelQuality.HD -> 2
+        ChannelQuality.SD -> 1
+        ChannelQuality.UNKNOWN, null -> null
+    }
+
     fun advance(session: Session, to: Long) = session.copy(tried = session.tried + to, hops = session.hops + 1)
 
     private const val QA_FLAVOR = "qa"

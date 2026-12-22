@@ -1925,7 +1925,8 @@ fun OwnTVShell(
                 )
                 // Osynlig reservström (prototype, QA build): a failed stream moves to the channel's twin.
                 tv.own.owntv.features.live.ReserveStreamSwitcher(
-                    player = player, channel = previewChannel, tunedLive = isTunedLive,
+                    // The engine on screen: live plays on ExoPlayer by default, and mpv's flows say nothing then.
+                    player = if (liveOnExo) liveVm.previewEngine else mpvEngine, channel = previewChannel, tunedLive = isTunedLive,
                     versions = { ch -> channelVersions.of(ch).map { it.channel } }, tune = liveVm::ensurePlaying,
                     frozen = liveVm.previewEngine.frozenPictures,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(top = 45.mpx, start = 60.mpx),
