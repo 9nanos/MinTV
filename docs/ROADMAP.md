@@ -133,8 +133,15 @@ med PR-nummer.
   två årtiondekanaler ("80-talet", "2000-talet") efter de övriga, ur filmens år (`year`,
   annars `parsedYear`), minst 8 filmer var, de med flest filmer. Tillbaka från spelaren
   landar fokus i fliken på kanalen som spelades sist (även efter zapp). Test:
-  `EveningChannelsTest`, `EveningPlaybackTest`. Kvar: kanalerna i Live TV-guiden som
-  EPG-rader, D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV
+  `EveningChannelsTest`, `EveningPlaybackTest`. Del 5 (QA): kanalerna i guiden, som sista
+  rader under "Alla kanaler" utan sökning, med guidens egna rader, celler, markör och
+  fokus (`GuideRowStrip`, delad med vanliga rader). Programmen är tablåns filmer i guidens
+  fönster (`EveningSchedule.between`, beräknas när raden komponeras); kanalerna läses via
+  `EveningChannelStore` på IO först när guidens egen laddning är klar. OK på filmen som går
+  nu startar kanalen som i fliken (session, beräknad position, spelaren som film); OK på
+  andra program gör ingenting, ingen meny eller dagsida. Test: `EveningScheduleWindowTest`,
+  `GuideEveningRowsTest`. Kvar: fokus tillbaka på kvällsraden efter spelaren i guiden,
+  D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
   (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
@@ -257,9 +264,16 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   visar "Se på PPV 3". Bygger på Mina lag på TV.
 - [ ] **F5 (P2)** Kvällens kanal: egna linjära kanaler ur VOD-biblioteket
   ("Skräck", "Svenskt", "Ikväll för dig") med uträknad tablå och "Se från början".
-- [ ] **F6 (P1)** Serier som följer dig: raden "Nya avsnitt" för serier i
+- [x] **F6 (P1)** Serier som följer dig: raden "Nya avsnitt" för serier i
   historiken, och avsnittstext och stillbild från TMDB när leverantören saknar
-  dem (hänger ihop med E2).
+  dem (hänger ihop med E2). Fanns redan: raden i `NewEpisodeSelection` /
+  `NewEpisodesRow`; seriesidans avsnittslista och rutnät läser hela säsongen
+  ur TMDB-cachen (`SeriesViewModel.seasonEpisodeMeta`: cache direkt, en
+  säsongsbegäran först efter dröjning och bara för ofullständig säsong, inget
+  när metadata är avslaget) och `SeriesScreen` fyller tom avsnittstext med
+  TMDB:s (leverantören vinner utom i läget TMDB först) och stillbild via
+  `episodeStillUrl`; avsnittets detaljkort (`buildEpisodeDetails`) och Hems
+  hjälte för serier gör samma reserv.
 - [ ] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
   "svensk thriller" med lokala regler över metadata, utan moln-AI. Del 1:
   `AskMinTv` tolkar genre, årtionde/år, språk, betyg ("bra"), "kort" och
@@ -288,8 +302,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   "Påminn mig". Kvar: Hem-raden "I tablån i kväll".
 - [ ] **F11 (P2)** Guidens klocka rättar sig själv: föreslå rättning när XMLTV
   och leverantörens korta EPG skiljer en hel/halv timme. Del 1 (QA, #157):
-  Live-TV:s tidsförskjutningsdialog förväljer förslaget (`GuideClock`). Kvar:
-  samma förslag i Guidens dialog.
+  Live-TV:s tidsförskjutningsdialog förväljer förslaget (`GuideClock`). Guidens
+  dialog förväljer samma förslag (`EpgViewModel.guideClockSuggestion`). Kvar: släppa
+  ur QA efter test.
 
 ## Klart
 

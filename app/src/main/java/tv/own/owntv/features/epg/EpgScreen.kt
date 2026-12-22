@@ -212,6 +212,8 @@ fun EpgScreen(
     onListView: () -> Unit = {},
     /** How ▶ from the rail enters the guide: at the grid row focus was on (the rail's entry hook, as Home's). */
     onEntryHook: (((() -> Boolean)?) -> Unit)? = null,
+    /** Opens the player for a film (the evening channels' rows, QA only): the player as Movies opens it. */
+    onFullscreenMovie: () -> Unit = onFullscreen,
 ) {
     val vm: EpgViewModel = koinViewModel()
     // Live TV's view model: its preview player (no second decoder), its category list and playlist marks.
@@ -275,6 +277,12 @@ fun EpgScreen(
     val categoryKey: LiveKey? = if (liveMode) liveSelected.takeUnless { it == LiveKey.All } else categoryFilter
     val followsLive by liveVm.guideFollowsLive.collectAsStateWithLifecycle()
     LaunchedEffect(liveMode, liveSelected) { if (liveMode) vm.placeCategoryFilter(liveSelected) }
+    // Kvällens kanal (QA only, C17 part 5): the evening channels as the last rows, under All channels
+    // with no search. Read after the guide's own first load; a standard build has none of it.
+    val evening = if (tv.own.owntv.BuildConfig.EVENING_CHANNELS) rememberGuideEvening(liveVm, !state.loading, onFullscreenMovie) else null
+    val eveningRows = if (evening != null && query.isEmpty() && (categoryKey == null || categoryKey == LiveKey.All)) evening.channels else emptyList()
+    // Read through State where focus code runs later (entry hooks, derived index), so it never sees an old count.
+    val eveningCount = androidx.compose.runtime.rememberUpdatedState(eveningRows.size)
     LaunchedEffect(Unit) {
         // The opening category: Live TV's when the Guide follows it, otherwise the Guide's own — restored
         // against the complete rail so a deleted folder falls back to All. Min TV's foreground clock loop
@@ -343,7 +351,7 @@ fun EpgScreen(
     var focusedChannelId by remember { mutableStateOf<Long?>(null) }
     // Entry hooks and popup-return callbacks must read the latest index, not capture an old value.
     val focusedIndex by remember {
-        derivedStateOf { guideRowIndex(state.channels, focusedChannelId, focusedRow) }
+        derivedStateOf { guideRowIndex(state.channels, focusedChannelId, focusedRow, eveningCount.value) }
     }
     var gridHasFocus by remember { mutableStateOf(false) }
     val cursorTime = guideCursor
@@ -378,7 +386,7 @@ fun EpgScreen(
     }
     // Back to the grid at the row focus was on (after a menu, the sheet, a jump).
     fun focusGrid(row: Int = focusedIndex) {
-        val i = row.coerceIn(0, (state.channels.size - 1).coerceAtLeast(0))
+        val i = row.coerceIn(0, (state.channels.size + eveningCount.value - 1).coerceAtLeast(0))
         scope.launch {
             val visible = rowListState.layoutInfo.visibleItemsInfo.any { it.index == i }
             if (!visible) runCatching { rowListState.scrollToItem(i) }
@@ -534,7 +542,7 @@ fun EpgScreen(
     DisposableEffect(onEntryHook) {
         onEntryHook?.invoke {
             state.channels.isNotEmpty() &&
-                runCatching { rowFocus(focusedIndex.coerceIn(0, state.channels.size - 1)).requestFocus() }.getOrDefault(false)
+                runCatching { rowFocus(focusedIndex.coerceIn(0, state.channels.size + eveningCount.value - 1)).requestFocus() }.getOrDefault(false)
         }
         onDispose { onEntryHook?.invoke(null) }
     }
@@ -560,7 +568,7 @@ fun EpgScreen(
             .focusProperties {
                 onEnter = {
                     if (state.channels.isNotEmpty() && !(searchOpen && !searchHadFocus)) {
-                        runCatching { rowFocus(focusedIndex.coerceIn(0, state.channels.size - 1)).requestFocus() }
+                        runCatching { rowFocus(focusedIndex.coerceIn(0, state.channels.size + eveningCount.value - 1)).requestFocus() }
                     }
                 }
             }
@@ -605,6 +613,20 @@ fun EpgScreen(
                     synopsis = shown?.description,
                     modifier = Modifier.padding(start = 46.mpx, top = 76.mpx).widthIn(max = 1080.mpx),
                 )
+            } else {
+                // An evening channel's row: the film under the cursor, from the same tablå as its cells.
+                eveningRows.getOrNull(focusedIndex - state.channels.size)?.let { ch ->
+                    val chName = tv.own.owntv.features.eveningchannel.eveningChannelName(ch.kind, ch.decade)
+                    val progs = remember(ch, state.windowStart, state.windowEnd) { eveningGuideProgrammes(ch, state.windowStart, state.windowEnd) }
+                    val p = programmeAt(progs, cursorTime)
+                    GuideProgrammeBlock(
+                        eyebrow = p?.let { programmeEyebrow(it, chName, liveNow) },
+                        title = p?.title ?: chName,
+                        details = if (p == null) stringResource(R.string.content_epg_no_programme) else programmeDetailsLine(p),
+                        synopsis = null,
+                        modifier = Modifier.padding(start = 46.mpx, top = 76.mpx).widthIn(max = 1080.mpx),
+                    )
+                }
             }
             // The key hints at the bottom right of the top area, level with the video's bottom edge.
             Box(Modifier.align(Alignment.BottomEnd)) { GuideKeyHints(cellMode = inCellMode && gridHasFocus) }
@@ -722,7 +744,7 @@ fun EpgScreen(
                                 val to = from + delta
                                 when {
                                     to < 0 -> false // ▲ from the first row: up to the control line
-                                    to >= state.channels.size -> true
+                                    to >= state.channels.size + eveningRows.size -> true
                                     else -> { stepTo(to); true }
                                 }
                             },
@@ -752,7 +774,7 @@ fun EpgScreen(
                                 .padding(start = fx(48), end = fx(64), top = 48.mpx)
                                 .fillMaxSize()
                                 .onFocusChanged { gridHasFocus = it.hasFocus }
-                                .focusProperties { onEnter = { runCatching { rowFocus(focusedIndex.coerceIn(0, state.channels.size - 1)).requestFocus() } } }
+                                .focusProperties { onEnter = { runCatching { rowFocus(focusedIndex.coerceIn(0, state.channels.size + eveningCount.value - 1)).requestFocus() } } }
                                 .focusGroup(),
                             verticalArrangement = Arrangement.spacedBy(GuideGridDefaults.RowGap),
                             contentPadding = PaddingValues(bottom = 24.mpx),
@@ -796,6 +818,41 @@ fun EpgScreen(
                                     onMenu = remember(channel) { { p: EpgProgrammeEntity? -> actions.value.onMenu(channel, p) } },
                                     onDetails = remember(channel) { { p: EpgProgrammeEntity? -> actions.value.onDetails(channel, p) } },
                                 )
+                            }
+                            // Kvällens kanal (QA only): after every channel, the same rows, cursor and keys.
+                            if (evening != null && eveningRows.isNotEmpty()) {
+                                val base = state.channels.size
+                                itemsIndexed(eveningRows, key = { _, ch -> "evening:${ch.key}" }) { i, ch ->
+                                    val index = base + i
+                                    val focus = guideRowFocusArgs(index, focusedIndex, cursorTime, inCellMode, gridHasFocus)
+                                    val actions = rowActions
+                                    EveningGuideRow(
+                                        channel = ch,
+                                        labelWidth = labelW,
+                                        numberWidth = numberWidth,
+                                        windowStart = state.windowStart,
+                                        windowEnd = state.windowEnd,
+                                        now = liveNow,
+                                        scrollPx = readScrollPx,
+                                        focusRequester = rowFocus(index),
+                                        selectedRow = focus.selectedRow,
+                                        cursorTime = focus.cursorTime,
+                                        cellMode = focus.cellMode,
+                                        onEnterCell = remember { { inCellMode = true } },
+                                        onFocused = remember(index) {
+                                            {
+                                                focusedRow = index
+                                                focusedChannelId = null
+                                                if (guideTime.cursor !in state.windowStart until state.windowEnd) {
+                                                    guideTime = guideTime.now(System.currentTimeMillis(), android.os.SystemClock.elapsedRealtime())
+                                                }
+                                            }
+                                        },
+                                        onCursor = remember { { t: Long -> actions.value.onCursor(t) } },
+                                        onStep = remember(index) { { delta: Int -> actions.value.onStep(index, delta) } },
+                                        onOk = remember(ch, evening) { { p: EpgProgrammeEntity? -> if (eveningGuideTunes(p, System.currentTimeMillis())) evening.play(ch) } },
+                                    )
+                                }
                             }
                         }
                     }
@@ -1021,6 +1078,50 @@ private fun GuideRow(
             value = vm.programmesFor(channel)
         }
     }
+    val catchupIds = remember(programmes, channel, now) {
+        programmes?.filter { vm.canCatchup(channel, it, now) }?.mapTo(HashSet()) { it.id } ?: emptySet()
+    }
+    GuideRowStrip(
+        channel = channel, name = name, dot = dot, labelWidth = labelWidth, numberWidth = numberWidth,
+        programmes = programmes, catchupIds = catchupIds,
+        windowStart = windowStart, windowEnd = windowEnd, now = now, scrollPx = scrollPx,
+        focusRequester = focusRequester, selectedRow = selectedRow, cursorTime = cursorTime, cellMode = cellMode,
+        onEnterCell = onEnterCell, recordingStarts = recordingStarts, reminderStarts = reminderStarts,
+        onFocused = onFocused, onCursor = onCursor, onStep = onStep, onOk = onOk, onMenu = onMenu, onDetails = onDetails,
+    )
+}
+
+/**
+ * A guide row's label and its programmes as one focus target: the part [GuideRow] and the evening
+ * channels' rows (C17 part 5, QA) share, so both have the same cells, cursor and keys.
+ */
+@Composable
+internal fun GuideRowStrip(
+    channel: ChannelEntity,
+    name: String,
+    dot: Color?,
+    labelWidth: androidx.compose.ui.unit.Dp,
+    numberWidth: androidx.compose.ui.unit.Dp,
+    programmes: List<EpgProgrammeEntity>?,
+    catchupIds: Set<Long>,
+    windowStart: Long,
+    windowEnd: Long,
+    now: Long,
+    scrollPx: () -> Int,
+    focusRequester: FocusRequester,
+    selectedRow: Boolean,
+    cursorTime: Long,
+    cellMode: Boolean,
+    onEnterCell: () -> Unit,
+    recordingStarts: Set<Long>,
+    reminderStarts: Set<Long>,
+    onFocused: () -> Unit,
+    onCursor: (Long) -> Unit,
+    onStep: (Int) -> Boolean,
+    onOk: (EpgProgrammeEntity?) -> Unit,
+    onMenu: (EpgProgrammeEntity?) -> Unit,
+    onDetails: (EpgProgrammeEntity?) -> Unit,
+) {
     var focused by remember { mutableStateOf(false) }
     var okDown by remember { mutableStateOf(false) }
     val rowSelected = focused && !cellMode
@@ -1066,7 +1167,6 @@ private fun GuideRow(
                 .then(if (rowSelected) Modifier.stageFocusLook(tv.own.owntv.ui.stage.StageFocus.FX, 14.mpx) else Modifier),
         ) {
             programmes?.let { progs ->
-                val catchupIds = remember(progs, channel, now) { progs.filter { vm.canCatchup(channel, it, now) }.mapTo(HashSet()) { it.id } }
                 ProgrammeStripCanvas(
                     programmes = progs,
                     windowStart = windowStart,
