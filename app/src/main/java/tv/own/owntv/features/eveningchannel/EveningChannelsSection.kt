@@ -68,7 +68,8 @@ internal fun EveningChannelsSection(
     val db: OwnTVDatabase = koinInject()
     val customize: CustomizationStore = koinInject()
     val movieVm: MovieViewModel = org.koin.androidx.compose.koinViewModel()
-    val store = remember(db, customize) { EveningChannelStore(db, customize) }
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val store = remember(db, customize, context) { EveningChannelStore(db, customize, context) }
     val scope = rememberCoroutineScope()
     var channels by remember(profile, sources) { mutableStateOf<List<EveningChannel>?>(null) }
     var failed by remember(profile, sources) { mutableStateOf(false) }

@@ -186,7 +186,15 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   kvällsrad i guiden landar fokus på samma kvällsrad (via `EveningPlayback.lastPlayedKey`)
   och cellen som går nu; fokus på kvällsrad följer nyckeln, inte index, så en omladdning med
   annat antal kanaler flyttar inte fokus fel (`guideEveningRowIndex`, `guideFocusIndex`, test
-  `GuideEveningRowsTest`). Kvar: D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
+  `GuideEveningRowsTest`). Del 7 (QA): Ikväll för dig personlig: smakprofil av profilens
+  filmkategorier viktade efter favoriter (3), sedda till slut (2) och annan historik (1) ur
+  `favorites`, `watch_history` och `playback_progress` (tre frågor, LIMIT 200); osedda och
+  ej påbörjade filmer ur de starkaste kategorierna i andelar efter vikt, resten senast
+  tillagda. Färre än 3 sedda/favoriter: senast tillagda som förut. Urvalet fryses per profil
+  och kvällsdygn (brytpunkt kl 05) som stabila nycklar i SharedPreferences, så tablån står
+  still hela kvällen; filmer som försvunnit eller dolts tas bort vid läsning (flyttar då
+  tablån). Bara när kvällskanalerna läses, på IO, utan nätverk (`EveningTonight`, test
+  `EveningTonightTest`). Kvar: D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
   (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet

@@ -4,7 +4,7 @@ import java.util.Locale
 
 /** The channels the prototype derives from the movie catalog. Pure: names in, kinds out. */
 internal enum class EveningChannelKind(val seedKey: String) {
-    /** "Ikväll för dig": the most recently added movies in the library. */
+    /** "Ikväll för dig": picked from what the profile watches, frozen per evening-day ([EveningTonight]); else the newest additions. */
     TONIGHT("mintv-evening:tonight"),
     /** Movie categories named horror / skräck. */
     HORROR("mintv-evening:horror"),

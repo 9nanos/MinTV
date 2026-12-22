@@ -369,14 +369,23 @@
 2	technical	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	▶
 1	technical	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	◀ ▶
 1	technical	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	✓
-1	json	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	${cursor.getLong(1)}:${if (cursor.isNull(2)) name else cursor.getString(2)}
-3	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	,
-3	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	?
+5	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	,
+5	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	?
+1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	AND NOT EXISTS (SELECT 1 FROM playback_progress p WHERE p.profileId=? AND p.mediaType=? AND p.itemId=movies.id) ORDER BY addedAt DESC, id DESC LIMIT ?
+1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	AND NOT EXISTS (SELECT 1 FROM watch_history h WHERE h.profileId=? AND h.mediaType=? AND h.itemId=movies.id)
 1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	COALESCE(NULLIF(year,0),parsedYear)
 1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	SELECT ($YEAR/10)*10 AS d, COUNT(*) FROM movies WHERE sourceId IN ($marks) AND $YEAR BETWEEN 1900 AND 2099 AND length(trim(streamUrl))>0 GROUP BY d
+1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	SELECT f.itemId,m.categoryId FROM favorites f JOIN movies m ON m.id=f.itemId WHERE f.profileId=? AND f.mediaType=? ORDER BY f.addedAt DESC LIMIT ?
+1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	SELECT h.itemId,m.categoryId FROM watch_history h JOIN movies m ON m.id=h.itemId WHERE h.profileId=? AND h.mediaType=? ORDER BY h.watchedAt DESC LIMIT ?
+1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	SELECT id,sourceId,remoteId,name FROM movies WHERE id IN ($idMarks)
 1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	SELECT id,sourceId,remoteId,name,durationSecs,categoryId FROM movies WHERE categoryId IN ($marks) AND length(trim(streamUrl))>0 ORDER BY id LIMIT ?
+1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	SELECT id,sourceId,remoteId,name,durationSecs,categoryId FROM movies WHERE categoryId=? AND length(trim(streamUrl))>0
 1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	SELECT id,sourceId,remoteId,name,durationSecs,categoryId FROM movies WHERE sourceId IN ($marks) AND $YEAR BETWEEN ? AND ? AND length(trim(streamUrl))>0 ORDER BY id LIMIT ?
 1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	SELECT id,sourceId,remoteId,name,durationSecs,categoryId FROM movies WHERE sourceId IN ($marks) AND length(trim(streamUrl))>0 ORDER BY addedAt DESC, id DESC LIMIT ?
+1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	SELECT id,sourceId,remoteId,name,durationSecs,categoryId FROM movies WHERE sourceId=? AND (remoteId IN ($marks) OR (remoteId IS NULL AND name IN ($marks))) AND length(trim(streamUrl))>0
+1	sql	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	SELECT p.itemId,m.categoryId,p.positionMs,p.durationMs FROM playback_progress p JOIN movies m ON m.id=p.itemId WHERE p.profileId=? AND p.mediaType=? ORDER BY p.updatedAt DESC LIMIT ?
+1	preference-key	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	mintv_evening_tonight
+1	preference-key	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelStore.kt	tonight_$profile
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	$seedKey:$decade
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	${kind.name}_$decade
 1	regex	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	^\\W*se\\s*[|:\\-\\]]
@@ -393,6 +402,9 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningHomeRow.kt	evening-home-$kind
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningHomeRow.kt	evening-home-row
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningPlayerCard.kt	player-evening-card
+1	technical	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningTonight.kt	$sourceId:${remoteId ?: name}
+1	technical	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningTonight.kt	${EveningChannelKind.TONIGHT.seedKey}:$profile:$day
+1	technical	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningTonight.kt	${pick.day}$FIELD${pick.seed}$FIELD${pick.keys.joinToString(ITEM.toString())}
 1	empty	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	\0
 1	log	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Response exceeds source budget
 2	protocol	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Retry-After
