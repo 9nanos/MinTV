@@ -203,6 +203,15 @@ data class CollectionPart(
 data class MovieCollection(val id: Int, val name: String, val posterPath: String?, val backdropPath: String?,
     val parts: List<CollectionPart>)
 
+/** A person as `/search/person` finds them: "Acting" or "Directing" in [department]. */
+data class PersonRef(val id: Int, val name: String, val department: String?, val profilePath: String?, val popularity: Double)
+
+/**
+ * The films a person acted in or directed (`/person/{id}/movie_credits`), best known first (vote count),
+ * each film once. Reuses [CollectionPart] for a film's id, titles, year and poster.
+ */
+data class PersonFilmography(val id: Int, val films: List<CollectionPart>)
+
 /** Per-episode TMDB details (`/tv/{id}/season/{n}/episode/{m}`). Its own still, plot, air date, rating. */
 data class EpisodeDetails(
     val name: String?,
@@ -263,4 +272,10 @@ interface MetadataProvider {
 
     /** Every film of collection [id], in release order; null on failure or when the provider has none. */
     suspend fun collection(id: Int): MovieCollection? = null
+
+    /** People whose name matches [query] ("tom hanks"), adults' sites excluded. Same null-vs-empty contract. */
+    suspend fun searchPerson(query: String): List<PersonRef>? = emptyList()
+
+    /** Films person [id] acted in or directed; null on failure or when the provider has none. */
+    suspend fun personFilms(id: Int): PersonFilmography? = null
 }

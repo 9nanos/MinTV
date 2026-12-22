@@ -499,3 +499,39 @@ internal fun parseCollection(body: String): MovieCollection? {
     return MovieCollection(ref.id, ref.name, ref.posterPath,
         o.optString("backdrop_path").takeIf { it.isNotBlank() && it != "null" }, list)
 }
+
+internal fun parsePersonSearch(body: String): List<PersonRef> {
+    val results = JSONObject(body).optJSONArray("results") ?: return emptyList()
+    return (0 until results.length()).mapNotNull { i ->
+        val o = results.optJSONObject(i)?.takeUnless { it.optBoolean("adult", false) } ?: return@mapNotNull null
+        val id = o.optInt("id", 0).takeIf { it > 0 } ?: return@mapNotNull null
+        val name = o.optString("name").takeIf { it.isNotBlank() && it != "null" } ?: return@mapNotNull null
+        PersonRef(id, name, o.optString("known_for_department").takeIf { it.isNotBlank() && it != "null" },
+            o.optString("profile_path").takeIf { it.isNotBlank() && it != "null" }, o.optDouble("popularity", 0.0).takeIf { !it.isNaN() } ?: 0.0)
+    }
+}
+
+/** Cast and the crew's directing credits, each film once, best known first; adult titles dropped. */
+internal fun parsePersonFilms(id: Int, body: String): PersonFilmography {
+    val o = JSONObject(body)
+    val seen = HashSet<Int>()
+    val films = ArrayList<Pair<Int, CollectionPart>>()
+    fun take(list: org.json.JSONArray?, keep: (JSONObject) -> Boolean) {
+        for (i in 0 until (list?.length() ?: 0)) {
+            val f = list!!.optJSONObject(i) ?: continue
+            if (f.optBoolean("adult", false) || !keep(f)) continue
+            val filmId = f.optInt("id", 0).takeIf { it > 0 } ?: continue
+            if (!seen.add(filmId)) continue
+            films += f.optInt("vote_count", 0) to CollectionPart(
+                tmdbId = filmId,
+                title = f.optString("title").ifBlank { "?" },
+                originalTitle = f.optString("original_title").takeIf { it.isNotBlank() && it != "null" },
+                year = f.optString("release_date").take(4).toIntOrNull(),
+                posterPath = f.optString("poster_path").takeIf { it.isNotBlank() && it != "null" },
+            )
+        }
+    }
+    take(o.optJSONArray("cast")) { true }
+    take(o.optJSONArray("crew")) { it.optString("job") == "Director" }
+    return PersonFilmography(id, films.sortedWith(compareByDescending<Pair<Int, CollectionPart>> { it.first }.thenBy { it.second.tmdbId }).map { it.second })
+}
