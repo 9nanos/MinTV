@@ -235,12 +235,22 @@ internal fun ChannelOsdCard(
     }
 }
 
+/** The remote key named at the end of [R.string.mintv_restart_hint], drawn in the accent. */
+private const val RESTART_HINT_KEY = "OK"
+
 /** The zap banner's line under now/next: this programme can be watched from the start, OK goes there. */
 @Composable
 internal fun RestartHint() {
+    // Muted like the rest of the banner's meta; only the key is in the accent.
+    val hint = stringResource(R.string.mintv_restart_hint)
+    val key = hint.lastIndexOf(RESTART_HINT_KEY)
+    val accent = hudAccent
     Text(
-        stringResource(R.string.mintv_restart_hint),
-        style = tv.own.owntv.ui.theme.stageText(20, 600), color = hudAccent,
+        androidx.compose.ui.text.buildAnnotatedString {
+            append(hint)
+            if (key >= 0) addStyle(androidx.compose.ui.text.SpanStyle(color = accent), key, key + RESTART_HINT_KEY.length)
+        },
+        style = tv.own.owntv.ui.theme.stageText(20, 600), color = tv.own.owntv.ui.theme.StageColors.Muted,
         maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(top = 6.dp),
     )

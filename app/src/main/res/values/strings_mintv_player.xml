@@ -5,5 +5,5 @@
     <!-- The audio menu's switch for volume levelling, when it turns off surround to the amplifier. -->
     <string name="mintv_levelling_passthrough_note">Surround to the amplifier is off while this is on</string>
     <!-- The zap banner's line on a channel with an archive: the programme on air can be restarted; OK opens the button. -->
-    <string name="mintv_restart_hint">Can be watched from the start · OK</string>
+    <string name="mintv_restart_hint">Watch from the start · OK</string>
 </resources>
