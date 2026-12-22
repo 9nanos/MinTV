@@ -81,10 +81,12 @@ internal class MinTvSportRows(
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                     itemsIndexed(channels, key = { _, c -> c.id }) { i, channel ->
                         val info = guide.rows[channel.homeEpgKey()]
-                        HomeNowChannelCard(channel.name, info?.logo ?: channel.displayLogoUrl, null, info, guide.at,
+                        // Redesign: the TV tab's channel card (two-line title, "no guide" said honestly), five to a row.
+                        tv.own.owntv.features.live.SwedishChannelCard(channel.name, tv.own.owntv.features.live.ChannelQuality.UNKNOWN,
+                            info?.let { it.copy(logo = it.logo ?: channel.displayLogoUrl) } ?: tv.own.owntv.features.live.SwedishRowInfo(channel.displayLogoUrl, null, null), guide.at,
                             { onPlay(channel, channels) },
                             Modifier.card(LIVE + channel.id, entry).then(if (LIVE + channel.id == liveKey) Modifier.focusRequester(restore) else Modifier)
-                                .width(400.mpx).testTag("sport-live-${channel.id}"))
+                                .width(SPORT_CARD_WIDTH.mpx).testTag("sport-live-${channel.id}"))
                     }
                 }
             }
@@ -120,7 +122,7 @@ internal class MinTvSportRows(
                         // The click reads the clock itself: [now] is refreshed only every few minutes.
                         HomeSurface({ if (b.okReminds(clock())) onRemind(b) else onPlay(channel, b.channels) },
                             Modifier.card("team:$i", entry).then(if ("team:$i" == teamKey) Modifier.focusRequester(restore) else Modifier)
-                                .width(520.mpx).heightIn(min = 178.mpx).testTag("sport-teamtv-$i")) {
+                                .width(440.mpx).heightIn(min = 150.mpx).testTag("sport-teamtv-$i")) {
                             val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
                             TvText(if (b.replay) stringResource(R.string.v024_team_tv_replay, time) else time,
                                 size = TvType.Meta, color = if (b.live(now) && !b.replay) MinTvTeal else MinTvMuted, lines = 1)
@@ -143,6 +145,8 @@ internal class MinTvSportRows(
 
     internal companion object {
         const val LIVE = "live:"
+        /** Five compact channel cards across 1920 design px, as on Home. */
+        const val SPORT_CARD_WIDTH = 340
         /** Tests that reuse channel IDs start from nothing. */
         fun forgetFocus() { lastFocused = null; lastLive = null; lastTeam = null }
         /** Survives the Sport page leaving composition while a channel plays. */
