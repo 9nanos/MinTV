@@ -2,6 +2,7 @@
 
 package tv.own.owntv.features.series
 
+import tv.own.owntv.features.metadata.titleOf
 import tv.own.owntv.ui.components.StateAction
 import tv.own.owntv.ui.components.StateKind
 import tv.own.owntv.ui.components.StatePanel
@@ -745,7 +746,7 @@ private fun SeriesGrid(
                                 items(count = series.itemCount, key = series.itemKey { it.id }, contentType = series.itemContentType { "series" }) { index ->
                                     val show = series[index] ?: return@items
                                     StagePoster(
-                                        title = fixedTitles[show.id] ?: tv.own.owntv.features.metadata.VodTitles.display(show.name),
+                                        title = fixedTitles.titleOf(show.id, show.name) ?: tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                         rating = show.rating?.takeIf { it > 0 }?.let(::vodRating),
                                         line = listOfNotNull(show.year?.toString(), show.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
                                         width = 196.mpx, height = 294.mpx,
@@ -865,7 +866,7 @@ private fun SeriesGrid(
                             items(count = series.itemCount, key = series.itemKey { it.id }, contentType = series.itemContentType { "series" }) { index ->
                                 val show = series[index] ?: return@items
                                 VodListRow(
-                                    title = fixedTitles[show.id] ?: tv.own.owntv.features.metadata.VodTitles.display(show.name),
+                                    title = fixedTitles.titleOf(show.id, show.name) ?: tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                     line = vodLine(show.year, show.rating, null),
                                     posterUrl = posterOf(show),
                                     placeholder = OwnTVIcon.SERIES,
@@ -916,7 +917,7 @@ private fun SeriesGrid(
                             items(count = series.itemCount, key = series.itemKey { it.id }, contentType = series.itemContentType { "series" }) { index ->
                                 val show = series[index] ?: return@items
                                 StagePoster(
-                                    title = fixedTitles[show.id] ?: tv.own.owntv.features.metadata.VodTitles.display(show.name),
+                                    title = fixedTitles.titleOf(show.id, show.name) ?: tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                     rating = show.rating?.takeIf { it > 0 }?.let(::vodRating),
                                     line = listOfNotNull(show.year?.toString(), show.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
                                     width = posterW, height = posterW * 1.5f,
@@ -1044,7 +1045,7 @@ private fun SeriesGrid(
             }
         }
         VodOptionsMenu(
-            title = fixedTitles[s.id] ?: tv.own.owntv.features.metadata.VodTitles.display(s.name),
+            title = fixedTitles.titleOf(s.id, s.name) ?: tv.own.owntv.features.metadata.VodTitles.display(s.name),
             subtitle = listOfNotNull(
                 s.year?.toString(),
                 s.categoryId?.let { id -> categoryEntries.firstOrNull { it.item.key == LiveKey.Folder(id) }?.label },

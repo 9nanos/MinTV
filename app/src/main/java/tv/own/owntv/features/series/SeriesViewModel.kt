@@ -360,8 +360,7 @@ class SeriesViewModel(
      * keeps the provider's name. Same debounced, cache-only read as the poster fallback.
      */
     private val _titleProbe = MutableStateFlow<List<SeriesEntity>>(emptyList())
-    private val _fixedTitles = MutableStateFlow<Map<Long, String>>(emptyMap())
-    val fixedTitles: StateFlow<Map<Long, String>> = _fixedTitles.asStateFlow()
+    val fixedTitles: StateFlow<Map<Long, tv.own.owntv.features.metadata.TmdbTitles.Fix>> = tmdbTitles.known(tv = true)
     private val titleChecked = HashSet<Long>()
 
     fun onTitlesVisible(series: List<SeriesEntity>) { _titleProbe.value = series }
@@ -456,11 +455,10 @@ class SeriesViewModel(
                     val wanted = probe.filter { titleChecked.add(it.id) }
                     if (wanted.isEmpty()) return@collectLatest
                     val rows = wanted.map { tv.own.owntv.features.metadata.TmdbTitles.Row(it.id, it.sourceId, it.remoteId, it.name) }
-                    val found = try { tmdbTitles.fixed(rows, tv = true) }
+                    try { tmdbTitles.check(rows, tv = true) }
                     catch (e: kotlinx.coroutines.CancellationException) { wanted.forEach { titleChecked.remove(it.id) }; throw e }
-                    catch (_: Exception) { emptyMap() }
+                    catch (_: Exception) { }
                     if (titleChecked.size > 2000) titleChecked.clear()
-                    if (found.isNotEmpty()) _fixedTitles.value = (if (_fixedTitles.value.size > 500) emptyMap() else _fixedTitles.value) + found
                 }
         }
         // In-season advance (auto-next / HUD prev-next) happens inside the player — re-point the

@@ -2,6 +2,7 @@
 
 package tv.own.owntv.features.movies
 
+import tv.own.owntv.features.metadata.titleOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.PaddingValues
@@ -679,7 +680,7 @@ fun MoviesScreen(
                                     val prog = movieProgress[movie.id]
                                     val done = prog?.let { vm.isMovieCompleted(it) } == true
                                     StagePoster(
-                                        title = fixedTitles[movie.id] ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
+                                        title = fixedTitles.titleOf(movie.id, movie.name) ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                         rating = movie.rating?.takeIf { it > 0 }?.let(::vodRating),
                                         line = listOfNotNull(movie.year?.toString(), movie.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
 
@@ -803,7 +804,7 @@ fun MoviesScreen(
                                 val prog = movieProgress[movie.id]
                                 val done = prog?.let { vm.isMovieCompleted(it) } == true
                                 VodListRow(
-                                    title = fixedTitles[movie.id] ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
+                                    title = fixedTitles.titleOf(movie.id, movie.name) ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                     line = vodLine(movie.year, movie.rating, movie.durationSecs),
                                     posterUrl = posterOf(movie),
                                     placeholder = OwnTVIcon.MOVIES,
@@ -856,7 +857,7 @@ fun MoviesScreen(
                                 val prog = movieProgress[movie.id]
                                 val done = prog?.let { vm.isMovieCompleted(it) } == true
                                 StagePoster(
-                                    title = fixedTitles[movie.id] ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
+                                    title = fixedTitles.titleOf(movie.id, movie.name) ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                     rating = movie.rating?.takeIf { it > 0 }?.let(::vodRating),
                                     line = listOfNotNull(movie.year?.toString(), movie.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
 
@@ -1016,7 +1017,7 @@ fun MoviesScreen(
             })
         }
         VodOptionsMenu(
-            title = fixedTitles[m.id] ?: tv.own.owntv.features.metadata.VodTitles.display(m.name),
+            title = fixedTitles.titleOf(m.id, m.name) ?: tv.own.owntv.features.metadata.VodTitles.display(m.name),
             subtitle = listOfNotNull(
                 m.year?.toString(),
                 m.categoryId?.let { id -> categoryEntries.firstOrNull { it.item.key == LiveKey.Folder(id) }?.label },
