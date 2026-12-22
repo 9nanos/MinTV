@@ -79,7 +79,7 @@ class ShellViewModel(
     var startupUpdateCheckDone = false
 
     /** Relocks the categories the PIN opened when the app leaves the screen or the profile changes. */
-    private val relock = CategoryRelock(viewModelScope, settings, customize, categoryUnlocks)
+    private val relock = CategoryRelock(scope, settings, customize, categoryUnlocks)
 
     init {
         // One-time: move any existing playlist EPG into the new standalone EPG sources (v2.2.0).

@@ -467,7 +467,7 @@ class LiveViewModel(
     // How far back the user is, when to reload and the counters that run while an archive plays all live
     // in [LiveTimeshift]. This view model keeps only what opening a stream needs.
     private val timeshift = LiveTimeshift(
-        scope = viewModelScope,
+        scope = scope,
         playback = object : LiveTimeshift.Playback {
             override val positionMs: Long get() = player.position.value
             override val hasError: Boolean get() = player.error.value != null
@@ -743,7 +743,7 @@ class LiveViewModel(
                     .map { ch -> cust.itemNames[CustomizeKeys.channel(ch)]?.let { ch.copy(name = it) } ?: ch }
             }
         }
-        .cachedIn(viewModelScope)
+        .cachedIn(scope)
 
     private data class Args(val key: LiveKey, val ctx: Ctx, val query: String, val sort: SettingsRepository.SortMode, val cs: CustState)
 
@@ -993,7 +993,7 @@ class LiveViewModel(
         if (lockedKey != null) previousKey = key else _selected.value = key
     }
 
-    private val categoryMemory = LiveCategoryMemory(viewModelScope) { settings.setLastLiveCategory(it.serialize()) }
+    private val categoryMemory = LiveCategoryMemory(scope) { settings.setLastLiveCategory(it.serialize()) }
 
     /** The remembered category, or null while "Remember last category — Live TV" is off. */
     private suspend fun rememberedCategory(): String? =
@@ -1187,10 +1187,10 @@ class LiveViewModel(
     private val _liveEntryNotice = MutableStateFlow<Pair<Long, HomePlayback>?>(null)
     val liveEntryNotice: StateFlow<Pair<Long, HomePlayback>?> = _liveEntryNotice
     fun consumeLiveEntryNotice(id: Long) { if (_liveEntryNotice.value?.first == id) _liveEntryNotice.value = null }
-    private val entry: LiveEntryGate = LiveEntryGate(viewModelScope, { live.cancelTune() }, { live.stop(); _previewChannel.value = null },
+    private val entry: LiveEntryGate = LiveEntryGate(scope, { live.cancelTune() }, { live.stop(); _previewChannel.value = null },
         { android.os.SystemClock.elapsedRealtime() }, LiveEntryDiagnostics.trace, { _liveEntryNotice.value = it to HomePlayback.UNAVAILABLE })
     private val live: tv.own.owntv.player.LiveTuneController = tv.own.owntv.player.LiveTuneController(
-        scope = viewModelScope,
+        scope = scope,
         engines = tv.own.owntv.player.EntryDiagnosticEngines(tv.own.owntv.player.EnginePair(previewEngine, player), { entry.requestId }),
         host = tv.own.owntv.player.DiagnosticLiveHost(tv.own.owntv.player.LiveTuneController.CoreHost(
             context = appContext,
@@ -1245,7 +1245,7 @@ class LiveViewModel(
 
     /** Home shares the Live engine/controller; it never honors the browse-pane audio toggle. */
     val homePreview = tv.own.owntv.features.home.HomeLivePreviewController(
-        scope = viewModelScope,
+        scope = scope,
         key = { channel: ChannelEntity -> channel.id },
         play = { channel ->
             homeOwnsPreviewAudio = true
@@ -1593,7 +1593,7 @@ class LiveViewModel(
     // [LiveZapList]. What stays here is the querying: the loaders below, because the hide/rename rules
     // they apply are shared with the browse lists and belong beside them.
     private val zapList = LiveZapList(
-        scope = viewModelScope,
+        scope = scope,
         playingChannelId = { playingChannel?.id },
         loadForChannel = ::channelsAroundChannel,
         loadForCategory = ::channelsInCategory,
@@ -1627,7 +1627,7 @@ class LiveViewModel(
     fun hideCategoryBrowser() { _showCategoryBrowser.value = false }
 
     // --- Full-screen channel browser (◀◀: categories beside a category's channels) ---
-    private val peek = LiveCategoryPeek(viewModelScope)
+    private val peek = LiveCategoryPeek(scope)
     val peekChannels: StateFlow<List<ChannelEntity>> = peek.channels
     val peekKey: StateFlow<LiveKey?> = peek.key
 

@@ -74,6 +74,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/autostart/WakeListenerService.kt	owntv_auto_start
 1	protocol	app/src/main/java/tv/own/owntv/features/catalog/CatalogRead.kt	Unsupported catalog argument
 1	log	app/src/main/java/tv/own/owntv/features/categorylock/CategoryLockViewModel.kt	CategoryLock
+1	log	app/src/main/java/tv/own/owntv/features/categorylock/CategoryLockViewModel.kt	CategoryLockViewModel
 1	log	app/src/main/java/tv/own/owntv/features/categorylock/CategoryLockViewModel.kt	home rows refresh after a lock change failed profile=$pid
 1	empty	app/src/main/java/tv/own/owntv/features/customize/CustomizeItemsScreen.kt	\0
 1	log	app/src/main/java/tv/own/owntv/features/customize/CustomizeItemsViewModel.kt	CustomizeItemsViewModel

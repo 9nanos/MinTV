@@ -393,7 +393,7 @@ class SeriesViewModel(
     private var playingEpisodeRef: PlayingEpisodeRef? = null
 
     init {
-        listOf(_selectedSeries, _openedSeries).forEach { viewModelScope.clearWhenSealed(it, sealedCategoryIds) { s -> s.categoryId } }
+        listOf(_selectedSeries, _openedSeries).forEach { scope.clearWhenSealed(it, sealedCategoryIds) { s -> s.categoryId } }
         // Periodically persist the playing episode's resume position (same cadence as movies).
         // Episodes were previously *read* on play but never saved — resume never actually worked.
         // This is the crash backstop; the real saves are on pause and on leaving the player.
@@ -581,7 +581,7 @@ class SeriesViewModel(
                 }
             }
         }
-        .cachedIn(viewModelScope)
+        .cachedIn(scope)
 
     private data class Args(val key: LiveKey, val ctx: Ctx, val query: String, val sort: SettingsRepository.SortMode)
 
@@ -1509,7 +1509,7 @@ class SeriesViewModel(
     // "Remember last category — Series" (Settings → Browsing & lists, on by default), each profile its own.
     // Only a category the user picks is saved; the restore runs at start and again after each profile or
     // playlist switch, as this view model outlives both. Declared LAST so railItems is already assigned.
-    private val categoryMemory = tv.own.owntv.features.live.LiveCategoryMemory(viewModelScope) {
+    private val categoryMemory = tv.own.owntv.features.live.LiveCategoryMemory(scope) {
         settings.setLastSeriesCategory(it.serialize())
     }
 
