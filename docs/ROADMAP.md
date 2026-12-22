@@ -285,7 +285,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **C17 del 3 (P2)** Kvällskanalerna: en film som startas från en kvällskanal
   (fliken eller Hem-raden) skriver ingen Fortsätt titta-position och syns inte i Googles
   Watch Next; samma film startad från Film sparar som vanligt. Test `PendingChannelPlayTest`.
-  PR #PRNR, 2026-12-22.
+  PR #191, 2026-12-22.
 - [x] **B24 del 1 (P1)** Sök: ett fel när biblioteket läses (sökning eller
   hoppknapparnas listor) visar felpanelen med "Försök igen" i stället för att
   krascha appen eller se ut som "Inget hittades". Filterknapparna döljs då, så
