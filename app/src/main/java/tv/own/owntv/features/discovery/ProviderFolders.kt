@@ -83,6 +83,8 @@ internal object LivingShelf {
             addAll(rows.filter { it.kind == DiscoveryKind.WISHED })
             addAll(rows.filter { it.kind == DiscoveryKind.ON_AIR })
             addAll(rows.filter { it.kind in personal })
+            // Filmserier: the series the profile has started, right below its own rows.
+            addAll(rows.filter { it.kind == DiscoveryKind.COLLECTION })
             addAll(pinned)
             live.forEach { kind -> addAll(rows.filter { it.kind == kind }) }
             addAll(rows.filter { it.kind == DiscoveryKind.THEME })

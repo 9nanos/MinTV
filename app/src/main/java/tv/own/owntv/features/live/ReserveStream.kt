@@ -50,11 +50,16 @@ internal object ReserveStream {
     /**
      * The version to switch to, or null when there is none left or the session is spent. [versions] are
      * channel ids in the order the "Sources" list shows them; [held] is the one that held last time.
+     *
+     * When every other version has been tried and a reserve ([playingId]) fails too, the channel the user
+     * chose gets one more go: its trouble may have passed while the reserves were tried, and it is the
+     * channel they asked for. That return is a hop like any other, so the session still ends.
      */
-    fun next(session: Session, versions: List<Long>, held: Long?): Long? {
+    fun next(session: Session, versions: List<Long>, held: Long?, playingId: Long = session.originId): Long? {
         if (session.hops >= MAX_HOPS) return null
         val order = listOfNotNull(held?.takeIf { it in versions }) + versions
         return order.firstOrNull { it !in session.tried }
+            ?: session.originId.takeIf { playingId != it && it in versions }
     }
 
     /** F3c: freezes of one tune before the reserve is tried; the first is left to the engine's own reconnect. */
@@ -107,5 +112,20 @@ internal class StallWatch(private val tunedAt: Long) {
         const val OPENING_STALL_MS = 25_000L
         const val WINDOW_MS = 90_000L
         const val REPEATS = 3
+    }
+}
+
+/**
+ * Runs one block at a time and drops a call that arrives while one is running, instead of queueing it:
+ * the second reason to switch away from a stream is already being acted on (B29c).
+ */
+internal class OneAtATime {
+    private val busy = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Runs [block] unless another call is still running; returns false when it was dropped. */
+    suspend fun run(block: suspend () -> Unit): Boolean {
+        if (!busy.compareAndSet(false, true)) return false
+        try { block() } finally { busy.set(false) }
+        return true
     }
 }
