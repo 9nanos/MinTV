@@ -85,6 +85,7 @@ internal object LivingShelf {
             addAll(rows.filter { it.kind in personal })
             addAll(pinned)
             live.forEach { kind -> addAll(rows.filter { it.kind == kind }) }
+            addAll(rows.filter { it.kind == DiscoveryKind.THEME })
             addAll(fresh)
             addAll(rows.filter { it.kind == DiscoveryKind.RATED })
             addAll(rows.filter { it.kind == DiscoveryKind.GENRE })

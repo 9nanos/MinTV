@@ -193,6 +193,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryModels.kt	https://image.tmdb.org/t/p/w342$it
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryModels.kt	https://image.tmdb.org/t/p/w780$it
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryModels.kt	provider:${it.stableKey}
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryModels.kt	theme:$it
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryModels.kt	tmdb:${candidate.type}:${candidate.tmdbId}
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryRepository.kt	$cachePrefix$id
@@ -266,6 +267,25 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	oscar movies
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	swedish
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	swedish (kids)
+1	regex	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	(?i)\\b(?:christmas|xmas|jul|julen|julafton|tomte)\\b
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	Documentary
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	Dokumentär
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	barn
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	children
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	christmas
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	documentar
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	dokumentär
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	family
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	jul
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	kids
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	nordic
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	sv
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	svensk
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	svenska
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	sverige
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	sweden
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	swedish
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	xmas
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/VisitWindow.kt	${k}_open
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/VisitWindow.kt	${k}_since
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/VisitWindow.kt	mintv_visits
@@ -1245,9 +1265,10 @@
 3	preference-key	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	profile:$profile
 2	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	uhd
 2	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	variants
-13	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\0
+15	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	${if (compact.startsWith("svt1")) "SVT1" else "SVT2"} Värmland
 1	regex	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	(?:tv4|tv)hockeylive[1-9][0-9]{0,2}
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	(?:viaplay(?:sport)?|vsport)(premium|extra|hockey|motor|vinter|fotboll|football|golf|[1-9])
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	(?i)(?<![a-z0-9])(?:ultra[ -]?hd|3840[x×]2160|2160p|1080p|720p|576p|480p|4k|uhd|fhd|hd|sd)(?![a-z0-9])
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	-
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	1080p
@@ -1260,12 +1281,15 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	720p
 2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Al Jazeera
 2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	BBC News
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	CA
 2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	CNN
 2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Cartoon Network
 2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Disney Channel
 2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Eurosport
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Eurosport 1
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Eurosport 2
+2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Expressen TV
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Fotboll
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Hockey
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Kanal 11
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Kanal 5
@@ -1278,11 +1302,12 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	SVT Barn
 2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	SVT1
 2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	SVT2
-1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	SVT24
+2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	SVT24
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	SWE
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	SWEDEN
 2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Sjuan
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Sport
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TSN $n
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV10
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV12
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV3
@@ -1299,39 +1324,55 @@
 3	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV4 Sportkanalen
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV6
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	TV8
+2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport 1
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport 2
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport 3
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport Extra
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport Fotboll
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport Golf
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport Hockey
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport Motor
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport Premium
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	V Sport Vinter
-3	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Viaplay
+2	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Viaplay
 1	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Viaplay Sport
 2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	Värmland
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\\s+
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\\s+(SE|SWE|SVERIGE|SWEDEN)$
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\\s+CA$
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	^(SE|SWE|SVERIGE|SWEDEN|[A-Z]{2})\\s*[:|]\\s*
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	fhd
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	football
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	hd
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	hockeylive
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	kanal5
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	sd
 1	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	sportkanalen
-1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svt1
+2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svt1
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svt1varmland
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svt1värmland
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svt2
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svt24
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svt2varmland
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svt2värmland
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svtb/svt24
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svtbarn/svt24
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tsn$n
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tsn([1-5])
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv10
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv12
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4playhockey
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4sportlive
 1	regex	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4sportlive[1-9][0-9]{0,2}
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv6
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv7
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tvhockey
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	uhd
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	ultrahd
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	varmland
-1	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	viaplay(sport)?(premium|extra|hockey|motor|vinter|fotboll|golf|[1-9])
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	viaplaysport
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	värmland
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	categories
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	channels
