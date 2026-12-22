@@ -315,8 +315,8 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   dialog förväljer samma förslag (`EpgViewModel.guideClockSuggestion`). Kvar: släppa
   ur QA efter test.
 
-- [ ] **F12 (P2)** Nästa avsnitt utan väntan. Del 1 (Core-gren
-  `claude/nasta-direkt-*`, `NextUpPrep`): Stalker-avsnittets adress
+- [ ] **F12 (P2)** Nästa avsnitt utan väntan. Del 1 (Core #210,
+  `NextUpPrep`, i appen via pin eb9a7e7): Stalker-avsnittets adress
   (`create_link`) hämtas 40 s före slutet, aldrig strömmen, så ingen andra
   anslutning till leverantören och inget extra minne. Xtream/M3U har en fast
   adress, där görs bara en DNS-uppslagning i förväg. Kvar för Xtream/M3U:
