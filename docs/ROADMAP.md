@@ -106,6 +106,12 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`ReserveStreamSwitcher(player = ExoPlayer eller mpv)`). Kommer strömmen under 75 % av sin bitrate
   provas en lättare version först, närmaste steg ned (4K → FHD → HD → SD), eftersom ingen buffert
   hjälper då (`ReserveStream.lighterFirst`, `StallCauses.starved`).
+- [ ] **B32 (P1)** Smart buffert för live-TV: en kanal som hackar upprepade gånger för att
+  leverantören skickar ojämnt får 5 s, sedan 10 s förbuffring från nästa inställning, och appen minns
+  det per kanal (krymper ett steg efter 6 timmar utan hack). Ingen reserv när strömmen kommer under sin
+  bitrate. En kanal som ExoPlayer på boxen inte hinner med (tappar bildrutor) startar på mpv i 7 dagar.
+  Friska kanaler har ingen förbuffring och zappar som förut. Användarens eget val gäller alltid.
+  Core #218 (`SteadyBuffer`, `LiveRouting`), pinnen 6bab1cf; kvar: kontroll på tv.
 
 ## Spår C – Funktioner
 
