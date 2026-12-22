@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mintv_clock_ends">Slutar</string>
+    <string name="mintv_levelling_passthrough_note">Surroundljudet till förstärkaren stängs av medan det är på</string>
+    <!-- The zap banner's line on a channel with an archive: the programme on air can be restarted; OK opens the button. -->
+    <string name="mintv_restart_hint">Se från början · OK</string>
+</resources>

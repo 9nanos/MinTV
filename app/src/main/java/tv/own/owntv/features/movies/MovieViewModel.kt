@@ -656,6 +656,9 @@ class MovieViewModel(
                 _reveal.value = tv.own.owntv.features.search.Reveal(key, movie.id, position)
                 return@launch
             }
+            // Not in any list this profile shows (no category, a hidden one): the list on screen still
+            // takes focus, on its first title, rather than leaving it on the top row's first tab.
+            _reveal.value = tv.own.owntv.features.search.Reveal(_selected.value, movie.id, 0)
         }
     }
 

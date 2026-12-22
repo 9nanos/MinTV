@@ -92,12 +92,20 @@ adb shell wm size reset
 adb shell wm density reset
 adb shell am instrument -w -r -e class "tv.own.owntv.home.DiscoveryPresentationTest#filmPageWithoutFilmDataKeepsPlayUnderTheTitle,tv.own.owntv.home.DiscoveryPresentationTest#filmTabWithoutFilmDataHasNoEmptyPlates" "$qa.test/androidx.test.runner.AndroidJUnitRunner" | tee startup-evidence/no-film-data.txt
 grep -q 'OK (2 tests)' startup-evidence/no-film-data.txt || { echo '::error title=No-film-data pages failed::see startup-evidence/no-film-data.txt'; exit 1; }
+# Last on purpose: the remote cases below add a favourite, guide rows, a film, a sports channel and a followed team.
+adb shell am force-stop "$qa"
+adb shell wm size reset
+adb shell wm density reset
+# Each remote case runs even after another failed, so one CI run shows them all; the check below fails the job.
+run_case remoteOnlySeriesPageReachesTonightsAiring series-onair-1080p 7 true || true
+adb shell am force-stop "$qa"
+run_case remoteOnlyAskMinTvAnswerOpensAndReturns ask-mintv-1080p 7 true || true
 python3 - <<'PYREQUIRED'
 from pathlib import Path
-required=['seedPersistedQaData','cold-en-1080p-profile7','cold-en-720p-profile8','selectSwedishLocale','cold-sv-1080p-profile7','populatePremiumHomeFixture','premium-sv-1080p','remote-journey-1080p','guide-back-1080p','premium-sv-720p','playback-entry-1080p','playback-entry-720p']
-for name in required:
-    assert 'OK (1 test)' in Path('startup-evidence',name+'.txt').read_text(), name
-print('PASS: 12 real QA instrumentation executions; actual playback entry matrix, five cold starts, two profiles, 1080p/720p, English/Swedish; persistent data verified; no owner device.')
+required=['seedPersistedQaData','cold-en-1080p-profile7','cold-en-720p-profile8','selectSwedishLocale','cold-sv-1080p-profile7','populatePremiumHomeFixture','premium-sv-1080p','remote-journey-1080p','guide-back-1080p','premium-sv-720p','playback-entry-1080p','playback-entry-720p','series-onair-1080p','ask-mintv-1080p']
+failed=[name for name in required if 'OK (1 test)' not in Path('startup-evidence',name+'.txt').read_text()]
+assert not failed, 'failed: '+', '.join(failed)
+print('PASS: 14 real QA instrumentation executions; actual playback entry matrix, five cold starts, two profiles, 1080p/720p, English/Swedish; persistent data verified; no owner device.')
 PYREQUIRED
 # R8 release-build gate: the shrunk/optimized APK that ships, not the debug build above.
 bash tools/run-release-startup-smoke.sh
