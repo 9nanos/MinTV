@@ -27,7 +27,8 @@ object LiveRouting {
      *     well as the setting, because it is a fact about the stream.
      *  2. **The per-channel pin** ("compatibility mode") — the user saying so about this one channel.
      *  3. **A learned lesson**: the panel was caught refusing its own signed segment URLs, which
-     *     ExoPlayer can never satisfy, or ExoPlayer refused its certificate, which mpv does not check.
+     *     ExoPlayer can never satisfy, or ExoPlayer refused its certificate, which mpv does not check,
+     *     or ExoPlayer on this box could not keep up with the channel's picture ([SteadyBuffer]).
      *     Only while the setting allows both engines and the channel is unpinned — a lesson the app
      *     taught itself may not overturn a choice the user made.
      *  4. **The setting** — this playlist's own, else the global one (resolved by the caller).
@@ -42,11 +43,13 @@ object LiveRouting {
         drmProtected: Boolean,
         panelRefusesSegments: Boolean,
         untrustedCertificate: Boolean = false,
+        exoCannotKeepUp: Boolean = false,
     ): Route {
         val lessonApplies = pin == null && setting.allowsHandover
         val refusing = lessonApplies && panelRefusesSegments
         val untrusted = lessonApplies && untrustedCertificate
-        val onMpv = !drmProtected && (pin ?: (refusing || untrusted || setting.startsOnMpv))
+        val struggles = lessonApplies && exoCannotKeepUp
+        val onMpv = !drmProtected && (pin ?: (refusing || untrusted || struggles || setting.startsOnMpv))
         val preference = when {
             drmProtected -> EnginePreference.EXO_ONLY
             setting.allowsHandover -> EnginePreference.firstOn(onMpv)
@@ -59,6 +62,7 @@ object LiveRouting {
             pin != null -> "$engine (pinned)"
             refusing -> "mpv (panel refuses segments)"
             untrusted -> "mpv (untrusted certificate)"
+            struggles && !setting.startsOnMpv -> "mpv (exoplayer could not keep up on this box)"
             else -> "$engine (setting)"
         }
         return Route(onMpv, preference, why)

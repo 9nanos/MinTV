@@ -1,6 +1,8 @@
 package tv.own.owntv.player
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import tv.own.owntv.player.SteadyBuffer.Entry
 import tv.own.owntv.player.SteadyBuffer.Rule
@@ -46,8 +48,19 @@ class SteadyBufferRuleTest {
         assertEquals(1, Rule.afterHealthy(grown, 11 * hour).level)
     }
 
+    @Test fun aChannelExoPlayerCouldNotKeepUpWithStartsOnMpvForAWeek() {
+        assertFalse(Rule.startsOnMpv(Entry(), 1_000L))
+        val struggled = Entry(exoStruggledAtMs = 1_000L)
+        assertTrue(Rule.startsOnMpv(struggled, 1_000L + 6 * 24 * hour))
+        assertFalse("ExoPlayer gets a new try", Rule.startsOnMpv(struggled, 1_000L + SteadyBuffer.ENGINE_LESSON_MS))
+    }
+
+    @Test fun anOlderStoredEntryWithoutTheEngineLessonStillReads() {
+        assertEquals(Entry(level = 1, lastStallAtMs = 2L, changedAtMs = 3L), Entry.decode("1|2|3"))
+    }
+
     @Test fun theStoredFormRoundTripsAndToleratesDamage() {
-        val e = Entry(level = 2, lastStallAtMs = 123L, changedAtMs = 456L)
+        val e = Entry(level = 2, lastStallAtMs = 123L, changedAtMs = 456L, exoStruggledAtMs = 789L)
         assertEquals(e, Entry.decode(e.encode()))
         assertEquals(Entry(), Entry.decode("garbage"))
         assertEquals(2, Entry.decode("9|1|2").level) // clamped to the top level

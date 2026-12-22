@@ -825,6 +825,13 @@ class LivePreviewEngine(
         if (starved) LiveDiagnosticsLog.event("smart buffer: stream arrives below its bitrate — a reserve would not help")
     }
 
+    /** This box's ExoPlayer cannot keep up with the tuned channel: its next tunes start on mpv. */
+    private fun rememberExoCannotKeepUp() {
+        if (steadyBuffer.onExoCannotKeepUp(tunedChannelKey, System.currentTimeMillis())) {
+            LiveDiagnosticsLog.event("smart buffer: ExoPlayer cannot keep up with this channel — its next tunes start on mpv")
+        }
+    }
+
     private val healthyReset = Runnable {
         steadyBuffer.onHealthy(tunedChannelKey, System.currentTimeMillis())?.let {
             LiveDiagnosticsLog.event("smart buffer: this channel has held — pre-roll now ${it}s")
@@ -1025,12 +1032,14 @@ class LivePreviewEngine(
                     val dropped = (currentDroppedFrames(p) - dropsBaseline).coerceAtLeast(0).toLong()
                     if (dropWatch.poll(frames.toLong(), dropped)) {
                         LiveDiagnosticsLog.event("progressWatchdog: dropping more frames than it shows (frames=$frames dropped=$dropped) — giving up on ExoPlayer for this stream")
+                        rememberExoCannotKeepUp()
                         failLoad("frames dropped faster than shown"); return
                     }
                     if (smoothWatch.poll(frames.toLong(), dropped) &&
                         smoothnessHinted.add(_currentMeta.value.contentKey ?: currentUrl.orEmpty())
                     ) {
                         LiveDiagnosticsLog.event("progressWatchdog: over 20% of frames dropped for 30 s (frames=$frames dropped=$dropped) — hinting the other engine")
+                        rememberExoCannotKeepUp()
                         _smoothnessHint.value = true
                     }
                 } else {

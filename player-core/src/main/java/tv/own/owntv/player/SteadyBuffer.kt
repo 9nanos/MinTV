@@ -22,6 +22,11 @@ import android.content.Context
  * ([LiveBuffer.targetBufferBytes], 2× on low-RAM devices) still binds a 4K channel, and the existing
  * re-buffer-flap detector drops a pre-roll a stream cannot reach.
  *
+ * **The box, not the provider (the other 10 %):** when ExoPlayer on this box drops frames faster than it
+ * shows them on a channel, the engine already hands that tune to mpv. [onExoCannotKeepUp] remembers it,
+ * so the channel's next tunes start on mpv directly for [ENGINE_LESSON_MS] instead of stuttering first.
+ * A pin or an "only" setting the user chose still wins ([LiveRouting]).
+ *
  * The rule is pure ([Rule]); [SteadyBuffer] keeps it per channel in SharedPreferences, at most
  * [MAX_CHANNELS] channels.
  */
@@ -58,8 +63,23 @@ class SteadyBuffer(context: Context) {
         val before = read(key)
         val after = Rule.afterHealthy(before, nowMs)
         if (after == before) return null
-        if (after.level == 0) prefs.edit().remove(key).apply() else write(key, after)
+        if (after.level == 0 && !Rule.startsOnMpv(after, nowMs)) prefs.edit().remove(key).apply() else write(key, after)
         return Rule.secs(after.level)
+    }
+
+    /** Whether [channelKey]'s next tune should start on mpv: ExoPlayer could not keep up with it lately. */
+    @Synchronized
+    fun startsOnMpv(channelKey: String?, nowMs: Long): Boolean =
+        channelKey != null && Rule.startsOnMpv(read(channelKey), nowMs)
+
+    /** ExoPlayer on this box could not keep up with [channelKey]'s picture at [nowMs] (wall clock). */
+    @Synchronized
+    fun onExoCannotKeepUp(channelKey: String?, nowMs: Long): Boolean {
+        val key = channelKey ?: return false
+        val before = read(key)
+        val known = Rule.startsOnMpv(before, nowMs)
+        write(key, before.copy(exoStruggledAtMs = nowMs))
+        return !known
     }
 
     @Synchronized
@@ -78,8 +98,14 @@ class SteadyBuffer(context: Context) {
     }
 
     /** One channel's memory: its level, and when it last stalled and last changed (wall clock). */
-    data class Entry(val level: Int = 0, val lastStallAtMs: Long = 0L, val changedAtMs: Long = 0L) {
-        fun encode() = "$level|$lastStallAtMs|$changedAtMs"
+    data class Entry(
+        val level: Int = 0,
+        val lastStallAtMs: Long = 0L,
+        val changedAtMs: Long = 0L,
+        /** When ExoPlayer last could not keep up with this channel's picture (0 = never). */
+        val exoStruggledAtMs: Long = 0L,
+    ) {
+        fun encode() = "$level|$lastStallAtMs|$changedAtMs|$exoStruggledAtMs"
 
         companion object {
             fun decode(raw: String?): Entry {
@@ -88,6 +114,7 @@ class SteadyBuffer(context: Context) {
                     level = parts.getOrNull(0)?.toIntOrNull()?.coerceIn(0, LEVELS_SECS.lastIndex) ?: 0,
                     lastStallAtMs = parts.getOrNull(1)?.toLongOrNull() ?: 0L,
                     changedAtMs = parts.getOrNull(2)?.toLongOrNull() ?: 0L,
+                    exoStruggledAtMs = parts.getOrNull(3)?.toLongOrNull() ?: 0L,
                 )
             }
         }
@@ -101,6 +128,9 @@ class SteadyBuffer(context: Context) {
             if (starved || stallsInWindow < STALLS_TO_GROW || e.level >= LEVELS_SECS.lastIndex) return stalled
             return stalled.copy(level = e.level + 1, changedAtMs = nowMs)
         }
+
+        fun startsOnMpv(e: Entry, nowMs: Long): Boolean =
+            e.exoStruggledAtMs > 0L && nowMs - e.exoStruggledAtMs in 0 until ENGINE_LESSON_MS
 
         fun afterHealthy(e: Entry, nowMs: Long): Entry {
             if (e.level == 0) return e
@@ -118,6 +148,8 @@ class SteadyBuffer(context: Context) {
         /** Arriving below this share of the declared bitrate is starvation, not unevenness. */
         const val STARVED_SHARE = 0.75
         const val MAX_CHANNELS = 200
+        /** How long a channel ExoPlayer could not keep up with starts on mpv; then ExoPlayer gets a new try. */
+        const val ENGINE_LESSON_MS = 7 * 24 * 60 * 60_000L
         private const val PREFS = "owntv_steady_buffer"
 
         @Volatile private var instance: SteadyBuffer? = null

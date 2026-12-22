@@ -6522,6 +6522,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/LivePreviewEngine.kt	server=${response.header("Server").orEmpty()} xcache=${response.header("X-Cache").orEmpty()}
 1	technical	player-core/src/main/java/tv/own/owntv/player/LivePreviewEngine.kt	setCookie=${response.headers("Set-Cookie").size}
 1	log	player-core/src/main/java/tv/own/owntv/player/LivePreviewEngine.kt	setMuted engine=$engineId muted=$m
+1	log	player-core/src/main/java/tv/own/owntv/player/LivePreviewEngine.kt	smart buffer: ExoPlayer cannot keep up with this channel — its next tunes start on mpv
 1	log	player-core/src/main/java/tv/own/owntv/player/LivePreviewEngine.kt	smart buffer: stream arrives below its bitrate — a reserve would not help
 1	log	player-core/src/main/java/tv/own/owntv/player/LivePreviewEngine.kt	smart buffer: this channel has held — pre-roll now ${it}s
 1	log	player-core/src/main/java/tv/own/owntv/player/LivePreviewEngine.kt	smart buffer: this channel stalls repeatedly — pre-roll ${it}s from its next tune
@@ -6566,6 +6567,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/LiveRouting.kt	exoplayer
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveRouting.kt	exoplayer (drm)
 1	technical	player-core/src/main/java/tv/own/owntv/player/LiveRouting.kt	mpv
+1	log	player-core/src/main/java/tv/own/owntv/player/LiveRouting.kt	mpv (exoplayer could not keep up on this box)
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveRouting.kt	mpv (panel refuses segments)
 1	log	player-core/src/main/java/tv/own/owntv/player/LiveRouting.kt	mpv (untrusted certificate)
 2	empty	player-core/src/main/java/tv/own/owntv/player/LiveStreamQuirks.kt	\0
@@ -7265,7 +7267,7 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/SmartBuffer.kt	gib
 1	technical	player-core/src/main/java/tv/own/owntv/player/SmartBuffer.kt	kib
 1	technical	player-core/src/main/java/tv/own/owntv/player/SmartBuffer.kt	mib
-1	technical	player-core/src/main/java/tv/own/owntv/player/SteadyBuffer.kt	$level|$lastStallAtMs|$changedAtMs
+1	technical	player-core/src/main/java/tv/own/owntv/player/SteadyBuffer.kt	$level|$lastStallAtMs|$changedAtMs|$exoStruggledAtMs
 1	preference-key	player-core/src/main/java/tv/own/owntv/player/SteadyBuffer.kt	owntv_steady_buffer
 1	empty	player-core/src/main/java/tv/own/owntv/player/StreamFormatLabels.kt	\0
 1	protocol	player-core/src/main/java/tv/own/owntv/player/StreamFormatLabels.kt	DASH
