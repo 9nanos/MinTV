@@ -20,6 +20,7 @@ import tv.own.owntv.core.database.entity.MovieEntity
 import tv.own.owntv.core.metadata.CollectionPart
 import tv.own.owntv.core.metadata.CollectionRef
 import tv.own.owntv.core.metadata.MetadataProvider
+import tv.own.owntv.core.metadata.MetadataSearchResult
 import tv.own.owntv.core.metadata.MovieCollection
 import tv.own.owntv.core.metadata.PersonRef
 import tv.own.owntv.core.model.MediaType
@@ -96,6 +97,9 @@ internal class FilmSeriesReader(
     private val learning = AtomicBoolean(false)
     private val prefs = context.getSharedPreferences("mintv_film_series", Context.MODE_PRIVATE)
     private val lock = Mutex()
+    private val titleSearches = object : LinkedHashMap<String, Pair<Long, List<MetadataSearchResult>>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, List<MetadataSearchResult>>>) = size > 32
+    }
     private val peopleSearches = object : LinkedHashMap<String, Pair<Long, List<PersonRef>>>(16, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, List<PersonRef>>>) = size > 32
     }
@@ -140,6 +144,34 @@ internal class FilmSeriesReader(
         val cust = customize.observeVisible(profileId, MediaType.MOVIE).first()
         val movies = ids.mapNotNull { byId[it] }.filter { CustomizeKeys.movie(it) !in cust.hiddenItems }
         return if (movies.size < 2) null else FoundSeries(ref.name, movies, 0)
+    }
+
+    /**
+     * Samma film, annan titel: "sagan om ringen" finds the provider's "The Lord of the Rings", and the other
+     * way round. TMDB's search knows a film's title in the metadata language and its original title; a hit
+     * counts only when every word of the search starts a word of one of them, and the catalog copy must be
+     * the same film by the strict matcher (verified id, or title and year). At most six films are tried.
+     */
+    suspend fun otherTitles(profileId: Long, sources: ActiveProfileSources, query: String): List<MovieEntity> = withContext(Dispatchers.IO) {
+        if (profileId < 0 || sources.profileId != profileId || sources.movieSourceIds.isEmpty()) return@withContext emptyList()
+        val q = FilmSeriesMatch.fold(query)
+        if (q.length < 4 || q.all { it.isDigit() || it == ' ' }) return@withContext emptyList()
+        if (!settings.metadataConfig().enabled) return@withContext emptyList()
+        val films = titles(q)?.filter { r -> FilmSeriesMatch.queryNames(q, r.title) || r.originalTitle?.let { FilmSeriesMatch.queryNames(q, it) } == true }
+            ?.take(TITLE_HITS)?.map { CollectionPart(it.tmdbId, it.title, it.originalTitle, it.year, null) }
+        if (films.isNullOrEmpty()) return@withContext emptyList()
+        val ids = FilmSeriesMatch.match(films, rows(sources.movieSourceIds, films)).flatMap { it.second }
+        if (ids.isEmpty()) return@withContext emptyList()
+        val byId = db.movieDao().getByIds(ids).associateBy { it.id }
+        val cust = customize.observeVisible(profileId, MediaType.MOVIE).first()
+        ids.mapNotNull { byId[it] }.filter { CustomizeKeys.movie(it) !in cust.hiddenItems }
+    }
+
+    private suspend fun titles(q: String): List<MetadataSearchResult>? = lock.withLock {
+        titleSearches[q]?.takeIf { now() - it.first < SEARCH_TTL_MS }?.let { return@withLock it.second }
+        val found = provider.searchMovie(q, null, false) ?: return@withLock null
+        titleSearches[q] = now() to found
+        found
     }
 
     private suspend fun people(q: String): List<PersonRef>? = lock.withLock {
@@ -316,6 +348,7 @@ internal class FilmSeriesReader(
         const val MAX_MEMBERSHIPS = 400
         const val LEARN_PER_RUN = 4
         const val MAX_PEOPLE = 30
+        const val TITLE_HITS = 6
         const val PERSON_FILMS = 120
         const val SCAN_LIMIT = 200
         const val MOVIE_KEY_PREFIX = "movie:"

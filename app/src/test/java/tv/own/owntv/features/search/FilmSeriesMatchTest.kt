@@ -50,4 +50,14 @@ class FilmSeriesMatchTest {
         assertEquals(null, FilmSeriesMatch.personQuery("a b"))
         assertEquals("Tom Hanks", AskMinTv.parse("filmer med Tom Hanks")?.person)
     }
+
+    @Test fun aFilmIsFoundByItsTitleInEitherLanguage() {
+        assertTrue(FilmSeriesMatch.queryNames("sagan om ringen", "Sagan om ringen: Härskarringen"))
+        assertTrue(FilmSeriesMatch.queryNames("lord of the rings", "The Lord of the Rings: The Fellowship of the Ring"))
+        assertFalse(FilmSeriesMatch.queryNames("sagan om ringen", "The Lord of the Rings: The Fellowship of the Ring"))
+        // A same-year copy under the other language's title is the same film.
+        val part = CollectionPart(120, "Sagan om ringen: Härskarringen", "The Lord of the Rings: The Fellowship of the Ring", 2001, null)
+        val rows = listOf(FilmSeriesMatch.Row(1, "The Lord of the Rings: The Fellowship of the Ring [2001]", 2001, null))
+        assertEquals(listOf(1L), FilmSeriesMatch.match(listOf(part), rows).single().second)
+    }
 }
