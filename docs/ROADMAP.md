@@ -222,7 +222,7 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [x] **E12 (P2)** Typskalan i fler Min TV-vyer: Kvällens kanal ("Nu:"-titeln 24 → 26, övrigt `TvType`),
   Sökraden (titel 22, rad 20, FILM/SERIE-märket 13 → 18), Mer (profilrad 20, "Byt profil" 18), Kanaler
   (EPG-förskjutningens hjälptext 15 → 20) och guidens matchsammanfattning (16 → 20).
-- [x] **E12b (P2)** Typskalan i Inställningar, Mer-sidorna och Nedladdningar (del 1, 2026-12-22): all text
+- [x] **E12b (P2)** Typskalan i Inställningar, Mer-sidorna och Nedladdningar (del 1, #215, 2026-12-22): all text
   under 18 px i `SettingsStage.kt`, inställningsskärmarna under `features/settings/` (utom den skalade
   förhandsvisningen `SettingsLivePreview`), `MorePages.kt` och `DownloadsScreen.kt` lyfts till minst 18
   (etiketter, rubriker, statusrader) och hjälptexter till 20 (radavstånd 27 → 30). Listetikettens höjd 26 → 30
