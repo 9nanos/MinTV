@@ -63,8 +63,8 @@ fun NetworkSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val limits = stringResource(R.string.settings_proxy_limitations)
     val about = stringResource(R.string.settings_proxy_description)
     val notes: @Composable () -> Unit = {
-        Text(privacy, style = tv.own.owntv.ui.theme.stageText(16, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(top = 14.mpx))
-        Text(limits, style = tv.own.owntv.ui.theme.stageText(16, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(top = 8.mpx))
+        Text(privacy, style = tv.own.owntv.ui.theme.stageText(18, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(top = 14.mpx))
+        Text(limits, style = tv.own.owntv.ui.theme.stageText(18, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(top = 8.mpx))
     }
     val fieldHelp: @Composable (String) -> SettingHelp = { label -> SettingHelp(label, about, extra = notes) }
     StageFullPage(

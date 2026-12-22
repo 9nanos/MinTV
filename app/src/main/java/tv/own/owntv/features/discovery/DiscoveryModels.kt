@@ -21,10 +21,15 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     val backdrop: String? = null)
 /** One airing of a show the profile follows: start and end on the user's clock, and the channel's display name. */
 internal data class SeriesAiring(val startMs: Long, val stopMs: Long, val channel: String)
-internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE, ON_AIR, THEME, MINE }
+internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE, ON_AIR, THEME, MINE, COLLECTION }
 internal data class DiscoveryRow(val kind: DiscoveryKind, val cards: List<DiscoveryCard>, val genre: String? = null,
-    val folder: ProviderFolder? = null, val theme: ShelfTheme? = null) {
-    val key: String get() = folder?.let { "provider:${it.stableKey}" } ?: theme?.let { "theme:$it" } ?: "$kind:$genre"
+    val folder: ProviderFolder? = null, val theme: ShelfTheme? = null,
+    /** A film series row's own heading ("James Bond") and TMDB collection id. */
+    val label: String? = null, val collectionId: Int? = null,
+    /** "Mina filmer/serier" only: the full list its "Show all" opens, when a list it was made from was cut off. */
+    val showAllAs: DiscoveryKind? = null) {
+    val key: String get() = folder?.let { "provider:${it.stableKey}" } ?: theme?.let { "theme:$it" }
+        ?: collectionId?.let { "collection:$it" } ?: "$kind:$genre"
 }
 internal data class DiscoveryShelf(val rows: List<DiscoveryRow> = emptyList(), val rankedAt: Long? = null,
     val failed: Boolean = false, val bounded: Boolean = false, val hero: DiscoveryHero? = null)

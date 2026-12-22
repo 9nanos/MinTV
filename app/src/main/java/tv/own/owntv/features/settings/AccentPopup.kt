@@ -174,7 +174,7 @@ fun StageColorPopup(
                 horizontalArrangement = Arrangement.spacedBy(34.mpx),
             ) {
                 Column(Modifier.width(520.mpx)) {
-                    Text(eyebrow.uppercase(), style = stageText(15, 800, 0.12.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(eyebrow.uppercase(), style = stageText(18, 800, 0.12.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(title, style = stageText(38, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx, bottom = 22.mpx))
                     SectionLabel(stringResource(R.string.settings_presets))
                     @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -228,7 +228,7 @@ fun StageColorPopup(
                     )
                     Text(
                         stringResource(R.string.settings_accent_picker_hint),
-                        style = stageText(15.5f, 500).copy(lineHeight = (15.5f * 1.5f).mpxSpUnit()),
+                        style = stageText(18, 500).copy(lineHeight = (18f * 1.5f).mpxSpUnit()),
                         color = StageColors.Muted,
                         modifier = Modifier.padding(top = 16.mpx),
                     )
@@ -252,7 +252,7 @@ private fun Float.mpxSpUnit() = with(androidx.compose.ui.platform.LocalDensity.c
 
 @Composable
 private fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), style = stageText(13, 800, 0.12.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.padding(bottom = 12.mpx))
+    Text(text.uppercase(), style = stageText(18, 800, 0.12.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.padding(bottom = 12.mpx))
 }
 
 /**
@@ -306,7 +306,7 @@ private fun Swatch(color: Color, label: String, chosen: Boolean, onClick: () -> 
             )
         }
         Text(
-            label, style = stageText(14, if (chosen) 700 else 600),
+            label, style = stageText(18, if (chosen) 700 else 600),
             color = if (chosen) StageColors.Text else StageColors.Muted,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.mpx),
         )

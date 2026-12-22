@@ -59,6 +59,25 @@ class ReserveStreamTest {
         assertNull(memory.held(1))
         assertEquals(1100L, memory.held(100))
     }
+
+    @Test fun aStarvedStreamTriesTheNearestLighterVersionFirst() {
+        // Steadiest first, as ChannelReliability ordered them.
+        val ordered = listOf("SE: TV4 4K", "SE: TV4 SD", "SE: TV4 HD", "SE: TV4 FHD")
+        assertEquals(
+            listOf("SE: TV4 FHD", "SE: TV4 HD", "SE: TV4 SD", "SE: TV4 4K"),
+            ReserveStream.lighterFirst(ordered, "SE: TV4 4K", starved = true) { it },
+        )
+        assertEquals(
+            listOf("SE: TV4 HD", "SE: TV4 SD", "SE: TV4 4K", "SE: TV4 FHD"),
+            ReserveStream.lighterFirst(ordered, "SE: TV4 FHD", starved = true) { it },
+        )
+    }
+
+    @Test fun anUnevenStreamOrAnUnknownQualityKeepsTheSteadiestFirst() {
+        val ordered = listOf("SE: TV4 HD", "SE: TV4 SD")
+        assertEquals(ordered, ReserveStream.lighterFirst(ordered, "SE: TV4 FHD", starved = false) { it })
+        assertEquals(ordered, ReserveStream.lighterFirst(ordered, "SE: TV4", starved = true) { it })
+    }
 }
 
 class StallWatchTest {
@@ -85,5 +104,12 @@ class StallWatchTest {
         assertFalse(watch.ended(t0 + 5_000, t0 + 9_000))
         assertEquals(StallWatch.OPENING_STALL_MS, watch.longStallMs(t0 + 1_000))
         assertEquals(StallWatch.LONG_STALL_MS, watch.longStallMs(t0 + 30_000))
+    }
+
+    @Test fun aLostConnectionSwitchesOnlyWhileTheBoxIsOnline() {
+        assertTrue(ReserveStream.switchesWhenOnline(PlaybackFailure.LostConnection, online = true))
+        assertFalse(ReserveStream.switchesWhenOnline(PlaybackFailure.LostConnection, online = false))
+        assertTrue(ReserveStream.switchesWhenOnline(PlaybackFailure.Channel, online = false))
+        assertFalse(ReserveStream.switchesWhenOnline(PlaybackFailure.AccountInUse, online = true))
     }
 }

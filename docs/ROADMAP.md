@@ -1,6 +1,6 @@
 # Min TV – långsiktig roadmap
 
-Senast uppdaterad: 2026-12-20. Underhålls av Claude.
+Senast uppdaterad: 2026-12-21. Underhålls av Claude.
 
 Den här filen är arbetskön för det schemalagda arbetet. Var tredje timme tas
 **den första ogjorda punkten** (P0 före P1 före P2, uppifrån och ned) och görs
@@ -27,11 +27,17 @@ med PR-nummer.
 
 ## Pågår i andra trådar (rör inte)
 
-- #41 Tester för frostad bakgrund och CH+/CH−, plus buggfixar
-- #43 Sport: påminn mig om matchen, bevaka laget
-- #44 Film/Serier: förhandsladda affischer
-- #42 Release notes 0.25.1 (release kräver ägarens godkännande)
-- B7 Nätverkskrasch i OwnTV_Core (egen tråd)
+Ägarens prioritet från 2026-12-21, i den här ordningen. Schemalagda körningar
+tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
+
+1. **Omdesign av hela UI:t med flytande hyllor.** Allt ska göras om. Ägs av
+   designtråden.
+2. **Innehållet i hyllorna:** avdelare, titeltvätt, svenska grupper, dubbletter
+   och tomma PPV-platser. Ägs av visionärtråden (PR #174).
+3. **Fasta sportkanaler under TV:** kanalerna som visat ishockey (SHL, JVM med
+   förmatcher), PGA-golf, dart-VM och längdskidor de senaste två veckorna bakåt
+   och framåt, enligt tv.nu och tvmatchen.se, matchade mot IPTV-listan och
+   alltid synliga i Sport under TV. Egen tråd.
 
 ---
 
@@ -57,15 +63,49 @@ med PR-nummer.
   metadata, ingen bild, fryst första bild), testad i `FilmWatchdogTest` (9 fall). Efter att bilden
   rört sig bevakas bara arkiv (`watchArchiveStall`: klocka stilla 10 s eller tappade bildrutor).
   Luckan är B23b.
-- [ ] **B23b (P1)** Film/serier saknar bevakning efter starten: en film vars klocka står still
-  medan den "spelar" (inte buffrar, inte pausad) ligger kvar på fryst bild utan åtgärd. Förslag i
-  Core (`core/v5.2`): bryt ut `watchArchiveStall`s beslut till en ren klass med tester och låt den
-  gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
-  på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
-  för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
+- [x] **B23b (P1)** Film/serier saknar bevakning efter starten: en film vars klocka står still
+  medan den "spelar" (inte buffrar, inte pausad) låg kvar på fryst bild. Nu laddar båda motorerna om
+  på samma position efter 20 s stilla klocka (`FilmStallWatch` i mpv-spelaren, `checkFilmStall` i
+  ExoPlayer), inom samma omladdningsbudget som nätverksfel (Core #142 + #217, pinnen i B31). Kontroll
+  på riktig enhet står i #217.
 - [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
   med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
   via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
+- [x] **B29c (P1)** Delat tillstånd i appen: de 16 ställen där en `MutableStateFlow` ändrades utifrån
+  sitt eget värde i två steg (Hem, Guiden, Film/Serier, Inställningar) använder `update {}`. Vakt:
+  `StateFlowReadModifyWriteGuardTest` (appen; Core har samma vakt i B29b). Reservströmmen (F3) kunde byta
+  två gånger på en gång när ett fel och ett långt hack kom samtidigt; nu ett byte i taget (`OneAtATime`,
+  test `OneAtATimeTest`). När alla reserver fallerat får kanalen tittaren valde ett sista försök (det
+  räknas som ett byte); en reserv som spelar stannar och blir ihågkommen. Hela förloppet testas i
+  `ReserveRecoveryTest`.
+- [x] **B30 (P1)** Kanalen ger aldrig upp: när livemotorn gett upp (8 försök eller 2 minuter) visar
+  spelaren en lugn skylt med tiden för nästa försök i stället för felskärmen, och försöker själv igen
+  (15 s, sedan var 30 s; en gång i minuten när fjärrkontrollen legat orörd i 10 minuter) tills kanalen
+  spelar eller tittaren byter kanal. Varje försök öppnar samma ström igen, så leverantörens gräns för
+  samtidiga anslutningar påverkas inte. Inspelningskonflikter, avkodarfel och trasiga filer behåller
+  sin felskärm. Reservström (F3) byter först, nu även vid tappad anslutning när boxen är online
+  (`ReserveStream.switchesWhenOnline`). `PatientRetry`, `PatientSign`, test
+  `PatientRetryTest`. Säger leverantören att kanalen saknas i 30 minuter säger skylten att kanalen
+  verkar vara borta, men provar ändå en gång i minuten (`PatientRetry.seemsGone`).
+- [x] **B31 (P1)** Varför hackar det? Vid andra avbrottet inom 5 minuter säger spelaren under
+  snurran om orsaken är leverantören ("skickar för långsamt just nu, 2 av 8 Mbit/s", när
+  anslutningen är kabel eller starkt wifi), wifi:t (svag signal och strömmen kommer för långsamt) eller
+  boxen (strömmen kommer fram men bildrutor tappas), annars att orsaken inte går att mäta. Core:
+  `DeliveryWindow` och `PlaybackEngine.deliveryReading()` (takten de senaste 16 s mot 40 s innan och
+  deklarerad bitrate). App: `StallCauses`, test `StallCauseTest`. Bara ExoPlayer-motorn mäter; mpv ger
+  "okänd".
+- [x] **B28 (P1)** Skärmar som läser databasen direkt i en composable (Hems källor, synlighet och
+  profil, Film/Serier-hyllans källor och anpassningar, seriesidans påminnelser) stängde appen om
+  läsningen kastade. `Flow.loggingReadFailures(tag)` loggar och låter skärmen behålla sitt värde.
+- [x] **B28b (P1)** Inställningarnas DataStore (`SettingsRepository`s flöden i Core) kastade i varje
+  inställningsflöde när filen inte gick att läsa. Nu ger `IOException` standardvärdena
+  (`defaultsOnReadError`, Core #202). Kommer in med Core-pinnen i B31. Samma pin tar med B29 (#204,
+  `update {}` i delade register) och B29b (#208).
+- [x] **B33 (P1)** Reservströmmen bevakade bara mpv, men live-TV spelar på ExoPlayer som standard:
+  ett fel eller upprepade hack på ExoPlayer bytte därför aldrig version. Nu bevakas motorn som syns
+  (`ReserveStreamSwitcher(player = ExoPlayer eller mpv)`). Kommer strömmen under 75 % av sin bitrate
+  provas en lättare version först, närmaste steg ned (4K → FHD → HD → SD), eftersom ingen buffert
+  hjälper då (`ReserveStream.lighterFirst`, `StallCauses.starved`).
 
 ## Spår C – Funktioner
 
@@ -109,7 +149,9 @@ med PR-nummer.
   läser språk- och kvalitetstaggar ("SE|", "4K|", [MULTI]) och låter kopian på
   profilens språk (spelarens ljud- och textspråk, sedan appens) leda i Film- och
   Serier-raderna. C14b del 1: i sökträffarna står en titels kopior ihop med
-  profilens bästa kopia först. Kvar: rutnätet, och att läsa Cores
+  profilens bästa kopia först. C14 rutnätet: Alla filmer visar varje film en
+  gång (`GridCopies`, titelsignatur + år, första synliga kopian) och antalet
+  räknar filmer, inte kopior. Kvar: att läsa Cores
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
   Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
   även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
@@ -140,8 +182,11 @@ med PR-nummer.
   `EveningChannelStore` på IO först när guidens egen laddning är klar. OK på filmen som går
   nu startar kanalen som i fliken (session, beräknad position, spelaren som film); OK på
   andra program gör ingenting, ingen meny eller dagsida. Test: `EveningScheduleWindowTest`,
-  `GuideEveningRowsTest`. Kvar: fokus tillbaka på kvällsraden efter spelaren i guiden,
-  D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
+  `GuideEveningRowsTest`. Del 6 (QA): Tillbaka från spelaren när filmen startades från en
+  kvällsrad i guiden landar fokus på samma kvällsrad (via `EveningPlayback.lastPlayedKey`)
+  och cellen som går nu; fokus på kvällsrad följer nyckeln, inte index, så en omladdning med
+  annat antal kanaler flyttar inte fokus fel (`guideEveningRowIndex`, `guideFocusIndex`, test
+  `GuideEveningRowsTest`). Kvar: D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
   (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
@@ -164,6 +209,11 @@ med PR-nummer.
   flik eller om Tillbaka kräver mer än ett tryck. Kvar: dialoger och undersidor.
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
+  Del 1 klar 2026-12-21: `XmltvParserReadsTest` (14 tester) kör Cores riktiga XMLTV-läsare på
+  välformade flöden: kanalnamn och logga (bara http/https), kanalfiltret (skiftläge och mellanslag),
+  titel/beskrivning och detaljraden (kategorier, år, längd, åldersgräns, avsnitt). Källval/reservström
+  hade redan tester (`ReserveStreamTest`, `ChannelReliabilityTest`). Kvar: `ReserveStreamSwitcher`
+  (Compose-delen) och tablåsynkens fönster/rensning i Core.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
   sommartidsbytet visas morgondagen som "Idag" (`guideDayOffset`, test med
   `@Ignore` i `GuideDaysTest`).
@@ -224,11 +274,25 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [x] **E12 (P2)** Typskalan i fler Min TV-vyer: Kvällens kanal ("Nu:"-titeln 24 → 26, övrigt `TvType`),
   Sökraden (titel 22, rad 20, FILM/SERIE-märket 13 → 18), Mer (profilrad 20, "Byt profil" 18), Kanaler
   (EPG-förskjutningens hjälptext 15 → 20) och guidens matchsammanfattning (16 → 20).
-- [ ] **E12b (P2)** Resten av texten under 18 px (~300 ställen: Inställningar, Sport, Mer-sidorna,
-  Nedladdningar, guidens tider). Gör skärm för skärm och kolla fasta höjder; Hem och Film & serier bara
-  efter ägarens ord.
+- [x] **E12b (P2)** Typskalan i Inställningar, Mer-sidorna och Nedladdningar (del 1, #215, 2026-12-22): all text
+  under 18 px i `SettingsStage.kt`, inställningsskärmarna under `features/settings/` (utom den skalade
+  förhandsvisningen `SettingsLivePreview`), `MorePages.kt` och `DownloadsScreen.kt` lyfts till minst 18
+  (etiketter, rubriker, statusrader) och hjälptexter till 20 (radavstånd 27 → 30). Listetikettens höjd 26 → 30
+  (används även i Inspelningar). Rör inte Hem, Film/Serier, Sport eller guiden (designtrådens kommande PR).
+- [ ] **E12c (P2)** Resten av texten under 18 px: Sport (ligor, kalender, tabell, match), guidens tider
+  (`GuideStage`, `GuideCore`), delade Stage-komponenter (`StageComponents`, `StagePopup`, `StageControls`),
+  spelarens HUD, uppdateringsdialogen, synkchipet, Live-scenen och installationsguiden. Samordna Sport och
+  guiden med designtråden; kolla fasta höjder skärm för skärm.
 - [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
+  Del 1 (Guide): `ProductionStartupTest#guideProgrammeBackLandsOnTheSameCell` i riktiga appen med
+  premiumfixturen: Guide-knappen → ▼ till en kanalrad som inte är först → ▶ till en annan programcell än
+  den guiden öppnade på → Info öppnar programsidan → Tillbaka landar på samma kanalrad och samma program,
+  och ▼/▲ visar att fokus är levande. Körs i production-startup-regressions (`guide-back-1080p`, krävs).
+  Nya testTags: `guide-row-<kanal-id>`, `guide-programme`, `guide-programme-page`. Sportnavets
+  återställning efter en match försöker nu igen när `requestFocus()` svarar false (som Kalendern).
+  Kvar (Sport): ingen seedad matchdata för Sport-navet (`SportsViewModel` läser Cores sportkälla över
+  nätet); kräver en syntetisk källa eller seedad cache innan Sport → match → Tillbaka kan testas.
 
 ## Spår F – Vision 2027
 
@@ -308,6 +372,20 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   dialog förväljer samma förslag (`EpgViewModel.guideClockSuggestion`). Kvar: släppa
   ur QA efter test.
 
+- [ ] **F12 (P2)** Nästa avsnitt utan väntan. Del 1 (Core #210,
+  `NextUpPrep`, i appen via pin eb9a7e7): Stalker-avsnittets adress
+  (`create_link`) hämtas 40 s före slutet, aldrig strömmen, så ingen andra
+  anslutning till leverantören och inget extra minne. Xtream/M3U har en fast
+  adress, där görs bara en DNS-uppslagning i förväg. Kvar för Xtream/M3U:
+  tiden mellan avsnitt är 600 ms avkodarvila (`DECODER_RELEASE_MS`, krävs på
+  Chromecasts enda hårdvaruavkodare), ytterligare 600 ms om filmer startar på
+  ExoPlayer, och sedan öppningen (TCP, ofta en 302-omdirigering, mpv:s probe
+  och förbuffring). Öppningen kan inte göras i förväg utan en andra anslutning
+  medan avsnittet spelar. Möjligt men omätt: när mpv redan har resten av
+  filmen i cachen är leverantörens anslutning stängd, och då kunde
+  omdirigeringen följas under avkodarvilan (~0,1–0,3 s). Kräver mätning på
+  riktig TV innan något byggs; lämnas tills dess.
+
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
@@ -316,11 +394,17 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   inget arkivfönster visar `StatePanel` med knappen "Matcha EPG" (öppnar matchningen direkt) i
   stället för en grå textrad utan väg vidare, och ett läsfel visar ett felläge med "Försök igen"
   i stället för "ingen guide" (förut slukade `runCatching` felet, och även avbrott). Fokus landar
-  på panelens knapp. Test `CatchupContentTest`. Ingen PR än (gren `claude/roadmap-e1c-del3`), 2026-12-22.
+  på panelens knapp. Test `CatchupContentTest`. PR #PRNR, 2026-12-22.
+- [x] **D11 del 1 (P2)** Cores XMLTV-läsare testas på välformade flöden i appens JVM-tester
+  (`XmltvParserReadsTest`): logga, kanalfilter, titel, beskrivning och detaljraden. PR #178, 2026-12-21.
 - [x] **E1c del 2 (P2)** Matcha EPG-dialogen (Kanaler och Guiden): en sökning som inte hittar
   någon guidekanal visar `StatePanel` med "Rensa sökningen", saknad guide visar panelen utan knapp,
   och ett läsfel visar ett felläge med "Försök igen" i stället för att se ut som en tom sökning
   (förut slukade `runCatching` felet, och även avbrott). Test `EpgMatchEmptyStateTest`. PR #207, 2026-12-22.
+- [x] **B15b (P1)** Källimporten fastnar inte längre i "Återställer…" vid en trasig backup:
+  `BackupRestoreFlow` i Core (port av OwnTV_Core PR 5 till `core/v5.2`, #181) gör varje väg ut ur
+  Running till ett tillstånd. Pinnen flyttad i main (via #188, som pekar på en senare Core-commit).
+
 - [x] **B27 (P1)** En databasläsning som kastar (stängd eller skadad databas, en återställning som
   byter den) kraschade hela appen från vilken skärm som helst: `stateIn`/`shareIn`/`launchIn` gick på
   den nakna `viewModelScope`. Alla ViewModels delar nu loggningsskopet (`loggingFailures`), skärmen

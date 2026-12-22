@@ -61,14 +61,9 @@ internal object SwedishChannels {
         val tagged = prefix != null || suffix.containsMatchIn(value)
         if (prefix != null) value = value.substring(prefix.range.last + 1)
         value = suffix.replace(canadaSuffix.replace(value, ""), "")
-        val labels = quality.findAll(value).map { it.value.lowercase(Locale.ROOT).replace(" ", "").replace("-", "") }.toSet()
-        val q = when {
-            labels.any { it in setOf("4k", "uhd", "ultrahd", "2160p", "3840x2160", "3840×2160") } -> ChannelQuality.UHD
-            labels.any { it in setOf("fhd", "1080p") } -> ChannelQuality.FHD
-            labels.any { it in setOf("hd", "720p") } -> ChannelQuality.HD
-            labels.any { it in setOf("sd", "576p", "480p") } -> ChannelQuality.SD
-            else -> ChannelQuality.UNKNOWN
-        }
+        // The quality labels are only read once the name is known to be recognized: most rows of a
+        // big playlist are not, and the catalog scan runs this for every row (roadmap A2h).
+        val labelled = value
         value = quality.replace(value, " ").replace(whitespace, " ").trim().trim('|', ':', '-', ' ')
         // Remove a Swedish suffix that was separated by a quality label (TV4 HD SE).
         value = suffix.replace(value, "").trim()
@@ -77,7 +72,7 @@ internal object SwedishChannels {
         val compact = value.lowercase(Locale.ROOT).replace(" ", "")
         if (canadian) return tsn.matchEntire(compact)?.let { m ->
             val n = m.groupValues[1].toInt()
-            SwedishName("tsn$n", "TSN $n", q, SwedishCollection.SPORT, 1350 + n)
+            SwedishName("tsn$n", "TSN $n", qualityOf(labelled), SwedishCollection.SPORT, 1350 + n)
         }
         val exact = knownByCompact[compact]
             ?: when {
@@ -102,6 +97,7 @@ internal object SwedishChannels {
         // Only country-tagged unknown names enter Other; untagged uncertain names stay in All.
         if (exact == null && !tagged) return null
         if (compact.isEmpty() || compact == "tv4playhockey") return null // An OTT service is not a linear channel.
+        val q = qualityOf(labelled)
         val label = exact ?: value
         val collection = when {
             label in general || label.endsWith(" Värmland") -> SwedishCollection.GENERAL
@@ -113,6 +109,16 @@ internal object SwedishChannels {
         }
         return SwedishName(label.lowercase(Locale.ROOT).replace(" ", "").replace("värmland", "varmland"), label, q, collection,
             general.indexOf(label.substringBefore(" Värmland")).takeIf { it >= 0 } ?: sportOrder(label))
+    }
+    private fun qualityOf(name: String): ChannelQuality {
+        val labels = quality.findAll(name).map { it.value.lowercase(Locale.ROOT).replace(" ", "").replace("-", "") }.toSet()
+        return when {
+            labels.any { it in setOf("4k", "uhd", "ultrahd", "2160p", "3840x2160", "3840×2160") } -> ChannelQuality.UHD
+            labels.any { it in setOf("fhd", "1080p") } -> ChannelQuality.FHD
+            labels.any { it in setOf("hd", "720p") } -> ChannelQuality.HD
+            labels.any { it in setOf("sd", "576p", "480p") } -> ChannelQuality.SD
+            else -> ChannelQuality.UNKNOWN
+        }
     }
     private fun sportOrder(label: String): Int = when {
         label == "TV4 Hockey" -> 100

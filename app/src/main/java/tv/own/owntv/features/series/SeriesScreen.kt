@@ -2,6 +2,7 @@
 
 package tv.own.owntv.features.series
 
+import tv.own.owntv.features.metadata.titleOf
 import tv.own.owntv.ui.components.StateAction
 import tv.own.owntv.ui.components.StateKind
 import tv.own.owntv.ui.components.StatePanel
@@ -385,6 +386,15 @@ private fun SeriesGrid(
     // Tiles the provider gave no artwork for: ask for the TMDB poster already cached from an earlier
     // focus, so the placeholder is only shown when nothing at all is known (mirrors Movies).
     val cachedPosters by vm.cachedPosters.collectAsStateWithLifecycle()
+    val fixedTitles by vm.fixedTitles.collectAsStateWithLifecycle()
+    LaunchedEffect(effectiveGridState, effectiveListState, viewMode, series) {
+        val grid = !usesList
+        snapshotFlow {
+            val indices = if (grid) effectiveGridState.layoutInfo.visibleItemsInfo.map { it.index }
+            else effectiveListState.layoutInfo.visibleItemsInfo.map { it.index }
+            indices.filter { it < series.itemCount }.mapNotNull { series.peek(it) }
+        }.distinctUntilChanged().collect { vm.onTitlesVisible(it) }
+    }
     LaunchedEffect(effectiveGridState, effectiveListState, viewMode, series) {
         val grid = !usesList
         snapshotFlow {
@@ -736,7 +746,7 @@ private fun SeriesGrid(
                                 items(count = series.itemCount, key = series.itemKey { it.id }, contentType = series.itemContentType { "series" }) { index ->
                                     val show = series[index] ?: return@items
                                     StagePoster(
-                                        title = tv.own.owntv.features.metadata.VodTitles.display(show.name),
+                                        title = fixedTitles.titleOf(show.id, show.name) ?: tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                         rating = show.rating?.takeIf { it > 0 }?.let(::vodRating),
                                         line = listOfNotNull(show.year?.toString(), show.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
                                         width = 196.mpx, height = 294.mpx,
@@ -856,7 +866,7 @@ private fun SeriesGrid(
                             items(count = series.itemCount, key = series.itemKey { it.id }, contentType = series.itemContentType { "series" }) { index ->
                                 val show = series[index] ?: return@items
                                 VodListRow(
-                                    title = tv.own.owntv.features.metadata.VodTitles.display(show.name),
+                                    title = fixedTitles.titleOf(show.id, show.name) ?: tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                     line = vodLine(show.year, show.rating, null),
                                     posterUrl = posterOf(show),
                                     placeholder = OwnTVIcon.SERIES,
@@ -907,7 +917,7 @@ private fun SeriesGrid(
                             items(count = series.itemCount, key = series.itemKey { it.id }, contentType = series.itemContentType { "series" }) { index ->
                                 val show = series[index] ?: return@items
                                 StagePoster(
-                                    title = tv.own.owntv.features.metadata.VodTitles.display(show.name),
+                                    title = fixedTitles.titleOf(show.id, show.name) ?: tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                     rating = show.rating?.takeIf { it > 0 }?.let(::vodRating),
                                     line = listOfNotNull(show.year?.toString(), show.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
                                     width = posterW, height = posterW * 1.5f,
@@ -1035,7 +1045,7 @@ private fun SeriesGrid(
             }
         }
         VodOptionsMenu(
-            title = tv.own.owntv.features.metadata.VodTitles.display(s.name),
+            title = fixedTitles.titleOf(s.id, s.name) ?: tv.own.owntv.features.metadata.VodTitles.display(s.name),
             subtitle = listOfNotNull(
                 s.year?.toString(),
                 s.categoryId?.let { id -> categoryEntries.firstOrNull { it.item.key == LiveKey.Folder(id) }?.label },
@@ -1234,7 +1244,7 @@ private fun buildSeriesDetails(
         rating?.let { stringResource(if (ratingFromTmdb) R.string.mintv_tmdb_rating else R.string.mintv_provider_rating) },
     ).joinToString(stringResource(R.string.content_metadata_separator))
     return tv.own.owntv.features.shell.components.MediaDetailsUi(
-        title = tv.own.owntv.features.metadata.VodTitles.display(s.name),
+        title = tv.own.owntv.features.metadata.VodTitles.display(tv.own.owntv.features.metadata.VodTitles.withAccents(s.name, meta?.title)),
         backdropUrl = backdrop,
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         posterUrl = poster,
@@ -1328,6 +1338,8 @@ private fun EpisodeView(
     val firstEpFocus = remember { FocusRequester() }
     val sortFocus = remember { FocusRequester() }
     val moreFocus = remember { FocusRequester() }
+    // The first action button; ▲ from the season tabs and tools lands here.
+    val heroFocus = remember { FocusRequester() }
     var initialFocused by remember { mutableStateOf(false) }
     var contextEpisode by remember { mutableStateOf<EpisodeEntity?>(null) }
     var detailsEpisode by remember { mutableStateOf<EpisodeEntity?>(null) }
@@ -1551,6 +1563,7 @@ private fun EpisodeView(
                         trailing = secondsLeft(target)?.let { "· " + stringResource(R.string.home_time_left, vodRuntime(it)) },
                         onClick = { startEpisode(target) },
                         icon = OwnTVIcon.PLAY, iconFilled = true, tinted = true, height = 60.mpx, textSize = 20,
+                        modifier = Modifier.focusRequester(heroFocus),
                     )
                 }
                 val favourite = favoriteIds.contains(series.id)
@@ -1558,6 +1571,7 @@ private fun EpisodeView(
                     text = stringResource(if (favourite) R.string.content_favorited else R.string.content_favorite),
                     onClick = { vm.toggleFavorite(series) },
                     icon = OwnTVIcon.FAVORITE, iconFilled = favourite, height = 60.mpx, textSize = 20,
+                    modifier = if (target == null) Modifier.focusRequester(heroFocus) else Modifier,
                 )
                 // C13b: the newest season TMDB has and the provider lacks can be watched for.
                 healthGaps.lastOrNull { it.wholeSeason }?.season?.let { missingSeason ->
@@ -1589,7 +1603,14 @@ private fun EpisodeView(
 
         // Season tabs, Grid | List and the order tool, bottom-aligned; the tab underline ends at 564.
         Row(
-            Modifier.padding(top = 504.mpx).fillMaxWidth().height(60.mpx).focusGroup(),
+            Modifier.padding(top = 504.mpx).fillMaxWidth().height(60.mpx)
+                // ▲ goes to the action buttons. Left to geometry it went from a season tab to Grid | List,
+                // which sits a few pixels higher, and the buttons (Play, Favourite, On TV tonight) were
+                // never reached from below.
+                .onPreviewKeyEvent { e ->
+                    e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp && heroFocus.requestFocus()
+                }
+                .focusGroup(),
             verticalAlignment = Alignment.Bottom,
         ) {
             androidx.compose.foundation.lazy.LazyRow(

@@ -43,4 +43,27 @@ class FavoriteShadowTest {
         val acc = DiscoveryAccumulator(emptyList(), emptySet(), listOf(lost), showMissing = true)
         assertTrue(acc.rows().single { it.kind == DiscoveryKind.MISSING }.cards.single().lost)
     }
+    @Test fun nothingChangesWhileASyncRuns() {
+        val shadow = listOf(ShadowEntry(w(1)), ShadowEntry(w(2), missingSince = 0))
+        val r = FavoriteShadow.reconcile(shadow, listOf(w(1)), setOf(1), 5 * hour, syncing = true, syncedAt = 4 * hour)
+        assertTrue(r.lost.isEmpty())
+        assertEquals(shadow, r.shadow)
+    }
+    @Test fun aDisappearanceIsOnlyConfirmedByASuccessfulSyncAfterIt() {
+        val shadow = listOf(ShadowEntry(w(1)), ShadowEntry(w(2), missingSince = hour))
+        // The last successful sync is older than the disappearance: a failed sync since proves nothing.
+        val failed = FavoriteShadow.reconcile(shadow, listOf(w(1)), setOf(1), 5 * hour, syncedAt = hour / 2)
+        assertTrue(failed.lost.isEmpty())
+        assertEquals(hour, failed.shadow.single { it.item.tmdbId == 2 }.missingSince)
+        // Never synced at all: the same.
+        assertTrue(FavoriteShadow.reconcile(shadow, listOf(w(1)), setOf(1), 5 * hour, syncedAt = 0).lost.isEmpty())
+        val synced = FavoriteShadow.reconcile(shadow, listOf(w(1)), setOf(1), 5 * hour, syncedAt = 3 * hour)
+        assertEquals(listOf(2), synced.lost.map { it.tmdbId })
+    }
+    @Test fun aStartedTitleThatReturnsComesBackByItself() {
+        // Followed works include started titles: one back in the catalog loses its mark.
+        val r = FavoriteShadow.reconcile(listOf(ShadowEntry(w(5), missingSince = 0)), listOf(w(5)), setOf(5), 30 * 60_000, syncedAt = 0)
+        assertNull(r.shadow.single().missingSince)
+        assertTrue(r.lost.isEmpty())
+    }
 }

@@ -1,5 +1,7 @@
 package tv.own.owntv.features.discovery
 
+import androidx.compose.ui.draw.alpha
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +30,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -61,15 +66,32 @@ internal fun rememberDiscovery(type: MetadataType, visible: Boolean = true, enab
     val sourceDao: SourceDao = koinInject()
     val db: OwnTVDatabase = koinInject()
     val customize: CustomizationStore = koinInject()
-    val context by remember { activeProfileSources(settings, sourceDao) }
+    val context by remember { activeProfileSources(settings, sourceDao).loggingReadFailures(DISCOVERY_TAG) }
         .collectAsStateWithLifecycle(ActiveProfileSources(-1, emptyList()))
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     val active = enabled && lifecycle == Lifecycle.State.RESUMED
     val metadataMode by settings.metadataMode.collectAsStateWithLifecycle(tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
-    val custom by remember(context.profileId, type) { customize.observe(context.profileId,
-        if (type == MetadataType.MOVIE) MediaType.MOVIE else MediaType.SERIES) }
+    // observeVisible: locking or opening a category with the PIN rebuilds the shelves.
+    val custom by remember(context.profileId, type) { customize.observeVisible(context.profileId,
+        if (type == MetadataType.MOVIE) MediaType.MOVIE else MediaType.SERIES).loggingReadFailures(DISCOVERY_TAG) }
         .collectAsStateWithLifecycle(SectionCustomizations())
-    var shelf by remember(context, type, custom, metadataMode) { mutableStateOf(DiscoveryShelf()) }
+    // Not keyed on [custom]: a lock or a hide takes its content out at once (below) and the rest stays put
+    // until the rebuilt shelves arrive, so the rows never flash empty under the focus.
+    var shelf by remember(context, type, metadataMode) { mutableStateOf(DiscoveryShelf()) }
+    LaunchedEffect(custom, context) {
+        if (context.profileId < 0 || shelf.rows.isEmpty()) return@LaunchedEffect
+        val media = if (type == MetadataType.MOVIE) MediaType.MOVIE else MediaType.SERIES
+        val ids = if (type == MetadataType.MOVIE) context.movieSourceIds else context.seriesSourceIds
+        val hiddenIds = try {
+            withContext(Dispatchers.IO) {
+                val kids = db.profileDao().getById(context.profileId)?.isKids ?: false
+                if (custom.hiddenCategories.isEmpty() && !kids) emptySet()
+                else tv.own.owntv.core.content.AdultCategoryClassifier.hiddenCategoryIds(
+                    db.categoryDao().observe(ids, media).first(), custom.hiddenCategories, kids)
+            }
+        } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { return@LaunchedEffect }
+        shelf = ShelfHide.without(shelf, hiddenIds, custom.hiddenItems.keys)
+    }
     val refreshes = remember(context, type, metadataMode) { MutableStateFlow(false) }
     LaunchedEffect(context, type, active, metadataMode, custom) {
         if (!active) return@LaunchedEffect
@@ -248,13 +270,18 @@ internal fun DiscoveryPosterRow(row: DiscoveryRow, type: MetadataType, rankedAt:
                 val key = "${row.key}:${card.stableKey}"
                 val focus = remember(targets, key) { targets?.getOrPut(key) { FocusRequester() } }
                 StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(card.name), rating = card.rating?.takeIf { it > 0 }?.let { tv.own.owntv.features.shell.components.vodRating(it) },
-                    line = listOfNotNull(card.year?.toString(),
+                    // A film of the series the provider lacks says so instead of its year: it is never read as playable.
+                    line = if (card.lost) stringResource(R.string.mintv_wish_lost)
+                    else if (card.external && row.kind == DiscoveryKind.COLLECTION) stringResource(R.string.mintv_details_series_missing)
+                    else listOfNotNull(card.year?.toString(),
                         if (card.variants.isNotEmpty()) pluralStringResource(R.plurals.mintv_vod_variants, card.variants.size + 1, card.variants.size + 1) else null,
                         card.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(stringResource(R.string.mintv_team_separator)),
                     width = 176.mpx, height = 264.mpx, onClick = { onSelect(card) },
                     modifier = Modifier.then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
                         .then(if (index == 0) first else Modifier).onFocusChanged { if (it.isFocused) onFocused(key) }) {
-                    VodPosterArt(card.poster, if (type == MetadataType.MOVIE) OwnTVIcon.MOVIES else OwnTVIcon.SERIES)
+                    // A film of the series the provider lacks: the poster is dimmed (not its text), seen from across the room.
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().then(if (card.external && row.kind == DiscoveryKind.COLLECTION)
+                        Modifier.alpha(FilmSeriesShelf.MISSING_POSTER_ALPHA) else Modifier)) { VodPosterArt(card.poster, if (type == MetadataType.MOVIE) OwnTVIcon.MOVIES else OwnTVIcon.SERIES) }
                     card.badge?.let { PosterBadgeChip(it) }
                 }
             }
@@ -271,7 +298,7 @@ internal fun DiscoveryPosterRow(row: DiscoveryRow, type: MetadataType, rankedAt:
 
 /** The heading of a discovery row: the provider folder or genre name, else what the row is. */
 @Composable
-internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = row.folder?.name ?: row.genre ?: stringResource(when (row.kind) {
+internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = row.folder?.name ?: row.label ?: row.genre ?: stringResource(when (row.kind) {
     DiscoveryKind.FAVORITES -> R.string.mintv_v021_favorites_row
     DiscoveryKind.HISTORY -> R.string.mintv_v021_history_row
     DiscoveryKind.PROVIDER -> R.string.mintv_provider_folder
@@ -285,6 +312,7 @@ internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = 
     DiscoveryKind.MISSING -> R.string.mintv_wish_missing_row
     DiscoveryKind.NEW_SINCE -> R.string.mintv_new_since_row
     DiscoveryKind.ON_AIR -> R.string.mintv_onair_row
+    DiscoveryKind.COLLECTION -> R.string.mintv_film_series_row
     DiscoveryKind.MINE -> if (type == MetadataType.MOVIE) R.string.mintv_mine_movies_row else R.string.mintv_mine_series_row
     DiscoveryKind.THEME -> when (row.theme) {
         ShelfTheme.SWEDISH -> R.string.mintv_theme_swedish
@@ -294,3 +322,6 @@ internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = 
         ShelfTheme.NEW, null -> R.string.mintv_theme_new
     }
 })
+
+/** Log tag for the shelf's own database reads (B28). */
+private const val DISCOVERY_TAG = "DiscoveryScreen"

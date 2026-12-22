@@ -1,6 +1,7 @@
 package tv.own.owntv.features.home
 
 import tv.own.owntv.core.coroutines.loggingFailures
+import kotlinx.coroutines.flow.update
 import androidx.compose.runtime.Immutable
 
 import androidx.lifecycle.ViewModel
@@ -276,13 +277,13 @@ class HomeViewModel(
     fun navigateHero(index: Int) {
         val items = _uiState.value.heroItems
         if (index !in items.indices) return
-        _uiState.value = _uiState.value.copy(activeHeroIndex = index)
+        _uiState.update { current -> current.copy(activeHeroIndex = index) }
     }
 
     fun navigateTrending(index: Int) {
         val items = _uiState.value.trendingItems
         if (index !in items.indices) return
-        _uiState.value = _uiState.value.copy(activeTrendingIndex = index)
+        _uiState.update { current -> current.copy(activeTrendingIndex = index) }
         resolveTrendingExtras(items[index])
     }
 
@@ -332,7 +333,7 @@ class HomeViewModel(
                         logoUrl = MetadataImages.logo(cache?.logoPath),
                     )
                 }
-                _uiState.value = _uiState.value.copy(trendingExtras = _uiState.value.trendingExtras + (key to extras))
+                _uiState.update { current -> current.copy(trendingExtras = current.trendingExtras + (key to extras)) }
             } finally {
                 resolvingTrendingKeys.remove(key)
             }
@@ -534,9 +535,9 @@ class HomeViewModel(
                 if (_uiState.value.heroItems.none { it.homeKey == key }) return@launch
 
                 val resolved = withContext(Dispatchers.IO) { heroMetadata(item) } ?: return@launch
-                _uiState.value = _uiState.value.copy(
-                    heroMetadata = _uiState.value.heroMetadata + (key to resolved),
-                )
+                _uiState.update { current -> current.copy(
+                    heroMetadata = current.heroMetadata + (key to resolved),
+                ) }
             } finally {
                 resolvingHeroKeys.remove(key)
             }
