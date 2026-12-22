@@ -43,10 +43,12 @@ internal object FilmSeriesShelf {
      * part once, with the copy the catalog lists first. A row needs two films here and one not yet seen.
      *
      * With [showMissing] (never in a children's profile), the released films of the series the provider lacks
-     * follow AFTER the playable ones, as external cards: they read "Saknas hos dig" and OK watches them, so
+     * follow AFTER the playable ones, as external cards: they read "Saknas hos dig" and OK watches them (a watched one
+     * carries "Bevakas", [wished]), so
      * nothing in the row looks playable that is not. [thisYear] keeps out films not yet released.
      */
-    fun rows(collections: List<MovieCollection>, cards: List<DiscoveryCard>, showMissing: Boolean = false, thisYear: Int = Int.MAX_VALUE): List<DiscoveryRow> {
+    fun rows(collections: List<MovieCollection>, cards: List<DiscoveryCard>, showMissing: Boolean = false, thisYear: Int = Int.MAX_VALUE,
+             wished: Set<Int> = emptySet()): List<DiscoveryRow> {
         if (cards.isEmpty()) return emptyList()
         val byId = cards.groupBy { it.id }
         val matchRows = cards.distinctBy { it.id }.map { FilmSeriesMatch.Row(it.id, it.name, it.year, it.tmdbId) }
@@ -59,14 +61,14 @@ internal object FilmSeriesShelf {
             if (shown.size < 2 || shown.all { it.completed }) return@mapNotNull null
             val missing = if (!showMissing) emptyList() else matched
                 .filter { (part, ids) -> ids.isEmpty() && part.year != null && part.year!! <= thisYear }
-                .take(MAX_MISSING).map { (part, _) -> missingCard(part) }
+                .take(MAX_MISSING).map { (part, _) -> missingCard(part, part.tmdbId in wished) }
             DiscoveryRow(DiscoveryKind.COLLECTION, shown + missing, label = FilmSeriesMatch.shortName(collection.name), collectionId = collection.id)
         }.take(MAX_ROWS).toList()
     }
 
     /** The same shape as the "Saknas hos dig" row's cards: negative id, no source, OK watches it. */
-    private fun missingCard(part: CollectionPart) = DiscoveryCard(-part.tmdbId.toLong(), -1,
+    private fun missingCard(part: CollectionPart, wished: Boolean) = DiscoveryCard(-part.tmdbId.toLong(), -1,
         "tmdb:" + MetadataType.MOVIE + ":" + part.tmdbId, MetadataType.MOVIE, part.title,
         part.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" }, part.year, null, null, emptySet(),
-        part.tmdbId, external = true)
+        part.tmdbId, external = true, wished = wished)
 }

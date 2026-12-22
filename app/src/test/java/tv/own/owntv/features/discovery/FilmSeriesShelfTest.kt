@@ -58,6 +58,10 @@ class FilmSeriesShelfTest {
         assertTrue(missing.external)
         assertEquals(2, missing.tmdbId)
         assertFalse(row.cards.take(2).any { it.external })
+        assertFalse(missing.wished)
+        // OK watched it: the card says "Bevakas" from the next build on.
+        val watched = FilmSeriesShelf.rows(listOf(series), cards, showMissing = true, thisYear = 2026, wished = setOf(2)).single()
+        assertTrue(watched.cards.last().wished)
         // A children's profile (showMissing false) sees only what it can play.
         assertEquals(listOf(10L, 30L), FilmSeriesShelf.rows(listOf(series), cards, showMissing = false).single().cards.map { it.id })
     }
