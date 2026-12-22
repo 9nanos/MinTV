@@ -70,6 +70,15 @@ internal object FilmSeriesMatch {
      * The details page's series grid: every part, the open film marked, and each other film the provider
      * has (and does not hide) carrying the copy that OK opens. Parts the provider lacks open nothing.
      */
+    /**
+     * The copies this profile may see: not hidden one by one, and not in a hidden, locked or (for a
+     * children's profile) adult category. A copy in such a category is neither shown nor opened, so to
+     * the series it is the same as one the provider lacks.
+     */
+    fun allowed(movies: Collection<MovieEntity>, hiddenItems: Set<String>, forbiddenCategories: Set<Long>): Set<Long> =
+        movies.filter { CustomizeKeys.movie(it) !in hiddenItems && (it.categoryId == null || it.categoryId !in forbiddenCategories) }
+            .mapTo(HashSet()) { it.id }
+
     fun detailsParts(matched: List<Pair<CollectionPart, List<Long>>>, openTmdbId: Int, openable: Set<Long>, seen: Set<Long>,
         poster: (String?) -> String?): List<MediaSeriesPart> = matched.map { (part, ids) ->
         val current = part.tmdbId == openTmdbId
@@ -127,8 +136,8 @@ internal class FilmSeriesReader(
             val ids = matched.flatMap { it.second }
             if (matched.count { it.second.isNotEmpty() } < 2) continue
             val byId = db.movieDao().getByIds(ids).associateBy { it.id }
-            val cust = customize.observeVisible(profileId, MediaType.MOVIE).first()
-            val movies = ids.mapNotNull { byId[it] }.filter { CustomizeKeys.movie(it) !in cust.hiddenItems }
+            val allowed = visible(profileId, sources.movieSourceIds, byId.values)
+            val movies = ids.mapNotNull { byId[it] }.filter { it.id in allowed }
             if (movies.size < 2) continue
             return@withContext FoundSeries(collection.name, movies, matched.count { it.second.isEmpty() })
         }
@@ -224,14 +233,27 @@ internal class FilmSeriesReader(
         }
         val collection = cachedFor(tmdbId)?.takeIf { it.parts.size >= 2 } ?: return@withContext null
         val sources = activeProfileSources(settings, db.sourceDao()).first()
-        val matched = if (sources.movieSourceIds.isEmpty()) collection.parts.map { it to emptyList<Long>() }
+        val found = if (sources.movieSourceIds.isEmpty()) collection.parts.map { it to emptyList<Long>() }
             else FilmSeriesMatch.match(collection.parts, rows(sources.movieSourceIds, collection.parts))
+        val byId = db.movieDao().getByIds(found.flatMap { it.second }).associateBy { it.id }
+        // A copy in a hidden/locked/adult category is dropped entirely: not "have", not openable.
+        val openable = visible(sources.profileId, sources.movieSourceIds, byId.values)
+        val matched = found.map { (part, ids) -> part to ids.filter { it in openable } }
         val seen = finished(sources.profileId, matched.flatMap { it.second })
-        val cust = customize.observeVisible(sources.profileId, MediaType.MOVIE).first()
-        val byId = db.movieDao().getByIds(matched.flatMap { it.second }).associateBy { it.id }
-        val openable = byId.values.filter { CustomizeKeys.movie(it) !in cust.hiddenItems }.mapTo(HashSet()) { it.id }
         MediaSeriesUi(FilmSeriesMatch.shortName(collection.name),
             FilmSeriesMatch.detailsParts(matched, tmdbId, openable, seen) { MetadataImages.poster(it, "w342") })
+    }
+
+    /** [FilmSeriesMatch.allowed] for [profileId]: its hidden items, hidden and locked categories, and
+     *  for a children's profile the adult ones — the same rule as the shelves and Search. */
+    private suspend fun visible(profileId: Long, sourceIds: List<Long>, movies: Collection<MovieEntity>): Set<Long> {
+        if (movies.isEmpty()) return emptySet()
+        val cust = customize.observeVisible(profileId, MediaType.MOVIE).first()
+        val isKids = db.profileDao().getById(profileId)?.isKids ?: false
+        val forbidden = if (cust.hiddenCategories.isEmpty() && !isKids) emptySet()
+            else tv.own.owntv.core.content.AdultCategoryClassifier.hiddenCategoryIds(
+                db.categoryDao().observe(sourceIds, MediaType.MOVIE).first(), cust.hiddenCategories, isKids)
+        return FilmSeriesMatch.allowed(movies, cust.hiddenItems.keys, forbidden)
     }
 
     private suspend fun finished(profileId: Long, ids: List<Long>): Set<Long> {
