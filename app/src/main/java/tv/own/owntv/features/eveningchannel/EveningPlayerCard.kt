@@ -16,9 +16,10 @@ import tv.own.owntv.ui.theme.mpx
 /**
  * Kvällens kanal, prototype part 3 (QA only): what the player shows while a film plays as part of an
  * evening channel. [card] goes where a live channel has its guide card; [onFromStart] is the player's
- * "Watch from the start". Both exist only while the player is on the session's film.
+ * "Watch from the start". [onZap] (part 4) is the player's CH+/CH− while the session has other channels
+ * to go to: +1 the next channel, -1 the previous. All exist only while the player is on the session's film.
  */
-internal class EveningHud(val card: @Composable () -> Unit, val onFromStart: () -> Unit)
+internal class EveningHud(val card: @Composable () -> Unit, val onFromStart: () -> Unit, val onZap: ((Int) -> Unit)?)
 
 /** The player's evening-channel pieces, or null when no evening film is on screen. */
 @Composable
@@ -26,7 +27,9 @@ internal fun rememberEveningHud(movieVm: MovieViewModel, player: OwnTVPlayer): E
     val session by movieVm.eveningOnScreen.collectAsStateWithLifecycle()
     val on = session ?: return null
     return remember(on, movieVm, player) {
-        EveningHud(card = { EveningPlayerCard(on, player) }, onFromStart = movieVm::eveningWatchFromStart)
+        val zap: (Int) -> Unit = movieVm::eveningZap
+        EveningHud(card = { EveningPlayerCard(on, player) }, onFromStart = movieVm::eveningWatchFromStart,
+            onZap = zap.takeIf { EveningRules.canZap(on) })
     }
 }
 
@@ -41,6 +44,6 @@ private fun EveningPlayerCard(session: EveningSession, player: OwnTVPlayer) {
     }
     val now = remember(session, minuteLeft) { EveningRules.osdNow(session, minuteLeft * 60_000L) } ?: return
     Column(Modifier.widthIn(max = 420.mpx).testTag("player-evening-card")) {
-        EveningNowLines(session.kind, now, focused = false)
+        EveningNowLines(session.kind, now, focused = false, decade = session.decade)
     }
 }

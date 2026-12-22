@@ -1012,13 +1012,29 @@ class MovieViewModel(
                 if (still >= rules.END_CHECKS) {
                     val next = rules.following(session)
                     if (next == null) { tv.own.owntv.features.eveningchannel.EveningPlayback.end(); return }
-                    Log.d(TAG, "evening channel ${session.kind}: film ${session.slot.film.id} ended, next ${next.slot.film.id}")
+                    Log.d(TAG, "evening channel ${session.key}: film ${session.slot.film.id} ended, next ${next.slot.film.id}")
                     tv.own.owntv.features.eveningchannel.EveningPlayback.arm(next, android.os.SystemClock.elapsedRealtime())
                     if (!playByIdAsync(next.slot.film.id, 0L)) tv.own.owntv.features.eveningchannel.EveningPlayback.end()
                     return
                 }
             }
             delay(rules.CHECK_MS)
+        }
+    }
+
+    /**
+     * Kvällens kanal (QA only), CH+/CH− while a film plays as an evening channel: the next (+1) or
+     * previous (-1) channel of the session's lineup, its film on now from the computed position, as a
+     * new session. Without a session (or with nowhere to go) nothing happens.
+     */
+    fun eveningZap(delta: Int) {
+        if (!tv.own.owntv.BuildConfig.EVENING_CHANNELS) return
+        val session = tv.own.owntv.features.eveningchannel.EveningPlayback.latest(android.os.SystemClock.elapsedRealtime()) ?: return
+        val target = tv.own.owntv.features.eveningchannel.EveningRules.zap(session, delta, System.currentTimeMillis()) ?: return
+        Log.d(TAG, "evening channel ${session.key} -> ${target.session.key}: film ${target.session.slot.film.id}")
+        tv.own.owntv.features.eveningchannel.EveningPlayback.arm(target.session, android.os.SystemClock.elapsedRealtime())
+        scope.launch {
+            if (!playByIdAsync(target.session.slot.film.id, target.positionMs)) tv.own.owntv.features.eveningchannel.EveningPlayback.end()
         }
     }
 

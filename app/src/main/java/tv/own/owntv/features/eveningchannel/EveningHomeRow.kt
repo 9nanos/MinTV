@@ -67,7 +67,7 @@ internal const val EVENING_HOME_SLOTS = 3
 
 /** Which channels Home shows at [atMs], in the channels' own order: those with something on, at most [EVENING_HOME_SLOTS]. */
 internal fun eveningHomeTiles(channels: List<EveningChannel>, atMs: Long): List<Pair<EveningChannel, EveningNow>> =
-    channels.asSequence().mapNotNull { channel -> EveningSchedule.at(channel.films, channel.kind.seed, atMs)?.let { channel to it } }
+    channels.asSequence().mapNotNull { channel -> EveningSchedule.at(channel.films, channel.seed, atMs)?.let { channel to it } }
         .take(EVENING_HOME_SLOTS).toList()
 
 /** The row's place in Home's lazy list: the item right after every other row, or -1 when there is nothing to focus. */
@@ -89,7 +89,7 @@ internal fun EveningHomeRow(state: EveningHomeState, entry: Modifier, onFocused:
     val tiles = channels?.let { eveningHomeTiles(it, now) }
     if (tiles != null && tiles.isEmpty()) return
     var focusedKind by rememberSaveable { mutableStateOf<String?>(null) }
-    val entryKind = focusedKind?.takeIf { kind -> tiles.orEmpty().any { it.first.kind.name == kind } } ?: tiles?.firstOrNull()?.first?.kind?.name
+    val entryKind = focusedKind?.takeIf { kind -> tiles.orEmpty().any { it.first.tag == kind } } ?: tiles?.firstOrNull()?.first?.tag
     val height = HOME_TILE_HEIGHT.mpx * maxOf(1f, LocalDensity.current.fontScale)
     Column(Modifier.onFocusChanged { if (it.hasFocus) onFocused() }.focusGroup().testTag("evening-home-row"),
         verticalArrangement = Arrangement.spacedBy(8.mpx)) {
@@ -103,18 +103,18 @@ internal fun EveningHomeRow(state: EveningHomeState, entry: Modifier, onFocused:
                     tile == null -> Spacer(Modifier.weight(1f))
                     else -> {
                         val (channel, on) = tile
-                        val kind = channel.kind.name
+                        val kind = channel.tag
                         StageTile(
                             (if (kind == entryKind) entry else Modifier).weight(1f).height(height)
                                 .testTag("evening-home-$kind").onFocusChanged { if (it.isFocused) focusedKind = kind },
                             onClick = {
-                                val at = EveningSchedule.at(channel.films, channel.kind.seed, System.currentTimeMillis())
+                                val at = EveningSchedule.at(channel.films, channel.seed, System.currentTimeMillis())
                                 if (at != null) {
-                                    EveningPlayback.arm(EveningSession(channel.kind, channel.films, at.current), android.os.SystemClock.elapsedRealtime())
+                                    EveningPlayback.arm(EveningSession.of(channel, at.current, channels.orEmpty()), android.os.SystemClock.elapsedRealtime())
                                     onPlay(at.current.film.id, at.positionMs)
                                 }
                             },
-                        ) { focused -> EveningNowLines(channel.kind, on, focused) }
+                        ) { focused -> EveningNowLines(channel.kind, on, focused, channel.decade) }
                     }
                 }
             }

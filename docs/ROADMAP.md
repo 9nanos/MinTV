@@ -132,9 +132,16 @@ med PR-nummer.
   när filmen tar slut startar nästa film i tablån från 0; kanaluppspelning skriver
   varken historik eller Fortsätt titta-position (`MovieViewModel.saveProgressNow`/`play`).
   "Se från början" (i spelaren och i fliken) räknas som vanlig tittning. Test:
-  `EveningPlaybackTest`. Kvar: kanalerna i Live TV-guiden som EPG-rader, zappa mellan
-  kvällskanalerna i spelaren, utseendet på Hem/TV (designtråden), fokusåterställning
-  efter spelaren, fler kanaler (t.ex. årtionden via metadata), och att slå på i standard.
+  `EveningPlaybackTest`. Del 4 (QA): CH+/CH− (och mediaknapparna nästa/föregående) i
+  spelaren zappar mellan kvällskanalerna medan en kanalsession pågår, med varv runt;
+  nästa kanals film startar på beräknad position som ny session (`EveningRules.zap`,
+  `EveningChannels.neighbour`). Utan session eller utan annan kanal: oförändrat. Upp till
+  två årtiondekanaler ("80-talet", "2000-talet") efter de övriga, ur filmens år (`year`,
+  annars `parsedYear`), minst 8 filmer var, de med flest filmer. Tillbaka från spelaren
+  landar fokus i fliken på kanalen som spelades sist (även efter zapp). Test:
+  `EveningChannelsTest`, `EveningPlaybackTest`. Kvar: kanalerna i Live TV-guiden som
+  EPG-rader, D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV
+  (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
 

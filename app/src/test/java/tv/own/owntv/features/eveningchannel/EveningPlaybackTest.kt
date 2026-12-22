@@ -93,4 +93,48 @@ class EveningPlaybackTest {
         assertEquals(600_000L, osd.remainingMs)
         assertEquals(10, minutesLeft(osd.remainingMs))
     }
+
+    private val horror = EveningChannel(EveningChannelKind.HORROR, listOf(EveningFilm(21, "H1", 80 * 60), EveningFilm(22, "H2", 85 * 60)))
+    private val nineties = EveningChannel(EveningChannelKind.DECADE, (31L..38L).map { EveningFilm(it, "D$it", 100 * 60) }, 1990)
+    private val lineup = listOf(EveningChannel(kind, films), horror, nineties)
+
+    @Test fun zapTunesTheNextChannelAtItsComputedPosition() {
+        val start = EveningSession.of(lineup[0], now.current, lineup)
+        assertTrue(EveningRules.canZap(start))
+        val up = EveningRules.zap(start, 1, t)!!
+        val on = EveningSchedule.at(horror.films, horror.seed, t)!!
+        assertEquals(EveningChannelKind.HORROR, up.session.kind)
+        assertEquals(on.current, up.session.slot)
+        assertEquals(on.positionMs, up.positionMs)
+        assertEquals(lineup, up.session.lineup)
+        // Down from the first wraps to the last, the decade channel with its own tablå.
+        val down = EveningRules.zap(start, -1, t)!!
+        assertEquals(1990, down.session.decade)
+        assertEquals(EveningSchedule.at(nineties.films, nineties.seed, t)!!.current, down.session.slot)
+        // And the decade channel's tablå carries on with its own films.
+        assertTrue(EveningRules.following(down.session)!!.slot.film.id in 31L..38L)
+    }
+
+    @Test fun noZapWithoutOtherChannels() {
+        assertFalse(EveningRules.canZap(session))
+        assertNull(EveningRules.zap(session, 1, t))
+        val alone = EveningSession.of(lineup[0], now.current, lineup.take(1))
+        assertNull(EveningRules.zap(alone, -1, t))
+    }
+
+    @Test fun lastPlayedChannelAndZapBase() {
+        val zapped = EveningRules.zap(EveningSession.of(lineup[0], now.current, lineup), 1, t)!!.session
+        EveningPlayback.arm(session, 1_000L)
+        EveningPlayback.onMovieStart(filmId, 2_000L)
+        assertEquals(session.key, EveningPlayback.lastPlayedKey.value)
+        // A zap still starting its film is what the next zap starts from.
+        EveningPlayback.arm(zapped, 3_000L)
+        assertEquals(zapped, EveningPlayback.latest(4_000L))
+        assertEquals(session, EveningPlayback.latest(3_000L + EveningRules.ARM_WINDOW_MS + 1))
+        EveningPlayback.onMovieStart(zapped.slot.film.id, 5_000L)
+        assertEquals(horror.key, EveningPlayback.lastPlayedKey.value)
+        // Another movie ends the session but the tab still remembers the channel.
+        EveningPlayback.onMovieStart(999L, 6_000L)
+        assertEquals(horror.key, EveningPlayback.lastPlayedKey.value)
+    }
 }

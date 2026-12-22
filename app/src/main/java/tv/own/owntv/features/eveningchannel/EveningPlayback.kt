@@ -12,7 +12,25 @@ import kotlinx.coroutines.flow.asStateFlow
  * player when that same film starts within [EveningRules.ARM_WINDOW_MS]. Every other movie start
  * clears it, as does "Watch from the start" in the player (from then on it is ordinary watching).
  */
-internal data class EveningSession(val kind: EveningChannelKind, val films: List<EveningFilm>, val slot: EveningSlot)
+internal data class EveningSession(
+    val kind: EveningChannelKind,
+    val films: List<EveningFilm>,
+    val slot: EveningSlot,
+    val decade: Int = 0,
+    /** The channels next to this one, in the tab's order, for zapping with CH+/CH− in the player (part 4). */
+    val lineup: List<EveningChannel> = emptyList(),
+) {
+    val key: String get() = kind.keyFor(decade)
+    val seed: Long get() = kind.seedFor(decade)
+
+    companion object {
+        fun of(channel: EveningChannel, slot: EveningSlot, lineup: List<EveningChannel>) =
+            EveningSession(channel.kind, channel.films, slot, channel.decade, lineup)
+    }
+}
+
+/** Where a zap lands: the new channel's session and how far into its film to start. */
+internal data class EveningZap(val session: EveningSession, val positionMs: Long)
 
 /**
  * The process-wide holder. Not in Koin: nothing creates or reads it unless `BuildConfig.EVENING_CHANNELS`
@@ -22,6 +40,10 @@ internal object EveningPlayback {
     @Volatile private var pending: EveningSession? = null
     @Volatile private var armedAtMs: Long = 0L
     private val _active = MutableStateFlow<EveningSession?>(null)
+    private val _lastPlayedKey = MutableStateFlow<String?>(null)
+
+    /** The key of the channel whose film played last (zapped-to included), so the tab can focus it on return. */
+    val lastPlayedKey: StateFlow<String?> = _lastPlayedKey.asStateFlow()
 
     /** The session of the film playing now, if it was started from an evening channel. */
     val active: StateFlow<EveningSession?> = _active.asStateFlow()
@@ -37,8 +59,13 @@ internal object EveningPlayback {
         val session = EveningRules.sessionAfterStart(pending, armedAtMs, movieId, nowMs)
         pending = null
         _active.value = session
+        if (session != null) _lastPlayedKey.value = session.key
         return session
     }
+
+    /** What a zap starts from: a session armed moments ago (a zap still starting its film), else the active one. */
+    fun latest(nowMs: Long): EveningSession? =
+        pending?.takeIf { nowMs - armedAtMs in 0..EveningRules.ARM_WINDOW_MS } ?: _active.value
 
     fun end() {
         pending = null
@@ -66,7 +93,20 @@ internal object EveningRules {
 
     /** The film after the session's in the same tablå, starting where the current slot ends. */
     fun following(session: EveningSession): EveningSession? =
-        EveningSchedule.at(session.films, session.kind.seed, session.slot.endMs)?.let { session.copy(slot = it.current) }
+        EveningSchedule.at(session.films, session.seed, session.slot.endMs)?.let { session.copy(slot = it.current) }
+
+    /** Whether CH+/CH− can zap from [session]: another channel to go to. */
+    fun canZap(session: EveningSession): Boolean = EveningChannels.neighbour(session.lineup, session.key, 1) != null
+
+    /**
+     * CH+/CH− while [session] plays: the next (+1) or previous (-1) channel of its lineup, tuned in at
+     * [atMs] like a tile press (its film on now, at the computed position), with the same lineup.
+     */
+    fun zap(session: EveningSession, delta: Int, atMs: Long): EveningZap? {
+        val target = EveningChannels.neighbour(session.lineup, session.key, delta) ?: return null
+        val on = EveningSchedule.at(target.films, target.seed, atMs) ?: return null
+        return EveningZap(EveningSession.of(target, on.current, session.lineup), on.positionMs)
+    }
 
     /**
      * Whether a position and resume history may be written for [movieId]. Not while that film plays as
