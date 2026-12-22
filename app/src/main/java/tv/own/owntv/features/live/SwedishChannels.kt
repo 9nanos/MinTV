@@ -130,3 +130,8 @@ internal object SwedishChannels {
             if (unambiguous.isEmpty()) null else SwedishGroup(id, unambiguous.first().name.label, unambiguous)
         }.sortedWith(compareBy<SwedishGroup> { order.indexOf(it.identity).takeIf { n -> n >= 0 } ?: (order.size + it.variants.first().name.order) }.thenBy { it.label })
 }
+
+/** "Värmland" for a regional service's label ("SVT1 Värmland"), null for a national channel. */
+internal fun swedishRegion(label: String): String? = if (label.endsWith(REGION_VARMLAND)) REGION_VARMLAND.trim() else null
+
+private const val REGION_VARMLAND = " Värmland"

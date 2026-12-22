@@ -142,6 +142,8 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
             return@withContext SwedishLibrary(SwedishChannels.group(it.variants, choices.order, choices.hidden), it.bounded)
         }
         val candidates = ArrayList<SwedishVariant>()
+        val categoryNames = categories.associate { it.id to it.name }
+        val now = System.currentTimeMillis()
         var last = 0L; var scanned = 0; var ended = false
         val marks = scopedSources.joinToString(",") { "?" }
         while (scanned < 100_000 && candidates.size < 4096) {
@@ -155,8 +157,11 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
                     val raw = cursor.getString(3)
                     val stable = "${cursor.getLong(1)}:${if (cursor.isNull(2)) raw else cursor.getString(2)}"
                     if (stable in cust.hiddenItems || !cursor.isNull(5) && cursor.getLong(5) in forbidden) continue
-                    val recognized = SwedishChannels.recognize(raw) ?: continue
-                    val epg = if (cursor.isNull(6)) null else cursor.getString(6)
+                    // A booked pay-per-view slot joins Hockey & sport by the match in its name (F4).
+                    val broadcaster = SwedishChannels.recognize(raw)
+                    val recognized = broadcaster ?: SportPpvSlots.recognize(raw,
+                        if (cursor.isNull(5)) null else categoryNames[cursor.getLong(5)], stable, now) ?: continue
+                    val epg = if (broadcaster == null || cursor.isNull(6)) null else cursor.getString(6)
                     // Only explicit regional/time-shift/audio EPG evidence refines a broadcaster.
                     // Different arbitrary provider EPG namespaces do not prove distinct services.
                     val distinct = epg?.lowercase(java.util.Locale.ROOT)?.takeIf {
