@@ -297,6 +297,12 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B27 (P1)** En databasläsning som kastar (stängd eller skadad databas, en återställning som
+  byter den) kraschade hela appen från vilken skärm som helst: `stateIn`/`shareIn`/`launchIn` gick på
+  den nakna `viewModelScope`. Alla ViewModels delar nu loggningsskopet (`loggingFailures`), skärmen
+  behåller sitt senaste värde, och `ViewModelLaunchGuardTest` fäller nya nakna anrop. Kvar (B27b):
+  hjälpare som får `viewModelScope` som argument (`LiveEntryGate`, `LiveCategoryMemory`, `cachedIn`).
+
 - [x] **B19b (P1)** Process-death-jobbet är blockerande: steget har inte längre
   `continue-on-error`, och ett fel fäller jobbet `process-death-regression`. Underlag:
   alla 64 färdiga körningar sedan B19 del 1 (main och PR:er, 2026-12-20 13:00 till

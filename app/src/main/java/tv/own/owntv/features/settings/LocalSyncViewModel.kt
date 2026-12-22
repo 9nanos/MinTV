@@ -43,14 +43,14 @@ class LocalSyncViewModel(
     /** The profile in use: the only one a sync carries, merged with the one in use on the other device. */
     val activeProfileName: StateFlow<String> = kotlinx.coroutines.flow.combine(profileDao.observeAll(), settings.activeProfileId) { profiles, id ->
         profiles.firstOrNull { it.id == id }?.name.orEmpty()
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), "")
+    }.stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), "")
 
 
     val paired: StateFlow<List<PairedDevice>> = sync.pairedDevices
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     val hosting: StateFlow<CompanionServerState> = sync.hostState
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), CompanionServerState.Idle)
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), CompanionServerState.Idle)
 
     val deviceName: String get() = sync.deviceName
 
@@ -61,7 +61,7 @@ class LocalSyncViewModel(
      * something to come back to later: it is answered now or it times out as a no.
      */
     val autoSyncRequests: StateFlow<List<CompanionController.AutoSyncRequest>> = sync.autoSyncRequests
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     /** The answer for a request on the screen. Unknown ids — already timed out — are ignored. */
     fun answerAutoSync(requestId: String, accepted: Boolean) = sync.answerAutoSync(requestId, accepted)

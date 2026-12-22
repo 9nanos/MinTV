@@ -210,7 +210,7 @@ class LiveViewModel(
     /** Channels with a recording running right now, so their menu offers Stop instead of Record. */
     val recordingChannelIds: StateFlow<Set<Long>> = recordings.observeRunning()
         .map { rows -> rows.mapTo(HashSet()) { it.channelId } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /** Stop the running recording(s) of this channel, keeping what was captured. */
     fun stopRecordingOn(channel: ChannelEntity) {
@@ -281,15 +281,15 @@ class LiveViewModel(
     val categoryMoveState: StateFlow<CategoryMove?> = _categoryMoveState.asStateFlow()
 
     val livePreviewEnabled: StateFlow<Boolean> = settings.livePreviewEnabled
-        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+        .stateIn(scope, SharingStarted.Eagerly, true)
 
     /** "OK previews first" for Live TV: focus no longer plays the preview, OK does. */
     val livePreviewOnOk: StateFlow<Boolean> = settings.livePreviewOnOk
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** List ordering for this section (Playlist order vs A–Z), persisted in DataStore. */
     val sortMode: StateFlow<SettingsRepository.SortMode> = settings.sortLive
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.SortMode.PLAYLIST)
+        .stateIn(scope, SharingStarted.Eagerly, SettingsRepository.SortMode.PLAYLIST)
 
     fun toggleSort() {
         scope.launch {
@@ -301,13 +301,13 @@ class LiveViewModel(
     }
 
     private val livePreviewAudio: StateFlow<Boolean> = settings.livePreviewAudio
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** Settings → "Channel numbers": shows the provider number in the lists and the player, and enables
      *  typing one to tune. Off hides every number without touching the stored data. Eager so a playback
      *  path can read [StateFlow.value] synchronously when building its [tv.own.owntv.player.MediaMeta]. */
     val showChannelNumbers: StateFlow<Boolean> = settings.directTune
-        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+        .stateIn(scope, SharingStarted.Eagerly, true)
 
     /** The "#123" the player shows under the channel name, in the top bar and on the channel card.
      *  Gating it here rather than at each call site means every playback path — Exo, mpv, Stalker —
@@ -338,19 +338,19 @@ class LiveViewModel(
             )
         }
         .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, Ctx(-1L, emptyList(), emptyMap()))
+        .stateIn(scope, SharingStarted.Eagerly, Ctx(-1L, emptyList(), emptyMap()))
 
     /** Explicit profile metadata avoids using the preceding profile's asynchronously shared custom state. */
     internal val swedishRowContext: StateFlow<SwedishRowContext?> = ctx.flatMapLatest { c ->
         if (c.profileId < 0) flowOf(null) else combine(customize.observe(c.profileId, MediaType.LIVE), settings.epgOffsetMinutes) { cust, offset ->
             SwedishRowContext(c.profileId, c.sourceIds, cust, offset)
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Empty for zero/one active Live source so single-playlist layouts stay unchanged. */
     val providerNames: StateFlow<Map<Long, String>> = ctx
         .map { c -> c.sourceNames.takeIf { it.size > 1 } ?: emptyMap() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+        .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     /**
      * The Stage playlist mark per source, coloured by the playlist's position in the
@@ -361,7 +361,7 @@ class LiveViewModel(
             if (aps.liveSourceIds.size < 2) emptyMap()
             else aps.sources.withIndex().associate { (i, s) -> s.id to tv.own.owntv.ui.stage.PlaylistMark.of(s.name, i) }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private val folderContextKeys: StateFlow<Map<Long, String>> = ctx
         .flatMapLatest { c ->
@@ -370,7 +370,7 @@ class LiveViewModel(
                 cats.associateBy({ it.id }, { CustomizeKeys.category(it) })
             }
         }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+        .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     /** Contexts that actually have manual-order rows: only those folders pay the
      *  unindexable content_order join-sort; everything else stays on the plain indexed query. */
@@ -379,7 +379,7 @@ class LiveViewModel(
             if (c.profileId < 0) flowOf(emptySet())
             else contentOrderDao.observeContextKeys(c.profileId, MediaType.LIVE).map { it.toSet() }
         }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+        .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     private val _selected = MutableStateFlow<LiveKey>(LiveKey.All)
     val selectedKey: StateFlow<LiveKey> = _selected.asStateFlow()
@@ -506,15 +506,15 @@ class LiveViewModel(
             }
             guide.takeIf { swedishContextCurrent(context) }
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     val nowNext: StateFlow<EpgNowNext?> = swedishGuide.map { it?.guide }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Never attach another channel/profile's delayed guide to the current preview/banner. */
     val zapGuide: StateFlow<EpgNowNext?> = combine(swedishGuide, _previewChannel, swedishRowContext) { data, ch, context ->
         data?.forChannel(ch, context, System.currentTimeMillis())
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * "PLAYING / THEN" — what was on air at the moment being replayed. Null unless an archive is on
@@ -533,7 +533,7 @@ class LiveViewModel(
             if (ch == null || minute == null) null
             else epgReader.nowNextAt(ch, minute * 60_000L, custom.value, epgOffset.value)
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * The playing channel's guide entries, for the player's live timeline: they become the programme
@@ -546,7 +546,7 @@ class LiveViewModel(
             .mapLatest { (ch, _) ->
                 ch?.let { catchupProgrammes(it).map { p -> LiveProgramme(p.startMs, p.stopMs, p.title) } }.orEmpty()
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
      * The focused channel's REAL category name — resolved from its `categoryId`, NOT from whatever rail
@@ -560,15 +560,15 @@ class LiveViewModel(
             delay(150) // a quick scroll cancels this before the lookup runs
             categoryDao.getById(id)?.name
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     /** This profile's customizations for Live TV, null until read: the item lists wait for them. */
     private val customOnceRead: StateFlow<SectionCustomizations?> = ctx
         .flatMapLatest { c -> customize.visibleOnceRead(c.profileId, MediaType.LIVE) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        .stateIn(scope, SharingStarted.Eagerly, null)
 
     /** This profile's hide/rename/reorder customizations for Live TV. */
     private val custom: StateFlow<SectionCustomizations> = customOnceRead.filterNotNull()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SectionCustomizations())
+        .stateIn(scope, SharingStarted.Eagerly, SectionCustomizations())
 
     /** Global guide shift (minutes); a per-channel override in [custom] wins over it. Changing it
      *  drops the now/next cache so the details pane reflects the new offset straight away. */
@@ -578,7 +578,7 @@ class LiveViewModel(
         .withIndex()
         .onEach { if (it.index > 0) { epgReader.clearCache(); epgRefresh.value++; clearNowPlaying() } }
         .map { it.value }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+        .stateIn(scope, SharingStarted.Eagerly, 0)
 
     /** The user's custom combined categories with live member counts — the "Move to…" dialog's list. */
     val moveTargets: StateFlow<List<MoveTarget>> = combine(ctx, custom) { c, cust -> c to cust }
@@ -597,7 +597,7 @@ class LiveViewModel(
                 }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** The stable key of a provider folder ([null] when the folder vanished) — the Move dialog's origin. */
     fun folderKey(id: Long): String? = folderContextKeys.value[id]
@@ -652,7 +652,7 @@ class LiveViewModel(
                 }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /** The locked provider folders not open this session: their channels leave every count. */
     private val sealedCategoryIds: Flow<Set<Long>> = custom.map { it.sealedCategoryIds }.distinctUntilChanged()
@@ -660,7 +660,7 @@ class LiveViewModel(
     /** Customizations + resolved hidden-category ids, bundled so the list pipeline takes one flow. */
     private data class CustState(val cust: SectionCustomizations, val hiddenCats: Set<Long>)
     private val custResolved: StateFlow<CustState?> = combine(customOnceRead, hiddenCategoryIds) { c, h -> c?.let { CustState(it, h) } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /**
      * The rail with the context it was built for, so the category restore can tell a rail complete for
@@ -703,11 +703,11 @@ class LiveViewModel(
                 }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null to defaultRail)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null to defaultRail)
 
     val railItems: StateFlow<List<LiveRailItem>> = railSnapshot
         .map { it.second }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), defaultRail)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), defaultRail)
 
     val channels: Flow<PagingData<ChannelEntity>> = combine(
         _selected,
@@ -894,7 +894,7 @@ class LiveViewModel(
 
     /** List view or Guide view: what Live TV shows, and so what it opens in next time. */
     val liveView: StateFlow<SettingsRepository.LiveView> = settings.liveView
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.LiveView.LIST)
+        .stateIn(scope, SharingStarted.Eagerly, SettingsRepository.LiveView.LIST)
 
     fun setLiveView(view: SettingsRepository.LiveView) {
         scope.launch { settings.setLiveView(view) }
@@ -902,7 +902,7 @@ class LiveViewModel(
 
     /** Live TV layout: the categories as a sheet on Left (Stage), or a column always on screen. */
     val liveLayout: StateFlow<SettingsRepository.LiveLayout> = settings.liveLayout
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.LiveLayout.STAGE)
+        .stateIn(scope, SharingStarted.Eagerly, SettingsRepository.LiveLayout.STAGE)
 
     /**
      * The channel count beside every category in the sheet or column: each fixed entry and custom
@@ -919,16 +919,16 @@ class LiveViewModel(
             combine(single + folders) { parts -> parts.fold(emptyMap<LiveKey, Int>()) { acc, m -> acc + m } }.throttleLatest()
         }
         .flatMapLatest { it }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val count: StateFlow<Int> = combine(_selected, ctx, hiddenCategoryIds, sealedCategoryIds) { key, c, hidden, sealed -> countFlow(key, c, hidden, sealed) }
         .flatMapLatest { it.throttleLatest() } // Cap live COUNT re-runs during bulk sync
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val favoriteIds: StateFlow<Set<Long>> = ctx
         .flatMapLatest { favoriteDao.observeFavoriteIds(it.profileId, MediaType.LIVE) }
         .map { it.toSet() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+        .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     val recentlyWatched: StateFlow<List<ChannelEntity>> = ctx
         .flatMapLatest { channelDao.recentlyWatched(it.profileId, 20) }
@@ -939,7 +939,7 @@ class LiveViewModel(
             }
                 .map { ch -> cs.cust.itemNames[CustomizeKeys.channel(ch)]?.let { ch.copy(name = it) } ?: ch }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
      * Set while this view model is serving More -> Favourites or More -> History rather than the
@@ -1024,7 +1024,7 @@ class LiveViewModel(
 
     /** "TV Guide follows Live TV" on: whether the TV Guide shares this screen's remembered category. */
     val guideFollowsLive: StateFlow<Boolean> = settings.guideFollowsLiveCategory
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** The category the TV Guide opens on, or null to keep its own (see [LiveCategoryMemory.guideOpening]). */
     suspend fun guideOpeningKey(): LiveKey? {
@@ -1277,7 +1277,7 @@ class LiveViewModel(
             visible
         }
     }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.features.home.HomeLibraryState())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.features.home.HomeLibraryState())
 
     internal suspend fun swedishContextCurrent(expected: SwedishRowContext): Boolean =
         ctx.value.profileId == expected.profileId && ctx.value.sourceIds == expected.sourceIds &&
@@ -1311,9 +1311,9 @@ class LiveViewModel(
 
     /** Local library changes refresh the SHL empty state after adding/importing a source. */
     val homeLibraryContext = ctx.map { it.profileId to it.sourceIds }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, -1L to emptyList())
+        .stateIn(scope, SharingStarted.Eagerly, -1L to emptyList())
     val homeChannelCount = ctx.flatMapLatest { c -> channelDao.countAll(c.sourceIds.ifEmpty { listOf(-1L) }).map { c.profileId to it } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, -1L to 0)
+        .stateIn(scope, SharingStarted.Eagerly, -1L to 0)
 
     suspend fun homeHasChannels(expectedProfileId: Long): Boolean = withContext(Dispatchers.IO) {
         val current = ctx.value
@@ -1347,7 +1347,7 @@ class LiveViewModel(
         ) { rows, custom, profile, categories ->
             NativeHomeFavorites(c.profileId, nativeHomeFavorites(rows, c.sourceIds.toSet(), profile, custom, categories))
         }
-    }.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.WhileSubscribed(0), NativeHomeFavorites())
+    }.distinctUntilChanged().stateIn(scope, SharingStarted.WhileSubscribed(0), NativeHomeFavorites())
 
     data class HomeChannelCandidates(val channels: List<ChannelEntity>, val truncated: Boolean)
 
@@ -1621,7 +1621,7 @@ class LiveViewModel(
      *  folders, so custom categories, renames, hides, kids filtering and the order all match it. */
     val browserCategories: StateFlow<List<Pair<LiveKey, String>>> = railItems
         .map { items -> items.filter { (it.key is LiveKey.Folder || it.key is LiveKey.Custom) && !it.sealed }.map { it.key to it.title.orEmpty() } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun showCategories() { _showCategoryBrowser.value = true }
     fun hideCategoryBrowser() { _showCategoryBrowser.value = false }
@@ -2073,7 +2073,7 @@ class LiveViewModel(
     /** "External player" is on for Live TV — the screen must NOT open the fullscreen in-app player
      *  (mounting it spins up an engine even though the channel went to the external app). */
     val externalPlayerOn: StateFlow<Boolean> = settings.externalPlayerLive
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** Hand [channel] to an external app (VLC, MX Player). Used by the Live TV long-press menu, and by
      *  [requestLivePlayback] when Live TV's external-player default is on. Stalker channels store a portal
@@ -2123,7 +2123,7 @@ class LiveViewModel(
      *  shows only while this is non-null. */
     val previousChannelTarget: StateFlow<ChannelEntity?> = combine(live.previousChannel, ctx) { p, c ->
         p?.takeIf { it.sourceId in c.sourceIds }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun previousChannel() {
         val previous = live.previousChannel.value ?: return
@@ -2187,7 +2187,7 @@ class LiveViewModel(
 
     /** Which player takes a catch-up archive — read by the UI so "Watch from start" can route itself. */
     val catchupPlayer: StateFlow<SettingsRepository.CatchupPlayer> = settings.catchupPlayer
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.CatchupPlayer.INTERNAL)
+        .stateIn(scope, SharingStarted.Eagerly, SettingsRepository.CatchupPlayer.INTERNAL)
 
     /**
      * No archive URL could be built for what the user just picked.
@@ -2341,12 +2341,12 @@ class LiveViewModel(
      *  then offers "Rewind" on live. */
     val canRewindLive: StateFlow<Boolean> =
         combine(_previewChannel, live.localTimeshift) { ch, copy -> ch?.catchup == true || (ch != null && copy != null) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** The user came back to a channel whose copy was kept: where they were, for "Resume from
      *  buffer / Go live". Null when there is nothing to offer. */
     val timeshiftResumeAt: StateFlow<Long?> = live.localTimeshift.map { it?.resumeAtWallMs }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun resumeTimeshift() {
         val at = timeshiftResumeAt.value ?: return
@@ -2361,12 +2361,12 @@ class LiveViewModel(
 
     /** The channel on screen plays from its saved copy. */
     val onLocalCopy: StateFlow<Boolean> = live.localTimeshift.map { it != null }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Settings → Live rewind step (default 30 s), read live so a change applies without a restart. */
     private val rewindStepSec: StateFlow<Int> = settings.liveRewindStepSec
         .stateIn(
-            viewModelScope, SharingStarted.Eagerly,
+            scope, SharingStarted.Eagerly,
             tv.own.owntv.core.settings.SeekSteps.DEFAULT_LIVE_REWIND_STEP_SEC,
         )
 
@@ -2528,12 +2528,12 @@ class LiveViewModel(
      */
     val nowPlaying: StateFlow<Map<Long, String>> = _nowPlaying
         .map { found -> buildMap { found.forEach { (id, p) -> if (p != null) put(id, p.title) } } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** [nowPlaying] with the programme's start and stop, for the Stage rows' time left and progress. */
     val nowProgrammes: StateFlow<Map<Long, tv.own.owntv.core.parser.XtEpgEntry>> = _nowPlaying
         .map { found -> buildMap { found.forEach { (id, p) -> if (p != null) put(id, p) } } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private var nowPlayingJob: kotlinx.coroutines.Job? = null
 

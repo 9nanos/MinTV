@@ -46,11 +46,11 @@ class EpgSourcesViewModel(
     data class PlaylistEpg(val name: String, val url: String)
 
     val sources: StateFlow<List<EpgSource>> =
-        store.sources.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        store.sources.stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Per-source EPG auto-refresh selection (Off / Startup / staleness threshold). */
     val autoRefresh: StateFlow<Map<Long, EpgRefresh>> = settings.epgAutoRefresh
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun setAutoRefresh(source: EpgSource, refresh: EpgRefresh) {
         scope.launch { settings.setEpgAutoRefresh(source.id, refresh) }
@@ -58,7 +58,7 @@ class EpgSourcesViewModel(
 
     /** EPG sources whose own `<icon src>` logos replace the playlist's channel logos. */
     val useLogos: StateFlow<Set<Long>> = settings.epgUseLogos
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     fun setUseLogos(source: EpgSource, enabled: Boolean) {
         scope.launch { settings.setEpgUseLogos(source.id, enabled) }

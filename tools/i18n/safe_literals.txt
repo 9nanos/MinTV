@@ -2179,6 +2179,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	vtt
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	webvtt
 1	technical	app/src/main/java/tv/own/owntv/features/shell/OwnTVShell.kt	·
+1	log	app/src/main/java/tv/own/owntv/features/shell/RailCountsViewModel.kt	RailCountsViewModel
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/ShellRestore.kt	shell_section_before_settings
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/ShellRestore.kt	shell_selected_section
 8	technical	app/src/main/java/tv/own/owntv/features/shell/ShellViewModel.kt	\0
