@@ -6849,6 +6849,8 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	fbo=${getPropertyString("fbo-format")} cache=${getPropertyString("demuxer-max-bytes")}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	fflags=$fflags
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	ffmpeg-version
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	film frozen for ${watch.stillForMs}ms at ${pos}ms — silent hard-reset and reopen there (${step.used}/$budget)
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	film frozen for ${watch.stillForMs}ms at ${pos}ms, reconnects spent — leaving it
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	film_buffer refined cache=$bytes bitrate=${bitrate ?: -1} buffer=${userSecs}s
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	flatten-editions
 5	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	force-window
