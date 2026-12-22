@@ -13,4 +13,6 @@
   <string name="state_channels_failed_body">Your channels are still there. Try again, or restart the app if it happens again.</string>
   <string name="state_catalog_failed_title">Titles could not be read</string>
   <string name="state_catalog_failed_body">Your library is still there. Try again, or restart the app if it happens again.</string>
+  <string name="state_channel_search_empty_body">The search looks in this category only. Clear it to see every channel here.</string>
+  <string name="state_clear_search">Clear search</string>
 </resources>

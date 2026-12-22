@@ -163,9 +163,10 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   som används på alla skärmar. Del 1: `ui/components/StatePanel.kt` (titel 26, brödtext 22,
   meta 20, upp till två knappar, märke för fel/offline) i TV-guiden, Nedladdningar/Inspelningar,
   Mer (favoriter, historik) och Sport-kalendern.
-- [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: kanalsökningen i Kanaler
-  (`LiveScreen`, "Inga kanaler för …" och arkivets tomläge i programlistan), undertextpopuperna
-  (`Message`) och kategoritomläget i Film & serier (bara efter ägarens ord).
+- [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: arkivets tomläge i programlistan
+  (`LiveScreen`, en text i en dialog som redan har rubrik), EPG-matchningens tomma sökning,
+  undertextpopuperna (`Message`, upp till tre knappar: designfråga) och kategoritomläget i
+  Film & serier (bara efter ägarens ord). Kanalsökningen är klar (E1c del 1).
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
@@ -284,6 +285,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **E1c del 1 (P2)** Kanaler: en sökning som inte hittar något visar `StatePanel` med
+  "Inga kanaler hittades för …", en mening om att sökningen bara gäller kategorin och knappen
+  "Rensa sökningen" (fokus går först till sökfältet). Låst kategori och läsfel behåller sina
+  egna lägen. Test `LiveSearchEmptyTest`. PR #NN, 2026-12-22.
 - [x] **B19b (P1)** Process-death-jobbet är blockerande: steget har inte längre
   `continue-on-error`, och ett fel fäller jobbet `process-death-regression`. Underlag:
   alla 64 färdiga körningar sedan B19 del 1 (main och PR:er, 2026-12-20 13:00 till
