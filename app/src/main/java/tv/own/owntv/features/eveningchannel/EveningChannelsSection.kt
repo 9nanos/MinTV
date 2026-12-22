@@ -43,6 +43,7 @@ import tv.own.owntv.ui.components.StatePanel
 import tv.own.owntv.ui.stage.StageButton
 import tv.own.owntv.ui.stage.StageTile
 import tv.own.owntv.ui.theme.StageColors
+import tv.own.owntv.features.home.TvType
 import tv.own.owntv.ui.theme.mpx
 import tv.own.owntv.ui.theme.stageAccent
 import tv.own.owntv.ui.theme.stageText
@@ -138,19 +139,19 @@ internal fun rememberEveningClock(channels: List<EveningChannel>?): State<Long> 
 /** A channel tile's text: its name, "Now: title · N min left" and "Next: title". */
 @Composable
 internal fun ColumnScope.EveningNowLines(kind: EveningChannelKind, on: EveningNow, focused: Boolean) {
-    Text(stringResource(channelName(kind)), style = stageText(20, 700), color = stageAccent.accent,
+    Text(stringResource(channelName(kind)), style = stageText(TvType.Meta, 700), color = stageAccent.accent,
         maxLines = 1, overflow = TextOverflow.Ellipsis)
     Spacer(Modifier.height(6.mpx))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.mintv_evening_now, on.current.film.title), style = stageText(22, 700),
+        Text(stringResource(R.string.mintv_evening_now, on.current.film.title), style = stageText(TvType.Title, 700),
             color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         Spacer(Modifier.width(10.mpx))
         val minutes = minutesLeft(on.remainingMs)
-        Text(pluralStringResource(R.plurals.mintv_evening_minutes_left, minutes, minutes), style = stageText(20, 600),
+        Text(pluralStringResource(R.plurals.mintv_evening_minutes_left, minutes, minutes), style = stageText(TvType.Meta, 600),
             color = if (focused) StageColors.Text else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     Spacer(Modifier.height(4.mpx))
-    Text(stringResource(R.string.mintv_evening_next, on.next.film.title), style = stageText(20, 500),
+    Text(stringResource(R.string.mintv_evening_next, on.next.film.title), style = stageText(TvType.Meta, 500),
         color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 

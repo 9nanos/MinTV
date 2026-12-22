@@ -28,41 +28,42 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
     Button(onClick = onPlay, modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(6.mpx),
         shape = ButtonDefaults.shape(RoundedCornerShape(12.mpx)),
-        colors = ButtonDefaults.colors(containerColor = MinTvPanel, contentColor = Color.White,
-            focusedContainerColor = Color(0xFF203B38), focusedContentColor = Color.White),
+        colors = ButtonDefaults.colors(containerColor = MinTvCard, contentColor = Color.White,
+            focusedContainerColor = MinTvCardFocused, focusedContentColor = Color.White),
         border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.mpx)) {
-            Box(Modifier.fillMaxWidth().aspectRatio(if (compact) 16f / 7f else 16f / 9f)
-                .neutralArtwork(), contentAlignment = Alignment.Center) {
-                ChannelLogoTile(current?.logo, Modifier.fillMaxWidth(.65f).height(if (compact) 92.mpx else 108.mpx), fill = Color.Transparent) {
-                    TvText(label, size = 30, bold = true, lines = 2)
+        // Redesign 2026-12-21: a small card, logo beside the programme, so a whole collection (14
+        // channels, sport up to 25) fits on one screen. Next is in the guide; the title gets the room.
+        Row(Modifier.fillMaxWidth().padding(6.mpx), horizontalArrangement = Arrangement.spacedBy(12.mpx),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(60.mpx).background(MinTvLogoWell, RoundedCornerShape(12.mpx)), contentAlignment = Alignment.Center) {
+                ChannelLogoTile(current?.logo, Modifier.size(50.mpx), fill = Color.Transparent) {
+                    TvText(label, size = TvType.Label, bold = true, lines = 2)
                 }
                 if (favorite) {
-                val favoriteLabel = stringResource(R.string.mintv_favorites_title)
-                tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.STAR,
-                    MinTvTeal, Modifier.align(Alignment.TopStart).padding(8.mpx).size(20.mpx).semantics { contentDescription = favoriteLabel }, filled = true)
-                }
-                if (quality != ChannelQuality.UNKNOWN && !compact) TvText(quality.name,
-                    Modifier.align(Alignment.TopEnd).padding(8.mpx).background(MinTvPanel.copy(alpha = .9f), RoundedCornerShape(6.mpx)).padding(horizontal = 7.mpx, vertical = 3.mpx),
-                    size = TvType.Meta, color = MinTvMuted, lines = 1)
-                current?.now?.let { programme ->
-                    ProgrammeProgress(programme.progress(at), Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(8.mpx))
+                    val favoriteLabel = stringResource(R.string.mintv_favorites_title)
+                    tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.STAR,
+                        MinTvTeal, Modifier.align(Alignment.TopStart).padding(2.mpx).size(18.mpx).semantics { contentDescription = favoriteLabel }, filled = true)
                 }
             }
-            TvText(current?.now?.title ?: if (compact) label else stringResource(R.string.v016_guide_missing_short),
-                size = 23, bold = true, lines = if (compact) 1 else 2, minLines = if (compact) 1 else 2)
-            if (!compact) TvText(label + current?.now?.let {
-                stringResource(R.string.mintv_v08_separator) + stringResource(R.string.content_live_time_range_plain, time(it.startMs), time(it.stopMs))
-            }.orEmpty(), size = TvType.Meta, color = MinTvMuted, lines = 1)
-            // Even an empty next slot uses the real font's metrics, including user font scaling.
-            val next = current?.next
-            TvText(if (next != null) stringResource(R.string.mintv_live_next,
-                time(next.startMs) + stringResource(R.string.mintv_v08_separator) + next.title)
-                else if (current?.now != null || compact) stringResource(if (current?.now == null)
-                    R.string.v016_guide_missing_short else R.string.mintv_next_not_available) else "",
-                size = TvType.Meta, color = MinTvMuted, lines = 1)
-
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.mpx)) {
+                TvText(current?.now?.title ?: if (compact) label else stringResource(R.string.v016_guide_missing_short),
+                    // Two lines for what is on (owner, 2026-12-21), always reserved: a late guide entry must
+                    // not change the card's size (PerformanceJourneyTest TV_LATE_GUIDE).
+                    size = TvType.Body, bold = true, lines = if (compact) 1 else 2, minLines = if (compact) 1 else 2)
+                // The chosen quality stays visible (a manual UHD pick must show), in the meta line.
+                val qualityTag = if (quality != ChannelQuality.UNKNOWN && !compact) stringResource(R.string.mintv_v08_separator) + quality.name else null
+                // A regional service (SVT1 Värmland) has the national logo, so its region leads the line in
+                // the accent; on the beta the two SVT1 cards looked the same.
+                val region = swedishRegion(label)
+                TvText((region ?: label) + qualityTag.orEmpty() + current?.now?.let {
+                    stringResource(R.string.mintv_v08_separator) + stringResource(R.string.content_live_time_range_plain, time(it.startMs), time(it.stopMs))
+                }.orEmpty(), size = TvType.Meta, color = if (region != null) tv.own.owntv.ui.theme.stageAccent.accent else MinTvMuted, lines = 1, bold = region != null)
+                // The bar's room is kept while the guide is missing, so a guide arriving never moves the card.
+                Box(Modifier.fillMaxWidth().height(4.mpx)) {
+                    current?.now?.let { programme -> ProgrammeProgress(programme.progress(at), Modifier.fillMaxWidth()) }
+                }
+            }
         }
     }
 }

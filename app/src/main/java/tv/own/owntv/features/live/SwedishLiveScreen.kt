@@ -439,7 +439,7 @@ private fun collectionLabel(collection: SwedishCollection) = when (collection) {
 @Composable
 internal fun SwedishChannelGridFrame(modifier: Modifier, header: @Composable RowScope.() -> Unit,
     categories: @Composable () -> Unit, notice: @Composable () -> Unit, channels: @Composable () -> Unit) {
-    Column(modifier.fillMaxSize().background(Color(0xFF081A19)).padding(horizontal = 40.mpx, vertical = 22.mpx),
+    Column(modifier.fillMaxSize().background(MinTvNavy).padding(horizontal = 40.mpx, vertical = 22.mpx),
         verticalArrangement = Arrangement.spacedBy(14.mpx)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.mpx), content = header)
         categories(); notice()

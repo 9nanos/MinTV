@@ -1,5 +1,6 @@
 package tv.own.owntv.ui.components
 
+import androidx.compose.ui.draw.clip
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -36,8 +37,8 @@ import kotlin.math.max
  *
  * Transparency alone is not enough, though: most logos are drawn for a light background, so a
  * dark-ink one (A&E, ABC) then disappears into the dark UI. Each logo's own ink is measured once and
- * the few that would be unreadable get a plate behind them, in the opposite luminance to the surface
- * they sit on. The artwork itself is never recoloured, and the tile never changes size, so a plate
+ * the few that would be unreadable are drawn in the page's light ink on a dark surface (a dark plate
+ * on a light one). Colours of readable logos are never changed, and the tile never changes size, so a plate
  * appearing cannot shift the layout around it.
  */
 @Composable
@@ -74,9 +75,12 @@ fun ChannelLogoTile(
 
     val surfaceLuminance = tv.own.owntv.ui.theme.StageColors.GlassOff.luminance()
     val needsPlate = ink != LOGO_INK_NONE && contrastRatio(Color(ink).luminance(), surfaceLuminance) < MIN_CONTRAST
+    // Redesign 2026-12-21: a dark-ink logo is drawn in the light ink of the dark page instead of on a
+    // white plate; on the TV the plates read as hard white boxes. Light theme keeps the dark plate.
+    val inkTint = needsPlate && surfaceLuminance < 0.5f
     val background = when {
         !showLogo -> fill
-        needsPlate -> if (surfaceLuminance < 0.5f) LightPlate else DarkPlate
+        needsPlate && !inkTint -> DarkPlate
         else -> Color.Transparent
     }
 
@@ -87,12 +91,13 @@ fun ChannelLogoTile(
         ImageRequest.Builder(platformContext).data(logoUrl).allowHardware(false).build()
     }
 
-    Box(modifier.background(background), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(LogoShape).background(background), contentAlignment = Alignment.Center) {
         if (showLogo) {
             AsyncImage(
                 model = request,
                 contentDescription = null,
                 contentScale = contentScale,
+                colorFilter = if (inkTint) LightInk else null,
                 modifier = imageModifier,
                 onState = { state ->
                     when (state) {
@@ -127,8 +132,13 @@ private const val MIN_CONTRAST = 3f
 private const val MAX_MEASURED_LOGOS = 4096
 
 // Slightly off-white and off-black rather than pure: a pure-white plate glares on a TV in a dark room.
-private val LightPlate = Color(0xFFEDF1F5)
 private val DarkPlate = Color(0xFF161C24)
+
+/** A dark logo on the dark page: its shape in the page's light ink. */
+private val LightInk = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFEDF1F5), androidx.compose.ui.graphics.BlendMode.SrcIn)
+
+/** Opaque logos bring their own (often white) square; rounded, it reads as a badge rather than a box. */
+private val LogoShape = androidx.compose.foundation.shape.RoundedCornerShape(10)
 
 /**
  * The logo's mean colour, weighted by alpha so the transparent surround does not drag every logo
