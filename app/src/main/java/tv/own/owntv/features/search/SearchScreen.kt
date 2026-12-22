@@ -89,6 +89,9 @@ import tv.own.owntv.features.shell.components.vodRating
 import tv.own.owntv.features.shell.components.vodRuntime
 import tv.own.owntv.ui.components.BlurredPoster
 import tv.own.owntv.ui.components.OwnTVIcon
+import tv.own.owntv.ui.components.StateAction
+import tv.own.owntv.ui.components.StateKind
+import tv.own.owntv.ui.components.StatePanel
 import tv.own.owntv.ui.format.localizedInteger
 import tv.own.owntv.ui.stage.PlaylistMark
 import tv.own.owntv.ui.stage.StageKeyHints
@@ -174,9 +177,11 @@ fun SearchScreen(
     onEntryHook: (((() -> Boolean)?) -> Unit)? = null,
 ) {
     val query by vm.query.collectAsStateWithLifecycle()
-    val results by vm.results.collectAsStateWithLifecycle()
+    val searchOutcome by vm.searchOutcome.collectAsStateWithLifecycle()
+    val curatedOutcome by vm.curatedOutcome.collectAsStateWithLifecycle()
+    val results = searchOutcome.results
+    val curated = curatedOutcome.results
     val wishSuggestions by vm.wishSuggestions.collectAsStateWithLifecycle()
-    val curated by vm.curatedResults.collectAsStateWithLifecycle()
     val intent by vm.intent.collectAsStateWithLifecycle()
     val recent by vm.recentSearches.collectAsStateWithLifecycle()
     val popular by vm.popularChannels.collectAsStateWithLifecycle()
@@ -199,9 +204,15 @@ fun SearchScreen(
     val searching = query.trim().length >= 2
     val showingResults = searching || intent != null
     val shown = if (searching) results.only(kinds) else curated
+    // The library could not be read: the error panel with "Try again" replaces the results (B24).
+    val readFailed = if (searching) searchOutcome.failed else intent != null && curatedOutcome.failed
+    val retryFocus = remember { FocusRequester() }
     // One filter button on lists that kind alone, uncapped; otherwise the kinds are grouped under headings.
     val singleKind = searching && kinds.size == 1
-    val entries = searchEntries(shown, grouped = !singleKind, capChannels = searching && !singleKind)
+    val asked by vm.asked.collectAsStateWithLifecycle()
+    val filmSeries by vm.series.collectAsStateWithLifecycle()
+    val entries = searchEntries(shown, grouped = !singleKind, capChannels = searching && !singleKind, asked = asked,
+        filmSeries = filmSeries.takeIf { searching })
     // ▼ from the field and ▲ out of the results land on the first button that is on, else the first.
     val filterEntry = filterFocus.getValue(kinds.minOrNull() ?: SearchKind.entries.first())
     var filterFocused by remember { mutableStateOf<SearchKind?>(null) }
@@ -265,6 +276,14 @@ fun SearchScreen(
             }
         }
         runCatching { fieldFocus.requestFocus() }
+    }
+    // A launcher intent that could not be read: land on "Try again", as on the list it replaces.
+    // A typed query keeps focus in the field; ▼ reaches the button (the filter row is hidden then).
+    LaunchedEffect(readFailed, searching) {
+        if (readFailed && !searching) {
+            withFrameNanos { }
+            runCatching { retryFocus.requestFocus() }
+        }
     }
     // An intent's list replaces the launcher under the cursor: land on its first row.
     LaunchedEffect(intent, entries.isNotEmpty()) {
@@ -348,6 +367,19 @@ fun SearchScreen(
                     )
                 }
             }
+        } else if (readFailed) {
+            StatePanel(
+                title = stringResource(R.string.state_search_failed_title),
+                kind = StateKind.ERROR,
+                body = stringResource(R.string.state_search_failed_body),
+                // A typed query hands focus back to the field first, so it is never lost when the panel goes.
+                action = StateAction(stringResource(R.string.state_retry), onClick = {
+                    if (searching) runCatching { fieldFocus.requestFocus() }
+                    vm.retrySearch()
+                }),
+                actionFocus = retryFocus,
+                modifier = Modifier.padding(start = fx(84), top = if (searching) 300.mpx else 230.mpx).width(fx(820)),
+            )
         } else if (shown.isEmpty) {
             Column(Modifier.padding(start = fx(84), top = if (searching) 300.mpx else 230.mpx).width(fx(820))) {
                 NothingFound(
@@ -358,7 +390,7 @@ fun SearchScreen(
             }
         }
 
-        if (searching) {
+        if (searching && !readFailed) {
             // Filter buttons: OK switches one on or off, several can be on, none on shows everything.
             Row(Modifier.padding(start = fx(84) - 12.mpx, top = 192.mpx), horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
                 SearchKind.entries.forEach { k ->
@@ -451,7 +483,7 @@ fun SearchScreen(
                             )
                         }
                         is Entry.Movie -> SearchRow(
-                            title = e.movie.name,
+                            title = tv.own.owntv.features.metadata.VodTitles.display(e.movie.name),
                             line = vodRowLine(e.movie.year, e.movie.rating, e.movie.categoryId?.let { categoryNames[it] }),
                             tags = emptyList(), mark = marks[e.movie.sourceId],
                             onClick = { goTo(e) },
@@ -459,7 +491,7 @@ fun SearchScreen(
                             modifier = rowModifier,
                         )
                         is Entry.Series -> SearchRow(
-                            title = e.series.name,
+                            title = tv.own.owntv.features.metadata.VodTitles.display(e.series.name),
                             line = vodRowLine(e.series.year, e.series.rating, e.series.categoryId?.let { categoryNames[it] }),
                             tags = emptyList(), mark = marks[e.series.sourceId],
                             onClick = { goTo(e) },
@@ -534,24 +566,29 @@ private fun Entry.channel(): ChannelEntity? = when (this) {
 
 /** The rows in display order; [grouped] puts each kind under its heading, else one flat list. */
 @Composable
-private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels: Boolean): List<Entry> {
+private fun searchEntries(results: SearchResults, grouped: Boolean, capChannels: Boolean, asked: AskedIds? = null,
+    filmSeries: SeriesHits? = null): List<Entry> {
+    val ask = stringResource(R.string.mintv_ask_heading)
     val live = stringResource(R.string.common_nav_live_tv)
     val movies = stringResource(R.string.common_nav_movies)
     val series = stringResource(R.string.common_nav_series)
     val onTv = stringResource(R.string.search_on_tv)
     val sep = dotSeparator()
-    return remember(results, grouped, capChannels, live, movies, series, onTv, sep) {
-        searchEntryRows(results, grouped, capChannels, SearchHeadings(live, onTv, movies, series, sep), java.util.Locale.getDefault())
+    return remember(results, grouped, capChannels, live, movies, series, onTv, sep, asked, ask, filmSeries) {
+        searchEntryRows(results, grouped, capChannels, SearchHeadings(live, onTv, movies, series, sep, ask), java.util.Locale.getDefault(), asked,
+            filmSeries)
     }
 }
 
 /** The group headings' labels and separator, already resolved from resources. */
-internal data class SearchHeadings(val live: String, val onTv: String, val movies: String, val series: String, val separator: String)
+internal data class SearchHeadings(val live: String, val onTv: String, val movies: String, val series: String, val separator: String,
+    val ask: String = "")
 
 /** [searchEntries] without Compose: channels, programmes, movies, series in that order; grouped adds a
  *  "LABEL · n" heading per kind and, with [capChannels], keeps the first [ALL_TAB_CHANNELS] channels plus
  *  an "All n channels" row. Pure, so it is unit-tested. */
-internal fun searchEntryRows(results: SearchResults, grouped: Boolean, capChannels: Boolean, labels: SearchHeadings, locale: java.util.Locale): List<Entry> {
+internal fun searchEntryRows(results: SearchResults, grouped: Boolean, capChannels: Boolean, labels: SearchHeadings, locale: java.util.Locale,
+    asked: AskedIds? = null, filmSeries: SeriesHits? = null): List<Entry> {
     fun heading(label: String, n: Int, key: String) = Entry.Heading(label.uppercase(locale) + labels.separator + n.toString(), key)
     return if (!grouped) {
         results.channels.map { Entry.Channel(it) } + results.programmes.map { Entry.Programme(it) } +
@@ -568,13 +605,32 @@ internal fun searchEntryRows(results: SearchResults, grouped: Boolean, capChanne
                 add(heading(labels.onTv, results.programmes.size, "h-ontv"))
                 results.programmes.forEach { add(Entry.Programme(it)) }
             }
-            if (results.movies.isNotEmpty()) {
-                add(heading(labels.movies, results.movies.size, "h-movies"))
-                results.movies.forEach { add(Entry.Movie(it)) }
+            // Filmserier: the films of the series the search named lead, in release order, under its name.
+            val byId = results.movies.associateBy { it.id }
+            val seriesMovies = filmSeries?.movies?.mapNotNull { byId[it] }.orEmpty()
+            if (seriesMovies.size >= 2) {
+                add(heading(filmSeries!!.name, seriesMovies.size, "h-film-series"))
+                seriesMovies.forEach { add(Entry.Movie(it)) }
             }
-            if (results.series.isNotEmpty()) {
-                add(heading(labels.series, results.series.size, "h-series"))
-                results.series.forEach { add(Entry.Series(it)) }
+            val inSeries = if (seriesMovies.size >= 2) seriesMovies.mapTo(HashSet()) { it.id } else emptySet()
+            // F7b: the answers to a wish ("svensk komedi från 90-talet") lead under their own heading.
+            val askedMovies = asked?.let { a -> results.movies.filter { it.id in a.movies && it.id !in inSeries } }.orEmpty()
+            val askedSeries = asked?.let { a -> results.series.filter { it.id in a.series } }.orEmpty()
+            if (askedMovies.size + askedSeries.size > 0 && labels.ask.isNotEmpty()) {
+                add(heading(labels.ask, askedMovies.size + askedSeries.size, "h-ask"))
+                askedMovies.forEach { add(Entry.Movie(it)) }
+                askedSeries.forEach { add(Entry.Series(it)) }
+            }
+            val movies = (if (labels.ask.isEmpty()) results.movies else results.movies.filterNot { m -> askedMovies.any { it.id == m.id } })
+                .filterNot { it.id in inSeries }
+            val series = if (labels.ask.isEmpty()) results.series else results.series.filterNot { s -> askedSeries.any { it.id == s.id } }
+            if (movies.isNotEmpty()) {
+                add(heading(labels.movies, movies.size, "h-movies"))
+                movies.forEach { add(Entry.Movie(it)) }
+            }
+            if (series.isNotEmpty()) {
+                add(heading(labels.series, series.size, "h-series"))
+                series.forEach { add(Entry.Series(it)) }
             }
         }
     }
@@ -607,7 +663,7 @@ private fun GroupHeading(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** `.srow`: 84 high, 18 padding and gap; art, title 21/700, a 16 px muted line, then tags and the playlist mark. Focused = FX. */
+/** `.srow`: 84 high, 18 padding and gap; art, title 22/700, a 20 px muted line, then tags and the playlist mark. Focused = FX. */
 @Composable
 private fun SearchRow(
     title: String,
@@ -624,7 +680,7 @@ private fun SearchRow(
         Column(Modifier.weight(1f)) {
             Text(title, style = stageText(21, 700), color = if (focused) StageColors.FxText else StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.mpx))
-            Text(line, style = stageText(16, 400), color = if (focused) StageColors.FxLine else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(line, style = stageText(20, 400), color = if (focused) StageColors.FxLine else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalAlignment = Alignment.CenterVertically) {
             tags.forEach { StageTag(it) }
@@ -680,7 +736,7 @@ private fun PosterPanel(info: VodTitleInfo, series: Boolean, modifier: Modifier 
             Box(Modifier.fillMaxSize().drawBehind { drawInnerRing(Color.White.copy(alpha = 0.08f), 1.mpx.toPx(), videoR.toPx()) })
             Text(
                 stringResource(if (series) R.string.search_series else R.string.search_movie).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
-                style = stageText(13, 800, 0.05.em), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = stageText(18, 800, 0.05.em), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 24.mpx, top = 22.mpx)

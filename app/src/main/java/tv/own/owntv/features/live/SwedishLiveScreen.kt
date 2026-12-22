@@ -106,7 +106,12 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     }
     val candidates = remember(library, collection, choices.preferred, choices.showUhd) {
         library.groups.filter { g ->
-            (g.variants.first().name.collection == collection || collection == SwedishCollection.OTHER && g.variants.first().name.collection in listOf(SwedishCollection.NEWS, SwedishCollection.CHILDREN)) && g.preferred(choices.preferred[g.identity], choices.showUhd) != null
+            val name = g.variants.first().name
+            (name.collection == collection || collection == SwedishCollection.SPORT && SwedishChannels.inSport(name) ||
+                collection == SwedishCollection.OTHER && name.collection in listOf(SwedishCollection.NEWS, SwedishCollection.CHILDREN)) && g.preferred(choices.preferred[g.identity], choices.showUhd) != null
+        }.let { groups ->
+            // Sport channels, then sure match slots, general channels that carry sport and unsure slots (stable sort keeps saved order).
+            if (collection == SwedishCollection.SPORT) groups.sortedBy { SportPpvSlots.rank(it.variants.first().name) } else groups
         }
     }
     val knownGuide = remember(profile, metadata) { linkedMapOf<String, SwedishRowInfo>() }
@@ -152,8 +157,16 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     }
     // Down may arrive before the database reader/grid is ready. Keep the intent profile/category
     // scoped; a subsequent navigation key cancels it instead of stealing focus on data arrival.
-    LaunchedEffect(categoryEntryRequest, loaded, groups) {
-        if (categoryEntryRequest == 0 || !loaded) return@LaunchedEffect
+    LaunchedEffect(categoryEntryRequest, loaded, groups, showEvening) {
+        if (categoryEntryRequest == 0) return@LaunchedEffect
+        if (showEvening) {
+            repeat(30) {
+                if (eveningEntry.requestSafely()) { categoryEntryRequest = 0; return@LaunchedEffect }
+                withFrameNanos { }
+            }
+            categoryEntryRequest = 0; return@LaunchedEffect
+        }
+        if (!loaded) return@LaunchedEffect
         // A collection that could not be read hands Down to its "Try again".
         if (channelsPanel(failed, groups.isNotEmpty()) == StateKind.ERROR) {
             retryFocus.requestSafely(); categoryEntryRequest = 0; return@LaunchedEffect
@@ -180,10 +193,18 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     }
     var categoryHasFocus by remember { mutableStateOf(false) }
     val reportEntry by rememberUpdatedState(onEntryHook)
+    val eveningShown by rememberUpdatedState(showEvening)
     DisposableEffect(profile, loaded, groups) {
         // The grid may not have composed its cards yet when the rows have loaded: then hold the selector
         // and retry through the deferred ▼, which any other key cancels.
-        reportEntry?.invoke { if (!loaded) false else { scope.launch { if (!restoreChannel()) categoryEntryRequest++ }; true } }
+        reportEntry?.invoke {
+            when {
+                // Kvällens kanal shows instead of the grid: ▼ from the tab enters it, not the hidden grid.
+                eveningShown -> eveningEntry.requestSafely()
+                !loaded -> false
+                else -> { scope.launch { if (!restoreChannel()) categoryEntryRequest++ }; true }
+            }
+        }
         onDispose { reportEntry?.invoke(null) }
     }
     // This destination has no preview surface. Returning from fullscreen must also silence Exo
@@ -231,8 +252,17 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
             while (knownGuide.size > SWEDISH_EPG_CACHE) knownGuide.remove(knownGuide.keys.first())
         }
     }
-    LaunchedEffect(restoreFocus, loaded, groups) {
-        if (restoreFocus && loaded) {
+    LaunchedEffect(restoreFocus, loaded, groups, showEvening) {
+        // Kvällens kanal (QA only) shows instead of the grid: back from its film, focus its entry tile
+        // (the channel played last) rather than a grid channel that is not on screen.
+        if (restoreFocus && showEvening) {
+            repeat(30) {
+                if (eveningEntry.requestSafely()) { onRestored(); return@LaunchedEffect }
+                withFrameNanos { }
+            }
+            categoryFocus.requestSafely()
+            onRestored()
+        } else if (restoreFocus && loaded) {
             restoreChannel()
             onRestored()
         }
@@ -318,7 +348,8 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         }, channels = {
             if (showEvening) {
                 var eveningHasFocus by remember { mutableStateOf(false) }
-                androidx.activity.compose.BackHandler(enabled = eveningHasFocus) { categoryFocus.requestSafely() }
+                // Back from Kvällens kanal reaches the TV tab in one press, like the channel grid.
+                androidx.activity.compose.BackHandler(enabled = eveningHasFocus) { onHeader?.invoke() ?: categoryFocus.requestSafely() }
                 tv.own.owntv.features.eveningchannel.EveningChannelsSection(profile, context.second, eveningEntry, onFullscreenMovie,
                     Modifier.fillMaxSize().onFocusChanged { eveningHasFocus = it.hasFocus })
                 return@SwedishChannelGridFrame
@@ -417,7 +448,7 @@ private fun collectionLabel(collection: SwedishCollection) = when (collection) {
 @Composable
 internal fun SwedishChannelGridFrame(modifier: Modifier, header: @Composable RowScope.() -> Unit,
     categories: @Composable () -> Unit, notice: @Composable () -> Unit, channels: @Composable () -> Unit) {
-    Column(modifier.fillMaxSize().background(Color(0xFF081A19)).padding(horizontal = 40.mpx, vertical = 22.mpx),
+    Column(modifier.fillMaxSize().background(MinTvNavy).padding(horizontal = 40.mpx, vertical = 22.mpx),
         verticalArrangement = Arrangement.spacedBy(14.mpx)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.mpx), content = header)
         categories(); notice()

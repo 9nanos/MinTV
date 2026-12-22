@@ -795,7 +795,24 @@ fun LiveScreen(
                     )
                 }
                 Spacer(Modifier.height(20.mpx))
-                if (channels.itemCount == 0) {
+                if (channels.itemCount == 0 && liveSearchFoundNothing(searchQuery, selectedItem?.sealed == true, readFailed)) {
+                    // E1c: a search that found nothing is the one empty state with a way out, so it gets
+                    // the shared panel and a button that clears it (focus goes back to the field first,
+                    // so it is never lost when the panel goes).
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        tv.own.owntv.ui.components.StatePanel(
+                            title = stringResource(R.string.content_no_channels_found, searchQuery.trim()),
+                            modifier = Modifier.onDpadLeft({ lockedKey == null }) { openCategories() },
+                            body = stringResource(R.string.state_channel_search_empty_body),
+                            action = tv.own.owntv.ui.components.StateAction(stringResource(R.string.state_clear_search), onClick = {
+                                runCatching { listSearchFocus.requestFocus() }
+                                vm.setSearchQuery(String())
+                            }),
+                            actionFocus = firstItemFocus,
+                            centered = true,
+                        )
+                    }
+                } else if (channels.itemCount == 0) {
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                         tv.own.owntv.features.categorylock.CategoryEmptyState(
                             if (selectedItem?.sealed == true) stringResource(R.string.content_category_locked_placeholder) else if (searchQuery.isNotBlank()) stringResource(R.string.content_no_channels_found, searchQuery.trim()) else stringResource(R.string.content_no_channels_here),
@@ -1597,12 +1614,12 @@ internal fun EpgOffsetDialog(
         }
         Text(
             stringResource(if (currentMinutes == null) R.string.content_epg_offset_following_global else R.string.content_epg_offset_channel_only, liveEpgShiftLabel(globalMinutes)),
-            style = tv.own.owntv.ui.theme.stageText(15, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(top = 12.mpx),
+            style = tv.own.owntv.ui.theme.stageText(20, 500), color = tv.own.owntv.ui.theme.StageColors.Muted, modifier = Modifier.padding(top = 12.mpx),
         )
         suggested?.let {
             Text(
                 stringResource(R.string.mintv_guide_clock_suggested, liveEpgShiftLabel(it)),
-                style = tv.own.owntv.ui.theme.stageText(15, 600), color = tv.own.owntv.ui.theme.stageAccent.accent,
+                style = tv.own.owntv.ui.theme.stageText(20, 600), color = tv.own.owntv.ui.theme.stageAccent.accent,
                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 8.mpx),
             )
@@ -1611,7 +1628,7 @@ internal fun EpgOffsetDialog(
 }
 
 /** F11 prototype: the offset dialog's suggestion runs in the QA build only. */
-private val GUIDE_CLOCK_ENABLED = tv.own.owntv.BuildConfig.FLAVOR == "qa"
+internal val GUIDE_CLOCK_ENABLED = tv.own.owntv.BuildConfig.FLAVOR == "qa"
 
 /** Remind me's value: "5 min before", or "At the start" when the reminder comes at the start. */
 @Composable
@@ -1639,3 +1656,7 @@ internal fun liveEpgShiftLabel(minutes: Int): String {
         )
     }
 }
+
+/** E1c: the channel list is empty because of a typed search, not a lock or a failed read. */
+internal fun liveSearchFoundNothing(query: String, sealed: Boolean, readFailed: Boolean): Boolean =
+    query.isNotBlank() && !sealed && !readFailed

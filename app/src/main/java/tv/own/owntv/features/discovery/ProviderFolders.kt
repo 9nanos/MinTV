@@ -9,8 +9,10 @@ internal data class ProviderFolder(val id: Long, val sourceId: Long, val stableK
 internal object ProviderFolderOrder {
     private val prefix = Regex("^(?:MOVIE|MOVIES|SERIES)\\s*:\\s*", RegexOption.IGNORE_CASE)
     private val spaces = Regex("\\s+")
-    private val movies = listOf("imdb top 250", "oscar movies", "disney", "swedish", "swedish (kids)", "christmas", "english", "multi subtitles")
-    private val series = listOf("netflix", "disney", "amazon prime")
+    // "Nordic" is how some providers file Swedish, Norwegian and Danish films; it ranks with "Swedish".
+    private val movies = listOf("imdb top 250", "oscar movies", "disney", "swedish", "nordic", "swedish (kids)", "nordic (kids)",
+        "christmas", "english", "multi subtitles")
+    private val series = listOf("netflix", "hbo", "disney", "amazon prime", "swedish", "nordic", "documentary")
     fun priority(name: String, type: MetadataType): Int {
         val key = name.trim().replace(prefix, "").lowercase(java.util.Locale.ROOT).replace(spaces, " ")
         val preferred = if (type == MetadataType.MOVIE) movies else series
@@ -64,7 +66,7 @@ internal class ProviderFolderCollector(private val folders: Map<Long, ProviderFo
 internal object LivingShelf {
     const val STALE_AFTER_MS = 60L * 24 * 60 * 60_000
     private val live = listOf(DiscoveryKind.NEW_SINCE, DiscoveryKind.TOP, DiscoveryKind.TRENDING, DiscoveryKind.MISSING, DiscoveryKind.RECENT, DiscoveryKind.RECOMMENDED)
-    private val personal = setOf(DiscoveryKind.FAVORITES, DiscoveryKind.HISTORY)
+    private val personal = setOf(DiscoveryKind.FAVORITES, DiscoveryKind.HISTORY, DiscoveryKind.MINE)
 
     /** Newest addedAt of a row in epoch millis, or null when unknown. Accepts seconds or millis. */
     fun newest(row: DiscoveryRow): Long? = row.cards.asSequence().flatMap { sequenceOf(it) + it.variants.asSequence() }
@@ -79,9 +81,11 @@ internal object LivingShelf {
         val (old, fresh) = loose.partition { stale(it, now) }
         return buildList {
             addAll(rows.filter { it.kind == DiscoveryKind.WISHED })
+            addAll(rows.filter { it.kind == DiscoveryKind.ON_AIR })
             addAll(rows.filter { it.kind in personal })
             addAll(pinned)
             live.forEach { kind -> addAll(rows.filter { it.kind == kind }) }
+            addAll(rows.filter { it.kind == DiscoveryKind.THEME })
             addAll(fresh)
             addAll(rows.filter { it.kind == DiscoveryKind.RATED })
             addAll(rows.filter { it.kind == DiscoveryKind.GENRE })

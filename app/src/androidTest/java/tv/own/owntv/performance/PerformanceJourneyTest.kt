@@ -508,9 +508,12 @@ class PerformanceJourneyTest {
      */
     @Test fun zapTiming(): Unit = runBlocking {
         val video = tv.own.owntv.home.LoopbackVideoFixture(instrumentation.context.assets.open("live-entry-bars.mp4").use { it.readBytes() })
-        val ids = (0L until 11L).map { 9900000L + it }
+        // CH+ from SVT1 can land on any seeded channel up to the regional 9900060, so all of them get a
+        // playable loopback URL. The fixture only serves /0.mp4../4.mp4; the query keeps each URL unique.
+        val ids = (0L..60L).map { 9900000L + it }
         val originals = ids.mapNotNull { db.channelDao().getById(it) }
-        db.channelDao().updateAll(originals.mapIndexed { index, channel -> channel.copy(streamUrl = video.url(index)) })
+        db.channelDao().updateAll(originals.mapIndexed { index, channel -> channel.copy(streamUrl = video.url(index % 5) + "?ch=$index") })
+        val fixtureBase = video.url(0).substringBeforeLast('/')
         val times = JSONArray()
         try {
             settings.setActiveProfile(profile)
@@ -543,7 +546,7 @@ class PerformanceJourneyTest {
                         val channel = vm.previewChannel.value
                         instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream",
                             "ZAP step=$step timeout before=$before now=${channel?.id} changed=${changedAt != 0L} " +
-                                "loopback=${channel?.streamUrl?.startsWith("http://127.0.0.1") == true} " +
+                                "fixture=${channel?.streamUrl?.startsWith(fixtureBase) == true} " +
                                 "engineMatches=${vm.previewEngine.currentUrl == channel?.streamUrl} state=${vm.previewEngine.state.value} " +
                                 "onExo=${vm.liveOnExo.value} notice=${vm.liveEntryNotice.value}\n" +
                                 tv.own.owntv.player.LiveEntryDiagnostics.trace.report().lines().takeLast(8).joinToString("\n") + "\n") })
@@ -565,4 +568,99 @@ class PerformanceJourneyTest {
         File(dir, "zap.json").writeText(JSONObject().put("zaps", times).toString(2))
     }
 
+    /**
+     * Long-running stability (the app stays on for hours on the television): one process, for
+     * `soakMinutes` (default 30), alternating fullscreen live with CH+ over local loopback video and
+     * a pass through every tab. Memory is sampled after a GC once per cycle, so a cache or engine that
+     * keeps growing shows as a rising line rather than as noise. Opt-in like the rest of this class;
+     * tools/performance/summarize-soak.py compares the start and end against the Chromecast budget.
+     */
+    @Test fun soak(): Unit = runBlocking {
+        val minutes = InstrumentationRegistry.getArguments().getString("soakMinutes", "30")!!.toInt().coerceIn(1, 240)
+        val video = tv.own.owntv.home.LoopbackVideoFixture(instrumentation.context.assets.open("live-entry-bars.mp4").use { it.readBytes() })
+        val ids = (0L until 11L).map { 9900000L + it }
+        val originals = ids.mapNotNull { db.channelDao().getById(it) }
+        db.channelDao().updateAll(originals.mapIndexed { index, channel -> channel.copy(streamUrl = video.url(index)) })
+        val samples = JSONArray()
+        val failures = JSONArray()
+        val started = SystemClock.elapsedRealtime()
+        // Thread names grouped with digits stripped ("pool-3-thread-2" -> "pool-#-thread-#"), to name a thread leak.
+        fun threadCensus(): JSONObject = JSONObject().apply {
+            (File("/proc/self/task").listFiles().orEmpty())
+                .mapNotNull { runCatching { File(it, "comm").readText().trim().replace(Regex("[0-9]+"), "#") }.getOrNull() }
+                .groupingBy { it }.eachCount().toSortedMap().forEach { (name, count) -> put(name, count) }
+        }
+        var censusStart: JSONObject? = null
+        var censusEnd: JSONObject? = null
+        fun sample(cycle: Int, phase: String) {
+            Runtime.getRuntime().gc(); Thread.sleep(300); Runtime.getRuntime().gc()
+            val info = Debug.MemoryInfo().also(Debug::getMemoryInfo)
+            val stats = info.memoryStats
+            val runtime = Runtime.getRuntime()
+            val threads = runCatching { File("/proc/self/status").readLines().first { it.startsWith("Threads:") }.substringAfter(':').trim().toInt() }.getOrDefault(-1)
+            val row = JSONObject().put("t_s", (SystemClock.elapsedRealtime() - started) / 1000).put("cycle", cycle).put("phase", phase)
+                .put("pss_kib", info.totalPss).put("java_heap_kib", stats["summary.java-heap"]?.toIntOrNull() ?: -1)
+                .put("native_heap_kib", stats["summary.native-heap"]?.toIntOrNull() ?: -1).put("graphics_kib", stats["summary.graphics"]?.toIntOrNull() ?: -1)
+                .put("code_kib", stats["summary.code"]?.toIntOrNull() ?: -1).put("private_other_kib", stats["summary.private-other"]?.toIntOrNull() ?: -1)
+                .put("system_kib", stats["summary.system"]?.toIntOrNull() ?: -1)
+                .put("java_used_kib", (runtime.totalMemory() - runtime.freeMemory()) / 1024).put("threads", threads)
+            samples.put(row)
+            instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream", "SOAK $row\n") })
+        }
+        try {
+            settings.setActiveProfile(profile)
+            ActivityScenario.launch<MainActivity>(app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!).use { scenario ->
+                chooseSyntheticProfile(); ready("HOME")
+                lateinit var vm: tv.own.owntv.features.live.LiveViewModel
+                scenario.onActivity { activity ->
+                    vm = androidx.lifecycle.ViewModelProvider(activity, object : androidx.lifecycle.ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST") override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                            GlobalContext.get().get<tv.own.owntv.features.live.LiveViewModel>() as T
+                    })[tv.own.owntv.features.live.LiveViewModel::class.java]
+                }
+                fun playing() = vm.previewEngine.state.value == tv.own.owntv.player.LivePreviewEngine.State.PLAYING
+                sample(0, "start")
+                var cycle = 0
+                while (SystemClock.elapsedRealtime() - started < minutes * 60_000L) {
+                    cycle++
+                    try {
+                        // Fullscreen live and ten channel changes, 2 s apart (past the zap-burst delay).
+                        focus("top-TV"); press(KeyEvent.KEYCODE_DPAD_CENTER); ready("TV")
+                        focus("swedish-channel-svt1"); press(KeyEvent.KEYCODE_DPAD_CENTER)
+                        compose.waitUntil(20_000) { compose.onAllNodesWithTag("navigation-global").fetchSemanticsNodes().isEmpty() && playing() }
+                        repeat(10) {
+                            press(KeyEvent.KEYCODE_CHANNEL_UP)
+                            Thread.sleep(2_000)
+                        }
+                        compose.waitUntil(20_000) { playing() }
+                        sample(cycle, "playing")
+                        press(KeyEvent.KEYCODE_BACK) // The visible HUD is the first Back level.
+                        if (compose.onAllNodesWithTag("navigation-global").fetchSemanticsNodes().isEmpty()) press(KeyEvent.KEYCODE_BACK)
+                        waitTag("top-TV")
+                        // Browse every tab once.
+                        for (destination in listOf("HOME", "SPORT", "MOVIES", "SERIES", "PROFILE", "HOME")) {
+                            focus("top-$destination"); press(KeyEvent.KEYCODE_DPAD_CENTER); ready(destination)
+                        }
+                        sample(cycle, "browsing")
+                        if (cycle == 2) censusStart = threadCensus()
+                    } catch (error: Throwable) {
+                        // One stuck cycle is recorded and the run goes on from Home; three end it.
+                        failures.put(JSONObject().put("cycle", cycle).put("error", (error.message ?: error.javaClass.simpleName).take(300)))
+                        if (failures.length() >= 3) throw error
+                        repeat(3) { press(KeyEvent.KEYCODE_BACK) }
+                        runCatching { focus("top-HOME"); press(KeyEvent.KEYCODE_DPAD_CENTER); ready("HOME") }
+                    }
+                }
+                sample(cycle, "end")
+                censusEnd = threadCensus()
+            }
+        } finally {
+            db.channelDao().updateAll(originals)
+            video.close()
+            val dir = File(app.getExternalFilesDir(null), "performance").apply { mkdirs() }
+            File(dir, "soak.json").writeText(JSONObject().put("minutes", minutes).put("sdk", android.os.Build.VERSION.SDK_INT)
+                .put("samples", samples).put("failures", failures)
+                .put("threads_cycle2", censusStart ?: JSONObject.NULL).put("threads_end", censusEnd ?: JSONObject.NULL).toString(2))
+        }
+    }
 }

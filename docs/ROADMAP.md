@@ -47,16 +47,9 @@ med PR-nummer.
   att stigarna (vektorikoner och egna former: AAConvexPath, DrawAtlasPath,
   PathStencilCover, ~130 ms) ritas som rundade rektanglar eller bitmappar.
   Bekräfta med en Perfetto-spårning på Chromecast först.
-- [ ] **A5b (P2)** Hem rekomponeras vid varje ◀▶ i en rad: `channelKey`,
-  `resumeKey` och `favoriteKey` i `SmartHomeContent.kt` skrivs vid fokusflytt och
-  läses i kroppen. Kräver försiktig omarbetning av fokusåterställningen.
 
 ## Spår B – Stabilitet
 
-- [ ] **B19b (P1)** Gör process-death-jobbet blockerande (ta bort
-  `continue-on-error` och lägg checken bland de obligatoriska) när det har gått
-  igenom på main och PR:er i minst ett dygn efter B19 del 1. Räkna med
-  annoteringen "Process-death tab restore (non-blocking)" per jobb.
 - [ ] **B23 (P1)** ⏸ Frysdetektering i huvudspelaren (kräver riktig enhet och ström för att
   verifiera ett nytt ingrepp mitt i en film). Granskat 2026-12-20 (Core-pin `ad5b990`): live har
   `FrozenPictureLadder` (återanslut, ny avkodare, annan motor), `NoFrameWatchdog` och
@@ -70,12 +63,9 @@ med PR-nummer.
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
   på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
   för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
-- [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
-  Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
-  "Försök igen" som har fokus, aldrig en tom svart yta. Klart: TV (#131),
-  Sport (#138), Film och Serier (#141); Sök i #124.
-- [ ] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, toppflikens kanalvy) och
-  avsnittslistan i Serier: felläge med "Försök igen" när de inte går att läsa.
+- [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
+  med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
+  via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
 
 ## Spår C – Funktioner
 
@@ -128,11 +118,31 @@ med PR-nummer.
   visar "Ikväll för dig", "Skräck" och "Svenskt" ur den lokala filmkatalogen med
   nu/sedan och minuter kvar; OK startar filmen på beräknad position, "Se från början"
   från 0. Tablån är `EveningSchedule` (seedad blandning från fast epok), test:
-  `EveningScheduleTest`, `EveningChannelsTest`. Kvar: kanalerna i Live TV-guiden
-  som EPG-rader, "Se från början" och nu/nästa i spelaren (zappa mellan
-  kvällskanalerna), fokusåterställning efter spelaren, att uppspelningen inte
-  skriver Fortsätt titta-position, fler kanaler (t.ex. årtionden via metadata),
-  och att slå på i standard.
+  `EveningScheduleTest`, `EveningChannelsTest`. Del 2: rad på Hem (QA), sist på Hem,
+  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`).
+  Del 3 (QA): spelaren vet att filmen kommer från en kvällskanal (`EveningPlayback`-session,
+  sätts av kanalrutan i fliken och på Hem, rensas av varje annan filmstart); spelarens
+  överlägg visar kanal, "Nu: … · X min kvar" och "Sedan: …" och har "Se från början";
+  när filmen tar slut startar nästa film i tablån från 0; kanaluppspelning skriver
+  varken historik eller Fortsätt titta-position (`MovieViewModel.saveProgressNow`/`play`).
+  "Se från början" (i spelaren och i fliken) räknas som vanlig tittning. Test:
+  `EveningPlaybackTest`. Del 4 (QA): CH+/CH− (och mediaknapparna nästa/föregående) i
+  spelaren zappar mellan kvällskanalerna medan en kanalsession pågår, med varv runt;
+  nästa kanals film startar på beräknad position som ny session (`EveningRules.zap`,
+  `EveningChannels.neighbour`). Utan session eller utan annan kanal: oförändrat. Upp till
+  två årtiondekanaler ("80-talet", "2000-talet") efter de övriga, ur filmens år (`year`,
+  annars `parsedYear`), minst 8 filmer var, de med flest filmer. Tillbaka från spelaren
+  landar fokus i fliken på kanalen som spelades sist (även efter zapp). Test:
+  `EveningChannelsTest`, `EveningPlaybackTest`. Del 5 (QA): kanalerna i guiden, som sista
+  rader under "Alla kanaler" utan sökning, med guidens egna rader, celler, markör och
+  fokus (`GuideRowStrip`, delad med vanliga rader). Programmen är tablåns filmer i guidens
+  fönster (`EveningSchedule.between`, beräknas när raden komponeras); kanalerna läses via
+  `EveningChannelStore` på IO först när guidens egen laddning är klar. OK på filmen som går
+  nu startar kanalen som i fliken (session, beräknad position, spelaren som film); OK på
+  andra program gör ingenting, ingen meny eller dagsida. Test: `EveningScheduleWindowTest`,
+  `GuideEveningRowsTest`. Kvar: fokus tillbaka på kvällsraden efter spelaren i guiden,
+  D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
+  (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
 
@@ -152,14 +162,6 @@ med PR-nummer.
   Del 1 (#62): `remoteOnlyJourneyKeepsFocusOnEveryMainTab` går igenom alla sex
   flikar med bara D-pad och Tillbaka och larmar om fokus försvinner, hamnar på fel
   flik eller om Tillbaka kräver mer än ett tryck. Kvar: dialoger och undersidor.
-- [ ] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och
-  inställnings-codecs (trasig JSON ger standardvärden). PIN- och profilspärren
-  ligger i OwnTV_Core.
-  Del 1 klar 2026-12-19: Hems sparade rader (`HomeSectionsCodecTest`) och
-  Bevaka-listan (`WishlistCodecTest`). Del 3 klar 2026-12-20: SHL-kanalvalen
-  (`ShlChannelChoiceCodecTest`). Del 4 klar 2026-12-20: Sök (Fråga MinTV och
-  Gå till-positionen). Kanalvalens codec fanns redan i del 1. Kvar: profiler och
-  PIN/kategorilås (ligger i OwnTV_Core).
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
@@ -178,9 +180,10 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   som används på alla skärmar. Del 1: `ui/components/StatePanel.kt` (titel 26, brödtext 22,
   meta 20, upp till två knappar, märke för fel/offline) i TV-guiden, Nedladdningar/Inspelningar,
   Mer (favoriter, historik) och Sport-kalendern.
-- [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: kanalsökningen i Kanaler
-  (`LiveScreen`, "Inga kanaler för …" och arkivets tomläge i programlistan), undertextpopuperna
-  (`Message`) och kategoritomläget i Film & serier (bara efter ägarens ord).
+- [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: arkivets tomläge i programlistan
+  (`LiveScreen`, en text i en dialog som redan har rubrik), EPG-matchningens tomma sökning,
+  undertextpopuperna (`Message`, upp till tre knappar: designfråga) och kategoritomläget i
+  Film & serier (bara efter ägarens ord). Kanalsökningen är klar (E1c del 1).
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
@@ -213,6 +216,15 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [x] **E8 (P2)** Tillbaka-tester för TV-guiden och Sport (hänger ihop med D4). Del 1: programsidans
   tangenter är en ren funktion (`DayPageKeys.kt`) med enhetstester: Tillbaka går knappar → program →
   stänger sidan, utan att flytta programmet.
+- [x] **E11 (P2)** Ett utseende för korta meddelanden över bilden: `ui/components/OsdToast.kt` (20 px,
+  en rad, 80 % svart platta, radie `StageRadii.Plate`). Reservströmmens "Bytte till reservström" använder den;
+  introhoppets "Hoppade över introt" (#152) ska göra samma.
+- [x] **E12 (P2)** Typskalan i fler Min TV-vyer: Kvällens kanal ("Nu:"-titeln 24 → 26, övrigt `TvType`),
+  Sökraden (titel 22, rad 20, FILM/SERIE-märket 13 → 18), Mer (profilrad 20, "Byt profil" 18), Kanaler
+  (EPG-förskjutningens hjälptext 15 → 20) och guidens matchsammanfattning (16 → 20).
+- [ ] **E12b (P2)** Resten av texten under 18 px (~300 ställen: Inställningar, Sport, Mer-sidorna,
+  Nedladdningar, guidens tider). Gör skärm för skärm och kolla fasta höjder; Hem och Film & serier bara
+  efter ägarens ord.
 - [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
 
@@ -230,8 +242,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   bricka överallt, välj bästa versionen efter profilens språkval, övriga
   versioner på långtryck. Osäkra matchningar slås aldrig ihop. (Tvättade
   titlar på affischerna är klart, F2 del 1.)
-- [ ] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
-  sökträffarna och i spelarens titelrad (`VodTitles.display`).
+- [x] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
+  sökträffarna och i spelarens titelrad (`VodTitles.display`). Del 1:
+  detaljsidorna (rubrik, menyer, listvy), Fortsätt titta, spelarens titel
+  för film och serie samt extern spelare. Lagrade titlar (historik) orörda.
+  Del 2: film- och serieträffarna i Sök.
 - [ ] **F3 (P1)** Osynlig reservström: lista likvärdiga strömmar per kanal
   (samma EPG-id eller tvättat namn) och byt tyst efter 3 s stillastående bild,
   med etiketten "Bytte till reservström". Aldrig två strömmar samtidigt.
@@ -241,41 +256,84 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   byten per vald kanal, och minns vilken version som höll. F3b: byte även
   vid buffring (`StallWatch`: en stopp på 15 s, eller 3 stopp på minst 2 s inom
   90 s; öppningen räknas inte, aldrig utan uppkoppling). Kvar som F3c: byte vid
-  frusen bild med rullande klocka (kräver signal från Core:s
-  `FrozenPictureLadder`), och på i Stable efter QA-test.
+  frusen bild med rullande klocka, och på i Stable efter QA-test. F3c del 1:
+  Core `LivePreviewEngine.frozenPictures` (#166, mergad); vid tunens andra frysning
+  byter `ReserveStreamSwitcher` version (innan motorn ger upp ExoPlayer).
 - [ ] **F4 (P2)** Matchen hittar dig: koppla eventkanaler som "PPV 3:
   Färjestad – Frölunda 19:00" till matchkalendern vid import, så att matchkortet
   visar "Se på PPV 3". Bygger på Mina lag på TV.
 - [ ] **F5 (P2)** Kvällens kanal: egna linjära kanaler ur VOD-biblioteket
   ("Skräck", "Svenskt", "Ikväll för dig") med uträknad tablå och "Se från början".
-- [ ] **F6 (P1)** Serier som följer dig: raden "Nya avsnitt" för serier i
+- [x] **F6 (P1)** Serier som följer dig: raden "Nya avsnitt" för serier i
   historiken, och avsnittstext och stillbild från TMDB när leverantören saknar
-  dem (hänger ihop med E2).
+  dem (hänger ihop med E2). Fanns redan: raden i `NewEpisodeSelection` /
+  `NewEpisodesRow`; seriesidans avsnittslista och rutnät läser hela säsongen
+  ur TMDB-cachen (`SeriesViewModel.seasonEpisodeMeta`: cache direkt, en
+  säsongsbegäran först efter dröjning och bara för ofullständig säsong, inget
+  när metadata är avslaget) och `SeriesScreen` fyller tom avsnittstext med
+  TMDB:s (leverantören vinner utom i läget TMDB först) och stillbild via
+  `episodeStillUrl`; avsnittets detaljkort (`buildEpisodeDetails`) och Hems
+  hjälte för serier gör samma reserv.
 - [ ] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
   "svensk thriller" med lokala regler över metadata, utan moln-AI. Del 1:
   `AskMinTv` tolkar genre, årtionde/år, språk, betyg ("bra"), "kort" och
   "med <namn>"; `AskReader` gör en avgränsad SQL-fråga per sektion och Sök
-  visar svaren (två eller fler önskemål först). Kvar som F7b: egen rubrik
-  "Fråga MinTV" i Sök och tolkningen visad som filterknappar.
-- [ ] **F7c (P2)** Fråga MinTV läser "1900-talet" och "2000-talet" som
-  decennierna 1900–1909 och 2000–2009, men på svenska betyder de oftast
-  århundradet. Bestäm tolkning (århundrade, eller decennium bara för
-  "2000-talets första decennium") och testa i `AskMinTvTest`.
+  visar svaren (två eller fler önskemål först). F7b: svaren på ett önskemål
+  med två eller fler delar får rubriken "Fråga MinTV · n" överst i Sök. Kvar
+  som F7d: tolkningen visad som filterknappar som går att slå av.
+- [x] **F7c (P2)** Fråga MinTV läser "1900-talet" och "2000-talet" som
+  århundradet (1900–1999, 2000–2099); "2000-talets första decennium",
+  "00-talet" och engelska "2000s" är decenniet. Testat i `AskMinTvTest`.
 
 - [ ] **F8 (P1)** Lärd introhoppning: lär sig av dina egna hopp i början av
   avsnitten och hoppar över introt själv från tredje avsnittet
-  ([idérunda 3](vision/iderunda-3.md)).
+  ([idérunda 3](vision/iderunda-3.md)). 2026-12-21: flera spoltryck med
+  under 2,5 s mellanrum räknas som ett hopp (`SeekBurst`), annars lärde sig
+  appen aldrig introt med standardsteget 10 s.
 - [ ] **F9 (P2)** Kanalens pålitlighetsminne: fel och buffring per kanalversion
-  sorterar Källor och reservordningen.
+  sorterar Källor och reservordningen. Del 1 (QA): `ChannelReliability` +
+  `ChannelReliabilityStore` minns 14 dagar per version (håller/buffrar/fel),
+  reservströmmen väljer stabilaste först, Källor sorteras och visar "Brukar
+  hålla"/"Brukar strula". Kvar: släppa ur QA efter ett par veckors användning,
+  ev. visa i kanallistan.
 - [ ] **F10 (P2)** Serien i tablån: "I tablån i kväll" för serier du följer,
-  med påminnelse eller catch-up.
+  med påminnelse eller catch-up. Del 1+2 (QA, #153): seriesidan visar
+  "21:00 på SVT1"/"Nu på SVT1" (strikt titelmatchning, `SeriesOnAir`) och
+  "Påminn mig". Kvar: Hem-raden "I tablån i kväll".
 - [ ] **F11 (P2)** Guidens klocka rättar sig själv: föreslå rättning när XMLTV
-  och leverantörens korta EPG skiljer en hel/halv timme.
+  och leverantörens korta EPG skiljer en hel/halv timme. Del 1 (QA, #157):
+  Live-TV:s tidsförskjutningsdialog förväljer förslaget (`GuideClock`). Guidens
+  dialog förväljer samma förslag (`EpgViewModel.guideClockSuggestion`). Kvar: släppa
+  ur QA efter test.
 
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **E1c del 1 (P2)** Kanaler: en sökning som inte hittar något visar `StatePanel` med
+  "Inga kanaler hittades för …", en mening om att sökningen bara gäller kategorin och knappen
+  "Rensa sökningen" (fokus går först till sökfältet). Låst kategori och läsfel behåller sina
+  egna lägen. Test `LiveSearchEmptyTest`. PR #195, 2026-12-22.
+- [x] **B19b (P1)** Process-death-jobbet är blockerande: steget har inte längre
+  `continue-on-error`, och ett fel fäller jobbet `process-death-regression`. Underlag:
+  alla 64 färdiga körningar sedan B19 del 1 (main och PR:er, 2026-12-20 13:00 till
+  2026-12-22) gick igenom; den enda varningen kom från en gren som inte kompilerade.
+  Checken läggs bland de obligatoriska i branch protection efter merge. PR #189, 2026-12-22.
+- [x] **B24 del 1 (P1)** Sök: ett fel när biblioteket läses (sökning eller
+  hoppknapparnas listor) visar felpanelen med "Försök igen" i stället för att
+  krascha appen eller se ut som "Inget hittades". Filterknapparna döljs då, så
+  ▼ från sökfältet når knappen; hoppknapparnas listor lägger fokus på den.
+  Kategorinamnen på raderna tål också läsfel. `SearchOutcome`, test
+  `SearchOutcomeTest`. PR #124, 2026-12-19.
+- [x] **B27 (P2)** TMDB-genrerna lästes med fyra kopior av samma kod (två på Hem, Film, Serier)
+  som på Android visade en JSON-`null` som genren "null". Nu en funktion, `MetadataStrings.list`,
+  som hoppar över poster som inte är text; test `MetadataStringsTest`. PR #163, 2026-12-20.
+- [x] **D10 (P1)** Enhetstester för sök, profiler, PIN/kategorilås och inställnings-codecs.
+  Appdelen klar i del 1–4 (Hems rader, Bevaka, kanalval, SHL-kanalval, Sök). Profiler och
+  PIN/kategorilås har redan tester i Core (`core/v5.2`): `PinTest`, `ProfileProtectionTest`,
+  `SettingsPinLockTest`, `CustomizePinStoreTest`, `PinAttemptLimiterTest`, `CategoryLockRulesTest`,
+  `CategoryUnlockSessionTest`, `RelockProfileTest`, `ProfilePositionsTest` (56 fall). Bockad vid
+  granskning i PR #163, 2026-12-20.
 - [x] **B26 (P2)** Lokala JSON-lagringar som läste allt-eller-inget: en trasig rad tömmer inte
   längre hela listan. Sportvalen (`SportPreferencesCodec`) och hockeyjournalen
   (`HockeyDiagnostics.events`) i PR #136; kanalvalen per profil (`decodeSwedishChoices`: ordning,
@@ -461,6 +519,9 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   stämpeln `fully-drawn`. PR #82, 2026-12-18.
 - [x] **A5 (P1)** Hem rekomponeras inte längre var 5:e sekund, och TV-guiden inte
   vid varje knapptryck. PR #82, 2026-12-18.
+- [x] **A5b (P2)** ◀▶ i Hems rader rekomponerar inte längre hela Hem: radernas
+  fokusminne (`RowFocusMemory`) blir state först när fokus lämnar raden, och synliga
+  kanaler läses med `snapshotFlow`. PR #184, 2026-12-21.
 - [x] **A7 (P2)** −32 kB (verktygsfiler bort ur release). Native-bibliotek lämnas
   okomprimerade med flit (lagring och laddtid på TV:n). PR #82, 2026-12-18.
 - [x] **A8 (P2)** Startup A/B körs på app-PR:er och varnar vid mer än +5 %.

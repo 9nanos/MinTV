@@ -1,10 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+  <string name="mintv_ask_heading">Fråga MinTV</string>
   <string name="mintv_intro_skipped">Hoppade över introt</string>
   <string name="mintv_season_arrived">Nu finns säsong %1$d</string>
   <string name="mintv_season_watch">Bevaka säsong %1$d</string>
   <string name="mintv_season_watching">Bevakar säsong %1$d</string>
   <string name="mintv_reserve_switched">Bytte till reservström</string>
+  <string name="mintv_onair_row">I tablån i kväll</string>
+  <string name="mintv_onair_now">Nu på %1$s</string>
+  <string name="mintv_onair_at">%1$s på %2$s</string>
+  <string name="mintv_source_holds">Brukar hålla</string>
+  <string name="mintv_source_troubled">Brukar strula</string>
   <string name="mintv_guide_clock_suggested">Leverantörens egen tablå tyder på %1$s</string>
   <string name="mintv_series_health_line">Saknas hos leverantören: %1$s</string>
   <plurals name="mintv_series_health_seasons">
@@ -29,4 +35,11 @@
   <string name="mintv_wish_search_title">Inte här än? Bevaka, så säger MinTV till när leverantören lägger till den.</string>
   <string name="mintv_wish_search_action">Bevaka %1$s</string>
   <string name="mintv_wish_search_watching">Bevakas: %1$s ✓</string>
+  <string name="mintv_mine_movies_row">Mina filmer</string>
+  <string name="mintv_mine_series_row">Mina serier</string>
+  <string name="mintv_theme_swedish">Svenskt</string>
+  <string name="mintv_theme_swedish_kids">Barn på svenska</string>
+  <string name="mintv_theme_christmas">Jul</string>
+  <string name="mintv_theme_documentary">Dokumentärer</string>
+  <string name="mintv_theme_new">Nytt i år och i fjol</string>
 </resources>

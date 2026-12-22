@@ -256,3 +256,11 @@ fun stageText(size: Number, weight: Int, letterSpacing: TextUnit = TextUnit.Unsp
     fontWeight = FontWeight(weight),
     letterSpacing = letterSpacing,
 )
+
+/**
+ * The redesign's one dark page: no user picture and no glass behind the tabs. The big picture at the
+ * top of Home, Movies and Series (the scene) takes their place. Stored settings are left untouched.
+ */
+object SolidPage {
+    const val ENABLED = true
+}

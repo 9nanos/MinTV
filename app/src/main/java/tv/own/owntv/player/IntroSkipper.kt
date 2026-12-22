@@ -1,9 +1,6 @@
 package tv.own.owntv.player
 
 import android.os.SystemClock
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,8 +13,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.delay
 import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
-import tv.own.owntv.features.home.TvText
-import tv.own.owntv.ui.theme.mpx
 
 /**
  * Lärd introhoppning (F8) on the playing episode: learns from the viewer's own early jumps and, once a
@@ -44,22 +39,26 @@ internal fun IntroSkipper(
         var skippedAt = 0L
         var settled = false
         var prev = player.position.value
+        val burst = SeekBurst()
         player.position.collect { pos ->
             val now = SystemClock.elapsedRealtime()
             val target = autoTarget
+            val jump = if (target == null) burst.onSample(prev, pos, now)?.takeIf { IntroRules.isIntroJump(it.first, it.second) } else null
             when {
                 // Straight back after our own skip: the viewer wanted the intro. Forget this series.
                 target != null && now - skippedAt < IntroRules.REGRET_MS && pos < target - IntroRules.MIN_JUMP_MS / 2 -> {
                     store.forget(series); window = null; autoTarget = null; settled = true
                 }
-                // The viewer's own jump past the intro teaches it (never our own skip).
-                !settled && target == null && IntroRules.isIntroJump(prev, pos) -> {
-                    val jumps = IntroRules.record(store.jumps(series), IntroJump(episode, prev, pos))
+                // The viewer's own jump past the intro teaches it (never our own skip). Several presses of
+                // the seek step a moment apart count as one jump.
+                !settled && target == null && jump != null -> {
+                    val (from, to) = jump
+                    val jumps = IntroRules.record(store.jumps(series), IntroJump(episode, from, to))
                     store.save(series, jumps)
                     window = IntroRules.learned(jumps)
                     settled = true
                 }
-                !settled && target == null && player.isPlaying.value &&
+                !settled && target == null && !burst.pending() && player.isPlaying.value &&
                     window?.let { IntroRules.shouldSkip(it, pos) } == true -> {
                     val to = window!!.toMs
                     autoTarget = to; skippedAt = now; settled = true
@@ -75,11 +74,7 @@ internal fun IntroSkipper(
         if (label) { delay(LABEL_MS); label = false }
     }
     if (label) {
-        TvText(
-            stringResource(R.string.mintv_intro_skipped), size = 20, lines = 1,
-            modifier = modifier.background(androidx.compose.ui.graphics.Color(0xCC000000), RoundedCornerShape(8.mpx))
-                .padding(horizontal = 16.mpx, vertical = 8.mpx),
-        )
+        tv.own.owntv.ui.components.OsdToast(stringResource(R.string.mintv_intro_skipped), modifier)
     }
 }
 

@@ -27,7 +27,8 @@ import tv.own.owntv.core.trending.TrendingScheduleStore
 internal class DiscoveryRepository(private val db: OwnTVDatabase, private val settings: SettingsRepository,
     private val customize: CustomizationStore, private val provider: MetadataProvider, private val schedule: TrendingScheduleStore,
     private val wishlist: WishlistStore, private val visits: VisitStore, private val shadows: FavoriteShadowStore,
-    private val seasonWatches: tv.own.owntv.features.series.SeasonWatchStore) {
+    private val seasonWatches: tv.own.owntv.features.series.SeasonWatchStore,
+    private val onAir: tv.own.owntv.features.series.SeriesOnAirReader? = null) {
     private val mutex = Mutex()
     private var retryAt = 0L
     private val revision = MutableStateFlow(0L)
@@ -135,13 +136,14 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             seen = historyRank.keys, since = since, lens = lens,
             arrivals = if (type == MetadataType.TV && !owner.isKids)
                 tv.own.owntv.features.series.SeasonWatchCodec.arrivals(seasonWatches.read(profile), System.currentTimeMillis()) else emptyMap())
+        val themes = ThemeShelves(kids = owner.isKids)
         var last = 0L; var scanned = 0; var ended = false
         val presentWorks = HashSet<Int>()
         while (scanned < 100_000) {
             currentCoroutineContext().ensureActive()
             var count = 0
             db.readCatalog(
-                "SELECT c.id,c.sourceId,c.remoteId,c.name,c.posterUrl,c.year,c.addedAt,c.rating,c.categoryId,m.tmdbId,mc.genresJson,EXISTS (SELECT 1 FROM playback_progress p WHERE p.profileId=? AND p.mediaType=? AND p.itemId=c.id AND p.durationMs>0 AND p.positionMs >= p.durationMs * 0.9),mc.posterPath,c.sortOrder FROM $table c$join WHERE c.sourceId IN ($marks) AND c.id > ? ORDER BY c.id LIMIT 400",
+                "SELECT c.id,c.sourceId,c.remoteId,c.name,c.posterUrl,c.year,c.addedAt,c.rating,c.categoryId,m.tmdbId,mc.genresJson,EXISTS (SELECT 1 FROM playback_progress p WHERE p.profileId=? AND p.mediaType=? AND p.itemId=c.id AND p.durationMs>0 AND p.positionMs >= p.durationMs * 0.9),mc.posterPath,c.sortOrder,c.backdropUrl,mc.backdropPath,mc.title FROM $table c$join WHERE c.sourceId IN ($marks) AND c.id > ? ORDER BY c.id LIMIT 400",
                 (listOf<Any>(profile, media.name, metadataType, cachePrefix) + scopedSources + last).toTypedArray()) { cursor ->
                 while (cursor.moveToNext()) {
                     last = cursor.getLong(0); scanned++; count++
@@ -149,19 +151,31 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                     val key = "${cursor.getLong(1)}:${if (cursor.isNull(2)) name else cursor.getString(2)}"
                     if (!cursor.isNull(9)) presentWorks += cursor.getInt(9) // hidden rows still exist at the provider
                     if (key in cust.hiddenItems || !cursor.isNull(8) && cursor.getLong(8) in forbidden) continue
+                    // A provider's "▬▬ MOVIE: English ▬▬" divider is no film: it never fills a shelf.
+                    if (tv.own.owntv.features.metadata.VodTitles.isDivider(name)) continue
                     val providerPoster = if (cursor.isNull(4)) null else cursor.getString(4).takeIf { it.isNotBlank() }
                     val cachedPoster = if (!metadataEnabled || cursor.isNull(12)) null else cursor.getString(12)
                         .takeIf { it.length <= 1024 && it.matches(posterPathPattern) && !it.contains("..") }
                         ?.let { "https://image.tmdb.org/t/p/w342$it" }
                     val poster = if (config.mode.tmdbWins) cachedPoster ?: providerPoster else providerPoster ?: cachedPoster
-                    val card = DiscoveryCard(last, cursor.getLong(1), key, type, cust.itemNames[key] ?: name,
-                        poster, if (cursor.isNull(5)) null else cursor.getInt(5),
+                    val providerBackdrop = if (cursor.isNull(14)) null else cursor.getString(14).trim()
+                        .takeIf { it.length <= 1024 && (it.startsWith("https://") || it.startsWith("http://")) }
+                    val cachedBackdrop = if (!metadataEnabled || cursor.isNull(15)) null else cursor.getString(15)
+                        .takeIf { it.length <= 1024 && it.matches(posterPathPattern) && !it.contains("..") }
+                        ?.let { "https://image.tmdb.org/t/p/w780$it" }
+                    // Å, ä and ö the provider dropped come back from the verified TMDB title (accents only).
+                    val shownName = cust.itemNames[key] ?: if (!metadataEnabled || cursor.isNull(16)) name
+                        else tv.own.owntv.features.metadata.VodTitles.withAccents(name, cursor.getString(16))
+                    val card = DiscoveryCard(last, cursor.getLong(1), key, type, shownName,
+                        poster, if (cursor.isNull(5)) tv.own.owntv.features.metadata.VodTitles.year(name) else cursor.getInt(5),
                         if (cursor.isNull(6)) null else cursor.getLong(6), if (cursor.isNull(7)) null else cursor.getDouble(7),
                         if (metadataEnabled) genres(if (cursor.isNull(10)) null else cursor.getString(10)) else emptySet(), if (cursor.isNull(9)) null else cursor.getInt(9), cursor.getInt(11) == 1,
                         if (cursor.isNull(8)) null else cursor.getLong(8), cursor.getInt(13)).let { c ->
-                        c.copy(badge = PosterBadges.of(type, c.addedAt, c.completed, since, badgeNow, lastWatched[c.id], newEpisodes[c.id] ?: 0))
+                        c.copy(badge = PosterBadges.of(type, c.addedAt, c.completed, since, badgeNow, lastWatched[c.id], newEpisodes[c.id] ?: 0),
+                            backdrop = cachedBackdrop ?: providerBackdrop)
                     }
                     collector.add(card)
+                    themes.add(card, folders[card.categoryId]?.name)
                     if (card.id in favoriteRank) favoriteCards += card
                     if (card.id in historyRank) historyCards += card
                     val folder = folders[card.categoryId]
@@ -182,8 +196,20 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             if (favoriteCards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.FAVORITES, favoriteCards.sortedBy { favoriteRank.getValue(it.id) }))
             if (historyCards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.HISTORY, historyCards.sortedBy { historyRank.getValue(it.id) }))
         }
-        val rows = LivingShelf.arrange(personal + folderCollector.rows() + collector.rows(), System.currentTimeMillis())
-        val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING }).flatMap { it.cards }
+        // F10 del 3 (QA): the shows this profile follows that are on a channel it has, now or within 12 hours.
+        val airing = if (type == MetadataType.TV && onAir != null && tv.own.owntv.features.series.seriesOnAirEnabled()) {
+            val followed = (favoriteCards + historyCards).distinctBy { it.id }
+            val found = onAir.tonight(followed.map { it.id to it.name }).toMap()
+            followed.mapNotNull { card ->
+                found[card.id]?.let { hit ->
+                    card.copy(airing = SeriesAiring(hit.programme.startMs, hit.programme.stopMs,
+                        tv.own.owntv.core.live.ProviderTags.parse(hit.channel.name).name))
+                }
+            }.sortedBy { it.airing?.startMs }
+        } else emptyList()
+        val onAirRow = if (airing.isEmpty()) emptyList() else listOf(DiscoveryRow(DiscoveryKind.ON_AIR, airing))
+        val rows = LivingShelf.arrange(onAirRow + personal + folderCollector.rows() + collector.rows() + themes.rows(), System.currentTimeMillis())
+        val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING && it.kind != DiscoveryKind.ON_AIR }).flatMap { it.cards }
             .filterNot { it.external }
             .distinctBy { it.stableKey }.take(6)
         var hero: DiscoveryHero? = null

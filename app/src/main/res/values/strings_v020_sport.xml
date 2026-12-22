@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="v020_sport_live_title">Sport on TV now</string>
     <string name="v020_sport_live_hint">OK plays the channel straight away. No match data needed.</string>
     <string name="v020_sport_all_channels">All sports channels</string>
@@ -8,7 +8,7 @@
     <string name="v023_team_tv_hint">From your TV guide. OK plays a game that is on, or reminds you of one to come.</string>
     <string name="v023_team_tv_live">Live now</string>
     <string name="v024_team_tv_replay">Replay · %1$s</string>
-    <string name="v023_team_tv_channels">%1$s +%2$d</string>
+    <string name="v023_team_tv_channels" tools:ignore="PluralsCandidate">%1$s and %2$d more</string>
     <string name="v023_team_tv_above">Your teams\' games on TV are listed above.</string>
     <string name="v023_team_tv_none">No games for your teams in the TV guide this week.</string>
     <string name="v023_more_sport">More sport</string>

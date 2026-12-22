@@ -207,6 +207,7 @@ fun OwnTVShell(
     var trendingSearchActive by remember { mutableStateOf(false) }
     val player = koinInject<OwnTVPlayer>()
     val channelVersions = koinInject<tv.own.owntv.core.live.ChannelVersions>()
+    val channelReliability = koinInject<tv.own.owntv.features.live.ChannelReliabilityStore>()
     // Docked mini-player size (% of screen width) + position, configurable in Settings and from the
     // mini-player's own controls. Read straight from settings so both entry points stay in sync.
     val settingsRepo = koinInject<tv.own.owntv.core.settings.SettingsRepository>()
@@ -1134,6 +1135,9 @@ fun OwnTVShell(
                   MainSection.MOVIES, MainSection.SERIES -> vodEntry
                   MainSection.DOWNLOADS -> downloadsEntry
                   MainSection.MORE -> moreEntry
+                  // Search registers its field as the way in; without it ▼ from the Search button landed
+                  // on whatever control the content area restored, not the field.
+                  MainSection.SEARCH -> searchEntry
                   else -> null
               }
               runCatching { hook?.invoke() == true || contentAreaFocus.requestFocus() }.getOrDefault(false)
@@ -1458,6 +1462,11 @@ fun OwnTVShell(
                             restoreFocus = restoreFocus,
                             onRestored = { restoreFocus = false },
                             onEntryHook = { vodEntry = it },
+                            onGoToChannel = { ch ->
+                                restoreFocus = false
+                                liveVm.revealChannel(ch)
+                                onSelectSection(MainSection.LIVE_TV)
+                            },
                             modifier = Modifier.fillMaxSize(),
                         )
 
@@ -1474,6 +1483,7 @@ fun OwnTVShell(
 
                         nativeTvSurface(selectedSection) == NativeTvSurface.PROGRAMME_GUIDE -> EpgScreen(
                             onFullscreen = { openFullscreen() },
+                            onFullscreenMovie = { openFullscreen(MainSection.MOVIES) },
                             onPlayChannel = guidePlayChannel,
                             onPlayCatchup = guidePlayCatchup,
                             previewEnabled = playerMode == PlayerMode.NONE,
@@ -1714,8 +1724,11 @@ fun OwnTVShell(
                 // derive this callback from the active engine or current list readiness: both legitimately
                 // go through short false/empty windows during startup and ExoPlayer/mpv handoffs. Browse
                 // panels keep their configurable paging because PlayerHud exists only in full-screen here.
+                // Kvällens kanal (QA only): the channel's now/next card and "Watch from the start" while its film plays.
+                val eveningHud = if (tv.own.owntv.BuildConfig.EVENING_CHANNELS) tv.own.owntv.features.eveningchannel.rememberEveningHud(movieVm, player) else null
+                // ...and CH+/CH− zap between the evening channels then (null without a session: unchanged).
                 val zap: ((Int) -> Unit)? =
-                    if (zapSource == MainSection.LIVE_TV) liveVm::zap else null
+                    if (zapSource == MainSection.LIVE_TV) liveVm::zap else eveningHud?.onZap
                 // Live rewind controls apply to a Live-TV channel (live OR its timeshift archive).
                 val isLiveChannel = zapSource == MainSection.LIVE_TV
                 // ...but NOT to a catch-up archive programme. That's VOD-style playback of a past
@@ -1893,8 +1906,13 @@ fun OwnTVShell(
                     // The channel's other versions, read when the button is pressed; a pick is an
                     // ordinary tune, the same as picking it in the channel list.
                     sources = previewChannel?.takeIf { isTunedLive }?.let { ch ->
-                        tv.own.owntv.player.HudSources(load = { channelVersions.of(ch) }, playingId = ch.id, onPick = liveVm::ensurePlaying)
+                        tv.own.owntv.features.live.reliableSources(
+                            tv.own.owntv.player.HudSources(load = { channelVersions.of(ch) }, playingId = ch.id, onPick = liveVm::ensurePlaying),
+                            channelReliability,
+                        )
                     },
+                    vodInfoCard = eveningHud?.card,
+                    onWatchFromStart = eveningHud?.onFromStart,
                     modifier = Modifier.fillMaxSize(),
                 )
                 goalToast?.let { a ->
@@ -1909,6 +1927,7 @@ fun OwnTVShell(
                 tv.own.owntv.features.live.ReserveStreamSwitcher(
                     player = player, channel = previewChannel, tunedLive = isTunedLive,
                     versions = { ch -> channelVersions.of(ch).map { it.channel } }, tune = liveVm::ensurePlaying,
+                    frozen = liveVm.previewEngine.frozenPictures,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(top = 45.mpx, start = 60.mpx),
                 )
                 archiveFor?.let { ch ->

@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.drop
@@ -627,8 +628,19 @@ class SeriesViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    val episodes: StateFlow<List<EpisodeEntity>> = _openedSeries
-        .flatMapLatest { s -> if (s == null) flowOf(emptyList()) else seriesDao.episodesBySeries(s.id) }
+    /** Bumped by [retryEpisodes] so a read that failed is subscribed again. */
+    private val episodesReload = MutableStateFlow(0)
+
+    val episodes: StateFlow<List<EpisodeEntity>> = combine(_openedSeries, episodesReload) { s, _ -> s }
+        .flatMapLatest { s ->
+            if (s == null) flowOf(emptyList())
+            else seriesDao.episodesBySeries(s.id).catch { e ->
+                // An unreadable episode table must not crash the app from stateIn (B24c); the list stays empty.
+                Log.w(TAG, "episodes read failed seriesId=${s.id}", e)
+                _episodesFailure.value = e.javaClass.simpleName.ifEmpty { e.javaClass.name }
+                emit(emptyList())
+            }
+        }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Per-episode resume progress for the open series (keyed by episode id). Reactive so the UI's watched
@@ -982,23 +994,44 @@ class SeriesViewModel(
             _seasonWatches.value = seasonWatchStore.update(pid) { SeasonWatchCodec.acknowledge(it, s.id, System.currentTimeMillis()) }
         }
         Log.d(TAG, "openSeries seriesId=${s.id} profile=${ctx.value.profileId}")
+        loadEpisodesFor(s, generation)
+    }
+
+    /** "Försök igen" on the episode area: fetches the open show's episodes again. */
+    fun retryEpisodes() {
+        val s = _openedSeries.value ?: return
+        episodesReload.value++
+        loadEpisodesFor(s, openGeneration)
+    }
+
+    private fun loadEpisodesFor(s: SeriesEntity, generation: Int) {
         scope.launch {
             _episodesLoading.value = true
             _episodesFailure.value = null
-            val failure = (seriesRepository.loadEpisodes(s) as? EpisodeLoad.Failed)?.reason
-            if (generation != openGeneration) return@launch
-            _episodesFailure.value = failure
-            // Jump to where you left off: seed the last-watched episode (and its season) from saved progress
-            // BEFORE clearing loading, so the screen's focus effect lands on it instead of episode 1.
-            val eps = seriesDao.episodesBySeries(s.id).first()
-            val lastEp = progressDao.lastWatchedEpisodeId(ctx.value.profileId, s.id)
-                ?.let { id -> eps.firstOrNull { it.id == id } }
-            if (generation != openGeneration) return@launch
-            if (lastEp != null) {
-                _selectedSeason.value = lastEp.seasonNumber
-                _lastPlayedEpisodeId.value = lastEp.id
+            try {
+                val failure = (seriesRepository.loadEpisodes(s) as? EpisodeLoad.Failed)?.reason
+                if (generation != openGeneration) return@launch
+                _episodesFailure.value = failure
+                // Jump to where you left off: seed the last-watched episode (and its season) from saved progress
+                // BEFORE clearing loading, so the screen's focus effect lands on it instead of episode 1.
+                val eps = seriesDao.episodesBySeries(s.id).first()
+                val lastEp = progressDao.lastWatchedEpisodeId(ctx.value.profileId, s.id)
+                    ?.let { id -> eps.firstOrNull { it.id == id } }
+                if (generation != openGeneration) return@launch
+                if (lastEp != null) {
+                    _selectedSeason.value = lastEp.seasonNumber
+                    _lastPlayedEpisodeId.value = lastEp.id
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A database read that throws must not leave the spinner up for good (B24c): show the
+                // failure with "Försök igen" instead.
+                Log.w(TAG, "episode load failed seriesId=${s.id}", e)
+                if (generation == openGeneration) _episodesFailure.value = e.javaClass.simpleName.ifEmpty { e.javaClass.name }
+            } finally {
+                if (generation == openGeneration) _episodesLoading.value = false
             }
-            _episodesLoading.value = false
         }
     }
 
@@ -1146,7 +1179,7 @@ class SeriesViewModel(
                         url = ep.streamUrl,
                         meta = MediaMeta(
                             title = ep.name.takeIf { it.isNotBlank() },
-                            subtitle = show.name,
+                            subtitle = tv.own.owntv.features.metadata.VodTitles.display(show.name),
                             seasonNumber = ep.seasonNumber,
                             episodeNumber = ep.episodeNumber,
                             // Engine pins key on this, not on the URL: for Stalker the queue's

@@ -15,6 +15,9 @@ class ProviderFoldersTest {
         assertEquals(0, ProviderFolderOrder.priority("SERIES: Netflix", MetadataType.TV))
         assertEquals(100, ProviderFolderOrder.priority("Netflix Top 10 Official", MetadataType.TV))
         assertEquals(100, ProviderFolderOrder.priority("Disney Documentary", MetadataType.MOVIE))
+        // "Nordic" files Swedish films with some providers: it ranks right after "Swedish".
+        assertEquals(ProviderFolderOrder.priority("MOVIE: Swedish", MetadataType.MOVIE) + 1, ProviderFolderOrder.priority("MOVIE: Nordic", MetadataType.MOVIE))
+        assertTrue(ProviderFolderOrder.priority("SERIES: Documentary", MetadataType.TV) < 100)
     }
     @Test fun sameVerifiedTitleKeepsMembershipInBothFoldersAndOffersDistinctVersions() {
         val collector = ProviderFolderCollector(mapOf(1L to folder(1), 2L to folder(2)))

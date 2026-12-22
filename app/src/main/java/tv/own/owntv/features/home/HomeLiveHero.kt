@@ -118,6 +118,11 @@ internal fun HomeLiveHero(channelName: String?, logo: String?, programme: XtEpgE
 
 @Composable
 internal fun homeProgrammeTime(start: Long, stop: Long): String {
+    // Loop channels list one programme from 05:00 to 05:00; "05:00–05:00" read as a broken guide.
+    if (isAllDayProgramme(start, stop)) return stringResource(R.string.mintv_v08_all_day)
     val format = DateFormat.getTimeInstance(DateFormat.SHORT, LocalConfiguration.current.locales[0])
     return stringResource(R.string.mintv_v08_time_range, format.format(Date(start)), format.format(Date(stop)))
 }
+
+/** A guide entry of 20 hours or more: a loop channel's placeholder, not a programme with a real time. */
+internal fun isAllDayProgramme(start: Long, stop: Long): Boolean = stop - start >= 20L * 60 * 60 * 1000
