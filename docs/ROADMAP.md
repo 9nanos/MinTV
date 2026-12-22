@@ -66,6 +66,33 @@ med PR-nummer.
 - [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
   med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
   via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
+- [x] **B29c (P1)** Delat tillstånd i appen: de 16 ställen där en `MutableStateFlow` ändrades utifrån
+  sitt eget värde i två steg (Hem, Guiden, Film/Serier, Inställningar) använder `update {}`. Vakt:
+  `StateFlowReadModifyWriteGuardTest` (appen; Core har samma vakt i B29b). Reservströmmen (F3) kunde byta
+  två gånger på en gång när ett fel och ett långt hack kom samtidigt; nu ett byte i taget (`OneAtATime`,
+  test `OneAtATimeTest`). När alla reserver fallerat får kanalen tittaren valde ett sista försök (det
+  räknas som ett byte); en reserv som spelar stannar och blir ihågkommen. Hela förloppet testas i
+  `ReserveRecoveryTest`.
+- [x] **B28 (P1)** Skärmar som läser databasen direkt i en composable (Hems källor, synlighet och
+  profil, Film/Serier-hyllans källor och anpassningar, seriesidans påminnelser) stängde appen om
+  läsningen kastade. `Flow.loggingReadFailures(tag)` loggar och låter skärmen behålla sitt värde.
+- [ ] **B28b (P1)** Inställningarnas DataStore (`SettingsRepository.prefsFlow`/`parsedFlow`/
+  `positionFlow` i Core) har ingen `catch` för `IOException`: en oläsbar inställningsfil kastar i
+  varje inställningsflöde. Lägg standardmönstret (`IOException` → `emptyPreferences()`) i Core,
+  PR mot `core/v5.2` (#202), och flytta pinnen.
+- [x] **B30 (P1)** Kanalen ger aldrig upp: när livemotorn gett upp (8 försök eller 2 minuter) visar
+  spelaren en lugn skylt med tiden för nästa försök i stället för felskärmen, och försöker själv igen
+  (15 s, sedan var 30 s; en gång i minuten när fjärrkontrollen legat orörd i 10 minuter) tills kanalen
+  spelar eller tittaren byter kanal. Varje försök öppnar samma ström igen, så leverantörens gräns för
+  samtidiga anslutningar påverkas inte. Inspelningskonflikter, avkodarfel och trasiga filer behåller
+  sin felskärm. Reservström (F3) byter först, nu även vid tappad anslutning när boxen är online
+  (`ReserveStream.switchesWhenOnline`). `PatientRetry`, `PatientSign`, test
+  `PatientRetryTest`. Säger leverantören att kanalen saknas i 30 minuter säger skylten att kanalen
+  verkar vara borta, men provar ändå en gång i minuten (`PatientRetry.seemsGone`).
+- [ ] **B31 (P1)** Varför hackar det? Vid upprepade avbrott säger spelaren på vanlig svenska om
+  orsaken är leverantören, nätet eller boxen, men bara när mätvärdena stöder det (strömmens bitrate
+  mot vad som faktiskt kommer fram, wifi-signalen, tappade bildrutor); annars "orsaken är okänd".
+  Kräver att Core visar levererad takt och strömmens bitrate (bygger på F9-datan).
 
 ## Spår C – Funktioner
 
@@ -109,7 +136,9 @@ med PR-nummer.
   läser språk- och kvalitetstaggar ("SE|", "4K|", [MULTI]) och låter kopian på
   profilens språk (spelarens ljud- och textspråk, sedan appens) leda i Film- och
   Serier-raderna. C14b del 1: i sökträffarna står en titels kopior ihop med
-  profilens bästa kopia först. Kvar: rutnätet, och att läsa Cores
+  profilens bästa kopia först. C14 rutnätet: Alla filmer visar varje film en
+  gång (`GridCopies`, titelsignatur + år, första synliga kopian) och antalet
+  räknar filmer, inte kopior. Kvar: att läsa Cores
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
   Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
   även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
@@ -186,9 +215,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   meta 20, upp till två knappar, märke för fel/offline) i TV-guiden, Nedladdningar/Inspelningar,
   Mer (favoriter, historik) och Sport-kalendern.
 - [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: arkivets tomläge i programlistan
-  (`LiveScreen`, en text i en dialog som redan har rubrik), EPG-matchningens tomma sökning,
-  undertextpopuperna (`Message`, upp till tre knappar: designfråga) och kategoritomläget i
-  Film & serier (bara efter ägarens ord). Kanalsökningen är klar (E1c del 1).
+  (`LiveScreen`, en text i en dialog som redan har rubrik), undertextpopuperna (`Message`, upp
+  till tre knappar: designfråga) och kategoritomläget i Film & serier (bara efter ägarens ord).
+  Kanalsökningen (del 1) och EPG-matchningen (del 2) är klara.
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
@@ -311,12 +340,30 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   dialog förväljer samma förslag (`EpgViewModel.guideClockSuggestion`). Kvar: släppa
   ur QA efter test.
 
+- [ ] **F12 (P2)** Nästa avsnitt utan väntan. Del 1 (Core #210,
+  `NextUpPrep`, i appen via pin eb9a7e7): Stalker-avsnittets adress
+  (`create_link`) hämtas 40 s före slutet, aldrig strömmen, så ingen andra
+  anslutning till leverantören och inget extra minne. Xtream/M3U har en fast
+  adress, där görs bara en DNS-uppslagning i förväg. Kvar för Xtream/M3U:
+  tiden mellan avsnitt är 600 ms avkodarvila (`DECODER_RELEASE_MS`, krävs på
+  Chromecasts enda hårdvaruavkodare), ytterligare 600 ms om filmer startar på
+  ExoPlayer, och sedan öppningen (TCP, ofta en 302-omdirigering, mpv:s probe
+  och förbuffring). Öppningen kan inte göras i förväg utan en andra anslutning
+  medan avsnittet spelar. Möjligt men omätt: när mpv redan har resten av
+  filmen i cachen är leverantörens anslutning stängd, och då kunde
+  omdirigeringen följas under avkodarvilan (~0,1–0,3 s). Kräver mätning på
+  riktig TV innan något byggs; lämnas tills dess.
+
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
 - [x] **D11 del 1 (P2)** Cores XMLTV-läsare testas på välformade flöden i appens JVM-tester
   (`XmltvParserReadsTest`): logga, kanalfilter, titel, beskrivning och detaljraden. PR #178, 2026-12-21.
+- [x] **E1c del 2 (P2)** Matcha EPG-dialogen (Kanaler och Guiden): en sökning som inte hittar
+  någon guidekanal visar `StatePanel` med "Rensa sökningen", saknad guide visar panelen utan knapp,
+  och ett läsfel visar ett felläge med "Försök igen" i stället för att se ut som en tom sökning
+  (förut slukade `runCatching` felet, och även avbrott). Test `EpgMatchEmptyStateTest`. PR #207, 2026-12-22.
 - [x] **B27 (P1)** En databasläsning som kastar (stängd eller skadad databas, en återställning som
   byter den) kraschade hela appen från vilken skärm som helst: `stateIn`/`shareIn`/`launchIn` gick på
   den nakna `viewModelScope`. Alla ViewModels delar nu loggningsskopet (`loggingFailures`), skärmen
