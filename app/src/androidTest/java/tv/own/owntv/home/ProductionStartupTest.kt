@@ -1105,7 +1105,8 @@ class ProductionStartupTest {
                 .onFailure { fail("Fråga MinTV gav inget svar på \"bra filmer från 90-talet\"") }
             var heading = ""
             scenario.onActivity { heading = it.getString(R.string.mintv_ask_heading) }
-            if (compose.onAllNodesWithText(heading).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty())
+            // Drawn as "FRÅGA MINTV · 1": the group headings are capitals with their count.
+            if (compose.onAllNodesWithText(heading, substring = true, ignoreCase = true).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty())
                 fail("Svaret står inte under rubriken $heading")
             field.performImeAction()
             runCatching { compose.waitUntil(3_000) { focusedTag() == answer } }
