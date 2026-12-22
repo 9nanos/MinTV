@@ -2172,6 +2172,43 @@ class OwnTVPlayer(
         }
     }
 
+    /**
+     * B23b: watch a film or an episode that has started for its clock to stop while it plays
+     * ([FilmStallWatch]). A stall reopens it from the same place on a fresh mpv core, as the first-frame
+     * freeze does ([FilmWatchdog.Step.FROZEN_RESET]): a clock that stands still while mpv says it plays is
+     * a core that stopped answering as often as a stream that stopped sending. The reopen spends the same
+     * "Reconnect attempts" budget a mid-stream drop does. Runs inside the load's watchdog job, so a new
+     * load, a stop or an error ends it.
+     */
+    private suspend fun watchFilmStall(gen: Int) {
+        val watch = FilmStallWatch(_position.value)
+        while (gen == loadGeneration) {
+            delay(1000)
+            if (gen != loadGeneration || isLiveContent || item.archiveThisItem) return
+            val budget = playbackSettings.value?.vodReconnects ?: 1
+            val pos = _position.value
+            when (val step = watch.tick(android.os.SystemClock.elapsedRealtime(), pos, _isPlaying.value, item.midStreamReloads, item.midStreamReloadAtMs, budget)) {
+                FilmStallWatch.Step.Wait -> continue
+                FilmStallWatch.Step.GiveUp -> {
+                    android.util.Log.w(TAG, "film frozen for ${watch.stillForMs}ms at ${pos}ms, reconnects spent — leaving it")
+                    return
+                }
+                is FilmStallWatch.Step.Reopen -> {
+                    val url = currentUrl ?: return
+                    item.midStreamReloads = step.used
+                    item.midStreamReloadAtMs = step.positionMs
+                    android.util.Log.w(TAG, "film frozen for ${watch.stillForMs}ms at ${pos}ms — silent hard-reset and reopen there (${step.used}/$budget)")
+                    load.expectingPlayback = false
+                    _buffering.value = true
+                    hardReset()
+                    delay(CORE_RESET_SETTLE_MS) // let the fresh mpv core + recreated surface settle
+                    loadUrl(url, currentMetaSnapshot(), isLiveContent, step.positionMs, resetRetries = false)
+                    return
+                }
+            }
+        }
+    }
+
     /** Frames mpv has dropped so far on this load, by the output and by the decoder. */
     private suspend fun readFrameDrops(): Long? = readOnMpv { m ->
         (m.getPropertyInt("frame-drop-count") ?: 0).toLong() + (m.getPropertyInt("decoder-frame-drop-count") ?: 0)
@@ -2296,6 +2333,7 @@ class OwnTVPlayer(
         engine.hwDecodingEnabled = hwDecoding
         engine.softwareAbove1080p = softwareAbove1080p
         engine.preferSdr = preferSdr
+        engine.vodReconnects = playbackSettings.value?.vodReconnects ?: 1
         playbackSettings.value?.let {
             engine.passthroughAllowed = AudioDynamics.passthroughAllowed(it.audioPassthrough, it.nightMode, it.volumeLevelling)
         }
@@ -3524,8 +3562,9 @@ class OwnTVPlayer(
                     when (val step = watchdog.step(tick) { readProperty("video-bitrate")?.toLongOrNull()?.let { it > 0 } ?: false }) {
                         FilmWatchdog.Step.WAIT -> continue
                         FilmWatchdog.Step.PLAYING -> {
-                            // Playing normally. An archive is still watched, for a provider that stops sending.
-                            if (item.archiveThisItem) watchArchiveStall(gen)
+                            // Playing normally. An archive is still watched, for a provider that stops sending;
+                            // a film or an episode for a clock that stops while it plays (B23b).
+                            if (item.archiveThisItem) watchArchiveStall(gen) else watchFilmStall(gen)
                             return@launch
                         }
                         FilmWatchdog.Step.FROZEN_RESET -> {

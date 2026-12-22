@@ -290,6 +290,8 @@ class ExoSubtitleEngine(
 
         override fun onRenderedFirstFrame() {
             firstFrameSeen = true
+            // B23b: from the first frame on, the item is watched for a clock that stops (not an archive).
+            if (!isArchiveItem) player?.let { stallWatch = FilmStallWatch(it.currentPosition.coerceAtLeast(0)) }
             noVideoWatchdog.disarm()
             callbacks.onFirstFrame()
         }
@@ -409,6 +411,7 @@ class ExoSubtitleEngine(
         throughputTracker.resetPassive()
         itemStartPosMs = positionMs.coerceAtLeast(0)
         seekedThisItem = false
+        stallWatch = null; stallReopens = 0; stallReopenAtPosMs = 0L
         audioWatchdog.reset()
         noVideoWatchdog.disarm()
         // Nothing to wait for while Audio Mode is on — the video track is deselected on purpose.
@@ -870,9 +873,41 @@ class ExoSubtitleEngine(
 
     private val boost = VolumeBoost { android.util.Log.i(TAG, it) }
 
+    /** B23b: Settings → Reconnect attempts, pushed in by [OwnTVPlayer]; the budget [stallWatch] reopens on. */
+    @Volatile var vodReconnects = 1
+    /** B23b on ExoPlayer: a film whose clock stops while it plays, with no data coming in. Null until it
+     *  has played (set on the first frame), and for a catch-up archive, which cannot reopen at an offset. */
+    private var stallWatch: FilmStallWatch? = null
+    private var stallReopens = 0
+    private var stallReopenAtPosMs = 0L
+
+    /** One tick of [stallWatch]: reopens the item where it stands when it has frozen (see [FilmStallWatch]). */
+    private fun checkFilmStall(p: ExoPlayer) {
+        val watch = stallWatch ?: return
+        val pos = p.currentPosition.coerceAtLeast(0)
+        val now = android.os.SystemClock.elapsedRealtime()
+        val receiving = now - throughputTracker.lastBytesAtMs < RECEIVING_MS
+        when (val step = watch.tick(now, pos, p.playWhenReady, stallReopens, stallReopenAtPosMs, vodReconnects, receiving)) {
+            FilmStallWatch.Step.Wait -> Unit
+            FilmStallWatch.Step.GiveUp -> {
+                android.util.Log.w(TAG, "film frozen for ${watch.stillForMs}ms at ${pos}ms, reconnects spent — leaving it")
+                stallWatch = null
+            }
+            is FilmStallWatch.Step.Reopen -> {
+                val url = currentUrl ?: return
+                stallReopens = step.used
+                stallReopenAtPosMs = step.positionMs
+                android.util.Log.w(TAG, "film frozen for ${watch.stillForMs}ms at ${pos}ms — reopening there (${step.used}/$vodReconnects)")
+                stallWatch = FilmStallWatch(pos)
+                reprepareKeepingPosition(p, url)
+            }
+        }
+    }
+
     /** Called on the player's 1 s tick by [OwnTVPlayer] while active, so the HUD scrubber advances. */
     fun emitPositionDuration() {
         val p = player ?: return
+        checkFilmStall(p)
         val dur = p.duration.let { if (it == C.TIME_UNSET) 0L else it }
         callbacks.onPositionDuration(p.currentPosition.coerceAtLeast(0), dur.coerceAtLeast(0), p.bufferedPosition.coerceAtLeast(0))
         // The audio-output safety net rides the tick that is already running. On a hit the whole session
@@ -1281,6 +1316,8 @@ class ExoSubtitleEngine(
         /** About half a second of video at 50–60 fps. */
         const val FPS_CHECK_EVERY_FRAMES = 30
         const val TAG = "ExoSubtitleEngine"
+        /** Bytes this recent mean the film is still arriving: a refill, not a freeze (B23b). */
+        const val RECEIVING_MS = 3_000L
         /** Byte caps for [targetBufferBytes]; [BASE_BUFFER_MS] is the lowest RAM tier's duration target. */
         const val TARGET_BUFFER_BYTES = 24 * 1024 * 1024
         const val LOW_RAM_TARGET_BYTES = 16 * 1024 * 1024

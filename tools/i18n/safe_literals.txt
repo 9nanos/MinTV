@@ -6225,6 +6225,8 @@
 1	technical	player-core/src/main/java/tv/own/owntv/player/ExoSubtitleEngine.kt	device
 1	technical	player-core/src/main/java/tv/own/owntv/player/ExoSubtitleEngine.kt	exo/vod: $reason
 1	log	player-core/src/main/java/tv/own/owntv/player/ExoSubtitleEngine.kt	film connection dropped at ${pos}ms — reopening in place ($next/$filmReconnects)
+1	log	player-core/src/main/java/tv/own/owntv/player/ExoSubtitleEngine.kt	film frozen for ${watch.stillForMs}ms at ${pos}ms — reopening there (${step.used}/$vodReconnects)
+1	log	player-core/src/main/java/tv/own/owntv/player/ExoSubtitleEngine.kt	film frozen for ${watch.stillForMs}ms at ${pos}ms, reconnects spent — leaving it
 1	log	player-core/src/main/java/tv/own/owntv/player/ExoSubtitleEngine.kt	film_buffer max=${maxBufferMs}ms bytes=$builtTargetBytes bitrateHint=${lastFilmBitrateBps ?: -1} heapClassMb=$heapClassMb
 3	technical	player-core/src/main/java/tv/own/owntv/player/ExoSubtitleEngine.kt	hardware
 1	technical	player-core/src/main/java/tv/own/owntv/player/ExoSubtitleEngine.kt	hevc
@@ -6852,6 +6854,8 @@
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	fbo=${getPropertyString("fbo-format")} cache=${getPropertyString("demuxer-max-bytes")}
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	fflags=$fflags
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	ffmpeg-version
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	film frozen for ${watch.stillForMs}ms at ${pos}ms — silent hard-reset and reopen there (${step.used}/$budget)
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	film frozen for ${watch.stillForMs}ms at ${pos}ms, reconnects spent — leaving it
 1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	film_buffer refined cache=$bytes bitrate=${bitrate ?: -1} buffer=${userSecs}s
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	flatten-editions
 5	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	force-window
