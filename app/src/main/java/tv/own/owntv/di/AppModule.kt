@@ -88,6 +88,7 @@ val appModule = module {
     single { tv.own.owntv.features.series.SeasonWatchChecker(get(), get(), get()) }
     singleOf(::DiscoveryRepository)
     single { tv.own.owntv.features.metadata.TmdbTitles(get(), get()) }
+    single { tv.own.owntv.features.discovery.UndatedTrends(get(), get(), get()) }
     singleOf(::SwedishChannelStore)
     singleOf(::ShlRepository)
     singleOf(::SportsPreferences)
@@ -185,7 +186,7 @@ val appModule = module {
         )
     }
     single { tv.own.owntv.features.search.AskReader(get(), get(), get()) }
-    single { tv.own.owntv.features.search.FilmSeriesReader(get(), get(), get(), get(), get()) }
+    single { tv.own.owntv.features.search.FilmSeriesReader(get(), get(), get(), get(), get(), get()) }
     viewModelOf(::SearchViewModel)
     viewModelOf(::ProfilesViewModel)
     // Activity-scoped session state for the profile gate (configuration-only retention, no saved

@@ -3,6 +3,7 @@
 package tv.own.owntv.features.series
 
 import tv.own.owntv.core.coroutines.loggingFailures
+import kotlinx.coroutines.flow.update
 import tv.own.owntv.features.metadata.resolveSafeSeries
 import tv.own.owntv.features.metadata.cachedSafeSeriesPosters
 import tv.own.owntv.features.metadata.resolveSafeEpisode
@@ -795,7 +796,7 @@ class SeriesViewModel(
         scope.launch {
             runCatching { metadata.clearSeries(series) }
             resolvedMeta.remove(series.id)
-            _cachedPosters.value = _cachedPosters.value - series.id
+            _cachedPosters.update { current -> current - series.id }
             _seriesMetaTick.value++
         }
     }

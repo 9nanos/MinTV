@@ -10,7 +10,8 @@ import tv.own.owntv.player.PlaybackFailure
  *
  * Safe by design:
  * - Only failures that belong to the stream itself switch. A lost connection (the network, not the
- *   stream) and decoder trouble (the device) never do: another stream would fail the same way.
+ *   stream) and decoder trouble (the device) never do: another stream would fail the same way. The
+ *   exception is a lost connection while the box is online ([switchesWhenOnline], B30).
  * - At most [MAX_HOPS] switches per channel the user chose. A pick of any other channel starts over.
  * - It remembers which version held for a channel this session and tries that one first next time.
  * - Prototype: on by default only in the QA build ([enabledByDefault]).
@@ -30,6 +31,14 @@ internal object ReserveStream {
         else -> false
     }
 
+    /**
+     * B30: a lost connection switches too, but only while the box itself is online ([online]). The engine
+     * has then spent its whole reconnect ladder (~2 minutes) on this stream while the home network worked,
+     * so the stream is what failed, and another version is worth more than waiting for this one.
+     */
+    fun switchesWhenOnline(failure: PlaybackFailure?, online: Boolean): Boolean =
+        switches(failure) || (online && failure == PlaybackFailure.LostConnection)
+
     /** One run of switches, from the channel the user chose. */
     data class Session(val originId: Long, val tried: Set<Long>, val hops: Int = 0) {
         /** True while [playingId] is the origin or one of this session's own switches. */
@@ -41,11 +50,16 @@ internal object ReserveStream {
     /**
      * The version to switch to, or null when there is none left or the session is spent. [versions] are
      * channel ids in the order the "Sources" list shows them; [held] is the one that held last time.
+     *
+     * When every other version has been tried and a reserve ([playingId]) fails too, the channel the user
+     * chose gets one more go: its trouble may have passed while the reserves were tried, and it is the
+     * channel they asked for. That return is a hop like any other, so the session still ends.
      */
-    fun next(session: Session, versions: List<Long>, held: Long?): Long? {
+    fun next(session: Session, versions: List<Long>, held: Long?, playingId: Long = session.originId): Long? {
         if (session.hops >= MAX_HOPS) return null
         val order = listOfNotNull(held?.takeIf { it in versions }) + versions
         return order.firstOrNull { it !in session.tried }
+            ?: session.originId.takeIf { playingId != it && it in versions }
     }
 
     /** F3c: freezes of one tune before the reserve is tried; the first is left to the engine's own reconnect. */
@@ -98,5 +112,20 @@ internal class StallWatch(private val tunedAt: Long) {
         const val OPENING_STALL_MS = 25_000L
         const val WINDOW_MS = 90_000L
         const val REPEATS = 3
+    }
+}
+
+/**
+ * Runs one block at a time and drops a call that arrives while one is running, instead of queueing it:
+ * the second reason to switch away from a stream is already being acted on (B29c).
+ */
+internal class OneAtATime {
+    private val busy = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Runs [block] unless another call is still running; returns false when it was dropped. */
+    suspend fun run(block: suspend () -> Unit): Boolean {
+        if (!busy.compareAndSet(false, true)) return false
+        try { block() } finally { busy.set(false) }
+        return true
     }
 }

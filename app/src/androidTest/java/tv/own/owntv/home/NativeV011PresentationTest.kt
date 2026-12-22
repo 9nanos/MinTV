@@ -612,7 +612,7 @@ class NativeV011PresentationTest {
         // Compose can render in another locale than Activity.getString in this process: accept either copy.
         val noGuide = listOf(java.util.Locale.ENGLISH, java.util.Locale.forLanguageTag("sv")).map { locale ->
             compose.activity.createConfigurationContext(android.content.res.Configuration(compose.activity.resources.configuration)
-                .apply { setLocale(locale) }).getString(R.string.mintv_v08_empty_now)
+                .apply { setLocale(locale) }).getString(R.string.v016_guide_missing_short)
         }
         compose.onNodeWithTag("sport-live-100").assert(noGuide.map { hasText(it, substring = true) }.reduce { a, b -> a or b })
         press(KeyEvent.KEYCODE_DPAD_CENTER)
