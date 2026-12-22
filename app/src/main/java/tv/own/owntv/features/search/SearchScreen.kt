@@ -89,6 +89,9 @@ import tv.own.owntv.features.shell.components.vodRating
 import tv.own.owntv.features.shell.components.vodRuntime
 import tv.own.owntv.ui.components.BlurredPoster
 import tv.own.owntv.ui.components.OwnTVIcon
+import tv.own.owntv.ui.components.StateAction
+import tv.own.owntv.ui.components.StateKind
+import tv.own.owntv.ui.components.StatePanel
 import tv.own.owntv.ui.format.localizedInteger
 import tv.own.owntv.ui.stage.PlaylistMark
 import tv.own.owntv.ui.stage.StageKeyHints
@@ -174,9 +177,11 @@ fun SearchScreen(
     onEntryHook: (((() -> Boolean)?) -> Unit)? = null,
 ) {
     val query by vm.query.collectAsStateWithLifecycle()
-    val results by vm.results.collectAsStateWithLifecycle()
+    val searchOutcome by vm.searchOutcome.collectAsStateWithLifecycle()
+    val curatedOutcome by vm.curatedOutcome.collectAsStateWithLifecycle()
+    val results = searchOutcome.results
+    val curated = curatedOutcome.results
     val wishSuggestions by vm.wishSuggestions.collectAsStateWithLifecycle()
-    val curated by vm.curatedResults.collectAsStateWithLifecycle()
     val intent by vm.intent.collectAsStateWithLifecycle()
     val recent by vm.recentSearches.collectAsStateWithLifecycle()
     val popular by vm.popularChannels.collectAsStateWithLifecycle()
@@ -199,6 +204,9 @@ fun SearchScreen(
     val searching = query.trim().length >= 2
     val showingResults = searching || intent != null
     val shown = if (searching) results.only(kinds) else curated
+    // The library could not be read: the error panel with "Try again" replaces the results (B24).
+    val readFailed = if (searching) searchOutcome.failed else intent != null && curatedOutcome.failed
+    val retryFocus = remember { FocusRequester() }
     // One filter button on lists that kind alone, uncapped; otherwise the kinds are grouped under headings.
     val singleKind = searching && kinds.size == 1
     val asked by vm.asked.collectAsStateWithLifecycle()
@@ -268,6 +276,14 @@ fun SearchScreen(
             }
         }
         runCatching { fieldFocus.requestFocus() }
+    }
+    // A launcher intent that could not be read: land on "Try again", as on the list it replaces.
+    // A typed query keeps focus in the field; ▼ reaches the button (the filter row is hidden then).
+    LaunchedEffect(readFailed, searching) {
+        if (readFailed && !searching) {
+            withFrameNanos { }
+            runCatching { retryFocus.requestFocus() }
+        }
     }
     // An intent's list replaces the launcher under the cursor: land on its first row.
     LaunchedEffect(intent, entries.isNotEmpty()) {
@@ -351,6 +367,19 @@ fun SearchScreen(
                     )
                 }
             }
+        } else if (readFailed) {
+            StatePanel(
+                title = stringResource(R.string.state_search_failed_title),
+                kind = StateKind.ERROR,
+                body = stringResource(R.string.state_search_failed_body),
+                // A typed query hands focus back to the field first, so it is never lost when the panel goes.
+                action = StateAction(stringResource(R.string.state_retry), onClick = {
+                    if (searching) runCatching { fieldFocus.requestFocus() }
+                    vm.retrySearch()
+                }),
+                actionFocus = retryFocus,
+                modifier = Modifier.padding(start = fx(84), top = if (searching) 300.mpx else 230.mpx).width(fx(820)),
+            )
         } else if (shown.isEmpty) {
             Column(Modifier.padding(start = fx(84), top = if (searching) 300.mpx else 230.mpx).width(fx(820))) {
                 NothingFound(
@@ -361,7 +390,7 @@ fun SearchScreen(
             }
         }
 
-        if (searching) {
+        if (searching && !readFailed) {
             // Filter buttons: OK switches one on or off, several can be on, none on shows everything.
             Row(Modifier.padding(start = fx(84) - 12.mpx, top = 192.mpx), horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
                 SearchKind.entries.forEach { k ->
