@@ -144,6 +144,9 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
         }
     }
     val page = stageTone(tv.own.owntv.ui.theme.StageSurfaces.Background, LocalStagePalette.current.page) // Min TV dark + upstream light theme
+    // No film data (no backdrop, plot, series, similar or cast): Play sits right under the title,
+    // not at the foot of an empty page.
+    val sparse = mediaDetailsSparse(details)
     tv.own.owntv.ui.components.OwnTVPopup(onDismissRequest = onExit, stageLayout = true, stageScaled = false) {
         // Keyed on the title: opening another film of the series in this same window starts it over —
         // back at the top with Play focused — instead of leaving focus on a poster that just went away.
@@ -177,7 +180,8 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                     if (!details.posterUrl.isNullOrBlank()) {
                         AsyncImage(
                             model = details.posterUrl, contentDescription = null, contentScale = ContentScale.Crop,
-                            modifier = Modifier.width(220.mpx).aspectRatio(2f / 3f).clip(RoundedCornerShape(20.mpx)),
+                            // Without a backdrop the poster is the page's picture: larger, so the page is not empty.
+                            modifier = Modifier.width(if (details.backdropUrl.isNullOrBlank()) 300.mpx else 220.mpx).aspectRatio(2f / 3f).clip(RoundedCornerShape(20.mpx)),
                         )
                     }
                     Column(Modifier.weight(1f)) {
@@ -194,6 +198,11 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                                 details.genres.forEach { tv.own.owntv.ui.stage.StageTag(it) }
                             }
                         }
+                    }
+                }
+                if (sparse) onPlay?.let { play ->
+                    Row(Modifier.padding(top = 48.mpx).onKeyEvent(onKey), horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
+                        DetailsActions(playLabel, play, playFocus, onExit) { playFocused = it }
                     }
                 }
                 if (!details.plot.isNullOrBlank()) {
@@ -217,19 +226,31 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                     DetailsLabel(stringResource(R.string.content_media_cast))
                     CastGrid(details.cast)
                 }
-                Text(stringResource(R.string.content_media_press_back), style = stageText(16, 600), color = StageColors.Dim, modifier = Modifier.padding(top = 40.mpx))
+                // The Back button says it already; the hint is only for the read-only page.
+                if (onPlay == null) Text(stringResource(R.string.content_media_press_back), style = stageText(18, 600), color = StageColors.Dim, modifier = Modifier.padding(top = 40.mpx))
             }
-            onPlay?.let { play ->
+            if (!sparse) onPlay?.let { play ->
                 Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(page)
                     .padding(start = 120.mpx, end = 120.mpx, top = 18.mpx, bottom = 28.mpx)
                     .onKeyEvent(onKey), horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
-                    tv.own.owntv.ui.stage.StageTool(playLabel ?: stringResource(R.string.content_play),
-                        boxed = true, modifier = Modifier.focusRequester(playFocus).onFocusChanged { playFocused = it.isFocused }.testTag("details-play"), onClick = play)
-                    tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_back), boxed = true, onClick = onExit)
+                    DetailsActions(playLabel, play, playFocus, onExit) { playFocused = it }
                 }
             }
         }
     }
+}
+
+/** True when the page has nothing below the title: no backdrop, plot, film series, similar films or cast. */
+internal fun mediaDetailsSparse(details: MediaDetailsUi): Boolean =
+    details.backdropUrl.isNullOrBlank() && details.plot.isNullOrBlank() && (details.series?.parts?.size ?: 0) < 2 &&
+        details.similar.size < 2 && details.cast.isEmpty()
+
+/** Play and Back, boxed; Play takes [playFocus]. */
+@Composable
+private fun DetailsActions(playLabel: String?, onPlay: () -> Unit, playFocus: FocusRequester, onExit: () -> Unit, onPlayFocus: (Boolean) -> Unit) {
+    tv.own.owntv.ui.stage.StageTool(playLabel ?: stringResource(R.string.content_play),
+        boxed = true, modifier = Modifier.focusRequester(playFocus).onFocusChanged { onPlayFocus(it.isFocused) }.testTag("details-play"), onClick = onPlay)
+    tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_back), boxed = true, onClick = onExit)
 }
 
 /** A section label on the details page ("OVERVIEW", "CAST"): 15/800 caps, dim. */

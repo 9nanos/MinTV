@@ -45,8 +45,9 @@ internal fun VodScene(card: DiscoveryCard?, shelf: String?, modifier: Modifier =
         // A wide still when the title has one (TMDB w780 or the provider's), else the shelf's poster.
         val backdrop = card?.backdrop?.takeIf { it.isNotBlank() }
         val image = backdrop ?: card?.poster?.takeIf { it.isNotBlank() }
-        Box(Modifier.fillMaxHeight().aspectRatio(if (backdrop != null) 16f / 9f else 2f / 3f).clip(RoundedCornerShape(16.mpx)).background(MinTvCard)) {
-            if (image != null) AsyncImage(image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().fillMaxHeight())
+        // No picture at all (no film data, no poster): no empty plate either.
+        if (image != null) Box(Modifier.fillMaxHeight().aspectRatio(if (backdrop != null) 16f / 9f else 2f / 3f).clip(RoundedCornerShape(16.mpx)).background(MinTvCard)) {
+            AsyncImage(image, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().fillMaxHeight())
         }
     }
 }
