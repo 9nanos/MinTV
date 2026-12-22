@@ -313,7 +313,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **E1c del 2 (P2)** Matcha EPG-dialogen (Kanaler och Guiden): en sökning som inte hittar
   någon guidekanal visar `StatePanel` med "Rensa sökningen", saknad guide visar panelen utan knapp,
   och ett läsfel visar ett felläge med "Försök igen" i stället för att se ut som en tom sökning
-  (förut slukade `runCatching` felet, och även avbrott). Test `EpgMatchEmptyStateTest`. PR #NN, 2026-12-22.
+  (förut slukade `runCatching` felet, och även avbrott). Test `EpgMatchEmptyStateTest`. PR #207, 2026-12-22.
 - [x] **E1c del 1 (P2)** Kanaler: en sökning som inte hittar något visar `StatePanel` med
   "Inga kanaler hittades för …", en mening om att sökningen bara gäller kategorin och knappen
   "Rensa sökningen" (fokus går först till sökfältet). Låst kategori och läsfel behåller sina
