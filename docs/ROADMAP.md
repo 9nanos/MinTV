@@ -288,7 +288,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **E1c del 1 (P2)** Kanaler: en sökning som inte hittar något visar `StatePanel` med
   "Inga kanaler hittades för …", en mening om att sökningen bara gäller kategorin och knappen
   "Rensa sökningen" (fokus går först till sökfältet). Låst kategori och läsfel behåller sina
-  egna lägen. Test `LiveSearchEmptyTest`. PR #NN, 2026-12-22.
+  egna lägen. Test `LiveSearchEmptyTest`. PR #195, 2026-12-22.
 - [x] **B19b (P1)** Process-death-jobbet är blockerande: steget har inte längre
   `continue-on-error`, och ett fel fäller jobbet `process-death-regression`. Underlag:
   alla 64 färdiga körningar sedan B19 del 1 (main och PR:er, 2026-12-20 13:00 till
