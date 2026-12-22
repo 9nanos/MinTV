@@ -35,6 +35,9 @@ internal object FilmSeriesShelf {
     /** At most this many films the provider lacks follow the playable ones in a series row. */
     const val MAX_MISSING = 6
 
+    /** The missing films' posters are dimmed to this (design thread), as "Saknas hos dig" on the film page. */
+    const val MISSING_POSTER_ALPHA = 0.55f
+
     /**
      * One row per collection, in the order the collections are given (the profile's most recent first): each
      * part once, with the copy the catalog lists first. A row needs two films here and one not yet seen.
