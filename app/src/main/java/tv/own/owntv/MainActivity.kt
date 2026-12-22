@@ -256,16 +256,6 @@ open class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Roadmap A2h: Home's channel library is built on IO while the first frame is drawn. */
-    private fun prewarmHomeLibrary() {
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching {
-                get<tv.own.owntv.features.live.SwedishChannelStore>()
-                    .prewarmActiveLibrary(get<tv.own.owntv.core.settings.SettingsRepository>())
-            }
-        }
-    }
-
     /**
      * The Compose root fills the window with an opaque page colour, so the window background under it
      * is a screen-sized fill nobody sees, drawn again in every frame (roadmap A2f). It stays until the
@@ -343,7 +333,6 @@ open class MainActivity : ComponentActivity() {
         get<tv.own.owntv.player.LiveEnginePool>().releaseAll()
         Perf.stamp("engines-reset")
         traceStartupReads()
-        prewarmHomeLibrary()
         dropWindowBackgroundAfterFirstDraw()
         setContent {
             // First composition pass — splits "process start → Compose is running" from
