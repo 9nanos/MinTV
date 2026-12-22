@@ -87,4 +87,13 @@ class SearchEntryRowsTest {
         assertEquals(listOf("h-movies", "m1", "m2", "m3", "h-series", "s4", "s5"),
             searchEntryRows(results, true, true, withAsk, sv, null).map { it.key })
     }
+
+    @Test fun aFilmSeriesLeadsInReleaseOrderAndEachFilmShowsOnce() {
+        val withAsk = labels.copy(ask = "Fråga MinTV")
+        val results = SearchResults(movies = listOf(movie(1), movie(2), movie(3), movie(4)))
+        val entries = searchEntryRows(results, true, true, withAsk, sv, AskedIds(setOf(3L, 4L), emptySet()),
+            SeriesHits("Example Collection", listOf(3L, 1L), missing = 2))
+        assertEquals(listOf("h-film-series", "m3", "m1", "h-ask", "m4", "h-movies", "m2"), entries.map { it.key })
+        assertEquals("EXAMPLE COLLECTION · 2", (entries.first() as Entry.Heading).text)
+    }
 }

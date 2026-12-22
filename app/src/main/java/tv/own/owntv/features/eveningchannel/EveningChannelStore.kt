@@ -45,7 +45,30 @@ internal class EveningChannelStore(private val db: OwnTVDatabase, private val cu
         val marks = scoped.joinToString(",") { "?" }
         films[EveningChannelKind.TONIGHT] = read("SELECT id,sourceId,remoteId,name,durationSecs,categoryId FROM movies WHERE sourceId IN ($marks) AND length(trim(streamUrl))>0 ORDER BY addedAt DESC, id DESC LIMIT ?",
             (scoped + (TONIGHT_FILMS * 4).toLong()).toTypedArray(), forbidden, hiddenItems).take(TONIGHT_FILMS)
-        EveningChannels.assemble(films)
+        EveningChannels.assemble(films, decades(scoped, forbidden, hiddenItems))
+    }
+
+    /**
+     * Films per decade of release year (the provider's year, else the year parsed from the title). The
+     * decades are counted in SQL first; only the likeliest few are read, and [EveningChannels.assemble]
+     * picks the final ones once hidden titles and categories are left out.
+     */
+    private suspend fun decades(scoped: List<Long>, forbidden: Set<Long>, hidden: Set<String>): Map<Int, List<EveningFilm>> {
+        currentCoroutineContext().ensureActive()
+        val marks = scoped.joinToString(",") { "?" }
+        val counts = db.readCatalog("SELECT ($YEAR/10)*10 AS d, COUNT(*) FROM movies WHERE sourceId IN ($marks) AND $YEAR BETWEEN 1900 AND 2099 AND length(trim(streamUrl))>0 GROUP BY d",
+            scoped.toTypedArray()) { cursor ->
+            val out = HashMap<Int, Int>()
+            while (cursor.moveToNext()) if (!cursor.isNull(0)) out[cursor.getInt(0)] = cursor.getInt(1)
+            out
+        }
+        val out = HashMap<Int, List<EveningFilm>>()
+        for (decade in EveningChannels.pickDecades(counts, EveningChannels.MAX_DECADES + 1)) {
+            currentCoroutineContext().ensureActive()
+            out[decade] = read("SELECT id,sourceId,remoteId,name,durationSecs,categoryId FROM movies WHERE sourceId IN ($marks) AND $YEAR BETWEEN ? AND ? AND length(trim(streamUrl))>0 ORDER BY id LIMIT ?",
+                (scoped + decade.toLong() + (decade + 9).toLong() + (EveningChannels.MAX_FILMS * 2).toLong()).toTypedArray(), forbidden, hidden)
+        }
+        return out
     }
 
     private suspend fun read(sql: String, arguments: Array<out Any?>, forbidden: Set<Long>, hidden: Set<String>): List<EveningFilm> =
@@ -63,5 +86,7 @@ internal class EveningChannelStore(private val db: OwnTVDatabase, private val cu
     private companion object {
         /** "Ikväll för dig" loops the newest additions: about two evenings of films. */
         const val TONIGHT_FILMS = 30
+        /** A film's release year: the provider's when set, else the one parsed from the title. */
+        const val YEAR = "COALESCE(NULLIF(year,0),parsedYear)"
     }
 }

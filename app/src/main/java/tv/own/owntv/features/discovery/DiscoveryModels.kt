@@ -16,13 +16,15 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     /** A watched season that the provider has added since (C13b): the card says so. */
     val arrivedSeason: Int? = null,
     /** F10: when and where the show is on TV next ("21:00 på SVT1"), for the "I tablån i kväll" row. */
-    val airing: SeriesAiring? = null)
+    val airing: SeriesAiring? = null,
+    /** A wide still for a hero that follows focus: TMDB's backdrop when metadata is on, else the provider's. */
+    val backdrop: String? = null)
 /** One airing of a show the profile follows: start and end on the user's clock, and the channel's display name. */
 internal data class SeriesAiring(val startMs: Long, val stopMs: Long, val channel: String)
-internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE, ON_AIR }
+internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE, ON_AIR, THEME, MINE }
 internal data class DiscoveryRow(val kind: DiscoveryKind, val cards: List<DiscoveryCard>, val genre: String? = null,
-    val folder: ProviderFolder? = null) {
-    val key: String get() = folder?.let { "provider:${it.stableKey}" } ?: "$kind:$genre"
+    val folder: ProviderFolder? = null, val theme: ShelfTheme? = null) {
+    val key: String get() = folder?.let { "provider:${it.stableKey}" } ?: theme?.let { "theme:$it" } ?: "$kind:$genre"
 }
 internal data class DiscoveryShelf(val rows: List<DiscoveryRow> = emptyList(), val rankedAt: Long? = null,
     val failed: Boolean = false, val bounded: Boolean = false, val hero: DiscoveryHero? = null)
@@ -70,11 +72,29 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
     private val rated = mutableListOf<DiscoveryCard>()
     private val recommended = mutableListOf<DiscoveryCard>()
     private val genres = linkedMapOf<String, MutableList<DiscoveryCard>>()
+    private var work = ""
+    /** Each kept card's work key, so a row's dozen cards are not washed again for every card scanned. */
+    private val works = HashMap<String, String>()
+    /**
+     * One card per work: a provider that lists one film in a 4K folder and a subtitled folder shows it once,
+     * with the profile's best copy in front and the others (at most three) behind a long press.
+     */
     private fun keep(rows: MutableList<DiscoveryCard>, card: DiscoveryCard, compare: Comparator<DiscoveryCard>) {
+        val same = rows.indexOfFirst { (works[it.stableKey] ?: DiscoveryWorks.key(it)) == work }
+        if (same >= 0) {
+            val previous = rows[same]
+            val copies = (listOf(previous.copy(variants = emptyList())) + previous.variants + card)
+                .distinctBy { it.stableKey }.sortedWith(versionOrder).take(4)
+            works[card.stableKey] = work
+            rows[same] = copies.first().copy(variants = copies.drop(1)); rows.sortWith(compare)
+            return
+        }
         if (rows.size == 12 && compare.compare(card, rows.last()) >= 0) return
+        works[card.stableKey] = work
         rows += card; rows.sortWith(compare); if (rows.size > 12) rows.removeAt(rows.lastIndex)
     }
     fun add(card: DiscoveryCard) {
+        work = DiscoveryWorks.key(card)
         arrivals[card.id]?.let { season -> arrived[card.id] = card.copy(arrivedSeason = season) }
         if (wishCandidates.isNotEmpty()) DiscoverySelection.candidate(card, wishCandidates)?.let { wish ->
             owned += wish.tmdbId
@@ -117,7 +137,8 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
     private fun external(candidate: TrendingCandidate, wished: Boolean) = DiscoveryCard(-candidate.tmdbId.toLong(), -1,
         "tmdb:${candidate.type}:${candidate.tmdbId}", candidate.type, candidate.localizedTitle,
         candidate.posterPath?.let { "https://image.tmdb.org/t/p/w342$it" }, candidate.year, null, null, emptySet(),
-        candidate.tmdbId, external = true, wished = wished)
+        candidate.tmdbId, external = true, wished = wished,
+        backdrop = candidate.backdropPath?.let { "https://image.tmdb.org/t/p/w780$it" })
     /** Wishes the provider has now, so the repository can stamp when each was first found. */
     fun foundWishes(): Set<Int> = wishedFound.keys.toSet()
     fun rows(): List<DiscoveryRow> = buildList {
@@ -155,3 +176,18 @@ internal object TrendingDepth {
 internal fun DiscoveryCard.toWish(now: Long): WishItem? = tmdbId?.takeIf { external && it > 0 }?.let {
     WishItem(type, it, name, null, year, poster?.substringAfter("/t/p/w342", "")?.takeIf { path -> path.startsWith("/") }, now)
 }
+
+/**
+ * Which cards are the same work. A verified TMDB id with a year decides; without one, the washed title
+ * ("Dune [Multi-Subs] [2021]" and "4K| Dune" are both "dune") and the same year. A card without a year is
+ * only ever itself: "Dune" from 1984 and from 2021 never merge on a name alone.
+ */
+internal object DiscoveryWorks {
+    fun key(card: DiscoveryCard): String {
+        val year = card.year ?: return card.stableKey
+        card.tmdbId?.takeIf { it > 0 }?.let { return "${card.type}:$it:$year" }
+        val title = tv.own.owntv.features.metadata.VodTitles.display(card.name).lowercase(java.util.Locale.ROOT)
+        return "${card.type}:$title:$year"
+    }
+}
+

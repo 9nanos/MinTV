@@ -12,6 +12,6 @@
     <string name="mintv_v021_section_playback">Playback</string>
     <string name="mintv_v021_section_system">Sport &amp; system</string>
     <string name="mintv_v021_update_app">Update the app</string>
-    <string name="mintv_v021_update_chip">Update · v%1$s</string>
+    <string name="mintv_update_chip_idle">v%1$s</string>
     <string name="mintv_v021_developer">Developer tools</string>
 </resources>

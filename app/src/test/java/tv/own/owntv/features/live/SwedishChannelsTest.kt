@@ -80,12 +80,43 @@ class SwedishChannelsTest {
         assertEquals(3, SwedishChannels.group(rows).size)
     }
     @Test fun viaplaySportChannelsLandInSport() {
-        for ((raw, label) in listOf("SE: Viaplay Sport 1 HD" to "Viaplay Sport 1", "Viaplay Vinter FHD" to "Viaplay Vinter",
-            "VIAPLAY SPORT PREMIUM" to "Viaplay Sport Premium", "Viaplay Hockey SE" to "Viaplay Hockey")) {
+        for ((raw, label) in listOf("SE: Viaplay Sport 1 HD" to "V Sport 1", "Viaplay Vinter FHD" to "V Sport Vinter",
+            "VIAPLAY SPORT PREMIUM" to "V Sport Premium", "Viaplay Hockey SE" to "V Sport Hockey")) {
             val name = SwedishChannels.recognize(raw)!!
             assertEquals(label, name.label)
             assertEquals(SwedishCollection.SPORT, name.collection)
         }
         assertNull(SwedishChannels.recognize("Viaplay Film"))
+    }
+    @Test fun channelsCarryingTheOwnersSportsAreRecognizedAsSport() {
+        for ((raw, label) in listOf("SE: V Sport Golf HD" to "V Sport Golf", "V SPORT GOLF FHD" to "V Sport Golf",
+            "Viaplay Sport HD SE" to "Viaplay Sport", "SE | Viaplay Sport" to "Viaplay Sport", "Viaplay Sport Golf FHD SE" to "V Sport Golf",
+            "Viaplay Golf" to "V Sport Golf", "V Sport 1 Sverige HD SE" to "V Sport 1", "TV4 Sport Live 4 FHD" to "TV4 Sport Live 4", "SE: Eurosport 2" to "Eurosport 2")) {
+            val name = SwedishChannels.recognize(raw)!!
+            assertEquals(label, name.label)
+            assertEquals(SwedishCollection.SPORT, name.collection)
+            assertTrue(SwedishChannels.inSport(name))
+        }
+        assertNotEquals(SwedishChannels.recognize("Viaplay Sport")!!.identity, SwedishChannels.recognize("Viaplay Sport 1")!!.identity)
+        // The same Viaplay channel under its old and new names is one card with several sources.
+        assertEquals(1, SwedishChannels.group(listOf(variant(1, "V Sport Golf HD SE"), variant(2, "Viaplay Sport Golf FHD SE"))).size)
+    }
+    @Test fun generalChannelsWithTheOwnersSportsAlsoAppearInSport() {
+        for (raw in listOf("SVT1 HD", "SVT2", "SVTB/SVT24 FHD SE", "TV4 FHD", "Kanal 5", "TV6", "TV10", "TV12 SD")) {
+            val name = SwedishChannels.recognize(raw)!!
+            assertEquals(SwedishCollection.GENERAL, name.collection)
+            assertTrue(raw, SwedishChannels.inSport(name))
+        }
+        for (raw in listOf("TV3", "Sjuan", "Kanal 9", "SVT Barn", "SVT1 Värmland")) assertFalse(raw, SwedishChannels.inSport(SwedishChannels.recognize(raw)!!))
+    }
+    @Test fun juniorWorldChampionshipChannelsJoinSportWithoutOtherForeignChannels() {
+        for ((raw, label) in listOf("TSN 1 HD CA" to "TSN 1", "TSN 4 HD CA" to "TSN 4", "CA: TSN5 FHD" to "TSN 5", "Expressen TV HD SE" to "Expressen TV")) {
+            val name = SwedishChannels.recognize(raw)!!
+            assertEquals(label, name.label)
+            assertEquals(SwedishCollection.SPORT, name.collection)
+        }
+        assertEquals(ChannelQuality.HD, SwedishChannels.recognize("TSN 2 HD CA")!!.quality)
+        for (raw in listOf("RDS HD CA", "CA: CBC HD", "Sportsnet One HD CA", "US: TSN 1", "TSN 6 HD CA")) assertNull(raw, SwedishChannels.recognize(raw))
+        assertNotEquals(SwedishCollection.SPORT, SwedishChannels.recognize("SE: EXPRESSEN PPV 1")?.collection)
     }
 }

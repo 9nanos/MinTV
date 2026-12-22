@@ -433,7 +433,7 @@ class ProductionStartupTest {
                 press(KeyEvent.KEYCODE_BACK)
                 compose.onNodeWithTag("top-TV").performClick()
                 compose.waitUntil(10_000) { compose.onAllNodesWithTag("swedish-channel-tv3").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithTag("swedish-channel-tv3").assert(hasText("UHD"))
+                compose.onNodeWithTag("swedish-channel-tv3").assert(hasText("UHD", substring = true))
                 openSources("swedish-channel-tv3")
                 compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("source-variant-7002").assertIsFocused(); true }.getOrDefault(false) }
                 nativeCapture("source-picker-tv-saved")

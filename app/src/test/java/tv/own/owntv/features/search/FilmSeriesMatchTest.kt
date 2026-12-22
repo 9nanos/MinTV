@@ -1,0 +1,39 @@
+package tv.own.owntv.features.search
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import tv.own.owntv.core.metadata.CollectionPart
+
+class FilmSeriesMatchTest {
+    private val parts = listOf(
+        CollectionPart(1, "First Mission", null, 1962, null),
+        CollectionPart(2, "Tomorrow Comes", null, 1997, null),
+        CollectionPart(3, "Döden väntar", "Death Waits", 2021, null),
+        CollectionPart(4, "Remade", null, 1983, null),
+    )
+
+    @Test fun aQueryNamesTheCollectionByAnyWordStart() {
+        assertTrue(FilmSeriesMatch.queryNames("bond", "James Bond Collection"))
+        assertTrue(FilmSeriesMatch.queryNames("james bond filmerna", "James Bond Collection"))
+        assertFalse(FilmSeriesMatch.queryNames("bo", "James Bond Collection"))
+        assertFalse(FilmSeriesMatch.queryNames("bourne", "James Bond Collection"))
+    }
+
+    @Test fun titleAndYearOrAVerifiedIdMakeACopyAPart() {
+        val rows = listOf(
+            FilmSeriesMatch.Row(10, "First Mission [Multi-Subs] [1962]", 1962, null),
+            FilmSeriesMatch.Row(11, "4K| Tomorrow Comes", 1997, null),
+            FilmSeriesMatch.Row(12, "Death Waits [2021]", 2021, null),
+            FilmSeriesMatch.Row(13, "Remade", 2015, null), // another film with the same name
+            FilmSeriesMatch.Row(14, "Something Else", null, 2), // verified id wins over the name
+            FilmSeriesMatch.Row(15, "First Mission", null, null), // no year, no id: never joins
+        )
+        val matched = FilmSeriesMatch.match(parts, rows).associate { it.first.tmdbId to it.second }
+        assertEquals(listOf(10L), matched[1])
+        assertEquals(listOf(11L, 14L), matched[2])
+        assertEquals(listOf(12L), matched[3])
+        assertEquals(emptyList<Long>(), matched[4])
+    }
+}

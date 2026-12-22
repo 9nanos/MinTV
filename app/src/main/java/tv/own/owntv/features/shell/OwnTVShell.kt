@@ -1728,8 +1728,11 @@ fun OwnTVShell(
                 // derive this callback from the active engine or current list readiness: both legitimately
                 // go through short false/empty windows during startup and ExoPlayer/mpv handoffs. Browse
                 // panels keep their configurable paging because PlayerHud exists only in full-screen here.
+                // Kvällens kanal (QA only): the channel's now/next card and "Watch from the start" while its film plays.
+                val eveningHud = if (tv.own.owntv.BuildConfig.EVENING_CHANNELS) tv.own.owntv.features.eveningchannel.rememberEveningHud(movieVm, player) else null
+                // ...and CH+/CH− zap between the evening channels then (null without a session: unchanged).
                 val zap: ((Int) -> Unit)? =
-                    if (zapSource == MainSection.LIVE_TV) liveVm::zap else null
+                    if (zapSource == MainSection.LIVE_TV) liveVm::zap else eveningHud?.onZap
                 // Live rewind controls apply to a Live-TV channel (live OR its timeshift archive).
                 val isLiveChannel = zapSource == MainSection.LIVE_TV
                 // ...but NOT to a catch-up archive programme. That's VOD-style playback of a past
@@ -1912,6 +1915,8 @@ fun OwnTVShell(
                             channelReliability,
                         )
                     },
+                    vodInfoCard = eveningHud?.card,
+                    onWatchFromStart = eveningHud?.onFromStart,
                     modifier = Modifier.fillMaxSize(),
                 )
                 goalToast?.let { a ->
