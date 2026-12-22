@@ -394,7 +394,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   inget arkivfönster visar `StatePanel` med knappen "Matcha EPG" (öppnar matchningen direkt) i
   stället för en grå textrad utan väg vidare, och ett läsfel visar ett felläge med "Försök igen"
   i stället för "ingen guide" (förut slukade `runCatching` felet, och även avbrott). Fokus landar
-  på panelens knapp. Test `CatchupContentTest`. PR #PRNR, 2026-12-22.
+  på panelens knapp. Test `CatchupContentTest`. PR #232, 2026-12-22.
 - [x] **D11 del 1 (P2)** Cores XMLTV-läsare testas på välformade flöden i appens JVM-tester
   (`XmltvParserReadsTest`): logga, kanalfilter, titel, beskrivning och detaljraden. PR #178, 2026-12-21.
 - [x] **E1c del 2 (P2)** Matcha EPG-dialogen (Kanaler och Guiden): en sökning som inte hittar
