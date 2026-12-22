@@ -1094,8 +1094,15 @@ fun MoviesScreen(
                 try { filmSeries.forFilm(id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
             }
         }
+        val similar by androidx.compose.runtime.produceState(emptyList<tv.own.owntv.features.shell.components.MediaSeriesPart>(), cache?.tmdbId) {
+            value = cache?.tmdbId?.let { id ->
+                try { filmSeries.similar(id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+            }.orEmpty()
+        }
         MediaDetailsScreen(
-            details = buildMovieDetails(m, cache, metadataMode.tmdbWins).copy(series = series),
+            details = buildMovieDetails(m, cache, metadataMode.tmdbWins).copy(series = series,
+                // The series grid already lists its own films; "more like this" shows the rest.
+                similar = similar.filterNot { s -> series?.parts?.any { it.title == s.title && it.year == s.year } == true }),
             onExit = { detailsMovie = null; onDetailsClosed?.invoke() },
             onPlay = { detailsMovie = null; startMovie(m) },
         )

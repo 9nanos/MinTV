@@ -21,6 +21,7 @@ import tv.own.owntv.core.metadata.CollectionPart
 import tv.own.owntv.core.metadata.CollectionRef
 import tv.own.owntv.core.metadata.MetadataProvider
 import tv.own.owntv.core.metadata.MetadataSearchResult
+import tv.own.owntv.core.metadata.MetadataType
 import tv.own.owntv.core.metadata.MovieCollection
 import tv.own.owntv.core.metadata.PersonRef
 import tv.own.owntv.core.model.MediaType
@@ -254,6 +255,39 @@ internal class FilmSeriesReader(
         })
     }
 
+    /**
+     * Mer som den här: the films TMDB recommends for film [tmdbId] that the provider has, strictly matched,
+     * in TMDB's order, at most [SIMILAR_SHOWN]. One metered call per film, cached 30 days (key r<id>).
+     */
+    suspend fun similar(tmdbId: Int): List<MediaSeriesPart> = withContext(Dispatchers.IO) {
+        if (tmdbId <= 0 || !settings.metadataConfig().enabled) return@withContext emptyList()
+        val films = recommended(tmdbId)?.parts?.filter { it.tmdbId != tmdbId }.orEmpty()
+        if (films.isEmpty()) return@withContext emptyList()
+        val sources = activeProfileSources(settings, db.sourceDao()).first()
+        if (sources.movieSourceIds.isEmpty()) return@withContext emptyList()
+        val matched = FilmSeriesMatch.match(films, rows(sources.movieSourceIds, films)).filter { it.second.isNotEmpty() }
+        val cust = customize.observeVisible(sources.profileId, MediaType.MOVIE).first()
+        val byId = db.movieDao().getByIds(matched.flatMap { it.second }).associateBy { it.id }
+        val seen = finished(sources.profileId, byId.keys.toList())
+        matched.mapNotNull { (part, ids) ->
+            val visible = ids.mapNotNull { byId[it] }.filter { CustomizeKeys.movie(it) !in cust.hiddenItems }
+            if (visible.isEmpty()) null
+            else MediaSeriesPart(part.title, part.year, MetadataImages.poster(part.posterPath, "w342"), true,
+                visible.any { it.id in seen }, false)
+        }.take(SIMILAR_SHOWN)
+    }
+
+    private suspend fun recommended(tmdbId: Int): MovieCollection? = lock.withLock {
+        val key = "r$tmdbId"
+        prefs.getString(key, null)?.let(::decode)?.takeIf { now() - it.first < COLLECTION_TTL_MS }?.let { return@withLock it.second }
+        val found = provider.recommendations(MetadataType.MOVIE, tmdbId) ?: return@withLock null
+        val asCollection = MovieCollection(tmdbId, "", null, null,
+            found.take(SIMILAR_ASKED).map { CollectionPart(it.tmdbId, it.title, it.originalTitle, it.year, it.posterPath) })
+        prefs.edit().putString(key, encode(now(), asCollection)).apply()
+        prune("r", MAX_COLLECTIONS)
+        asCollection
+    }
+
     private suspend fun finished(profileId: Long, ids: List<Long>): Set<Long> {
         if (profileId < 0 || ids.isEmpty()) return emptySet()
         val args = mutableListOf<Any>(profileId, MediaType.MOVIE.name)
@@ -349,6 +383,8 @@ internal class FilmSeriesReader(
         const val LEARN_PER_RUN = 4
         const val MAX_PEOPLE = 30
         const val TITLE_HITS = 6
+        const val SIMILAR_ASKED = 40
+        const val SIMILAR_SHOWN = 12
         const val PERSON_FILMS = 120
         const val SCAN_LIMIT = 200
         const val MOVIE_KEY_PREFIX = "movie:"

@@ -73,6 +73,8 @@ data class MediaDetailsUi(
     val cast: List<tv.own.owntv.core.metadata.CastMember> = emptyList(),
     /** Filmserier: the film series this film is part of, every film of it; null when none is known. */
     val series: MediaSeriesUi? = null,
+    /** Mer som den här: recommended films the provider has; empty for none. */
+    val similar: List<MediaSeriesPart> = emptyList(),
 )
 
 /** A film series on the details page: its short name ("James Bond") and its films in release order. */
@@ -157,6 +159,10 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                 details.series?.takeIf { it.parts.size >= 2 }?.let { series ->
                     DetailsLabel(stringResource(R.string.mintv_details_series, series.name))
                     SeriesGrid(series.parts)
+                }
+                if (details.similar.size >= 2) {
+                    DetailsLabel(stringResource(R.string.mintv_details_similar))
+                    SeriesGrid(details.similar)
                 }
                 if (details.cast.isNotEmpty()) {
                     DetailsLabel(stringResource(R.string.content_media_cast))
