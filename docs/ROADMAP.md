@@ -71,7 +71,8 @@ med PR-nummer.
   (15 s, sedan var 30 s; en gång i minuten när fjärrkontrollen legat orörd i 10 minuter) tills kanalen
   spelar eller tittaren byter kanal. Varje försök öppnar samma ström igen, så leverantörens gräns för
   samtidiga anslutningar påverkas inte. Inspelningskonflikter, avkodarfel och trasiga filer behåller
-  sin felskärm. Reservström (F3) byter fortfarande först. `PatientRetry`, `PatientSign`, test
+  sin felskärm. Reservström (F3) byter först, nu även vid tappad anslutning när boxen är online
+  (`ReserveStream.switchesWhenOnline`). `PatientRetry`, `PatientSign`, test
   `PatientRetryTest`.
 - [x] **B31 (P1)** Varför hackar det? Vid andra avbrottet inom 5 minuter säger spelaren under
   snurran om orsaken är leverantören ("skickar för långsamt just nu, 2 av 8 Mbit/s", när
