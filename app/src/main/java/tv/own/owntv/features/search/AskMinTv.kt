@@ -138,3 +138,6 @@ internal object AskMinTv {
 
 /** The ids of the results that answer a wish (F7b), by section. */
 internal data class AskedIds(val movies: Set<Long>, val series: Set<Long>)
+
+/** The films of a series a search named (Filmserier), in release order, and how many the provider lacks. */
+internal data class SeriesHits(val name: String, val movies: List<Long>, val missing: Int)

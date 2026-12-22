@@ -21,7 +21,7 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     val backdrop: String? = null)
 /** One airing of a show the profile follows: start and end on the user's clock, and the channel's display name. */
 internal data class SeriesAiring(val startMs: Long, val stopMs: Long, val channel: String)
-internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE, ON_AIR, THEME }
+internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE, ON_AIR, THEME, MINE }
 internal data class DiscoveryRow(val kind: DiscoveryKind, val cards: List<DiscoveryCard>, val genre: String? = null,
     val folder: ProviderFolder? = null, val theme: ShelfTheme? = null) {
     val key: String get() = folder?.let { "provider:${it.stableKey}" } ?: theme?.let { "theme:$it" } ?: "$kind:$genre"
