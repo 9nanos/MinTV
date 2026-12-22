@@ -44,6 +44,14 @@ class FilmSeriesMatchTest {
         assertEquals("Collection", FilmSeriesMatch.shortName("Collection"))
     }
 
+    @Test fun onlyAWholeNameCanBeAPerson() {
+        assertEquals("tom hanks", FilmSeriesMatch.personQuery("Tom Hanks"))
+        assertEquals("penelope cruz", FilmSeriesMatch.personQuery("Penélope Cruz"))
+        assertEquals(null, FilmSeriesMatch.personQuery("bond"))
+        assertEquals(null, FilmSeriesMatch.personQuery("a b"))
+        assertEquals("Tom Hanks", AskMinTv.parse("filmer med Tom Hanks")?.person)
+    }
+
     /** Sök → the film → the next film of the series: the details grid hands OK the next film's copy. */
     @Test fun theDetailsGridOpensTheOtherFilmsTheProviderHas() {
         val matched = listOf(parts[0] to listOf(10L), parts[1] to listOf(11L, 12L), parts[2] to emptyList(), parts[3] to listOf(13L))
