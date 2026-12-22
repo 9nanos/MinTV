@@ -81,6 +81,13 @@ med PR-nummer.
   `DeliveryWindow` och `PlaybackEngine.deliveryReading()` (takten de senaste 16 s mot 40 s innan och
   deklarerad bitrate). App: `StallCauses`, test `StallCauseTest`. Bara ExoPlayer-motorn mäter; mpv ger
   "okänd".
+- [x] **B28 (P1)** Skärmar som läser databasen direkt i en composable (Hems källor, synlighet och
+  profil, Film/Serier-hyllans källor och anpassningar, seriesidans påminnelser) stängde appen om
+  läsningen kastade. `Flow.loggingReadFailures(tag)` loggar och låter skärmen behålla sitt värde.
+- [x] **B28b (P1)** Inställningarnas DataStore (`SettingsRepository`s flöden i Core) kastade i varje
+  inställningsflöde när filen inte gick att läsa. Nu ger `IOException` standardvärdena
+  (`defaultsOnReadError`, Core #202). Kommer in med Core-pinnen i B31. Samma pin tar med B29 (#204,
+  `update {}` i delade register) och B29b (#208).
 
 ## Spår C – Funktioner
 
