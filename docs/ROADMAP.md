@@ -289,8 +289,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   "Påminn mig". Kvar: Hem-raden "I tablån i kväll".
 - [ ] **F11 (P2)** Guidens klocka rättar sig själv: föreslå rättning när XMLTV
   och leverantörens korta EPG skiljer en hel/halv timme. Del 1 (QA, #157):
-  Live-TV:s tidsförskjutningsdialog förväljer förslaget (`GuideClock`). Kvar:
-  samma förslag i Guidens dialog.
+  Live-TV:s tidsförskjutningsdialog förväljer förslaget (`GuideClock`). Guidens
+  dialog förväljer samma förslag (`EpgViewModel.guideClockSuggestion`). Kvar: släppa
+  ur QA efter test.
 
 ## Klart
 
