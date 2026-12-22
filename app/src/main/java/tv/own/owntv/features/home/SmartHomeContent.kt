@@ -32,7 +32,9 @@ import tv.own.owntv.features.live.source.SourcePressCancellation
 import tv.own.owntv.ui.format.rememberSystemTimeFormatter
 import tv.own.owntv.ui.theme.mpx
 
-internal val DesignLabBackground = Color(0xFF071312)
+/** Home shows five continue-watching cards in one row, as the redesign sketch: posters make them recognisable at this width. */
+internal const val HOME_RESUME_CARDS = 5
+internal val DesignLabBackground = MinTvNavy // one page colour on every tab (redesign); was a teal black
 
 internal data class SmartChannel(val key: String, val label: String, val channel: ChannelEntity)
 internal data class SmartHomeSnapshot(val profile: Long, val hasSources: Boolean,
@@ -262,7 +264,7 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
                 Column(Modifier.onFocusChanged { if (it.hasFocus) nav.selected = 3 else resumeFocus.commit() }.focusGroup(), verticalArrangement = Arrangement.spacedBy(8.mpx)) {
                     TvText(stringResource(R.string.search_continue), size = 27, bold = true, lines = 1)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
-                        resumes.take(3).forEach { item ->
+                        resumes.take(HOME_RESUME_CARDS).forEach { item ->
                             SmartResumeCard(item, { onResume(item) }, onLongClick = holdAction(onRemoveResume != null && ContinueRemoval.target(item) != null, item) { resumeMenu = it },
                                 modifier = Modifier.weight(1f)
                                 .then(if (item.key == entryResume) nav.section(3) else Modifier)
@@ -299,7 +301,7 @@ internal fun SmartAction(label: String, onClick: () -> Unit, modifier: Modifier 
         contentPadding = PaddingValues(horizontal = if (compact) 10.mpx else 20.mpx, vertical = 5.mpx),
         shape = ButtonDefaults.shape(RoundedCornerShape(12.mpx)),
         colors = ButtonDefaults.colors(containerColor = if (primary) accent.accent else Color.Transparent,
-            contentColor = if (primary) accent.onAccent else accent.accent, focusedContainerColor = if (primary) accent.accent else Color(0xFF29454D),
+            contentColor = if (primary) accent.onAccent else accent.accent, focusedContainerColor = if (primary) accent.accent else MinTvCardFocused,
             focusedContentColor = if (primary) accent.onAccent else Color.White),
         border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) { TvText(label, size = if (compact) 18 else 22, bold = true, lines = 1, color = LocalContentColor.current) }
@@ -383,7 +385,7 @@ internal fun SmartResumeCard(item: SmartResume, play: () -> Unit, modifier: Modi
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.mpx)) {
             SmartResumeIdentity(item, 96.mpx)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.mpx)) {
-                TvText(item.seriesTitle ?: item.title, size = 23, bold = true, lines = 1)
+                TvText(item.seriesTitle ?: item.title, size = TvType.Body, bold = true, lines = 1)
                 SmartResumeLine(item)
                 ProgrammeProgress((item.position.toDouble() / item.duration).toFloat())
             }
@@ -404,7 +406,7 @@ private fun SmartResumeLine(item: SmartResume) {
 private fun SmartCard(play: () -> Unit, modifier: Modifier, onLongClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Button(play, modifier, onLongClick = onLongClick, contentPadding = PaddingValues(16.mpx),
         shape = ButtonDefaults.shape(RoundedCornerShape(16.mpx)),
-        colors = ButtonDefaults.colors(containerColor = Color(0xFF14242E), focusedContainerColor = Color(0xFF29454D)),
+        colors = ButtonDefaults.colors(containerColor = MinTvCard, focusedContainerColor = MinTvCardFocused),
         border = ButtonDefaults.border(focusedBorder = Border(androidx.compose.foundation.BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = 1f)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(7.mpx), content = content)

@@ -1,6 +1,7 @@
 package tv.own.owntv.features.home
 
 import tv.own.owntv.core.coroutines.loggingFailures
+import kotlinx.coroutines.flow.update
 import androidx.compose.runtime.Immutable
 
 import androidx.lifecycle.ViewModel
@@ -213,7 +214,7 @@ class HomeViewModel(
                     customize.observe(pid, section).map { cust -> resolveContinue(pid, h, cust) }
                 }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     private suspend fun resolveContinue(
         pid: Long,
@@ -263,7 +264,7 @@ class HomeViewModel(
     val isPreviewActive: StateFlow<Boolean> =
         combine(_heroFocused, _previewEnabled, settings.heroPreviewEnabled, _uiState) { focused, enabled, setting, state ->
             focused && enabled && setting && state.heroItems.isNotEmpty()
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun setPreviewEnabled(enabled: Boolean) {
         _previewEnabled.value = enabled
@@ -276,26 +277,26 @@ class HomeViewModel(
     fun navigateHero(index: Int) {
         val items = _uiState.value.heroItems
         if (index !in items.indices) return
-        _uiState.value = _uiState.value.copy(activeHeroIndex = index)
+        _uiState.update { current -> current.copy(activeHeroIndex = index) }
     }
 
     fun navigateTrending(index: Int) {
         val items = _uiState.value.trendingItems
         if (index !in items.indices) return
-        _uiState.value = _uiState.value.copy(activeTrendingIndex = index)
+        _uiState.update { current -> current.copy(activeTrendingIndex = index) }
         resolveTrendingExtras(items[index])
     }
 
     /** Titles stored so far while one of this profile's playlists still loads after setup; 0 once none does. */
     val libraryLoadingTitles: StateFlow<Int> = libraryLoading.titles
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Favourite ids per type, for the hero's ♥ (the same favourites Movies and Series show). */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private fun favoriteIds(type: MediaType): StateFlow<Set<Long>> = settings.activeProfileId
         .flatMapLatest { pid -> if (pid < 0) flowOf(emptyList()) else favoriteDao.observeFavoriteIds(pid, type) }
         .map { it.toSet() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     val favoriteMovieIds: StateFlow<Set<Long>> = favoriteIds(MediaType.MOVIE)
     val favoriteSeriesIds: StateFlow<Set<Long>> = favoriteIds(MediaType.SERIES)
@@ -332,7 +333,7 @@ class HomeViewModel(
                         logoUrl = MetadataImages.logo(cache?.logoPath),
                     )
                 }
-                _uiState.value = _uiState.value.copy(trendingExtras = _uiState.value.trendingExtras + (key to extras))
+                _uiState.update { current -> current.copy(trendingExtras = current.trendingExtras + (key to extras)) }
             } finally {
                 resolvingTrendingKeys.remove(key)
             }
@@ -534,9 +535,9 @@ class HomeViewModel(
                 if (_uiState.value.heroItems.none { it.homeKey == key }) return@launch
 
                 val resolved = withContext(Dispatchers.IO) { heroMetadata(item) } ?: return@launch
-                _uiState.value = _uiState.value.copy(
-                    heroMetadata = _uiState.value.heroMetadata + (key to resolved),
-                )
+                _uiState.update { current -> current.copy(
+                    heroMetadata = current.heroMetadata + (key to resolved),
+                ) }
             } finally {
                 resolvingHeroKeys.remove(key)
             }

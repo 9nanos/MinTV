@@ -3,6 +3,7 @@
 package tv.own.owntv.features.series
 
 import tv.own.owntv.core.coroutines.loggingFailures
+import kotlinx.coroutines.flow.update
 import tv.own.owntv.features.metadata.resolveSafeSeries
 import tv.own.owntv.features.metadata.cachedSafeSeriesPosters
 import tv.own.owntv.features.metadata.resolveSafeEpisode
@@ -157,7 +158,7 @@ class SeriesViewModel(
             Ctx(aps.profileId, ids, aps.sources.filter { it.id in ids }.associate { it.id to it.name })
         }
         .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, Ctx(-1L, emptyList(), emptyMap()))
+        .stateIn(scope, SharingStarted.Eagerly, Ctx(-1L, emptyList(), emptyMap()))
 
     private val folderContextKeys: StateFlow<Map<Long, String>> = ctx
         .flatMapLatest { c ->
@@ -166,7 +167,7 @@ class SeriesViewModel(
                 cats.associateBy({ it.id }, { CustomizeKeys.category(it) })
             }
         }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+        .stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     /** Contexts that actually have manual-order rows: only those folders pay the
      *  unindexable content_order join-sort; everything else stays on the plain indexed query. */
@@ -175,16 +176,16 @@ class SeriesViewModel(
             if (c.profileId < 0) flowOf(emptySet())
             else contentOrderDao.observeContextKeys(c.profileId, MediaType.SERIES).map { it.toSet() }
         }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+        .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     /** This profile's customizations for Series, null until read: the item lists wait for them. */
     private val customOnceRead: StateFlow<SectionCustomizations?> = ctx
         .flatMapLatest { c -> customize.visibleOnceRead(c.profileId, MediaType.SERIES) }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+        .stateIn(scope, SharingStarted.Eagerly, null)
 
     /** This profile's hide/rename/reorder customizations for Series. */
     private val custom: StateFlow<SectionCustomizations> = customOnceRead.filterNotNull()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SectionCustomizations())
+        .stateIn(scope, SharingStarted.Eagerly, SectionCustomizations())
     private val sealedCategoryIds: Flow<Set<Long>> = custom.map { it.sealedCategoryIds }.distinctUntilChanged()
 
     /** The user's custom combined categories with live member counts — the "Move to…" dialog's list. */
@@ -204,7 +205,7 @@ class SeriesViewModel(
                 }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** The stable key of a provider folder ([null] when the folder vanished) — the Move dialog's origin. */
     fun folderKey(id: Long): String? = folderContextKeys.value[id]
@@ -257,23 +258,23 @@ class SeriesViewModel(
                 }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /** Customizations + resolved hidden-category ids, bundled so the list pipeline takes one flow. */
     private data class CustState(val cust: SectionCustomizations, val hiddenCats: Set<Long>)
     private val custResolved: StateFlow<CustState?> = combine(customOnceRead, hiddenCategoryIds) { c, h -> c?.let { CustState(it, h) } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** List ordering for this section (Provider order vs A–Z), persisted in DataStore. */
     val sortMode: StateFlow<SettingsRepository.SortMode> = settings.sortSeries
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.SortMode.ALPHA)
+        .stateIn(scope, SharingStarted.Eagerly, SettingsRepository.SortMode.ALPHA)
 
     fun setSort(mode: SettingsRepository.SortMode) {
         scope.launch { settings.setSortSeries(mode) }
     }
 
     val viewMode: StateFlow<SettingsRepository.VodViewMode> = settings.vodViewMode
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.VodViewMode.GRID)
+        .stateIn(scope, SharingStarted.Eagerly, SettingsRepository.VodViewMode.GRID)
 
     fun toggleViewMode() {
         scope.launch {
@@ -339,7 +340,7 @@ class SeriesViewModel(
             }
             emit(SeriesMeta(s.id, cache))
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     data class SeriesMeta(val seriesId: Long, val cache: tv.own.owntv.core.database.entity.MetadataCacheEntity?)
 
@@ -355,7 +356,7 @@ class SeriesViewModel(
 
     /** Source mode — the pane/details use it to flip provider/TMDB precedence. */
     val metadataMode: StateFlow<tv.own.owntv.core.metadata.MetadataMode> = settings.metadataMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
 
     private val _openedSeries = MutableStateFlow<SeriesEntity?>(null)
     val openedSeries: StateFlow<SeriesEntity?> = _openedSeries.asStateFlow()
@@ -393,7 +394,7 @@ class SeriesViewModel(
     private var playingEpisodeRef: PlayingEpisodeRef? = null
 
     init {
-        listOf(_selectedSeries, _openedSeries).forEach { viewModelScope.clearWhenSealed(it, sealedCategoryIds) { s -> s.categoryId } }
+        listOf(_selectedSeries, _openedSeries).forEach { scope.clearWhenSealed(it, sealedCategoryIds) { s -> s.categoryId } }
         // Periodically persist the playing episode's resume position (same cadence as movies).
         // Episodes were previously *read* on play but never saved — resume never actually worked.
         // This is the crash backstop; the real saves are on pause and on leaving the player.
@@ -550,7 +551,7 @@ class SeriesViewModel(
                 }
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), defaultRail)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), defaultRail)
 
     val series: Flow<PagingData<SeriesEntity>> = combine(
         _selected, ctx, _search.map { it.trim() }.debounce(300).distinctUntilChanged(), sortMode, _listRefresh,
@@ -581,13 +582,13 @@ class SeriesViewModel(
                 }
             }
         }
-        .cachedIn(viewModelScope)
+        .cachedIn(scope)
 
     private data class Args(val key: LiveKey, val ctx: Ctx, val query: String, val sort: SettingsRepository.SortMode)
 
     val count: StateFlow<Int> = combine(_selected, ctx, hiddenCategoryIds, sealedCategoryIds) { key, c, hidden, sealed -> countFlow(key, c, hidden, sealed) }
         .flatMapLatest { it.throttleLatest() } // Cap live COUNT re-runs during bulk sync
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** The count beside every category (Stage sheet / column): one grouped query for the folders. */
     val railCounts: StateFlow<Map<LiveKey, Int>> = combine(ctx, hiddenCategoryIds, railItems, sealedCategoryIds) { c, hidden, items, sealed ->
@@ -597,7 +598,7 @@ class SeriesViewModel(
             combine(single + folders) { parts -> parts.fold(emptyMap<LiveKey, Int>()) { acc, m -> acc + m } }.throttleLatest()
         }
         .flatMapLatest { it }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Which playlist a show or category comes from (GOLD / JR), only while more than one is shown. */
     val playlistMarks: StateFlow<Map<Long, tv.own.owntv.ui.stage.PlaylistMark>> = activeProfileSources(settings, sourceDao)
@@ -605,7 +606,7 @@ class SeriesViewModel(
             if (aps.seriesSourceIds.size < 2) emptyMap()
             else aps.sources.withIndex().associate { (i, s) -> s.id to tv.own.owntv.ui.stage.PlaylistMark.of(s.name, i) }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Whether "Remove from history" has anything to remove for [series]. */
     suspend fun isInHistory(series: SeriesEntity): Boolean {
@@ -616,7 +617,7 @@ class SeriesViewModel(
     val favoriteIds: StateFlow<Set<Long>> = ctx
         .flatMapLatest { favoriteDao.observeFavoriteIds(it.profileId, MediaType.SERIES) }
         .map { it.toSet() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+        .stateIn(scope, SharingStarted.Eagerly, emptySet())
 
     /** Per show, how far into its most recently watched episode this profile is — the bar on the
      *  show's poster and list row. A finished latest episode has no entry: nothing left to resume. */
@@ -626,7 +627,7 @@ class SeriesViewModel(
             rows.filter { it.durationMs > 0 && !tv.own.owntv.features.home.WatchNextRules.isFinished(it.positionMs, it.durationMs) }
                 .associate { it.seriesId to it.positionMs.toFloat() / it.durationMs }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Bumped by [retryEpisodes] so a read that failed is subscribed again. */
     private val episodesReload = MutableStateFlow(0)
@@ -641,7 +642,7 @@ class SeriesViewModel(
                 emit(emptyList())
             }
         }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     /** Per-episode resume progress for the open series (keyed by episode id). Reactive so the UI's watched
      *  indicators, season counts, "Hide watched" filter, and "Next up" card update the instant a position
@@ -653,13 +654,13 @@ class SeriesViewModel(
                 else progressDao.observeSeriesEpisodeProgress(c.profileId, s.id)
             }
             .map { list -> list.associateBy { it.itemId } }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Episode ids in the open series that are finished (WatchNextRules: under ~3 min left, or ≥95%) — drives ✓ marks, season "x/y" counts,
      *  and the "Hide watched" filter. */
     val completedEpisodeIds: StateFlow<Set<Long>> = episodeProgress
         .map { prog -> prog.values.filter { isEpisodeCompleted(it) }.map { it.itemId }.toSet() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /** The episode to surface as the "Next up" Play card: the last-watched one if still in progress (resume),
      *  the first episode after a completed one, the first episode when nothing's been watched yet, or null
@@ -679,7 +680,7 @@ class SeriesViewModel(
                 else -> ordered.firstOrNull { it.id == lastWatched.itemId }?.id
             }
         }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** "Hide watched" toggle for the episode list (off by default). */
     private val _hideWatched = MutableStateFlow(false)
@@ -767,7 +768,7 @@ class SeriesViewModel(
         scope.launch {
             runCatching { metadata.clearSeries(series) }
             resolvedMeta.remove(series.id)
-            _cachedPosters.value = _cachedPosters.value - series.id
+            _cachedPosters.update { current -> current - series.id }
             _seriesMetaTick.value++
         }
     }
@@ -821,7 +822,7 @@ class SeriesViewModel(
                 else SeriesOrder(row.seasonsDescending, row.episodesDescending)
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SeriesOrder.DEFAULT)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SeriesOrder.DEFAULT)
 
     /** Applied immediately from the popup; writes one upserted row for the open series. */
     fun setSeriesOrder(seasonsDescending: Boolean, episodesDescending: Boolean) {
@@ -866,13 +867,13 @@ class SeriesViewModel(
             if (ep == null || show == null) null
             else EpisodeMeta(ep.id, runCatching { metadata.resolveSafeEpisode(show, ep) }.getOrNull())
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     data class EpisodeMeta(val episodeId: Long, val cache: tv.own.owntv.core.database.entity.MetadataCacheEntity?)
 
     /** Whether the episode area draws as text rows or a wall of stills. Global, see SettingsRepository. */
     val episodeViewMode: StateFlow<SettingsRepository.VodViewMode> = settings.episodeViewMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.VodViewMode.LIST)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.VodViewMode.LIST)
 
     fun setEpisodeViewMode(mode: SettingsRepository.VodViewMode) {
         scope.launch { settings.setEpisodeViewMode(mode) }
@@ -928,7 +929,7 @@ class SeriesViewModel(
                     )
                 }
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** TMDB's episode list per show id, so reopening a show (or a new provider sync) costs no request. */
     private val healthCache = java.util.concurrent.ConcurrentHashMap<Int, List<SeriesHealth.TmdbEpisode>>()
@@ -965,7 +966,7 @@ class SeriesViewModel(
                     emit(SeriesHealth.gaps(local, tmdb, checked, java.time.LocalDate.now().toString()))
                 }
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val _seasonWatches = MutableStateFlow<List<SeasonWatchItem>>(emptyList())
     /** This profile's watched seasons (C13b), for the series page's "Bevaka säsong" button. */
@@ -1062,7 +1063,7 @@ class SeriesViewModel(
 
     /** The user's resume preference (Always / Ask / Never) — the screen drives the prompt. */
     val resumeMode: StateFlow<SettingsRepository.ResumeMode> = settings.resumeMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.ResumeMode.ASK)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.ResumeMode.ASK)
 
     /** Saved resume position for [episode] (0 when none) — used by the screen to decide the prompt. */
     suspend fun savedPositionMs(episode: EpisodeEntity): Long =
@@ -1071,7 +1072,7 @@ class SeriesViewModel(
     /** Global "External player" toggle — screens must NOT open the fullscreen in-app player when on
      *  (mounting it spins up an mpv instance even though playback branched to the external app). */
     val externalPlayerOn: StateFlow<Boolean> = settings.externalPlayerSeries
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     /** Long-press "Play with external player" — always external, regardless of the global toggle. */
     /** Stalker episodes resolve to a real URL at play time (create_link, series=<ep>); anything else
@@ -1247,7 +1248,7 @@ class SeriesViewModel(
     val episodeDownloads: StateFlow<Map<Long, DownloadEntity>> = ctx
         .flatMapLatest { c -> if (c.profileId < 0) flowOf(emptyList()) else downloadManager.observe(c.profileId) }
         .map { list -> list.filter { it.mediaType == MediaType.EPISODE }.associateBy { it.itemId } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun downloadEpisode(episode: EpisodeEntity) {
         val show = _openedSeries.value
@@ -1272,7 +1273,7 @@ class SeriesViewModel(
 
     /** Whether the profile in use may download; every Download button follows it. */
     val downloadsAllowed: StateFlow<Boolean> =
-        settings.activeDownloadsAllowed.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        settings.activeDownloadsAllowed.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
 
     /** A whole show or season waiting for the user to confirm it, with how many episodes that is. */
     data class BulkDownloadAsk(val series: SeriesEntity, val season: Int?, val episodes: Int)
@@ -1509,7 +1510,7 @@ class SeriesViewModel(
     // "Remember last category — Series" (Settings → Browsing & lists, on by default), each profile its own.
     // Only a category the user picks is saved; the restore runs at start and again after each profile or
     // playlist switch, as this view model outlives both. Declared LAST so railItems is already assigned.
-    private val categoryMemory = tv.own.owntv.features.live.LiveCategoryMemory(viewModelScope) {
+    private val categoryMemory = tv.own.owntv.features.live.LiveCategoryMemory(scope) {
         settings.setLastSeriesCategory(it.serialize())
     }
 

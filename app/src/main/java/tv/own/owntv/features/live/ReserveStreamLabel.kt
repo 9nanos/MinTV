@@ -66,8 +66,12 @@ internal fun ReserveStreamSwitcher(
         }
     }
 
-    /** Remembers why [playing] failed (F9), then tunes its next version, steadiest first, if this run has one left. */
-    suspend fun switchFrom(playing: ChannelEntity, why: ReliabilityEvent) {
+    // An error, a long stall and a frozen picture are watched by three collectors, and one bad moment can
+    // trip two of them at once. Each would read the same session before either advanced it and tune a
+    // different version: two switches racing, and the hop limit spent twice. One switch at a time.
+    val oneSwitch = remember(id) { OneAtATime() }
+
+    suspend fun switchNow(playing: ChannelEntity, why: ReliabilityEvent) {
         val run = session?.takeIf { it.owns(playing.id) } ?: ReserveStream.start(playing.id)
         val all = try { versions(playing) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
         val ordered = withContext(Dispatchers.IO) {
@@ -75,19 +79,22 @@ internal fun ReserveStreamSwitcher(
             val now = System.currentTimeMillis()
             ChannelReliability.order(all) { reliability.score(it, now) }
         }
-        val target = ReserveStream.next(run, ordered.map { it.id }, reserveMemory.held(run.originId)) ?: return
+        val target = ReserveStream.next(run, ordered.map { it.id }, reserveMemory.held(run.originId), playing.id) ?: return
         session = ReserveStream.advance(run, target)
         tune(all.first { it.id == target })
         label = true
     }
 
+    /** Remembers why [playing] failed (F9), then tunes its next version, steadiest first, if this run has one left. */
+    suspend fun switchFrom(playing: ChannelEntity, why: ReliabilityEvent) = oneSwitch.run { switchNow(playing, why) }
+
     LaunchedEffect(id, tunedLive) {
         val playing = channel ?: return@LaunchedEffect
         if (!tunedLive) return@LaunchedEffect
         player.error.collectLatest { failure ->
-            if (!ReserveStream.switches(failure)) return@collectLatest
+            if (!ReserveStream.switchesWhenOnline(failure, connectivity.isOnlineNow())) return@collectLatest
             delay(ReserveStream.SETTLE_MS)
-            if (player.error.value != failure) return@collectLatest
+            if (player.error.value != failure || !ReserveStream.switchesWhenOnline(failure, connectivity.isOnlineNow())) return@collectLatest
             switchFrom(playing, ReliabilityEvent.FAIL)
         }
     }

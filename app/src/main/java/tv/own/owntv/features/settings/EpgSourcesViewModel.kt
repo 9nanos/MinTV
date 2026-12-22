@@ -1,6 +1,7 @@
 package tv.own.owntv.features.settings
 
 import tv.own.owntv.core.coroutines.loggingFailures
+import kotlinx.coroutines.flow.update
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.NonCancellable
@@ -46,11 +47,11 @@ class EpgSourcesViewModel(
     data class PlaylistEpg(val name: String, val url: String)
 
     val sources: StateFlow<List<EpgSource>> =
-        store.sources.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        store.sources.stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Per-source EPG auto-refresh selection (Off / Startup / staleness threshold). */
     val autoRefresh: StateFlow<Map<Long, EpgRefresh>> = settings.epgAutoRefresh
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun setAutoRefresh(source: EpgSource, refresh: EpgRefresh) {
         scope.launch { settings.setEpgAutoRefresh(source.id, refresh) }
@@ -58,7 +59,7 @@ class EpgSourcesViewModel(
 
     /** EPG sources whose own `<icon src>` logos replace the playlist's channel logos. */
     val useLogos: StateFlow<Set<Long>> = settings.epgUseLogos
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     fun setUseLogos(source: EpgSource, enabled: Boolean) {
         scope.launch { settings.setEpgUseLogos(source.id, enabled) }
@@ -110,7 +111,7 @@ class EpgSourcesViewModel(
         if (source.id in _deletingIds.value) return
         scope.launchCatching(TAG) {
             epgSyncScheduler.cancelSync(source.id)
-            _deletingIds.value = _deletingIds.value + source.id
+            _deletingIds.update { current -> current + source.id }
             try {
                 // NonCancellable + DB-clear-BEFORE-store-remove: a big EPG (100k+ programmes) can take a
                 // while to delete. If the user leaves the screen mid-delete, finish anyway — otherwise the
@@ -121,7 +122,7 @@ class EpgSourcesViewModel(
                     store.remove(source.id)
                 }
             } finally {
-                _deletingIds.value = _deletingIds.value - source.id
+                _deletingIds.update { current -> current - source.id }
             }
         }
     }
