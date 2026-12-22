@@ -1,5 +1,6 @@
 package tv.own.owntv.features.series
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -60,7 +61,7 @@ internal fun SeriesOnAirRemindButton(airing: ProgrammeSearchResult) {
     val settings: tv.own.owntv.core.settings.SettingsRepository = koinInject()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val profileId by settings.activeProfileId.collectAsState(initial = -1L)
-    val reminders by androidx.compose.runtime.remember(profileId) { manager.observe(profileId) }
+    val reminders by androidx.compose.runtime.remember(profileId) { manager.observe(profileId).loggingReadFailures(ON_AIR_TAG) }
         .collectAsState(initial = emptyList())
     val existing = tv.own.owntv.features.epg.GuideReminders.find(reminders, airing.channel, airing.programme)
     StageButton(
@@ -79,3 +80,6 @@ internal fun SeriesOnAirRemindButton(airing: ProgrammeSearchResult) {
         icon = OwnTVIcon.BELL, iconFilled = existing != null, height = 60.mpx, textSize = 20,
     )
 }
+
+/** Log tag for the reminders read behind the button (B28). */
+private const val ON_AIR_TAG = "SeriesOnAirButton"
