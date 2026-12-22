@@ -66,8 +66,12 @@ internal fun ReserveStreamSwitcher(
         }
     }
 
-    /** Remembers why [playing] failed (F9), then tunes its next version, steadiest first, if this run has one left. */
-    suspend fun switchFrom(playing: ChannelEntity, why: ReliabilityEvent) {
+    // An error, a long stall and a frozen picture are watched by three collectors, and one bad moment can
+    // trip two of them at once. Each would read the same session before either advanced it and tune a
+    // different version: two switches racing, and the hop limit spent twice. One switch at a time.
+    val oneSwitch = remember(id) { OneAtATime() }
+
+    suspend fun switchNow(playing: ChannelEntity, why: ReliabilityEvent) {
         val run = session?.takeIf { it.owns(playing.id) } ?: ReserveStream.start(playing.id)
         val all = try { versions(playing) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
         val ordered = withContext(Dispatchers.IO) {
@@ -80,6 +84,9 @@ internal fun ReserveStreamSwitcher(
         tune(all.first { it.id == target })
         label = true
     }
+
+    /** Remembers why [playing] failed (F9), then tunes its next version, steadiest first, if this run has one left. */
+    suspend fun switchFrom(playing: ChannelEntity, why: ReliabilityEvent) = oneSwitch.run { switchNow(playing, why) }
 
     LaunchedEffect(id, tunedLive) {
         val playing = channel ?: return@LaunchedEffect

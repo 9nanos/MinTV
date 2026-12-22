@@ -66,6 +66,11 @@ med PR-nummer.
 - [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
   med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
   via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
+- [x] **B29c (P1)** Delat tillstånd i appen: de 16 ställen där en `MutableStateFlow` ändrades utifrån
+  sitt eget värde i två steg (Hem, Guiden, Film/Serier, Inställningar) använder `update {}`. Vakt:
+  `StateFlowReadModifyWriteGuardTest` (appen; Core har samma vakt i B29b). Reservströmmen (F3) kunde byta
+  två gånger på en gång när ett fel och ett långt hack kom samtidigt; nu ett byte i taget (`OneAtATime`,
+  test `OneAtATimeTest`).
 
 ## Spår C – Funktioner
 

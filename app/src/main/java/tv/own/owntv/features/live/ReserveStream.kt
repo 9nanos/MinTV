@@ -100,3 +100,18 @@ internal class StallWatch(private val tunedAt: Long) {
         const val REPEATS = 3
     }
 }
+
+/**
+ * Runs one block at a time and drops a call that arrives while one is running, instead of queueing it:
+ * the second reason to switch away from a stream is already being acted on (B29c).
+ */
+internal class OneAtATime {
+    private val busy = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    /** Runs [block] unless another call is still running; returns false when it was dropped. */
+    suspend fun run(block: suspend () -> Unit): Boolean {
+        if (!busy.compareAndSet(false, true)) return false
+        try { block() } finally { busy.set(false) }
+        return true
+    }
+}
