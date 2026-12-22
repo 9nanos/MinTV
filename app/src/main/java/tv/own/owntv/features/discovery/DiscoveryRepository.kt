@@ -297,7 +297,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         if (access.profileId != profile || folder.sourceId !in allowed) return@withContext false
         val actual = db.categoryDao().getById(folder.id) ?: return@withContext false
         actual.sourceId == folder.sourceId && actual.mediaType == media && CustomizeKeys.category(actual) == folder.stableKey &&
-            folder.stableKey !in customize.observe(profile, media).first().hiddenCategories &&
+            folder.stableKey !in customize.observeVisible(profile, media).first().hiddenCategories &&
             tv.own.owntv.core.content.AdultCategoryClassifier.allows(profile, actual.id, db.profileDao(), db.categoryDao()) &&
             settings.activeProfileIdNow() == profile
     }

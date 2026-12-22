@@ -50,7 +50,9 @@ internal class MinTvSportRows(
     private val clock: () -> Long = System::currentTimeMillis,
     private val onPlay: (ChannelEntity, List<ChannelEntity>) -> Unit,
 ) : SportsTopRows {
-    override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty()
+    // Followed teams count without a game: their row then says there is none in the guide (and how far it
+    // reaches). Without sports channels the whole block used to vanish, so a quiet week looked like a fault.
+    override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty() || !teamNames.isNullOrEmpty()
 
     /** The card the entry goes to: the one last focused (back from the player), else the first one. */
     private val entryKey: String get() = lastFocused.takeIf { k ->

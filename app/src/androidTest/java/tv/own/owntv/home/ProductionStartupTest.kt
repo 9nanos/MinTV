@@ -932,4 +932,289 @@ class ProductionStartupTest {
             instrumentation.sendStatus(0, status)
         }
     }
+
+    /**
+     * F10 by remote only: a followed show that is in tonight's guide gets "21:00 på SVT2" and "Påminn mig" on
+     * its page. Both are reached with ◀▶ from wherever the page puts focus, OK on the reminder keeps focus
+     * there, Back returns to the card that opened the page, and the airing button leads to the TV tab.
+     * Buttons are found by their tags and focus by stepping, never by position, so a new layout keeps the test.
+     * Runs last in the production script: it adds a favourite and a guide row the other cases do not expect.
+     */
+    @Test fun remoteOnlySeriesPageReachesTonightsAiring(): Unit = runBlocking {
+        assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
+        val now = System.currentTimeMillis()
+        db.favoriteDao().add(FavoriteEntity(profileId = 7, mediaType = MediaType.SERIES, itemId = 6001))
+        // Only a favourite: a started show is left out of "On TV tonight" and Mine, so its only card would be
+        // Continue watching.
+        db.progressDao().clear(7, MediaType.EPISODE, 6002)
+        // After "Syntetiskt nästa program 2" on the same channel; the fixture's +60 min offset makes it later still.
+        db.epgDao().upsertProgrammes(listOf(EpgProgrammeEntity(sourceId = 101, epgChannelId = "missing-guide-2",
+            startMs = now + 45 * 60_000, stopMs = now + 105 * 60_000, title = "Syntetisk serie")))
+        val intent = app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!
+        ActivityScenario.launch<MainActivity>(intent).use { _ ->
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            compose.waitUntil(30_000) { runCatching { compose.onNodeWithTag("top-HOME").assertIsFocused(); true }.getOrDefault(false) }
+            val trace = StringBuilder()
+            val tabs = listOf("HOME", "TV", "SPORT", "MOVIES", "SERIES", "PROFILE")
+            fun focused() = compose.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false)
+            fun focusedTag(): String {
+                var node = focused().singleOrNull()
+                while (node != null) {
+                    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.let { return it }
+                    node = node.parent
+                }
+                return "?"
+            }
+            fun focusedText(): String = compose.onAllNodes(isFocused()).fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .joinToString { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString().orEmpty() }
+            fun selectedTab(): String? = tabs.firstOrNull { tab ->
+                compose.onAllNodes(hasTestTag("top-$tab") and isSelected()).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            }
+            fun fail(message: String): Nothing =
+                throw AssertionError("$message\nFOKUS NU: ${focusedTag()} '${focusedText().take(40)}'\nSPÅR:\n$trace")
+            fun press(code: Int) {
+                compose.waitForIdle()
+                instrumentation.sendKeyDownUpSync(code)
+                compose.waitForIdle()
+                runCatching { compose.waitUntil(3_000) { focused().size == 1 } }
+                val name = KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
+                trace.append("$name → ${focusedTag()} '${focusedText().take(40)}' [vald: ${selectedTab()}]\n")
+                if (focused().size != 1) fail("Fokus tappades efter $name")
+            }
+            fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            fun showCard() = focusedTag().startsWith("vod-") && !focusedTag().startsWith("vod-resume") && "Syntetisk serie" in focusedText()
+            /**
+             * Steps ▶ and then ◀ along the focused row until [tag] has focus; if it is not there, ▲ to the row
+             * above and again. The page may open on an episode, under its buttons.
+             */
+            fun stepTo(tag: String) {
+                repeat(4) {
+                    repeat(6) { if (focusedTag() == tag) return; press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+                    repeat(10) { if (focusedTag() == tag) return; press(KeyEvent.KEYCODE_DPAD_LEFT) }
+                    if (focusedTag() == tag) return
+                    press(KeyEvent.KEYCODE_DPAD_UP)
+                    if (selectedTab() != "SERIES" || focusedTag().startsWith("top-")) fail("▲ lämnade seriesidan innan $tag nåddes")
+                }
+                if (focusedTag() != tag) fail("$tag går inte att nå med ◀▶▲ från sidans första fokus")
+            }
+            fun openShow() {
+                press(KeyEvent.KEYCODE_DPAD_CENTER)
+                runCatching { compose.waitUntil(10_000) { exists("series-onair") } }
+                    .onFailure { fail("Seriesidan visar ingen tablåknapp fast serien går ikväll") }
+                compose.waitForIdle()
+                trace.append("seriesidan: ${focusedTag()} '${focusedText().take(40)}'\n")
+            }
+
+            // 1. Header to Serier, ▼ in, and ▼ until the show's own card (not Continue watching) has focus.
+            repeat(tabs.indexOf("SERIES")) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            if (focusedTag() != "top-SERIES") fail("Toppraden nådde inte Serier")
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            if (selectedTab() != "SERIES") fail("▼ öppnade inte Serier")
+            runCatching { compose.waitUntil(15_000) { compose.onAllNodes(hasText("Syntetisk serie", substring = true))
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).size >= 2 } }
+            repeat(5) { if (!showCard()) press(KeyEvent.KEYCODE_DPAD_DOWN) }
+            if (!showCard()) fail("Seriens kort i Serier nås inte med ▼")
+            val card = focusedTag()
+
+            // 2. The airing and its reminder are buttons on the page; OK on the reminder toggles it in place.
+            openShow()
+            stepTo("series-onair")
+            press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            if (focusedTag() != "series-onair-remind") fail("▶ från tablåknappen når inte Påminn mig")
+            val before = focusedText()
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(5_000) { focusedText() != before } }
+            if (focusedTag() != "series-onair-remind" || focusedText() == before) fail("OK på Påminn mig ändrade inget eller tappade fokus")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(5_000) { focusedText() == before } }
+            if (focusedTag() != "series-onair-remind") fail("Andra OK på Påminn mig tappade fokus")
+
+            // 3. Back closes the page in one press, onto the card that opened it.
+            press(KeyEvent.KEYCODE_BACK)
+            runCatching { compose.waitUntil(3_000) { focusedTag() == card } }
+            if (focusedTag() != card || selectedTab() != "SERIES") fail("Tillbaka från seriesidan landar inte på kortet $card")
+
+            // 4. The airing button goes to the TV tab; Back from there reaches the tab row.
+            openShow()
+            stepTo("series-onair")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(5_000) { selectedTab() == "TV" && focused().size == 1 } }
+            trace.append("efter tablåknappen: ${focusedTag()} '${focusedText().take(40)}' [vald: ${selectedTab()}]\n")
+            if (selectedTab() != "TV") fail("Tablåknappen öppnade inte TV-fliken")
+            var backs = 0
+            while (focusedTag() != "top-TV" && backs < 2) { press(KeyEvent.KEYCODE_BACK); backs++ }
+            if (focusedTag() != "top-TV") fail("Tillbaka från kanalen når inte TV-fliken")
+            val status = android.os.Bundle().apply { putString("stream", "\nFJÄRRKONTROLLSPÅR (serie i tablån)\n$trace") }
+            instrumentation.sendStatus(0, status)
+        }
+    }
+
+    /**
+     * Fråga MinTV (F7b) by remote: a wish typed in Search ("bra filmer från 90-talet") puts its answer first,
+     * under its own heading. Keyboard Search moves focus onto that answer, OK opens it in Film, and Back
+     * returns to the same row in Search, then to the field, then out to the top row. Only the query itself is
+     * typed (as on the TV keyboard); every other step is a key. Runs last: it adds a title to the catalogue.
+     */
+    @Test fun remoteOnlyAskMinTvAnswerOpensAndReturns(): Unit = runBlocking {
+        assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
+        // No TMDB: the year and rating on the playlist row are enough for "good films from the 90s".
+        db.movieDao().insertAll(listOf(MovieEntity(id = 5003, sourceId = 101, name = "Syntetisk nittiotalsfilm",
+            streamUrl = "http://127.0.0.1:9/movie/3", year = 1994, rating = 8.2)))
+        val answer = "search-row-m5003"
+        val intent = app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            compose.waitUntil(30_000) { runCatching { compose.onNodeWithTag("top-HOME").assertIsFocused(); true }.getOrDefault(false) }
+            val trace = StringBuilder()
+            fun focused() = compose.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false)
+            fun focusedTag(): String {
+                var node = focused().singleOrNull()
+                while (node != null) {
+                    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.let { return it }
+                    node = node.parent
+                }
+                return "?"
+            }
+            fun selected(tab: String) = compose.onAllNodes(hasTestTag("top-$tab") and isSelected())
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            fun fail(message: String): Nothing = throw AssertionError("$message\nFOKUS NU: ${focusedTag()}\nSPÅR:\n$trace")
+            fun press(code: Int) {
+                compose.waitForIdle()
+                instrumentation.sendKeyDownUpSync(code)
+                compose.waitForIdle()
+                runCatching { compose.waitUntil(3_000) { focused().size == 1 } }
+                trace.append("${KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")} → ${focusedTag()}\n")
+                if (focused().size != 1) fail("Fokus tappades")
+            }
+
+            // 1. The top row's Search button, then ▼ to the field.
+            repeat(10) { if (focusedTag() != "header-search") press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            if (focusedTag() != "header-search") fail("Sökknappen i toppraden nås inte med ▶")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            if (focusedTag() != "search-field") fail("▼ från Sök når inte sökfältet")
+
+            // 2. The wish is typed; its answer leads under the Fråga MinTV heading.
+            val field = compose.onNode(hasSetTextAction() and (hasTestTag("search-field") or hasAnyAncestor(hasTestTag("search-field"))))
+            field.performTextInput("bra filmer från 90-talet")
+            runCatching { compose.waitUntil(10_000) { compose.onAllNodesWithTag(answer).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() } }
+                .onFailure { fail("Fråga MinTV gav inget svar på \"bra filmer från 90-talet\"") }
+            var heading = ""
+            scenario.onActivity { heading = it.getString(R.string.mintv_ask_heading) }
+            if (compose.onAllNodesWithText(heading).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty())
+                fail("Svaret står inte under rubriken $heading")
+            field.performImeAction()
+            runCatching { compose.waitUntil(3_000) { focusedTag() == answer } }
+            trace.append("Sök på tangentbordet → ${focusedTag()}\n")
+            if (focusedTag() != answer) fail("Sök på tangentbordet flyttar inte fokus till första svaret")
+
+            // 3. OK opens the film in Film; Back comes back to the same answer.
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(5_000) { selected("MOVIES") } }
+            if (!selected("MOVIES")) fail("OK på svaret öppnade inte Film")
+            press(KeyEvent.KEYCODE_BACK)
+            runCatching { compose.waitUntil(5_000) { focusedTag() == answer } }
+            if (focusedTag() != answer) fail("Tillbaka från filmen landar inte på svaret i Sök")
+
+            // 4. Back clears the wish onto the field. The wish is now a recent search: picking it with ▼ and OK
+            //    lands on its answer again, never on the top row (beta 3: focus fell to Hem, ▼ scrolled Home).
+            press(KeyEvent.KEYCODE_BACK)
+            if (focusedTag() != "search-field") fail("Tillbaka från svaren landar inte i sökfältet")
+            repeat(12) { if (focusedTag() != "search-recent") press(KeyEvent.KEYCODE_DPAD_DOWN) }
+            if (focusedTag() != "search-recent") fail("Senaste sökningar nås inte med ▼ från sökfältet")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(10_000) { focusedTag() == answer } }
+            trace.append("senaste sökning → ${focusedTag()}\n")
+            if (focusedTag() != answer) fail("En vald senaste sökning landar inte på sitt första svar")
+            press(KeyEvent.KEYCODE_BACK)
+            if (focusedTag() != "search-field") fail("Tillbaka från den senaste sökningens svar landar inte i sökfältet")
+            var backs = 0
+            while (!focusedTag().startsWith("top-") && !focusedTag().startsWith("header-") && backs < 2) { press(KeyEvent.KEYCODE_BACK); backs++ }
+            if (!focusedTag().startsWith("top-") && !focusedTag().startsWith("header-")) fail("Tillbaka från sökfältet når inte toppraden")
+            val status = android.os.Bundle().apply { putString("stream", "\nFJÄRRKONTROLLSPÅR (Fråga MinTV)\n$trace") }
+            instrumentation.sendStatus(0, status)
+        }
+    }
+
+    /**
+     * Lagsidan by remote (release checklist, "D-pad"): a Färjestad game on air now is a card in Sport › Mina lag
+     * på TV, reached with ▼ from the tab. OK plays its channel and Back from the player lands on the same card;
+     * ▲ goes to the sports channel row and ▼ back to the game. Runs last: it adds a sports channel, a game and
+     * Färjestad to the followed teams.
+     */
+    @Test fun remoteOnlyTeamGamePlaysAndReturnsToItsCard(): Unit = runBlocking {
+        assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
+        val now = System.currentTimeMillis()
+        val template = db.channelDao().getById(101001)!!
+        db.channelDao().insertAll(listOf(template.copy(id = 101099, remoteId = "synthetic-tv4-hockey", name = "TV4 Hockey HD",
+            epgChannelId = "synthetic-tv4hockey", streamUrl = "http://127.0.0.1:9/channel/hockey", logoUrl = null)))
+        // On air whether or not the fixture's +60 min guide offset is applied to it.
+        db.epgDao().upsertProgrammes(listOf(EpgProgrammeEntity(sourceId = 101, epgChannelId = "synthetic-tv4hockey",
+            startMs = now - 90 * 60_000, stopMs = now + 90 * 60_000, title = "SHL: Färjestad BK – Frölunda HC")))
+        val teams = GlobalContext.get().get<SportsPreferences>()
+        teams.save(7, teams.read(7).let { it.copy(teamIds = (it.teamIds + SportsCatalog.farjestadId).distinct()) })
+        val intent = app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!
+        ActivityScenario.launch<MainActivity>(intent).use { _ ->
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            compose.waitUntil(30_000) { runCatching { compose.onNodeWithTag("top-HOME").assertIsFocused(); true }.getOrDefault(false) }
+            val trace = StringBuilder()
+            fun focused() = compose.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false)
+            fun focusedTag(): String {
+                var node = focused().singleOrNull()
+                while (node != null) {
+                    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.let { return it }
+                    node = node.parent
+                }
+                return "?"
+            }
+            fun focusedText(): String = compose.onAllNodes(isFocused()).fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .joinToString { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString().orEmpty() }
+            fun fail(message: String): Nothing =
+                throw AssertionError("$message\nFOKUS NU: ${focusedTag()} '${focusedText().take(40)}'\nSPÅR:\n$trace")
+            fun press(code: Int, strict: Boolean = true) {
+                compose.waitForIdle()
+                instrumentation.sendKeyDownUpSync(code)
+                compose.waitForIdle()
+                runCatching { compose.waitUntil(3_000) { focused().size == 1 } }
+                trace.append("${KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")} → ${focusedTag()} '${focusedText().take(40)}'\n")
+                if (strict && focused().size != 1) fail("Fokus tappades")
+            }
+            fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            val game = "sport-teamtv-0"
+
+            // 1. Sport, ▼ in, ▼ until the game card has focus.
+            repeat(2) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            if (focusedTag() != "top-SPORT") fail("Toppraden nådde inte Sport")
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            runCatching { compose.waitUntil(15_000) { exists(game) } }.onFailure { fail("Färjestads match i guiden blev inget kort i Mina lag på TV") }
+            repeat(3) { if (focusedTag() != game) press(KeyEvent.KEYCODE_DPAD_DOWN) }
+            if (focusedTag() != game) fail("Matchkortet nås inte med ▼ från Sport")
+            if ("Färjestad" !in focusedText()) fail("Matchkortet visar inte Färjestad")
+
+            // 2. OK plays the channel; Back from the player lands on the same card.
+            press(KeyEvent.KEYCODE_DPAD_CENTER, strict = false)
+            runCatching { compose.waitUntil(5_000) { !exists("sport-scores") } }
+            trace.append("spelaren öppen: ${!exists("sport-scores")}\n")
+            if (exists("sport-scores")) fail("OK på matchkortet startade ingen uppspelning")
+            var backs = 0
+            while (focusedTag() != game && backs < 2) {
+                press(KeyEvent.KEYCODE_BACK, strict = false); backs++
+                runCatching { compose.waitUntil(5_000) { focusedTag() == game } }
+            }
+            if (focusedTag() != game) fail("Tillbaka från spelaren landar inte på matchkortet")
+
+            // 3. ▲ to the sports channel row and ▼ back onto the game; Back reaches the tab.
+            press(KeyEvent.KEYCODE_DPAD_UP)
+            if (!focusedTag().startsWith("sport-live-")) fail("▲ från matchen når inte sportkanalernas rad")
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            if (focusedTag() != game) fail("▼ tillbaka landar inte på matchkortet")
+            press(KeyEvent.KEYCODE_BACK)
+            if (focusedTag() != "top-SPORT") fail("Tillbaka från Lagsidan når inte Sport-fliken på ett tryck")
+            val status = android.os.Bundle().apply { putString("stream", "\nFJÄRRKONTROLLSPÅR (Lagsidan)\n$trace") }
+            instrumentation.sendStatus(0, status)
+        }
+    }
 }
