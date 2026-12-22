@@ -734,9 +734,9 @@ private fun PosterPanel(info: VodTitleInfo, series: Boolean, modifier: Modifier 
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .drawBehind { drawBoxShadow(videoShadow, 80.mpx.toPx(), videoR.toPx(), dy = 30.mpx.toPx()) }
+                .then(if (tv.own.owntv.ui.theme.SolidPage.ENABLED) Modifier else Modifier.drawBehind { drawBoxShadow(videoShadow, 80.mpx.toPx(), videoR.toPx(), dy = 30.mpx.toPx()) })
                 .clip(RoundedCornerShape(videoR))
-                .background(Color.Black),
+                .background(if (tv.own.owntv.ui.theme.SolidPage.ENABLED) tv.own.owntv.features.home.MinTvCard else Color.Black),
         ) {
             val frameH = maxHeight
             val posterUrl = info.posterUrl
@@ -746,8 +746,11 @@ private fun PosterPanel(info: VodTitleInfo, series: Boolean, modifier: Modifier 
                     alignment = BiasAlignment(0f, -0.4f), modifier = Modifier.fillMaxSize(),
                 )
             } else if (!posterUrl.isNullOrBlank()) {
-                BlurredPoster(url = posterUrl, modifier = Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
+                // Min TV: the sharp poster on the plain card; no blurred copy behind it (Chromecast budget, no haze).
+                if (!tv.own.owntv.ui.theme.SolidPage.ENABLED) {
+                    BlurredPoster(url = posterUrl, modifier = Modifier.fillMaxSize())
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
+                }
                 AsyncImage(
                     model = posterUrl, contentDescription = null, contentScale = ContentScale.Fit,
                     modifier = Modifier.align(Alignment.TopEnd).padding(end = 40.mpx, top = 36.mpx).height(frameH - 72.mpx).clip(RoundedCornerShape(14.mpx)),

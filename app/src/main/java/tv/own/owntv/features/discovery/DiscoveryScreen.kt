@@ -171,8 +171,8 @@ internal fun DiscoveryScreen(type: MetadataType, continuation: List<LauncherCont
             TvText(stringResource(if (type == MetadataType.MOVIE) R.string.common_nav_movies else R.string.common_nav_series), Modifier.weight(1f), size = 36, bold = true)
             HomeButton(stringResource(if (type == MetadataType.MOVIE) R.string.mintv_all_movies else R.string.mintv_all_series), onLibrary, Modifier.focusRequester(header).testTag("discovery-all-library"))
         }
-        if (shelf.failed || shelf.bounded) TvText(stringResource(R.string.mintv_discovery_fallback), color = MinTvMuted, size = 18, lines = 2)
-        if (shelf.rows.any { it.folder != null }) TvText(stringResource(R.string.mintv_provider_folders_hint), color = MinTvMuted, size = 18, lines = 2)
+        // One plain line when film data is missing; no explanation of folders or data sources.
+        if (shelf.failed || shelf.bounded) TvText(stringResource(R.string.mintv_discovery_fallback), color = MinTvMuted, size = 20, lines = 1)
         LazyColumn(state = list, verticalArrangement = Arrangement.spacedBy(24.mpx), contentPadding = PaddingValues(bottom = 32.mpx)) {
             shelf.hero?.let { hero -> item(key = "featured") {
                 val key = "hero:${hero.card.stableKey}"
