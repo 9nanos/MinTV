@@ -86,4 +86,11 @@ class StallWatchTest {
         assertEquals(StallWatch.OPENING_STALL_MS, watch.longStallMs(t0 + 1_000))
         assertEquals(StallWatch.LONG_STALL_MS, watch.longStallMs(t0 + 30_000))
     }
+
+    @Test fun aLostConnectionSwitchesOnlyWhileTheBoxIsOnline() {
+        assertTrue(ReserveStream.switchesWhenOnline(PlaybackFailure.LostConnection, online = true))
+        assertFalse(ReserveStream.switchesWhenOnline(PlaybackFailure.LostConnection, online = false))
+        assertTrue(ReserveStream.switchesWhenOnline(PlaybackFailure.Channel, online = false))
+        assertFalse(ReserveStream.switchesWhenOnline(PlaybackFailure.AccountInUse, online = true))
+    }
 }

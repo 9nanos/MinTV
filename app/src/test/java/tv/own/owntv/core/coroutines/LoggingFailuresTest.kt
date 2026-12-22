@@ -4,6 +4,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -48,5 +53,43 @@ class LoggingFailuresTest {
 
         assertTrue(job.isCancelled)
         assertTrue(logged.isEmpty())
+    }
+
+    @Test
+    fun `a stateIn whose database read throws is logged and keeps its last value`() = runTest {
+        val logged = mutableListOf<Throwable>()
+        val base = screenScope()
+        val scope = base.loggingFailures("Test") { _, error -> logged += error }
+        val boom = IllegalStateException("database disk image is malformed")
+        val rows = MutableStateFlow(1)
+
+        // B27: a screen's StateFlow over a Room query. The read fails on the second value.
+        val shown = rows.map { if (it == 2) throw boom else it * 10 }.stateIn(scope, SharingStarted.Eagerly, 0)
+        advanceUntilIdle()
+        assertEquals(10, shown.value)
+        rows.value = 2
+        advanceUntilIdle()
+
+        assertEquals(listOf<Throwable>(boom), logged)
+        assertEquals("the screen keeps what it showed", 10, shown.value)
+        var ranAfter = false
+        scope.launch { ranAfter = true }
+        advanceUntilIdle()
+        assertTrue("the screen's other work still runs", ranAfter)
+        base.cancel()
+    }
+
+    @Test
+    fun `a flow that fails before its first value leaves the initial value`() = runTest {
+        val logged = mutableListOf<Throwable>()
+        val base = screenScope()
+        val scope = base.loggingFailures("Test") { _, error -> logged += error }
+
+        val shown = flow<Int> { throw IllegalStateException("no such table") }.stateIn(scope, SharingStarted.Eagerly, -1)
+        advanceUntilIdle()
+
+        assertEquals(-1, shown.value)
+        assertEquals(1, logged.size)
+        base.cancel()
     }
 }
