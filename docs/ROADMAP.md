@@ -140,8 +140,11 @@ med PR-nummer.
   `EveningChannelStore` på IO först när guidens egen laddning är klar. OK på filmen som går
   nu startar kanalen som i fliken (session, beräknad position, spelaren som film); OK på
   andra program gör ingenting, ingen meny eller dagsida. Test: `EveningScheduleWindowTest`,
-  `GuideEveningRowsTest`. Kvar: fokus tillbaka på kvällsraden efter spelaren i guiden,
-  D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
+  `GuideEveningRowsTest`. Del 6 (QA): Tillbaka från spelaren när filmen startades från en
+  kvällsrad i guiden landar fokus på samma kvällsrad (via `EveningPlayback.lastPlayedKey`)
+  och cellen som går nu; fokus på kvällsrad följer nyckeln, inte index, så en omladdning med
+  annat antal kanaler flyttar inte fokus fel (`guideEveningRowIndex`, `guideFocusIndex`, test
+  `GuideEveningRowsTest`). Kvar: D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
   (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
