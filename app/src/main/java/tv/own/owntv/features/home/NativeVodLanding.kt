@@ -53,12 +53,16 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
     val movie = data.type == MetadataType.MOVIE
     val resumes = data.resumes.take(6)
     val empty = resumes.isEmpty() && data.rows.isEmpty()
+    // Redesign step 3: with "My movies/series" on the page, continue-watching posters open that row instead
+    // of a row of their own, so the same title never stands in two rows and a discovery shelf fits above the fold.
+    val mine = data.rows.firstOrNull { it.kind == DiscoveryKind.MINE }?.takeIf { resumes.isNotEmpty() }
     val rows = buildList {
         // Not a horizontal rail: an unattached LazyListState would make the row navigation wait for a first layout forever.
         if (empty) add(NativeRow(VOD_SEARCH_KEY, listOf(VOD_SEARCH_KEY), horizontalRail = false))
-        if (resumes.isNotEmpty()) add(NativeRow("vod-continue", resumes.map { "vod-resume-${it.key}" }))
+        if (resumes.isNotEmpty() && mine == null) add(NativeRow("vod-continue", resumes.map { "vod-resume-${it.key}" }))
         data.rows.forEach { row ->
-            add(NativeRow(vodRowId(row), row.cards.map { vodCardKey(row, it) } + listOfNotNull(vodAllKey(row).takeIf { row.opensAll() })))
+            val lead = if (row === mine) resumes.map { "vod-resume-${it.key}" } else emptyList()
+            add(NativeRow(vodRowId(row), lead + row.cards.map { vodCardKey(row, it) } + listOfNotNull(vodAllKey(row).takeIf { row.opensAll() })))
         }
     }
     val nav = rememberNativeRowsNavigation(rows, data.profile, first, onEntry, onHeader)
@@ -79,7 +83,7 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                         onSearch, nav.item(VOD_SEARCH_KEY).testTag(VOD_SEARCH_KEY))
                 }
             }
-            if (resumes.isNotEmpty()) item(key = "vod-continue") {
+            if (resumes.isNotEmpty() && mine == null) item(key = "vod-continue") {
                 Column(verticalArrangement = Arrangement.spacedBy(12.mpx)) {
                     TvText(stringResource(R.string.search_continue), size = 26, bold = true)
                     LazyRow(state = nav.rails.getValue("vod-continue"), horizontalArrangement = Arrangement.spacedBy(18.mpx), contentPadding = PaddingValues(5.mpx)) {
@@ -95,6 +99,9 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                     // Design review: the instruction lives above the row, never under each card, so OK is never read as "play".
                     if (row.kind == DiscoveryKind.MISSING) TvText(stringResource(R.string.mintv_wish_missing_hint), size = 20, color = MinTvMuted, lines = 1)
                     LazyRow(state = nav.rails.getValue(vodRowId(row)), horizontalArrangement = Arrangement.spacedBy(20.mpx), contentPadding = PaddingValues(8.mpx)) {
+                        if (row === mine) items(resumes, key = { "resume-" + it.key }, contentType = { "poster" }) { item ->
+                            VodResumePoster(item, movie, { onResume(item) }, nav.item("vod-resume-${item.key}").testTag("vod-resume-${item.key}"))
+                        }
                         items(row.cards, key = { it.stableKey }, contentType = { "poster" }) { card ->
                             val key = vodCardKey(row, card)
                             StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(card.name), rating = card.rating?.takeIf { it > 0 }?.let(::vodRating),
@@ -118,6 +125,19 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
             }
         }
         }
+    }
+}
+
+/** A continue-watching title as a shelf poster: its own artwork, the accent progress bar, minutes left. */
+@Composable
+private fun VodResumePoster(item: SmartResume, movie: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val left = ((item.duration - item.position).coerceAtLeast(0) / 60_000L).toInt()
+    val line = if (item.season != null && item.episode != null) stringResource(R.string.mintv_smart_episode_remaining, item.season, item.episode, left)
+        else stringResource(R.string.mintv_smart_remaining, left)
+    StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(item.seriesTitle ?: item.title), line = line,
+        progress = (item.position.toDouble() / item.duration).toFloat().coerceIn(0f, 1f), width = 150.mpx, height = 225.mpx,
+        onClick = onClick, modifier = modifier) {
+        VodPosterArt(item.poster, if (movie) OwnTVIcon.MOVIES else OwnTVIcon.SERIES)
     }
 }
 
