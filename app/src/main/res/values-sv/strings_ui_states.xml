@@ -14,4 +14,7 @@
   <string name="state_catalog_failed_body">Ditt bibliotek finns kvar. Försök igen, eller starta om appen om det händer igen.</string>
   <string name="state_channel_search_empty_body">Sökningen gäller bara den här kategorin. Rensa den för att se alla kanaler här.</string>
   <string name="state_clear_search">Rensa sökningen</string>
+  <string name="state_guide_channels_failed_title">Guidekanalerna kunde inte läsas</string>
+  <string name="state_guide_channels_failed_body">Dina guider finns kvar. Försök igen, eller starta om appen om det händer igen.</string>
+  <string name="state_guide_channel_search_empty_body">Sökningen letar i alla guider du har lagt till. Rensa den för att se alla guidekanaler.</string>
 </resources>
