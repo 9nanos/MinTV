@@ -46,6 +46,8 @@ class ThroughputTracker : TransferListener {
      * stream-info overlay can both read without stealing from each other.
      */
     private val passive = AtomicLong(0L)
+    /** The last minute of network bytes, counted whether or not tracking is enabled (see [DeliveryWindow]). */
+    val window = DeliveryWindow()
     val passiveBytes: Long get() = passive.get()
 
     /** Start a new passive count (one per item). Leaves the overlay's counters alone. */
@@ -55,6 +57,7 @@ class ThroughputTracker : TransferListener {
         if (isNetwork) {
             lastBytesAtMs = SystemClock.elapsedRealtime()
             passive.addAndGet(bytesTransferred.toLong())
+            window.add(bytesTransferred.toLong(), lastBytesAtMs)
         }
         if (!enabled) return
         everTransferred = true

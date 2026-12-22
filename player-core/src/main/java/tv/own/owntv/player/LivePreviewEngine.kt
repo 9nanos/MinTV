@@ -402,6 +402,25 @@ class LivePreviewEngine(
     private val smoothWatch = SmoothnessWatch()
     private val _smoothnessHint = MutableStateFlow(false)
     override val smoothnessHint: StateFlow<Boolean> = _smoothnessHint.asStateFlow()
+    /** When this channel's [DeliveryWindow] started counting (elapsedRealtime of the tune). */
+    private var deliverySinceMs = 0L
+
+    /** See [PlaybackEngine.deliveryReading]. Main thread: it reads the player's formats. */
+    override suspend fun deliveryReading(): DeliveryReading? {
+        val p = player ?: return null
+        val now = android.os.SystemClock.elapsedRealtime()
+        val window = throughputTracker.window
+        // Not even the recent span has been counted on this channel yet: nothing honest to say.
+        if (deliverySinceMs == 0L || now - deliverySinceMs < DeliveryReading.RECENT_MS + DeliveryWindow.BUCKET_MS) return null
+        val recent = window.bitsPerSecond(now, DeliveryReading.RECENT_MS) ?: return null
+        val span = DeliveryReading.RECENT_MS + DeliveryReading.BEFORE_MS
+        val before = if (now - deliverySinceMs >= span + DeliveryWindow.BUCKET_MS) {
+            window.bitsPerSecond(now, span, DeliveryReading.RECENT_MS)
+        } else null
+        val declared = (p.videoFormat?.bitrate ?: 0).coerceAtLeast(0).toLong() +
+            (p.audioFormat?.bitrate ?: 0).coerceAtLeast(0).toLong()
+        return DeliveryReading(recentBps = recent, beforeBps = before, declaredBps = declared.takeIf { it > 0L })
+    }
     private val _frozenPictures = MutableStateFlow(0)
     /**
      * How many times this tune's picture froze while its clock kept moving ([FrozenPictureLadder]); 0 on
@@ -1723,6 +1742,7 @@ class LivePreviewEngine(
         frameCounter.set(0)
         throughputTracker.reset(); fpsSample.resetAll(); ptsRate.reset(); dropWatch.reset(); smoothWatch.reset(); _smoothnessHint.value = false; dropsBaseline = currentDroppedFrames(player)
         audioWatchdog.reset()
+        throughputTracker.window.clear(); deliverySinceMs = android.os.SystemClock.elapsedRealtime()
         _currentMeta.value = meta
         _zoomMode.value = defaultZoom // start new content at the user's default zoom, same as mpv/VOD
         // A different channel starts at normal volume. Re-opening the SAME one does not: a retry, a
