@@ -228,6 +228,9 @@ data class EpgRefresh(
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "owntv_settings")
 
+/** What the settings flows read: [dataStore]'s data, with the defaults when the file can't be read (B28b). */
+private val Context.settingsData: Flow<Preferences> get() = dataStore.data.defaultsOnReadError()
+
 /**
  * The positions written while the user browses — last channel, last category per section — kept apart
  * from the settings file. Each one used to be a write to `owntv_settings`, and every write there
@@ -237,6 +240,9 @@ private val Context.positionStore: DataStore<Preferences> by preferencesDataStor
     name = "owntv_positions",
     produceMigrations = { context -> listOf(PositionsFromSettings(context)) },
 )
+
+/** [positionStore]'s data for the position flows, with nothing remembered when it can't be read (B28b). */
+private val Context.positionsData: Flow<Preferences> get() = positionStore.data.defaultsOnReadError()
 
 private class PositionsFromSettings(private val context: Context) : androidx.datastore.core.DataMigration<Preferences> {
     private val moved = booleanPreferencesKey("moved_from_settings")
@@ -310,15 +316,15 @@ class SettingsRepository(private val context: Context, private val localeStore: 
      * once, which is why this is a helper rather than 74 hand-edited call sites.
      */
     private fun <T> prefsFlow(transform: (Preferences) -> T): Flow<T> =
-        context.dataStore.data.map(transform).distinctUntilChanged()
+        context.settingsData.map(transform).distinctUntilChanged()
 
     /** One stored string, parsed only when *it* changes — not on every write to the settings file, which
      *  is what [prefsFlow] costs a JSON or list parser. */
     private fun <V, T> parsedFlow(key: Preferences.Key<V>, parse: (V?) -> T): Flow<T> =
-        context.dataStore.data.map { it[key] }.distinctUntilChanged().map(parse)
+        context.settingsData.map { it[key] }.distinctUntilChanged().map(parse)
 
     private fun <T> positionFlow(key: Preferences.Key<T>): Flow<T?> =
-        context.positionStore.data.map { it[key] }.distinctUntilChanged()
+        context.positionsData.map { it[key] }.distinctUntilChanged()
 
     /**
      * A remembered position of the profile in use, following profile switches. Each profile keeps its
@@ -327,7 +333,7 @@ class SettingsRepository(private val context: Context, private val localeStore: 
      */
     @Suppress("UNCHECKED_CAST") // the stored value has the type it was written with: [shared]'s
     private fun <T> profilePositionFlow(shared: Preferences.Key<T>): Flow<T?> =
-        combine(prefsFlow { it[Keys.ACTIVE_PROFILE] ?: -1L }, context.positionStore.data) { pid, p ->
+        combine(prefsFlow { it[Keys.ACTIVE_PROFILE] ?: -1L }, context.positionsData) { pid, p ->
             ProfilePositions.read(p.asMap().mapKeys { it.key.name }, shared.name, pid) as T?
         }.distinctUntilChanged()
 
@@ -798,7 +804,7 @@ class SettingsRepository(private val context: Context, private val localeStore: 
     }
 
     /** [downloadsAllowed] for the profile in use, following profile switches. */
-    val activeDownloadsAllowed: Flow<Boolean> = context.dataStore.data
+    val activeDownloadsAllowed: Flow<Boolean> = context.settingsData
         .map { it[downloadsAllowedKey(it[Keys.ACTIVE_PROFILE] ?: -1L)] ?: true }
         .distinctUntilChanged()
 
@@ -824,7 +830,7 @@ class SettingsRepository(private val context: Context, private val localeStore: 
         parsedFlow(sportsConfigKey(profileId)) { tv.own.owntv.core.sports.SportsConfig.fromJson(it) }
 
     /** The active profile's sports settings, following profile switches. */
-    val activeSportsConfig: Flow<tv.own.owntv.core.sports.SportsConfig> = context.dataStore.data
+    val activeSportsConfig: Flow<tv.own.owntv.core.sports.SportsConfig> = context.settingsData
         .map { it[sportsConfigKey(it[Keys.ACTIVE_PROFILE] ?: -1L)] }
         .distinctUntilChanged()
         .map { tv.own.owntv.core.sports.SportsConfig.fromJson(it) }
@@ -910,7 +916,7 @@ class SettingsRepository(private val context: Context, private val localeStore: 
     //     one viewer's searches to every other profile, a kids profile included, which is what keeping
     //     them apart is for. ---
     val recentSearches: Flow<List<String>> =
-        context.dataStore.data.map { it[recentSearchesKey(it)] }.distinctUntilChanged().map(::parseRecentSearches)
+        context.settingsData.map { it[recentSearchesKey(it)] }.distinctUntilChanged().map(::parseRecentSearches)
 
     /** Push a query to the top of the recents (case-insensitive dedup), capped at 12 entries. */
     suspend fun addRecentSearch(query: String) {
@@ -2316,7 +2322,7 @@ class SettingsRepository(private val context: Context, private val localeStore: 
      * release add an action without it vanishing. [MenuLayout.downloads] follows the profile in use.
      */
     fun menuLayout(menu: ContentMenu): Flow<MenuLayout> = combine(
-        context.dataStore.data.map { it[menuOrderKey(menu)] to it[menuHiddenKey(menu)] }.distinctUntilChanged(),
+        context.settingsData.map { it[menuOrderKey(menu)] to it[menuHiddenKey(menu)] }.distinctUntilChanged(),
         activeDownloadsAllowed,
     ) { (order, hidden), downloads ->
         MenuLayout(splitKeys(order), splitKeys(hidden).toSet(), downloads)
