@@ -1,5 +1,6 @@
 package tv.own.owntv.features.discovery
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,14 +62,14 @@ internal fun rememberDiscovery(type: MetadataType, visible: Boolean = true, enab
     val sourceDao: SourceDao = koinInject()
     val db: OwnTVDatabase = koinInject()
     val customize: CustomizationStore = koinInject()
-    val context by remember { activeProfileSources(settings, sourceDao) }
+    val context by remember { activeProfileSources(settings, sourceDao).loggingReadFailures(DISCOVERY_TAG) }
         .collectAsStateWithLifecycle(ActiveProfileSources(-1, emptyList()))
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     val active = enabled && lifecycle == Lifecycle.State.RESUMED
     val metadataMode by settings.metadataMode.collectAsStateWithLifecycle(tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
     // observeVisible: locking or opening a category with the PIN rebuilds the shelves.
     val custom by remember(context.profileId, type) { customize.observeVisible(context.profileId,
-        if (type == MetadataType.MOVIE) MediaType.MOVIE else MediaType.SERIES) }
+        if (type == MetadataType.MOVIE) MediaType.MOVIE else MediaType.SERIES).loggingReadFailures(DISCOVERY_TAG) }
         .collectAsStateWithLifecycle(SectionCustomizations())
     var shelf by remember(context, type, custom, metadataMode) { mutableStateOf(DiscoveryShelf()) }
     val refreshes = remember(context, type, metadataMode) { MutableStateFlow(false) }
@@ -296,3 +297,6 @@ internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = 
         ShelfTheme.NEW, null -> R.string.mintv_theme_new
     }
 })
+
+/** Log tag for the shelf's own database reads (B28). */
+private const val DISCOVERY_TAG = "DiscoveryScreen"
