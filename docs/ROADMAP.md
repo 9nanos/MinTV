@@ -266,7 +266,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 - [ ] **F8 (P1)** Lärd introhoppning: lär sig av dina egna hopp i början av
   avsnitten och hoppar över introt själv från tredje avsnittet
-  ([idérunda 3](vision/iderunda-3.md)).
+  ([idérunda 3](vision/iderunda-3.md)). 2026-12-21: flera spoltryck med
+  under 2,5 s mellanrum räknas som ett hopp (`SeekBurst`), annars lärde sig
+  appen aldrig introt med standardsteget 10 s.
 - [ ] **F9 (P2)** Kanalens pålitlighetsminne: fel och buffring per kanalversion
   sorterar Källor och reservordningen. Del 1 (QA): `ChannelReliability` +
   `ChannelReliabilityStore` minns 14 dagar per version (håller/buffrar/fel),

@@ -55,6 +55,48 @@ internal object IntroRules {
         positionMs >= window.fromMs && positionMs < window.toMs - MIN_JUMP_MS / 2
 }
 
+/**
+ * Adds up a burst of seek presses into one jump. With the default 10 s seek step a single press never
+ * reaches [IntroRules.MIN_JUMP_MS], so presses less than [BURST_MS] apart count as one jump from where the
+ * burst started to where it landed. Normal playback (a sample less than [SEEK_MIN_MS] ahead) is not a seek.
+ */
+internal class SeekBurst {
+    private var startMs = -1L
+    private var landedMs = -1L
+    private var lastSeekAt = 0L
+
+    /**
+     * Feeds one position sample. Returns the finished burst (from → to) once it has been quiet for
+     * [BURST_MS], otherwise null. A seek backwards ends the burst without a result.
+     */
+    fun onSample(prevMs: Long, posMs: Long, nowMs: Long): Pair<Long, Long>? {
+        val delta = posMs - prevMs
+        when {
+            delta >= SEEK_MIN_MS -> {
+                if (startMs < 0 || nowMs - lastSeekAt >= BURST_MS) startMs = prevMs
+                landedMs = posMs; lastSeekAt = nowMs
+                return null
+            }
+            delta <= -SEEK_MIN_MS -> { reset(); return null }
+        }
+        if (startMs >= 0 && nowMs - lastSeekAt >= BURST_MS) {
+            val jump = startMs to landedMs
+            reset()
+            return jump
+        }
+        return null
+    }
+
+    fun pending(): Boolean = startMs >= 0
+
+    private fun reset() { startMs = -1L; landedMs = -1L }
+
+    companion object {
+        const val BURST_MS = 2_500L
+        const val SEEK_MIN_MS = 2_500L
+    }
+}
+
 /** Learned jumps per series, shared by the household (an intro is the show's, not the viewer's). */
 internal class IntroStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
