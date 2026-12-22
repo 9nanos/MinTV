@@ -378,6 +378,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	mintv-evening:tonight
 1	regex	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	skr[äa]ck|horror
 1	regex	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	svensk|swedish|sverige|sweden|nordic|nordisk|skandinav|scandinav
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-about
 1	technical	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-channel-${channel.tag}
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-channels
 1	technical	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-from-start-${channel.tag}
