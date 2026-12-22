@@ -1694,7 +1694,9 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	swe
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	tv
 6	empty	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	$series $it
 2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:$id
+1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:${part.first.id}
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	%$it%
 1	regex	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	(?i)[\\s-]*(collection|samlingen|samling|filmsamling|kollektion|filmerna)$
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	) LIMIT $SCAN_LIMIT
@@ -1710,7 +1712,7 @@
 1	regex	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	\\p{M}+
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	at
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	backdrop
-1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	c
+2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	c
 3	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	c$id
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	collection
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	film
@@ -1719,6 +1721,7 @@
 4	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	id
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m
 3	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m$tmdbId
+1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m${part.second.tmdbId}
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	mintv_film_series
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	movie
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	movie:

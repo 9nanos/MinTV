@@ -53,7 +53,7 @@ internal object FilmSeriesShelf {
         val byId = cards.groupBy { it.id }
         val matchRows = cards.distinctBy { it.id }.map { FilmSeriesMatch.Row(it.id, it.name, it.year, it.tmdbId) }
         return collections.distinctBy { it.id }.asSequence().mapNotNull { collection ->
-            val matched = FilmSeriesMatch.match(collection.parts, matchRows)
+            val matched = FilmSeriesMatch.match(collection.parts, matchRows, collection.name)
             val shown = matched.filter { it.second.isNotEmpty() }.map { (_, ids) ->
                 val copies = ids.flatMap { byId[it].orEmpty() }
                 copies.first().copy(completed = copies.any { it.completed })

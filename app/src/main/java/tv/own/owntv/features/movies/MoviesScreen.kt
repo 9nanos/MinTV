@@ -1092,10 +1092,11 @@ fun MoviesScreen(
         // Filmserier: the rest of the series, read once the page is open (cached after the first time).
         val filmSeries: tv.own.owntv.features.search.FilmSeriesReader = koinInject()
         val seriesCatalog: tv.own.owntv.core.database.dao.MovieDao = koinInject()
-        val series by androidx.compose.runtime.produceState<tv.own.owntv.features.shell.components.MediaSeriesUi?>(null, cache?.tmdbId) {
-            value = cache?.tmdbId?.let { id ->
-                try { filmSeries.forFilm(id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
-            }
+        val series by androidx.compose.runtime.produceState<tv.own.owntv.features.shell.components.MediaSeriesUi?>(null, cache?.tmdbId, m.id) {
+            value = try {
+                // No TMDB match ("James Bond Octopussy" names no film to TMDB's search): the cached series by title and year.
+                cache?.tmdbId?.let { filmSeries.forFilm(it) } ?: if (cache?.tmdbId == null) filmSeries.forCatalogFilm(m) else null
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
         }
         val similar by androidx.compose.runtime.produceState(emptyList<tv.own.owntv.features.shell.components.MediaSeriesPart>(), cache?.tmdbId) {
             value = cache?.tmdbId?.let { id ->
