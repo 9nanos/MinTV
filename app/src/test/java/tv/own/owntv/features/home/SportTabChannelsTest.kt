@@ -15,8 +15,9 @@ class SportTabChannelsTest {
         assertEquals(listOf("TV4 Hockey", "TV4 Sport Live 1"), names.take(2))
         assertEquals(setOf("Viaplay Vinter HD", "Viaplay Sport 1 HD", "Eurosport 1"), names.drop(2).toSet())
     }
+    // "Viaplay Vinter" and "V Sport Vinter" are one channel with the identity vsportvinter.
     @Test fun hiddenSportChannelsStayHidden() {
         val rows = listOf(ch(4, "TV4 Hockey"), ch(1, "Viaplay Vinter HD"))
-        assertEquals(listOf("TV4 Hockey"), logicalSportChannels(rows, SwedishChoices(hidden = setOf("viaplayvinter"))).map { it.name })
+        assertEquals(listOf("TV4 Hockey"), logicalSportChannels(rows, SwedishChoices(hidden = setOf("vsportvinter"))).map { it.name })
     }
 }

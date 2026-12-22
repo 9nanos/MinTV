@@ -106,7 +106,12 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     }
     val candidates = remember(library, collection, choices.preferred, choices.showUhd) {
         library.groups.filter { g ->
-            (g.variants.first().name.collection == collection || collection == SwedishCollection.OTHER && g.variants.first().name.collection in listOf(SwedishCollection.NEWS, SwedishCollection.CHILDREN)) && g.preferred(choices.preferred[g.identity], choices.showUhd) != null
+            val name = g.variants.first().name
+            (name.collection == collection || collection == SwedishCollection.SPORT && SwedishChannels.inSport(name) ||
+                collection == SwedishCollection.OTHER && name.collection in listOf(SwedishCollection.NEWS, SwedishCollection.CHILDREN)) && g.preferred(choices.preferred[g.identity], choices.showUhd) != null
+        }.let { groups ->
+            // Dedicated sport channels first; general channels that also carry sport follow (stable sort keeps saved order).
+            if (collection == SwedishCollection.SPORT) groups.sortedBy { it.variants.first().name.collection != SwedishCollection.SPORT } else groups
         }
     }
     val knownGuide = remember(profile, metadata) { linkedMapOf<String, SwedishRowInfo>() }
@@ -434,7 +439,7 @@ private fun collectionLabel(collection: SwedishCollection) = when (collection) {
 @Composable
 internal fun SwedishChannelGridFrame(modifier: Modifier, header: @Composable RowScope.() -> Unit,
     categories: @Composable () -> Unit, notice: @Composable () -> Unit, channels: @Composable () -> Unit) {
-    Column(modifier.fillMaxSize().background(Color(0xFF081A19)).padding(horizontal = 40.mpx, vertical = 22.mpx),
+    Column(modifier.fillMaxSize().background(MinTvNavy).padding(horizontal = 40.mpx, vertical = 22.mpx),
         verticalArrangement = Arrangement.spacedBy(14.mpx)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.mpx), content = header)
         categories(); notice()

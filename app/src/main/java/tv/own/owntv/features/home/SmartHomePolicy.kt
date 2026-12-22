@@ -124,3 +124,21 @@ internal fun smartHeroHint(snapshot: SmartHomeSnapshot?): Int? =
     if (snapshot?.readFailed == true) tv.own.owntv.R.string.mintv_smart_read_failed
     else if (snapshot == null || snapshot.live != null || snapshot.heroResume != null) null
     else if (snapshot.hasSources) tv.own.owntv.R.string.mintv_smart_browse_hint else tv.own.owntv.R.string.mintv_smart_source_hint
+
+/**
+ * The hero's headline for an episode: providers name episodes "Series - S10E10 - Episode", and the hero
+ * already shows the series above it and "S10 · E10" below, so only the episode's own name is left.
+ * Falls back to [title] when nothing remains (an episode with no name of its own).
+ */
+internal fun episodeHeadline(title: String, seriesTitle: String?): String {
+    var rest = title.trim()
+    if (!seriesTitle.isNullOrBlank() && rest.startsWith(seriesTitle.trim(), ignoreCase = true)) {
+        rest = rest.substring(seriesTitle.trim().length)
+    }
+    rest = rest.trimStart(' ', '-', '–', '—', ':', '|', '·')
+    rest = EPISODE_CODE.find(rest)?.let { rest.substring(it.range.last + 1) } ?: rest
+    rest = rest.trim(' ', '-', '–', '—', ':', '|', '·')
+    return rest.ifBlank { title.trim() }
+}
+
+private val EPISODE_CODE = Regex("""^S\d{1,3}\s*E\d{1,4}\b""", RegexOption.IGNORE_CASE)

@@ -390,8 +390,12 @@ open class MainActivity : ComponentActivity() {
                 }
             }
             val bgImagePath by viewModel.bgImagePath.collectAsStateWithLifecycle()
-            val glassConfig by viewModel.glassConfig.collectAsStateWithLifecycle()
-            val background by viewModel.backgroundConfig.collectAsStateWithLifecycle()
+            val storedGlass by viewModel.glassConfig.collectAsStateWithLifecycle()
+            val storedBackground by viewModel.backgroundConfig.collectAsStateWithLifecycle()
+            // One dark page everywhere (owner's choice, 2026-12-21): a stored picture or glass setting is
+            // kept but not drawn, so turning SolidPage off brings them back unchanged.
+            val glassConfig = if (tv.own.owntv.ui.theme.SolidPage.ENABLED) tv.own.owntv.core.theme.GlassConfig() else storedGlass
+            val background = if (tv.own.owntv.ui.theme.SolidPage.ENABLED) storedBackground.copy(style = tv.own.owntv.core.theme.BackgroundStyle.STAGE) else storedBackground
             val avatarId by viewModel.avatarId.collectAsStateWithLifecycle()
             val avatarPath by viewModel.avatarPath.collectAsStateWithLifecycle()
             val profileName by viewModel.profileName.collectAsStateWithLifecycle()

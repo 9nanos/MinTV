@@ -67,10 +67,6 @@ med PR-nummer.
   gälla film/serier också, med en tyst omladdning på samma position en gång per laddning. Verifiera
   på riktig enhet innan pinnen bumpas. Del 1 klar (regeln är `StallClock` i Core); kvar: använd den
   för film/serier efter `FilmWatchdog`s PLAYING och mät på riktig enhet.
-- [ ] **B24 (P1)** Enhetliga fel- och tomlägen: varje skärm (Hem, TV, Guide,
-  Sport, Film, Serier, Sök) ska ha ett tydligt tomläge och ett felläge med
-  "Försök igen" som har fokus, aldrig en tom svart yta. Klart: TV (#131),
-  Sport (#138), Film och Serier (#141); Sök i #124.
 - [ ] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, toppflikens kanalvy) och
   avsnittslistan i Serier: felläge med "Försök igen" när de inte går att läsa.
 
@@ -206,6 +202,12 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [x] **E11 (P2)** Ett utseende för korta meddelanden över bilden: `ui/components/OsdToast.kt` (20 px,
   en rad, 80 % svart platta, radie `StageRadii.Plate`). Reservströmmens "Bytte till reservström" använder den;
   introhoppets "Hoppade över introt" (#152) ska göra samma.
+- [x] **E12 (P2)** Typskalan i fler Min TV-vyer: Kvällens kanal ("Nu:"-titeln 24 → 26, övrigt `TvType`),
+  Sökraden (titel 22, rad 20, FILM/SERIE-märket 13 → 18), Mer (profilrad 20, "Byt profil" 18), Kanaler
+  (EPG-förskjutningens hjälptext 15 → 20) och guidens matchsammanfattning (16 → 20).
+- [ ] **E12b (P2)** Resten av texten under 18 px (~300 ställen: Inställningar, Sport, Mer-sidorna,
+  Nedladdningar, guidens tider). Gör skärm för skärm och kolla fasta höjder; Hem och Film & serier bara
+  efter ägarens ord.
 - [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
 
@@ -261,7 +263,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 - [ ] **F8 (P1)** Lärd introhoppning: lär sig av dina egna hopp i början av
   avsnitten och hoppar över introt själv från tredje avsnittet
-  ([idérunda 3](vision/iderunda-3.md)).
+  ([idérunda 3](vision/iderunda-3.md)). 2026-12-21: flera spoltryck med
+  under 2,5 s mellanrum räknas som ett hopp (`SeekBurst`), annars lärde sig
+  appen aldrig introt med standardsteget 10 s.
 - [ ] **F9 (P2)** Kanalens pålitlighetsminne: fel och buffring per kanalversion
   sorterar Källor och reservordningen. Del 1 (QA): `ChannelReliability` +
   `ChannelReliabilityStore` minns 14 dagar per version (håller/buffrar/fel),
@@ -281,6 +285,12 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B24 del 1 (P1)** Sök: ett fel när biblioteket läses (sökning eller
+  hoppknapparnas listor) visar felpanelen med "Försök igen" i stället för att
+  krascha appen eller se ut som "Inget hittades". Filterknapparna döljs då, så
+  ▼ från sökfältet når knappen; hoppknapparnas listor lägger fokus på den.
+  Kategorinamnen på raderna tål också läsfel. `SearchOutcome`, test
+  `SearchOutcomeTest`. PR #124, 2026-12-19.
 - [x] **B27 (P2)** TMDB-genrerna lästes med fyra kopior av samma kod (två på Hem, Film, Serier)
   som på Android visade en JSON-`null` som genren "null". Nu en funktion, `MetadataStrings.list`,
   som hoppar över poster som inte är text; test `MetadataStringsTest`. PR #163, 2026-12-20.

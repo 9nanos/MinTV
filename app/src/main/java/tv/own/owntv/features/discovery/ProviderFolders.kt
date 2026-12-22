@@ -9,8 +9,10 @@ internal data class ProviderFolder(val id: Long, val sourceId: Long, val stableK
 internal object ProviderFolderOrder {
     private val prefix = Regex("^(?:MOVIE|MOVIES|SERIES)\\s*:\\s*", RegexOption.IGNORE_CASE)
     private val spaces = Regex("\\s+")
-    private val movies = listOf("imdb top 250", "oscar movies", "disney", "swedish", "swedish (kids)", "christmas", "english", "multi subtitles")
-    private val series = listOf("netflix", "disney", "amazon prime")
+    // "Nordic" is how some providers file Swedish, Norwegian and Danish films; it ranks with "Swedish".
+    private val movies = listOf("imdb top 250", "oscar movies", "disney", "swedish", "nordic", "swedish (kids)", "nordic (kids)",
+        "christmas", "english", "multi subtitles")
+    private val series = listOf("netflix", "hbo", "disney", "amazon prime", "swedish", "nordic", "documentary")
     fun priority(name: String, type: MetadataType): Int {
         val key = name.trim().replace(prefix, "").lowercase(java.util.Locale.ROOT).replace(spaces, " ")
         val preferred = if (type == MetadataType.MOVIE) movies else series
@@ -83,6 +85,7 @@ internal object LivingShelf {
             addAll(rows.filter { it.kind in personal })
             addAll(pinned)
             live.forEach { kind -> addAll(rows.filter { it.kind == kind }) }
+            addAll(rows.filter { it.kind == DiscoveryKind.THEME })
             addAll(fresh)
             addAll(rows.filter { it.kind == DiscoveryKind.RATED })
             addAll(rows.filter { it.kind == DiscoveryKind.GENRE })

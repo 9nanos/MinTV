@@ -285,4 +285,11 @@ internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = 
     DiscoveryKind.MISSING -> R.string.mintv_wish_missing_row
     DiscoveryKind.NEW_SINCE -> R.string.mintv_new_since_row
     DiscoveryKind.ON_AIR -> R.string.mintv_onair_row
+    DiscoveryKind.THEME -> when (row.theme) {
+        ShelfTheme.SWEDISH -> R.string.mintv_theme_swedish
+        ShelfTheme.SWEDISH_KIDS -> R.string.mintv_theme_swedish_kids
+        ShelfTheme.CHRISTMAS -> R.string.mintv_theme_christmas
+        ShelfTheme.DOCUMENTARY -> R.string.mintv_theme_documentary
+        ShelfTheme.NEW, null -> R.string.mintv_theme_new
+    }
 })
