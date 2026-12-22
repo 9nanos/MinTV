@@ -28,6 +28,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -70,7 +73,23 @@ internal fun rememberDiscovery(type: MetadataType, visible: Boolean = true, enab
     val custom by remember(context.profileId, type) { customize.observeVisible(context.profileId,
         if (type == MetadataType.MOVIE) MediaType.MOVIE else MediaType.SERIES) }
         .collectAsStateWithLifecycle(SectionCustomizations())
-    var shelf by remember(context, type, custom, metadataMode) { mutableStateOf(DiscoveryShelf()) }
+    // Not keyed on [custom]: a lock or a hide takes its content out at once (below) and the rest stays put
+    // until the rebuilt shelves arrive, so the rows never flash empty under the focus.
+    var shelf by remember(context, type, metadataMode) { mutableStateOf(DiscoveryShelf()) }
+    LaunchedEffect(custom, context) {
+        if (context.profileId < 0 || shelf.rows.isEmpty()) return@LaunchedEffect
+        val media = if (type == MetadataType.MOVIE) MediaType.MOVIE else MediaType.SERIES
+        val ids = if (type == MetadataType.MOVIE) context.movieSourceIds else context.seriesSourceIds
+        val hiddenIds = try {
+            withContext(Dispatchers.IO) {
+                val kids = db.profileDao().getById(context.profileId)?.isKids ?: false
+                if (custom.hiddenCategories.isEmpty() && !kids) emptySet()
+                else tv.own.owntv.core.content.AdultCategoryClassifier.hiddenCategoryIds(
+                    db.categoryDao().observe(ids, media).first(), custom.hiddenCategories, kids)
+            }
+        } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { return@LaunchedEffect }
+        shelf = ShelfHide.without(shelf, hiddenIds, custom.hiddenItems.keys)
+    }
     val refreshes = remember(context, type, metadataMode) { MutableStateFlow(false) }
     LaunchedEffect(context, type, active, metadataMode, custom) {
         if (!active) return@LaunchedEffect
