@@ -1445,7 +1445,12 @@ fun OwnTVShell(
                             tv.own.owntv.features.home.NativeVodHost(activeProfileId, selectedSection, playerMode == PlayerMode.NONE,
                                 movieVm, seriesVm, { onSelectSection(it) }, { openFullscreen(it) },
                                 { focusedLayer = ShellLayer.CONTENT }, { runCatching { sidebarFocus.requestFocus() } },
-                                { vodEntry = it }, { selectFromNav(MainSection.SEARCH) }, Modifier.fillMaxSize())
+                                { vodEntry = it }, { selectFromNav(MainSection.SEARCH) }, Modifier.fillMaxSize(),
+                                onGoToChannel = { ch ->
+                                    restoreFocus = false
+                                    liveVm.revealChannel(ch)
+                                    onSelectSection(MainSection.LIVE_TV)
+                                })
 
                         selectedSection == MainSection.MOVIES -> MoviesScreen(
                             onFullscreen = { openFullscreen() },
@@ -1483,6 +1488,7 @@ fun OwnTVShell(
 
                         nativeTvSurface(selectedSection) == NativeTvSurface.PROGRAMME_GUIDE -> EpgScreen(
                             onFullscreen = { openFullscreen() },
+                            onFullscreenMovie = { openFullscreen(MainSection.MOVIES) },
                             onPlayChannel = guidePlayChannel,
                             onPlayCatchup = guidePlayCatchup,
                             previewEnabled = playerMode == PlayerMode.NONE,

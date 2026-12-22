@@ -3,6 +3,7 @@
 package tv.own.owntv.features.epg
 
 import tv.own.owntv.core.live.DEFAULT_CATCHUP_DAYS
+import kotlinx.coroutines.flow.update
 import tv.own.owntv.core.live.MAX_CATCHUP_DAYS
 import tv.own.owntv.core.epg.displayLogoUrl
 import androidx.lifecycle.ViewModel
@@ -836,9 +837,9 @@ class EpgViewModel(
                         if (result == ManualEpgResult.SUCCESS) System.currentTimeMillis() else _manualRefresh.value.lastSuccess)
                 }
             } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
-                _manualRefresh.value = _manualRefresh.value.copy(result = ManualEpgResult.FAILED)
+                _manualRefresh.update { current -> current.copy(result = ManualEpgResult.FAILED) }
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
-            catch (_: Exception) { _manualRefresh.value = _manualRefresh.value.copy(result = ManualEpgResult.FAILED) }
+            catch (_: Exception) { _manualRefresh.update { current -> current.copy(result = ManualEpgResult.FAILED) } }
             finally { manualThrottle.finish() }
         }
     }
@@ -974,7 +975,7 @@ class EpgViewModel(
     fun acceptSuggestion(s: EpgMatchSuggestion) {
         scope.launch {
             val pid = settings.activeProfileId.first()
-            _review.value = _review.value.filterNot { it.channel.id == s.channel.id }
+            _review.update { current -> current.filterNot { it.channel.id == s.channel.id } }
             includeLogosIfTicked(listOf(s.epgChannelId))
             matchInBackground(pid, mapOf(CustomizeKeys.channel(s.channel) to s.epgChannelId))
         }
@@ -982,7 +983,7 @@ class EpgViewModel(
 
     /** Skip a suggestion without matching it (just remove it from the review list). */
     fun dismissSuggestion(s: EpgMatchSuggestion) {
-        _review.value = _review.value.filterNot { it.channel.id == s.channel.id }
+        _review.update { current -> current.filterNot { it.channel.id == s.channel.id } }
     }
 
     /** Accept every remaining suggestion at once, then clear the review list and reload the guide. */
@@ -1036,7 +1037,7 @@ class EpgViewModel(
             } catch (e: Exception) {
                 // A failed read (database, provider) must not leave the first load's spinner up forever.
                 android.util.Log.w("EpgViewModel", "guide load failed", e)
-                _state.value = _state.value.afterLoadFailure()
+                _state.update { current -> current.afterLoadFailure() }
             }
         }
     }
@@ -1046,7 +1047,7 @@ class EpgViewModel(
         // Show the spinner only on the FIRST load. The EpgViewModel is shared, so on re-entry the guide
         // is already populated — keep the existing list on screen and refresh it silently, so opening the
         // Guide menu is instant instead of flashing a spinner and re-rendering from scratch every time.
-        if (_state.value.channels.isEmpty()) _state.value = _state.value.copy(loading = true, message = null)
+        if (_state.value.channels.isEmpty()) _state.update { current -> current.copy(loading = true, message = null) }
         val pid = currentProfileId()
         if (pid == null) {
             _state.value = EpgUiState(

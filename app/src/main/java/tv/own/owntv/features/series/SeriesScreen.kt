@@ -1328,6 +1328,8 @@ private fun EpisodeView(
     val firstEpFocus = remember { FocusRequester() }
     val sortFocus = remember { FocusRequester() }
     val moreFocus = remember { FocusRequester() }
+    // The first action button; ▲ from the season tabs and tools lands here.
+    val heroFocus = remember { FocusRequester() }
     var initialFocused by remember { mutableStateOf(false) }
     var contextEpisode by remember { mutableStateOf<EpisodeEntity?>(null) }
     var detailsEpisode by remember { mutableStateOf<EpisodeEntity?>(null) }
@@ -1551,6 +1553,7 @@ private fun EpisodeView(
                         trailing = secondsLeft(target)?.let { "· " + stringResource(R.string.home_time_left, vodRuntime(it)) },
                         onClick = { startEpisode(target) },
                         icon = OwnTVIcon.PLAY, iconFilled = true, tinted = true, height = 60.mpx, textSize = 20,
+                        modifier = Modifier.focusRequester(heroFocus),
                     )
                 }
                 val favourite = favoriteIds.contains(series.id)
@@ -1558,6 +1561,7 @@ private fun EpisodeView(
                     text = stringResource(if (favourite) R.string.content_favorited else R.string.content_favorite),
                     onClick = { vm.toggleFavorite(series) },
                     icon = OwnTVIcon.FAVORITE, iconFilled = favourite, height = 60.mpx, textSize = 20,
+                    modifier = if (target == null) Modifier.focusRequester(heroFocus) else Modifier,
                 )
                 // C13b: the newest season TMDB has and the provider lacks can be watched for.
                 healthGaps.lastOrNull { it.wholeSeason }?.season?.let { missingSeason ->
@@ -1589,7 +1593,14 @@ private fun EpisodeView(
 
         // Season tabs, Grid | List and the order tool, bottom-aligned; the tab underline ends at 564.
         Row(
-            Modifier.padding(top = 504.mpx).fillMaxWidth().height(60.mpx).focusGroup(),
+            Modifier.padding(top = 504.mpx).fillMaxWidth().height(60.mpx)
+                // ▲ goes to the action buttons. Left to geometry it went from a season tab to Grid | List,
+                // which sits a few pixels higher, and the buttons (Play, Favourite, On TV tonight) were
+                // never reached from below.
+                .onPreviewKeyEvent { e ->
+                    e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp && heroFocus.requestFocus()
+                }
+                .focusGroup(),
             verticalAlignment = Alignment.Bottom,
         ) {
             androidx.compose.foundation.lazy.LazyRow(

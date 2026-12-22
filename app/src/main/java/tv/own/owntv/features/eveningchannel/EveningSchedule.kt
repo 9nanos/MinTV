@@ -62,6 +62,33 @@ internal object EveningSchedule {
         throw IllegalStateException()
     }
 
+    /** At most this many slots for one window: a library of one-minute "films" must not flood the guide. */
+    const val MAX_WINDOW_SLOTS = 2_000
+
+    /**
+     * The tablå over [fromMs, toMs) (part 5, the guide): every slot that overlaps the window, in time
+     * order. The first may have started before [fromMs] and the last may end after [toMs]; both keep
+     * their real start and end. Empty for a channel with no films or an empty window. The loop order is
+     * computed once, so a week-long window costs one pass over its slots.
+     */
+    fun between(films: List<EveningFilm>, seed: Long, fromMs: Long, toMs: Long, limit: Int = MAX_WINDOW_SLOTS): List<EveningSlot> {
+        if (toMs <= fromMs || limit <= 0) return emptyList()
+        val loop = order(films, seed)
+        if (loop.isEmpty()) return emptyList()
+        val cycleMs = loop.sumOf { durationMs(it) }
+        var start = fromMs - Math.floorMod(fromMs - ANCHOR_MS, cycleMs)
+        var index = 0
+        val out = ArrayList<EveningSlot>()
+        while (start < toMs && out.size < limit) {
+            val film = loop[index]
+            val end = start + durationMs(film)
+            if (end > fromMs) out += EveningSlot(film, start, end)
+            start = end
+            index = (index + 1) % loop.size
+        }
+        return out
+    }
+
     /** A stable 64-bit seed from a channel key (String.hashCode is specified, so stable across runs). */
     fun seedOf(key: String): Long = splitMix(key.hashCode().toLong())
 
