@@ -1641,15 +1641,17 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	swe
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	tv
 4	empty	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	\0
-1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:$id
+2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:$id
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	%$it%
 1	regex	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	(?i)[\\s-]*(collection|samlingen|samling|filmsamling|kollektion|filmerna)$
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	) LIMIT $SCAN_LIMIT
-2	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	,
-2	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	?
+3	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	,
+3	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	?
+1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	AND durationMs>0 AND positionMs >= durationMs * 0.9
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	LEFT JOIN metadata_match m ON m.localKey = (? || c.sourceId || ':' || COALESCE(c.remoteId,c.name)) AND m.type = ? AND m.confidence >= 0.92
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	OR c.nameKey LIKE ?
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	SELECT c.id,c.name,COALESCE(c.year,c.parsedYear),m.tmdbId FROM movies c
+1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	SELECT itemId FROM playback_progress WHERE profileId=? AND mediaType=? AND itemId IN (${ids.joinToString(",") { "?" }})
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	WHERE c.sourceId IN (${sourceIds.joinToString(",") { "?" }}) AND (m.tmdbId IN ($idMarks)
 1	regex	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	[^\\p{L}\\p{N}]+
 1	regex	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	\\p{M}+
@@ -1663,7 +1665,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	films
 4	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	id
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m
-2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m$tmdbId
+3	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m$tmdbId
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	mintv_film_series
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	movie
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	movie:
@@ -1677,6 +1679,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	samlingen
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	the
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	title
+1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	w342
 3	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	year
 1	technical	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+

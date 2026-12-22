@@ -8,6 +8,9 @@
   <string name="mintv_reserve_switched">Switched to a backup stream</string>
   <string name="mintv_onair_row">On TV tonight</string>
   <string name="mintv_film_series_row">Film series</string>
+  <string name="mintv_details_series">The %1$s films</string>
+  <string name="mintv_details_series_missing">Not at your provider</string>
+  <string name="mintv_details_series_current">This film</string>
   <string name="mintv_onair_now">On now on %1$s</string>
   <string name="mintv_onair_at">%1$s on %2$s</string>
   <string name="mintv_source_holds">Usually steady</string>

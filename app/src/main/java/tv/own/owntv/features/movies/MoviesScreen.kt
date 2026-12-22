@@ -1087,8 +1087,15 @@ fun MoviesScreen(
     // Windowed TMDB details popup — read-only, Back exits.
     detailsMovie?.let { m ->
         val cache = selectedMovieMeta?.takeIf { it.movieId == m.id }?.cache
+        // Filmserier: the rest of the series, read once the page is open (cached after the first time).
+        val filmSeries: tv.own.owntv.features.search.FilmSeriesReader = koinInject()
+        val series by androidx.compose.runtime.produceState<tv.own.owntv.features.shell.components.MediaSeriesUi?>(null, cache?.tmdbId) {
+            value = cache?.tmdbId?.let { id ->
+                try { filmSeries.forFilm(id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+            }
+        }
         MediaDetailsScreen(
-            details = buildMovieDetails(m, cache, metadataMode.tmdbWins),
+            details = buildMovieDetails(m, cache, metadataMode.tmdbWins).copy(series = series),
             onExit = { detailsMovie = null; onDetailsClosed?.invoke() },
             onPlay = { detailsMovie = null; startMovie(m) },
         )

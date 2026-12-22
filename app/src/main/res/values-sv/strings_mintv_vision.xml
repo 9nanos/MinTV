@@ -8,6 +8,9 @@
   <string name="mintv_reserve_switched">Bytte till reservström</string>
   <string name="mintv_onair_row">I tablån i kväll</string>
   <string name="mintv_film_series_row">Filmserie</string>
+  <string name="mintv_details_series">Filmserien %1$s</string>
+  <string name="mintv_details_series_missing">Saknas hos dig</string>
+  <string name="mintv_details_series_current">Den här</string>
   <string name="mintv_onair_now">Nu på %1$s</string>
   <string name="mintv_onair_at">%1$s på %2$s</string>
   <string name="mintv_source_holds">Brukar hålla</string>

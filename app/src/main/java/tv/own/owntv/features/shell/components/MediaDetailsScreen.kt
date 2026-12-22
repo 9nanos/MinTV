@@ -9,6 +9,8 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,7 +71,16 @@ data class MediaDetailsUi(
     val genres: List<String> = emptyList(),
     val plot: String? = null,
     val cast: List<tv.own.owntv.core.metadata.CastMember> = emptyList(),
+    /** Filmserier: the film series this film is part of, every film of it; null when none is known. */
+    val series: MediaSeriesUi? = null,
 )
+
+/** A film series on the details page: its short name ("James Bond") and its films in release order. */
+data class MediaSeriesUi(val name: String, val parts: List<MediaSeriesPart>)
+
+/** One film of a series: [have] when the provider has it, [seen] when finished, [current] for this film. */
+data class MediaSeriesPart(val title: String, val year: Int?, val posterUrl: String?, val have: Boolean,
+    val seen: Boolean, val current: Boolean)
 
 /**
  * Merged provider/TMDB details as a Stage page in its own full-screen window: the backdrop edge to edge,
@@ -143,6 +154,10 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                     DetailsLabel(stringResource(R.string.content_media_overview))
                     Text(details.plot, style = stageText(21, 400).copy(lineHeight = (21 * 1.55f).mpxSp), color = StageColors.ItemText, modifier = Modifier.widthIn(max = 1300.mpx))
                 }
+                details.series?.takeIf { it.parts.size >= 2 }?.let { series ->
+                    DetailsLabel(stringResource(R.string.mintv_details_series, series.name))
+                    SeriesGrid(series.parts)
+                }
                 if (details.cast.isNotEmpty()) {
                     DetailsLabel(stringResource(R.string.content_media_cast))
                     CastGrid(details.cast)
@@ -167,6 +182,35 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
 private fun DetailsLabel(text: String) {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     Text(text.uppercase(locale), style = stageText(15, 800, 0.13.em), color = StageColors.Dim, modifier = Modifier.padding(top = 44.mpx, bottom = 14.mpx))
+}
+
+/**
+ * The series' films as posters that wrap like the cast: not focusable, so Up/Down keeps scrolling the
+ * page. A film the provider lacks is dimmed and says so; the open film and the seen ones are marked.
+ */
+@Composable
+private fun SeriesGrid(parts: List<MediaSeriesPart>) {
+    val missing = stringResource(R.string.mintv_details_series_missing)
+    val here = stringResource(R.string.mintv_details_series_current)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(28.mpx), verticalArrangement = Arrangement.spacedBy(24.mpx)) {
+        parts.forEach { part ->
+            tv.own.owntv.ui.stage.StagePoster(
+                title = part.title, onClick = {}, width = 150.mpx, height = 225.mpx,
+                modifier = Modifier.focusProperties { canFocus = false }.alpha(if (part.have) 1f else 0.45f),
+                compact = true,
+                line = when {
+                    part.current -> here
+                    !part.have -> missing
+                    else -> part.year?.toString()
+                },
+                watched = part.seen,
+            ) {
+                if (!part.posterUrl.isNullOrBlank()) {
+                    AsyncImage(model = part.posterUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                }
+            }
+        }
+    }
 }
 
 /**

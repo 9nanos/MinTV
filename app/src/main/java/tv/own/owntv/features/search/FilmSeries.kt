@@ -22,7 +22,11 @@ import tv.own.owntv.core.metadata.CollectionRef
 import tv.own.owntv.core.metadata.MetadataProvider
 import tv.own.owntv.core.metadata.MovieCollection
 import tv.own.owntv.core.model.MediaType
+import tv.own.owntv.core.metadata.MetadataImages
 import tv.own.owntv.core.repository.ActiveProfileSources
+import tv.own.owntv.core.repository.activeProfileSources
+import tv.own.owntv.features.shell.components.MediaSeriesPart
+import tv.own.owntv.features.shell.components.MediaSeriesUi
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.features.catalog.readCatalog
 import tv.own.owntv.features.metadata.VodTitles
@@ -150,6 +154,38 @@ internal class FilmSeriesReader(
             }
             if (learned) onLearned()
         }
+    }
+
+    /**
+     * The series film [tmdbId] is part of, for its details page: every film of it, which ones the provider
+     * has and which this profile finished. One metered lookup the first time a film is opened, then cached.
+     */
+    suspend fun forFilm(tmdbId: Int): MediaSeriesUi? = withContext(Dispatchers.IO) {
+        if (tmdbId <= 0 || !settings.metadataConfig().enabled) return@withContext null
+        if (!knows(tmdbId)) {
+            val details = provider.movieDetails(tmdbId) ?: return@withContext null
+            val id = details.collection?.id ?: 0
+            prefs.edit().putString("m$tmdbId", "${now()}:$id").apply()
+            if (id > 0) collection(id)
+        }
+        val collection = cachedFor(tmdbId)?.takeIf { it.parts.size >= 2 } ?: return@withContext null
+        val sources = activeProfileSources(settings, db.sourceDao()).first()
+        val matched = if (sources.movieSourceIds.isEmpty()) collection.parts.map { it to emptyList<Long>() }
+            else FilmSeriesMatch.match(collection.parts, rows(sources.movieSourceIds, collection.parts))
+        val seen = finished(sources.profileId, matched.flatMap { it.second })
+        MediaSeriesUi(FilmSeriesMatch.shortName(collection.name), matched.map { (part, ids) ->
+            MediaSeriesPart(part.title, part.year, MetadataImages.poster(part.posterPath, "w342"), ids.isNotEmpty(),
+                ids.any { it in seen }, part.tmdbId == tmdbId)
+        })
+    }
+
+    private suspend fun finished(profileId: Long, ids: List<Long>): Set<Long> {
+        if (profileId < 0 || ids.isEmpty()) return emptySet()
+        val args = mutableListOf<Any>(profileId, MediaType.MOVIE.name)
+        args.addAll(ids)
+        val sql = "SELECT itemId FROM playback_progress WHERE profileId=? AND mediaType=? AND itemId IN (${ids.joinToString(",") { "?" }})" +
+            " AND durationMs>0 AND positionMs >= durationMs * 0.9"
+        return db.readCatalog(sql, args.toTypedArray()) { cursor -> buildSet { while (cursor.moveToNext()) add(cursor.getLong(0)) } }
     }
 
     private fun membership(tmdbId: Int): Pair<Long, Int>? {
