@@ -280,7 +280,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   `continue-on-error`, och ett fel fäller jobbet `process-death-regression`. Underlag:
   alla 64 färdiga körningar sedan B19 del 1 (main och PR:er, 2026-12-20 13:00 till
   2026-12-22) gick igenom; den enda varningen kom från en gren som inte kompilerade.
-  Checken läggs bland de obligatoriska i branch protection efter merge. PR #PRNR, 2026-12-22.
+  Checken läggs bland de obligatoriska i branch protection efter merge. PR #189, 2026-12-22.
 - [x] **B24 del 1 (P1)** Sök: ett fel när biblioteket läses (sökning eller
   hoppknapparnas listor) visar felpanelen med "Försök igen" i stället för att
   krascha appen eller se ut som "Inget hittades". Filterknapparna döljs då, så
