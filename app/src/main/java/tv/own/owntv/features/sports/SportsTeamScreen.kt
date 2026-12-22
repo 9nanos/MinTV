@@ -289,9 +289,10 @@ private fun OutcomeBadge(o: Outcome) {
 /**
  * `.fx`: the day and kick-off, the competition's tag ("PL", "UCL"), ⌂ for a home match, the opponent's
  * crest and the pairing; NEXT on the next one, 🔔 for a reminder; on Results the score and W / D / L.
+ * Internal only so the D5 screenshot previews (src/screenshotTest) can draw it.
  */
 @Composable
-private fun TeamMatchRow(m: Match, teamId: String, locale: Locale, isNext: Boolean, hidden: Boolean, reminded: Boolean, onClick: () -> Unit, onHold: () -> Unit) {
+internal fun TeamMatchRow(m: Match, teamId: String, locale: Locale, isNext: Boolean, hidden: Boolean, reminded: Boolean, onClick: () -> Unit, onHold: () -> Unit) {
     val home = m.competitors.firstOrNull { it.team.id == teamId }?.home == true
     val opponent = m.competitors.firstOrNull { it.team.id != teamId }?.team
     val accent = stageAccent.accent

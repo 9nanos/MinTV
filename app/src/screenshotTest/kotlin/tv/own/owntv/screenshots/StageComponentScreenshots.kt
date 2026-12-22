@@ -1,47 +1,52 @@
 package tv.own.owntv.screenshots
 
-import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.tv.material3.Text
 import com.android.tools.screenshot.PreviewTest
 import tv.own.owntv.core.theme.AccentColor
-import tv.own.owntv.core.theme.ThemeMode
 import tv.own.owntv.ui.components.OwnTVIcon
+import tv.own.owntv.ui.components.OwnTVPlaceholderRows
 import tv.own.owntv.ui.components.StateAction
 import tv.own.owntv.ui.components.StateKind
 import tv.own.owntv.ui.components.StatePanel
 import tv.own.owntv.ui.stage.StageButton
+import tv.own.owntv.ui.stage.StagePoster
 import tv.own.owntv.ui.stage.StageTile
-import tv.own.owntv.ui.theme.OwnTVTheme
 import tv.own.owntv.ui.theme.StageColors
-import tv.own.owntv.ui.theme.StagePalette
 import tv.own.owntv.ui.theme.mpx
 import tv.own.owntv.ui.theme.stageText
 
 /*
- * D5 part 1: reference images of small shared Stage components (docs/testing/screenshots.md).
- *
- * The device is the TV's 1920×1080 at the default 90% UI zoom (1.8 px per dp, so one design pixel is one
- * image pixel); each image is the component's own size. Dark theme, teal accent, as the app starts.
- * Every text here is made up: the repository is public, so no real channel, provider or person goes into
- * an image.
+ * D5: shared Stage components. Focus is drawn only where the component has a switch for it
+ * (StageTile's focusedLook): a preview is one static frame, so a focus request never lands.
  */
-private const val TV = "spec:width=1920px,height=1080px,dpi=288"
-private const val TV_MODE = Configuration.UI_MODE_TYPE_TELEVISION or Configuration.UI_MODE_NIGHT_YES
 
 @PreviewTest
-@Preview(name = "error", device = TV, uiMode = TV_MODE)
+@Preview(name = "dark", device = TV, uiMode = DARK, locale = SV)
+@Preview(name = "light", device = TV, uiMode = LIGHT, locale = SV)
 @Composable
-fun StatePanelErrorScreenshot() = Shot {
+fun StatePanelScreenshot() = StatePanels()
+
+@PreviewTest
+@Preview(name = "dark-amber", device = TV, uiMode = DARK, locale = SV)
+@Composable
+fun StatePanelAmberScreenshot() = StatePanels(AccentColor.AMBER)
+
+@Composable
+private fun StatePanels(accent: AccentColor = AccentColor.TEAL) = Shot(accent) {
+    StatePanel(title = "Inga favoriter än", body = "Håll OK på en kanal för att lägga till den här.")
     StatePanel(
         title = "Kunde inte hämta guiden",
         kind = StateKind.ERROR,
@@ -50,16 +55,35 @@ fun StatePanelErrorScreenshot() = Shot {
         action = StateAction("Försök igen", onClick = {}, icon = OwnTVIcon.REFRESH),
         secondaryAction = StateAction("Källor", onClick = {}),
     )
+    StatePanel(
+        title = "Ingen anslutning",
+        kind = StateKind.OFFLINE,
+        meta = "Senast uppdaterad 08:00.",
+        action = StateAction("Försök igen", onClick = {}),
+    )
 }
 
-/**
- * Idle only: a preview is one static frame, so a focus request never lands, and StageButton has no
- * "drawn as focused" switch. The focused button waits for an interaction test (D5 part 2).
- */
+/** Loading: static placeholders in the size of the rows that are coming, nothing animates. */
 @PreviewTest
-@Preview(name = "idle", device = TV, uiMode = TV_MODE)
+@Preview(name = "dark", device = TV, uiMode = DARK, locale = SV)
+@Preview(name = "light", device = TV, uiMode = LIGHT, locale = SV)
 @Composable
-fun StageButtonScreenshot() = Shot {
+fun PlaceholderRowsScreenshot() = Shot(width = 900.mpx) {
+    OwnTVPlaceholderRows(count = 4, rowHeight = 88.mpx, gap = 12.mpx)
+}
+
+@PreviewTest
+@Preview(name = "idle", device = TV, uiMode = DARK, locale = SV)
+@Composable
+fun StageButtonScreenshot() = StageButtons()
+
+@PreviewTest
+@Preview(name = "idle-amber", device = TV, uiMode = DARK, locale = SV)
+@Composable
+fun StageButtonAmberScreenshot() = StageButtons(AccentColor.AMBER)
+
+@Composable
+private fun StageButtons(accent: AccentColor = AccentColor.TEAL) = Shot(accent) {
     Row(horizontalArrangement = Arrangement.spacedBy(24.mpx)) {
         StageButton("Spela", onClick = {}, icon = OwnTVIcon.PLAY, iconFilled = true)
         StageButton("Påminn mig", onClick = {}, icon = OwnTVIcon.BELL, tinted = true)
@@ -69,20 +93,21 @@ fun StageButtonScreenshot() = Shot {
 }
 
 @PreviewTest
-@Preview(name = "idle-and-focused", device = TV, uiMode = TV_MODE)
+@Preview(name = "idle-and-focused", device = TV, uiMode = DARK, locale = SV)
+@Preview(name = "light", device = TV, uiMode = LIGHT, locale = SV)
 @Composable
-fun StageTileScreenshot() = Shot {
+fun StageTileScreenshot() = StageTiles()
+
+@PreviewTest
+@Preview(name = "amber", device = TV, uiMode = DARK, locale = SV)
+@Composable
+fun StageTileAmberScreenshot() = StageTiles(AccentColor.AMBER)
+
+@Composable
+private fun StageTiles(accent: AccentColor = AccentColor.TEAL) = Shot(accent) {
     Row(horizontalArrangement = Arrangement.spacedBy(32.mpx)) {
         TileSample("Exempelkälla A", "120 kanaler · uppdaterad 08:00", focusedLook = false)
         TileSample("Exempelkälla B", "48 kanaler · uppdaterad i går", focusedLook = true)
-    }
-}
-
-/** The theme the app starts in, on the dark page colour, with room for rings and lifts past the bounds. */
-@Composable
-private fun Shot(content: @Composable () -> Unit) {
-    OwnTVTheme(themeMode = ThemeMode.DARK, accent = AccentColor.TEAL, systemInDarkTheme = true) {
-        Box(Modifier.background(StagePalette.Dark.page).padding(40.mpx)) { content() }
     }
 }
 
@@ -94,4 +119,33 @@ private fun TileSample(title: String, detail: String, focusedLook: Boolean) {
             Text(detail, style = stageText(20, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
         }
     }
+}
+
+/** Regular, compact, with a line under the title, part watched and watched. Idle: focus needs an interaction test. */
+@PreviewTest
+@Preview(name = "dark", device = TV, uiMode = DARK, locale = SV)
+@Preview(name = "light", device = TV, uiMode = LIGHT, locale = SV)
+@Composable
+fun StagePosterScreenshot() = StagePosters()
+
+@PreviewTest
+@Preview(name = "dark-amber", device = TV, uiMode = DARK, locale = SV)
+@Composable
+fun StagePosterAmberScreenshot() = StagePosters(AccentColor.AMBER)
+
+@Composable
+private fun StagePosters(accent: AccentColor = AccentColor.TEAL) = Shot(accent) {
+    Row(horizontalArrangement = Arrangement.spacedBy(28.mpx)) {
+        StagePoster("Påhittad film", {}, 200.mpx, 300.mpx, rating = "7.4") { Artwork(Color(0xFF2C4A6B)) }
+        StagePoster("Kompakt exempel", {}, 160.mpx, 240.mpx, rating = "6.9", compact = true) { Artwork(Color(0xFF5B3A6E)) }
+        StagePoster("Exempelserien", {}, 200.mpx, 300.mpx, line = "Serie") { Artwork(Color(0xFF3E5E3A)) }
+        StagePoster("Halvvägs", {}, 200.mpx, 300.mpx, progress = 0.45f) { Artwork(Color(0xFF6B4A2C)) }
+        StagePoster("Redan sedd", {}, 200.mpx, 300.mpx, watched = true) { Artwork(Color(0xFF2C5F66)) }
+    }
+}
+
+/** Made-up artwork: a plain gradient, no image. */
+@Composable
+private fun Artwork(top: Color) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(top, Color(0xFF0B111B)))))
 }

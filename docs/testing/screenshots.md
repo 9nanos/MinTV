@@ -3,6 +3,20 @@
 Compose-komponenter ritas på JVM:en med Googles **Compose Preview Screenshot Testing**
 (`com.android.compose.screenshot`, layoutlib) och jämförs mot incheckade referensbilder.
 
+## Vad som finns
+
+Bara komponenter, inga hela skärmar. En bild visar flera varianter av samma komponent.
+
+| Fil | Komponenter | Varianter |
+|---|---|---|
+| `StageComponentScreenshots.kt` | StatePanel (tom, fel, offline), OwnTVPlaceholderRows (laddar), StageButton, StageTile, StagePoster (vanlig, kompakt, undertitel, förlopp, sedd) | mörkt; ljust och bärnsten för ett urval |
+| `MinTvComponentScreenshots.kt` | TvStatePanel (med/utan åtgärd), TvCard + ChannelCard (vilande, valt), DashboardAction (primär, vanlig, kompakt, tyst), SwedishChannelRow (med/utan EPG, HD/FHD, vald) | mörkt (Min TV-vyerna är bara mörka); 130 % och bärnsten för ett urval |
+| `SportsComponentScreenshots.kt` | Lagsidans TeamMatchRow (kommande, nästa + påminnelse, resultat, spoilerfritt), MatchScorecard (kommande, pågår, slut, spoilerfritt) | mörkt, ljust (rader), 130 % |
+
+Varianterna styrs i förhandsvisningen: tema via `uiMode` (appens System-tema följer det), fontskala
+via `fontScale = LARGE_FONT` (1,3), accent via `Shot(AccentColor.AMBER)`. Hjälparna ligger i
+`ScreenshotShot.kt`.
+
 ## Var det ligger
 
 - Förhandsvisningar: `app/src/screenshotTest/kotlin/tv/own/owntv/screenshots/` — egen källmängd,
@@ -27,10 +41,18 @@ samma PR som ändringen.
 
 - **Bara påhittad data.** Repot är publikt: inga riktiga kanalnamn, leverantörer, källor, adresser
   eller personuppgifter i bilderna. Använd t.ex. "Exempelkälla A".
-- TV-skärm: `spec:width=1920px,height=1080px,dpi=288` (1920×1080 vid standardzoom 90 %, en
-  designpixel = en bildpixel). Bilden får komponentens storlek.
-- Varje förhandsvisning är en enda statisk bild: fokus kan inte begäras. Visa fokusläget bara där
-  komponenten har en parameter för det (t.ex. `StageTile(focusedLook = true)`).
+- TV-skärm: `spec:width=1920px,height=1080px,dpi=288`, dvs. densitet 1,8 (1920×1080 vid standardzoom
+  90 %, en designpixel = en bildpixel). Bilden får komponentens storlek.
+- Inga animationer: en bild per läge.
+- Varje förhandsvisning är en enda statisk bild: fokus kan inte begäras (provat: `requestFocus` i
+  effekt och tangentbordsläge, fokusstatus kommer via korutiner som inte hinner köras). Fokusläget
+  visas därför bara där komponenten har en parameter för det (`StageTile(focusedLook = true)`).
+  Fokuserade knappar, kort, rader och affischer kräver ett interaktionstest eller en
+  `focusedLook`-parameter i komponenten.
+- Tider: bygg dem med `at(…)` i samma zon som komponenten formaterar i, och lägg resultat i det
+  förflutna och kommande matcher långt fram, så att bilderna inte ändras med datumet eller maskinens
+  tidszon. Layoutlib formaterar klockslag med 12-timmarsklocka ("7:00 em"); det är verktygets
+  standard, inte appens.
 - Börja med stabila, delade komponenter; hela vyer först när designtråden sagt att de ligger still.
 
 ## CI
