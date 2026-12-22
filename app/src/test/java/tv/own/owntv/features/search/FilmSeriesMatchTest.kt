@@ -88,4 +88,25 @@ class FilmSeriesMatchTest {
         assertEquals(listOf(true, false, false), shown.map { it.have })
         assertTrue(shown.none { it.movieId == 2L || it.movieId == 4L })
     }
+
+    @Test fun askMinTvSplitsAWishIntoSeriesPersonAndTime() {
+        assertEquals("bond", AskMinTv.subject("Bond med Daniel Craig"))
+        assertEquals("Daniel Craig", AskMinTv.personCandidate("Bond med Daniel Craig"))
+        assertEquals("daniel craig", AskMinTv.personCandidate("bond med daniel craig"))
+        assertEquals("bond", AskMinTv.subject("bond med daniel craig"))
+        assertEquals("", AskMinTv.subject("filmer med Tom Hanks från 90-talet"))
+        assertEquals("Tom Hanks", AskMinTv.personCandidate("filmer med Tom Hanks från 90-talet"))
+        assertEquals("tom hanks", AskMinTv.personCandidate("filmer med tom hanks från 90-talet"))
+        assertEquals("bond", AskMinTv.subject("bond från 60-talet"))
+        assertEquals(null, AskMinTv.personCandidate("bond från 60-talet"))
+        assertEquals("tom hanks", AskMinTv.subject("tom hanks"))
+        assertEquals(null, AskMinTv.personCandidate("tom hanks"))
+    }
+
+    @Test fun narrowKeepsTheSeriesFilmsOfThePersonAndTheTime() {
+        assertEquals(listOf(2, 3), FilmSeriesMatch.narrow(parts, 1990..2029, null).map { it.tmdbId })
+        assertEquals(listOf(3), FilmSeriesMatch.narrow(parts, null, setOf(3, 99)).map { it.tmdbId })
+        assertEquals(listOf(2), FilmSeriesMatch.narrow(parts, 1990..1999, setOf(2, 3)).map { it.tmdbId })
+        assertEquals(parts, FilmSeriesMatch.narrow(parts, null, null))
+    }
 }
