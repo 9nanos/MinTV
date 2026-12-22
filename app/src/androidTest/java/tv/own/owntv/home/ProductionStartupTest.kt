@@ -344,6 +344,19 @@ class ProductionStartupTest {
                 }
             }
             compose.waitForIdle()
+            if (premium && app.resources.displayMetrics.heightPixels == 1080) {
+                // The owner: everything on Home fits one 1080p screen, no scrolling down. Every row's bottom
+                // lies inside the list, and the list has nothing further to scroll to.
+                val home = compose.onNodeWithTag("smart-home-list").fetchSemanticsNode()
+                val bottom = home.boundsInRoot.bottom
+                home.children.forEach { row ->
+                    assertTrue("Hem går att bläddra nedåt: en rad slutar på ${row.boundsInRoot.bottom} under listans kant $bottom",
+                        row.boundsInRoot.bottom <= bottom + 1f)
+                }
+                val range = home.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.VerticalScrollAxisRange)
+                assertTrue("Hem går att bläddra nedåt (${range?.value?.invoke()} av ${range?.maxValue?.invoke()})",
+                    range == null || range.maxValue() <= 0f)
+            }
             val drawn = java.util.concurrent.CountDownLatch(1)
             scenario.onActivity { activity ->
                 activity.window.decorView.postOnAnimation {

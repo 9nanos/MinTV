@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="mintv_evening_about">Egna kanaler av ditt filmbibliotek. Filmerna går i en fast ordning dygnet runt, som på tv, så du kommer in mitt i. Ditt tittande och tablån påverkar inte urvalet.</string>
+  <string name="mintv_evening_about">Egna kanaler av ditt filmbibliotek som går dygnet runt, som på tv. Ikväll för dig väljs efter vad du brukar titta på och byts varje dygn; de andra går efter kategori.</string>
   <string name="mintv_evening_tab">Kvällens kanaler</string>
   <string name="mintv_evening_tonight">Ikväll för dig</string>
   <string name="mintv_evening_horror">Skräck</string>

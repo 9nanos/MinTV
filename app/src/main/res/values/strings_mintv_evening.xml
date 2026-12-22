@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <string name="mintv_evening_about">Channels made from your film library. The films run in a fixed order around the clock, like TV, so you join mid-film. What you watch and the TV guide do not affect the picks.</string>
+  <string name="mintv_evening_about">Your own channels from your film library, running around the clock like TV. Tonight for you is picked from what you usually watch and changes daily; the others follow categories.</string>
   <string name="mintv_evening_tab">Tonight\'s channels</string>
   <string name="mintv_evening_tonight">Tonight for you</string>
   <string name="mintv_evening_horror">Horror</string>
