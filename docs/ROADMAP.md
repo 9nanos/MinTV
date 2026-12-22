@@ -66,6 +66,13 @@ med PR-nummer.
 - [x] **B24c (P2)** Kanaler-rutnätet (`LiveScreen`, #150) och avsnittslistan i Serier: felläge
   med "Försök igen" när de inte går att läsa. Avsnitten: ett läsfel i databasen kraschar inte längre
   via `stateIn` och lämnar inte laddningssnurran kvar för gott; `SeriesViewModel.retryEpisodes`.
+- [x] **B28 (P1)** Skärmar som läser databasen direkt i en composable (Hems källor, synlighet och
+  profil, Film/Serier-hyllans källor och anpassningar, seriesidans påminnelser) stängde appen om
+  läsningen kastade. `Flow.loggingReadFailures(tag)` loggar och låter skärmen behålla sitt värde.
+- [ ] **B28b (P1)** Inställningarnas DataStore (`SettingsRepository.prefsFlow`/`parsedFlow`/
+  `positionFlow` i Core) har ingen `catch` för `IOException`: en oläsbar inställningsfil kastar i
+  varje inställningsflöde. Lägg standardmönstret (`IOException` → `emptyPreferences()`) i Core,
+  PR mot `core/v5.2` (#202), och flytta pinnen.
 - [x] **B30 (P1)** Kanalen ger aldrig upp: när livemotorn gett upp (8 försök eller 2 minuter) visar
   spelaren en lugn skylt med tiden för nästa försök i stället för felskärmen, och försöker själv igen
   (15 s, sedan var 30 s; en gång i minuten när fjärrkontrollen legat orörd i 10 minuter) tills kanalen
@@ -73,7 +80,8 @@ med PR-nummer.
   samtidiga anslutningar påverkas inte. Inspelningskonflikter, avkodarfel och trasiga filer behåller
   sin felskärm. Reservström (F3) byter först, nu även vid tappad anslutning när boxen är online
   (`ReserveStream.switchesWhenOnline`). `PatientRetry`, `PatientSign`, test
-  `PatientRetryTest`.
+  `PatientRetryTest`. Säger leverantören att kanalen saknas i 30 minuter säger skylten att kanalen
+  verkar vara borta, men provar ändå en gång i minuten (`PatientRetry.seemsGone`).
 - [ ] **B31 (P1)** Varför hackar det? Vid upprepade avbrott säger spelaren på vanlig svenska om
   orsaken är leverantören, nätet eller boxen, men bara när mätvärdena stöder det (strömmens bitrate
   mot vad som faktiskt kommer fram, wifi-signalen, tappade bildrutor); annars "orsaken är okänd".
