@@ -76,4 +76,10 @@ class WishlistTest {
         assertEquals(listOf(false, true, false, false), picked.map { it.wished })
         assertEquals(MetadataType.TV, picked[2].item.type)
     }
+    @Test fun aMissingTitleCarriesItsBackdropForTheHero() {
+        val withBackdrop = TrendingCandidate(12, MetadataType.MOVIE, "Trend C", null, 2026, null, "/c12.jpg", "/b12.jpg", 7.5, 10.0, 1)
+        val acc = DiscoveryAccumulator(listOf(withBackdrop, candidate(13, "Trend D", 2)), emptySet(), showMissing = true)
+        val missing = acc.rows().single { it.kind == DiscoveryKind.MISSING }.cards
+        assertEquals(listOf("https://image.tmdb.org/t/p/w780/b12.jpg", null), missing.map { it.backdrop })
+    }
 }

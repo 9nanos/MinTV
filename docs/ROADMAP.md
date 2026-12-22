@@ -205,6 +205,12 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [x] **E11 (P2)** Ett utseende för korta meddelanden över bilden: `ui/components/OsdToast.kt` (20 px,
   en rad, 80 % svart platta, radie `StageRadii.Plate`). Reservströmmens "Bytte till reservström" använder den;
   introhoppets "Hoppade över introt" (#152) ska göra samma.
+- [x] **E12 (P2)** Typskalan i fler Min TV-vyer: Kvällens kanal ("Nu:"-titeln 24 → 26, övrigt `TvType`),
+  Sökraden (titel 22, rad 20, FILM/SERIE-märket 13 → 18), Mer (profilrad 20, "Byt profil" 18), Kanaler
+  (EPG-förskjutningens hjälptext 15 → 20) och guidens matchsammanfattning (16 → 20).
+- [ ] **E12b (P2)** Resten av texten under 18 px (~300 ställen: Inställningar, Sport, Mer-sidorna,
+  Nedladdningar, guidens tider). Gör skärm för skärm och kolla fasta höjder; Hem och Film & serier bara
+  efter ägarens ord.
 - [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
 
@@ -260,7 +266,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 - [ ] **F8 (P1)** Lärd introhoppning: lär sig av dina egna hopp i början av
   avsnitten och hoppar över introt själv från tredje avsnittet
-  ([idérunda 3](vision/iderunda-3.md)).
+  ([idérunda 3](vision/iderunda-3.md)). 2026-12-21: flera spoltryck med
+  under 2,5 s mellanrum räknas som ett hopp (`SeekBurst`), annars lärde sig
+  appen aldrig introt med standardsteget 10 s.
 - [ ] **F9 (P2)** Kanalens pålitlighetsminne: fel och buffring per kanalversion
   sorterar Källor och reservordningen. Del 1 (QA): `ChannelReliability` +
   `ChannelReliabilityStore` minns 14 dagar per version (håller/buffrar/fel),

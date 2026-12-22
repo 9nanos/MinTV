@@ -19,7 +19,7 @@ import tv.own.owntv.ui.theme.mpx
 /** Home-only surfaces; no blur, per-frame bitmap work or shared player/settings restyling.
  * Native TV focus animations follow Compose's system motion-duration scale (including zero).
  */
-internal val HomeSurfaceColor = Color(0xFF101C2A)
+internal val HomeSurfaceColor = MinTvCard
 internal val HomeRadius = 18.mpx
 
 @Composable
@@ -29,7 +29,7 @@ internal fun HomeSurface(onClick: () -> Unit, modifier: Modifier = Modifier, hig
         shape = ButtonDefaults.shape(RoundedCornerShape(HomeRadius)),
         colors = ButtonDefaults.colors(
             containerColor = if (highlighted) Color(0xFF152A32) else surfaceColor,
-            contentColor = Color.White, focusedContainerColor = Color(0xFF203B38), focusedContentColor = Color.White),
+            contentColor = Color.White, focusedContainerColor = MinTvCardFocused, focusedContentColor = Color.White),
         border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = focusedScale)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.mpx), content = content)
