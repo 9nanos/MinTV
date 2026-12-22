@@ -394,6 +394,10 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   någon guidekanal visar `StatePanel` med "Rensa sökningen", saknad guide visar panelen utan knapp,
   och ett läsfel visar ett felläge med "Försök igen" i stället för att se ut som en tom sökning
   (förut slukade `runCatching` felet, och även avbrott). Test `EpgMatchEmptyStateTest`. PR #207, 2026-12-22.
+- [x] **B15b (P1)** Källimporten fastnar inte längre i "Återställer…" vid en trasig backup:
+  `BackupRestoreFlow` i Core (port av OwnTV_Core PR 5 till `core/v5.2`, #181) gör varje väg ut ur
+  Running till ett tillstånd. Pinnen flyttad i main (via #188, som pekar på en senare Core-commit).
+
 - [x] **B27 (P1)** En databasläsning som kastar (stängd eller skadad databas, en återställning som
   byter den) kraschade hela appen från vilken skärm som helst: `stateIn`/`shareIn`/`launchIn` gick på
   den nakna `viewModelScope`. Alla ViewModels delar nu loggningsskopet (`loggingFailures`), skärmen
