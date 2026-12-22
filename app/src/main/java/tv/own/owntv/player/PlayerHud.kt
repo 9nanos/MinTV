@@ -286,6 +286,9 @@ fun PlayerHud(
     // The timeline, and whether the next reveal of the controls lands on it rather than Play.
     val seekFocus = remember { FocusRequester() }
     var focusSeekOnShow by remember { mutableStateOf(false) }
+    // OK on the zap banner's "watch from the start" hint opens the controls on that button.
+    val fromStartFocus = remember { FocusRequester() }
+    var focusFromStartOnShow by remember { mutableStateOf(false) }
 
     // Next-episode countdown card (VOD queues only): appears in the last ~30s before the automatic
     // advance (which fires at duration − 8s), counts down to it, and offers Play now / Cancel.
@@ -314,6 +317,9 @@ fun PlayerHud(
     var channelFlash by remember { mutableIntStateOf(0) }
     var showFlash by remember { mutableStateOf(false) }
     LaunchedEffect(channelFlash) { if (channelFlash > 0) { showFlash = true; delay(3000); showFlash = false } }
+    // A zap onto a programme that can be watched from the start says so on the banner; OK goes to the button.
+    val restartHint = isLive && showFlash && onWatchFromStart != null
+    val bannerGuide: (@Composable () -> Unit)? = if (!restartHint) zapGuide else { { zapGuide?.invoke(); RestartHint() } }
 
     // Engine-switch confirmation toast: a brief "Switched to MPV/ExoPlayer" at the bottom-center when the
     // user flips the engine via the HUD toggle. Mirrors the channel-flash pattern above.
@@ -461,9 +467,12 @@ fun PlayerHud(
         if (showNextCard) { runCatching { nextFocus.requestFocus() }; return@LaunchedEffect }
         if (controlsVisible) {
             val toSeek = focusSeekOnShow
+            val toFromStart = focusFromStartOnShow
             focusSeekOnShow = false
+            focusFromStartOnShow = false
             when {
                 error != null -> runCatching { retryFocus.requestFocus() }
+                toFromStart -> runCatching { fromStartFocus.requestFocus() }.onFailure { runCatching { playFocus.requestFocus() } }
                 // Falls back to Play when no timeline is drawn after all (no duration yet, say).
                 toSeek -> runCatching { seekFocus.requestFocus() }.onFailure { runCatching { playFocus.requestFocus() } }
                 else -> runCatching { playFocus.requestFocus() }
@@ -640,6 +649,11 @@ fun PlayerHud(
                     e.key.horizontalDirection(layoutDirection) == HorizontalDirection.END -> { onOpenHistoryList(); true }
                 onToastOk != null && !controlsVisible &&
                     (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter) -> { onToastOk(); true }
+                // The zap banner says the programme can be watched from the start: OK lands on that button.
+                restartHint && !controlsVisible &&
+                    (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter) -> {
+                    focusFromStartOnShow = true; controlsVisible = true; true
+                }
                 controlsVisible -> { wakeTick++; false }
                 else -> false
             }
@@ -675,9 +689,9 @@ fun PlayerHud(
                 // mpv paths publish their metadata after an async resolve, which would show the old channel.
                 val named = tuned ?: zapChannel
                 if (named != null) {
-                    ChannelOsdCard(title = named.name, subtitle = named.number?.let { stringResource(R.string.player_channel_number, it) }, logoUrl = named.logoUrl, guide = zapGuide)
+                    ChannelOsdCard(title = named.name, subtitle = named.number?.let { stringResource(R.string.player_channel_number, it) }, logoUrl = named.logoUrl, guide = bannerGuide)
                 } else {
-                    ChannelCard(player, guide = zapGuide)
+                    ChannelCard(player, guide = bannerGuide)
                 }
             }
             when (val osd = tuneOsd) {
@@ -760,6 +774,7 @@ fun PlayerHud(
                     onPreviousChannel = onPreviousChannel,
                     onOtherChannels = onOtherChannels, otherChannelsCount = otherChannelsCount,
                     onWatchFromStart = onWatchFromStart,
+                    fromStartFocus = fromStartFocus,
                     hasSources = sources != null,
                     compatMode = compatMode, onToggleCompatMode = toggleCompat,
                     vodOnExo = vodOnExo, onToggleVodEngine = toggleVod,

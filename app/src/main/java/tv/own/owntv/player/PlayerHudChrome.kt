@@ -235,6 +235,17 @@ internal fun ChannelOsdCard(
     }
 }
 
+/** The zap banner's line under now/next: this programme can be watched from the start, OK goes there. */
+@Composable
+internal fun RestartHint() {
+    Text(
+        stringResource(R.string.mintv_restart_hint),
+        style = tv.own.owntv.ui.theme.stageText(20, 600), color = hudAccent,
+        maxLines = 1, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(top = 6.dp),
+    )
+}
+
 @Composable
 internal fun ChannelCard(player: PlaybackEngine, modifier: Modifier = Modifier, guide: (@Composable () -> Unit)? = null) {
     // Collect the reactive meta so the card refreshes the instant a zap changes the channel.
@@ -368,6 +379,8 @@ internal fun BottomBar(
     onPreviousChannel: (() -> Unit)? = null,
     onOtherChannels: (() -> Unit)? = null, otherChannelsCount: Int = 0,
     onWatchFromStart: (() -> Unit)? = null,
+    /** On "Watch from the start", so OK on the zap banner's hint can land on it. */
+    fromStartFocus: FocusRequester? = null,
     hasSources: Boolean = false,
     onOpenDialog: (HudDialog) -> Unit, onPip: (() -> Unit)?, onAudioMode: (() -> Unit)?,
     onMultiview: (() -> Unit)? = null, onRecordThis: (() -> Unit)? = null, recordingThis: Boolean = false,
@@ -467,7 +480,10 @@ internal fun BottomBar(
                                 CtrlButton(OwnTVIcon.LIST, label = stringResource(R.string.sports_other_channels_count, otherChannelsCount)) { onOtherChannels() }
                             }
                             if (onWatchFromStart != null) {
-                                CtrlButton(OwnTVIcon.SKIP_PREVIOUS, label = stringResource(R.string.mintv_evening_from_start)) { onWatchFromStart() }
+                                CtrlButton(
+                                    OwnTVIcon.SKIP_PREVIOUS, label = stringResource(R.string.mintv_evening_from_start),
+                                    modifier = if (fromStartFocus != null) Modifier.focusRequester(fromStartFocus) else Modifier,
+                                ) { onWatchFromStart() }
                             }
                         }
                         // Not shown on the TV: Back from the player already returns to the match page.
