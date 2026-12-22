@@ -73,7 +73,7 @@ internal fun RecordingSettingsRows(
     if (!recordingsVm.timersAreExact) {
         Text(
             stringResource(R.string.settings_recording_timers_inexact),
-            style = tv.own.owntv.ui.theme.stageText(15.5f, 500),
+            style = tv.own.owntv.ui.theme.stageText(18, 500),
             color = tv.own.owntv.ui.theme.StageColors.Danger,
             modifier = Modifier.padding(start = 22.mpx, bottom = 6.mpx),
         )
