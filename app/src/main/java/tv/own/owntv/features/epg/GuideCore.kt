@@ -160,10 +160,10 @@ internal fun ProgrammeStripCanvas(
             val smallColor = if (focused) Color.Black.copy(alpha = 0.6f) else dimColor.copy(alpha = fade)
             val iconColor = if (focused) a.onAccent else a.accent.copy(alpha = fade)
             val title = measurer.measure(p.title, titleStyle.copy(color = titleColor), overflow = TextOverflow.Ellipsis, maxLines = 1, softWrap = false, constraints = Constraints(maxWidth = textW))
-            drawText(title, topLeft = Offset(tx + 14 * px, 8 * px))
+            drawText(title, topLeft = Offset(tx + 14 * px, 6 * px))
             // The small line: icons first, 8 apart, then the time.
             var cx = tx + 14 * px
-            val lineTop = 8 * px + title.size.height + 3 * px
+            val lineTop = 6 * px + title.size.height + 1 * px // two 18 px lines in a 56 px row (E12c)
             val icon = 14 * px
             fun glyph(g: OwnTVIcon, c: Color, filled: Boolean = false) {
                 if (cx + icon > x + w - 14 * px) return
