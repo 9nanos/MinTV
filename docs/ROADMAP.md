@@ -101,6 +101,11 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   inställningsflöde när filen inte gick att läsa. Nu ger `IOException` standardvärdena
   (`defaultsOnReadError`, Core #202). Kommer in med Core-pinnen i B31. Samma pin tar med B29 (#204,
   `update {}` i delade register) och B29b (#208).
+- [x] **B33 (P1)** Reservströmmen bevakade bara mpv, men live-TV spelar på ExoPlayer som standard:
+  ett fel eller upprepade hack på ExoPlayer bytte därför aldrig version. Nu bevakas motorn som syns
+  (`ReserveStreamSwitcher(player = ExoPlayer eller mpv)`). Kommer strömmen under 75 % av sin bitrate
+  provas en lättare version först, närmaste steg ned (4K → FHD → HD → SD), eftersom ingen buffert
+  hjälper då (`ReserveStream.lighterFirst`, `StallCauses.starved`).
 
 ## Spår C – Funktioner
 

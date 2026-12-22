@@ -14,6 +14,13 @@ class StallCauseTest {
     private fun reading(recent: Long, before: Long? = null, declared: Long? = null) =
         DeliveryReading(recentBps = recent, beforeBps = before, declaredBps = declared)
 
+    @Test fun starvedMeansArrivingWellBelowWhatTheStreamNeeds() {
+        assertTrue(StallCauses.starved(reading(2_000_000L, declared = 8_000_000L)))
+        assertFalse("uneven, not starved", StallCauses.starved(reading(7_000_000L, declared = 8_000_000L)))
+        assertFalse("nothing to compare with", StallCauses.starved(reading(2_000_000L)))
+        assertFalse(StallCauses.starved(null))
+    }
+
     @Test fun slowDeliveryOverAStrongLinkIsTheProvider() {
         assertEquals(
             StallCause.ProviderSlow(deliveredBps = 2_000_000L, neededBps = 8_000_000L),

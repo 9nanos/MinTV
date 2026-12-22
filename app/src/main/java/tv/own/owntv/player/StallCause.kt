@@ -38,6 +38,12 @@ internal object StallCauses {
     /** A "before" rate below this says nothing about the stream's needs (it was barely playing). */
     const val MIN_MEANINGFUL_BPS = 500_000L
 
+    /** Whether [reading] shows the stream arriving well below what it needs (the provider or the line, not unevenness). */
+    fun starved(reading: tv.own.owntv.player.DeliveryReading?): Boolean {
+        val needed = reading?.let { r -> r.declaredBps ?: r.beforeBps?.takeIf { it >= MIN_MEANINGFUL_BPS } } ?: return false
+        return reading.recentBps < needed * SLOW_SHARE
+    }
+
     fun cause(
         reading: tv.own.owntv.player.DeliveryReading?,
         link: LinkReading?,
