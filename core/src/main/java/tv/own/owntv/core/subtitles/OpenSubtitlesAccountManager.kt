@@ -2,6 +2,7 @@ package tv.own.owntv.core.subtitles
 
 import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
@@ -64,7 +65,7 @@ class OpenSubtitlesAccountManager(
     /** Permanent local erasure without a server call — used on profile deletion. */
     fun eraseFor(profileId: Long) {
         store.erase(profileId)
-        _sessions.value = _sessions.value - profileId
+        _sessions.update { it - profileId }
     }
 
     /**
@@ -109,7 +110,7 @@ class OpenSubtitlesAccountManager(
     }
 
     private fun publish(profileId: Long, session: OpenSubtitlesAuthStore.Session) {
-        _sessions.value = _sessions.value + (profileId to session)
+        _sessions.update { it + (profileId to session) }
     }
 
     private companion object {

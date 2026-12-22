@@ -14,6 +14,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -2192,7 +2193,7 @@ class OwnTVPlayer(
         }
         val pos = _position.value
         pendingImageSub = sub
-        _subTrackList.value = _subTrackList.value.map { it.copy(selected = it.mpvId == sub.mpvId) }
+        _subTrackList.update { tracks -> tracks.map { it.copy(selected = it.mpvId == sub.mpvId) } }
         loadGeneration++ // supersede any mpv retry/watchdog work for this item
         errorCheckJob?.cancel(); videoCheckJob?.cancel()
         load.expectingPlayback = false
@@ -2699,7 +2700,7 @@ class OwnTVPlayer(
         deactivateExo() // releases Exo's codec
         error?.let { toast(toastRenderer.render(it)) }
         item.pendingSelectSid = thenSelectSid
-        _subTrackList.value = _subTrackList.value.map { it.copy(selected = thenSelectSid != null && it.mpvId == thenSelectSid) }
+        _subTrackList.update { tracks -> tracks.map { it.copy(selected = thenSelectSid != null && it.mpvId == thenSelectSid) } }
         _buffering.value = true
         scope.launch {
             delay(DECODER_RELEASE_MS) // let ExoPlayer's MediaCodec finish releasing before mpv claims the decoder
@@ -4878,7 +4879,7 @@ class OwnTVPlayer(
 
     private fun applyAudioTrack(mpvId: Int) {
         if (exoActive) exoEngine?.selectAudio(mpvId) else if (initialized) mpvAsync { setPropertyInt("aid", mpvId) }
-        _audioTrackList.value = _audioTrackList.value.map { it.copy(selected = it.mpvId == mpvId) }
+        _audioTrackList.update { tracks -> tracks.map { it.copy(selected = it.mpvId == mpvId) } }
     }
 
     /** The user picked a subtitle in the HUD — applied, and remembered by language when it took (v44). */
@@ -4894,7 +4895,7 @@ class OwnTVPlayer(
         // ExoPlayer renders both natively) are applied on ExoPlayer instead of reverting to mpv.
         if (exoActive && item.exoVodFallback) {
             track?.let { exoEngine?.selectTextTrack(it.typeIndex, it.lang) }
-            _subTrackList.value = _subTrackList.value.map { it.copy(selected = it.mpvId == mpvId) }
+            _subTrackList.update { tracks -> tracks.map { it.copy(selected = it.mpvId == mpvId) } }
             notifyActiveSubtitle(track)
             return true
         }
@@ -4929,7 +4930,7 @@ class OwnTVPlayer(
             if (isCc) android.util.Log.w(TAG, "CC track selected but software decode not viable (height=${load.currentHeightPx}px, gl=${!glUnsupported}) — captions may stay empty")
             setCcSoftwareOverride(false)
         }
-        _subTrackList.value = _subTrackList.value.map { it.copy(selected = it.mpvId == mpvId) }
+        _subTrackList.update { tracks -> tracks.map { it.copy(selected = it.mpvId == mpvId) } }
         notifyActiveSubtitle(track)
         return true
     }
@@ -4943,14 +4944,14 @@ class OwnTVPlayer(
     private fun applySubtitlesOff() {
         if (exoActive && item.exoVodFallback) { // fallback playback stays on Exo — just turn its text off
             exoEngine?.disableTextTracks()
-            _subTrackList.value = _subTrackList.value.map { it.copy(selected = false) }
+            _subTrackList.update { tracks -> tracks.map { it.copy(selected = false) } }
             notifyActiveSubtitle(null)
             return
         }
         if (exoActive) { revertToMpv(); return } // turning subs off ends the image-sub handoff
         setCcSoftwareOverride(false) // CC off → back to the configured (hardware) decode path
         if (initialized) mpvAsync { setPropertyString("sid", "no") }
-        _subTrackList.value = _subTrackList.value.map { it.copy(selected = false) }
+        _subTrackList.update { tracks -> tracks.map { it.copy(selected = false) } }
         notifyActiveSubtitle(null)
     }
 
@@ -5032,7 +5033,7 @@ class OwnTVPlayer(
             _subTrackList.value.firstOrNull { it.label == title }?.let { existing ->
                 setPropertyInt("sid", existing.mpvId)
                 setPropertyString("sub-visibility", "yes")
-                _subTrackList.value = _subTrackList.value.map { it.copy(selected = it.mpvId == existing.mpvId) }
+                _subTrackList.update { tracks -> tracks.map { it.copy(selected = it.mpvId == existing.mpvId) } }
                 onActiveSubtitleChanged?.invoke("path:$path")
                 return@mpvAsync
             }
@@ -5377,7 +5378,7 @@ class OwnTVPlayer(
                 setPropertyInt("sid", sid)
                 setPropertyString("sub-visibility", "yes")
             }
-            _subTrackList.value = _subTrackList.value.map { it.copy(selected = it.mpvId == sid) }
+            _subTrackList.update { tracks -> tracks.map { it.copy(selected = it.mpvId == sid) } }
             notifyActiveSubtitle(_subTrackList.value.firstOrNull { it.mpvId == sid })
         }
         // An external subtitle added during an Exo handoff (or active across an Exo→mpv engine
@@ -5394,7 +5395,7 @@ class OwnTVPlayer(
                     setPropertyInt("sid", t.mpvId)
                     setPropertyString("sub-visibility", "yes")
                 }
-                _subTrackList.value = _subTrackList.value.map { it.copy(selected = it.mpvId == t.mpvId) }
+                _subTrackList.update { tracks -> tracks.map { it.copy(selected = it.mpvId == t.mpvId) } }
                 notifyActiveSubtitle(t)
             }
         }
