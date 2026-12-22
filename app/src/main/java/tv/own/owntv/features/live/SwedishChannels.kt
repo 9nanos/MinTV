@@ -30,22 +30,37 @@ internal object SwedishChannels {
     private val country = Regex("^(SE|SWE|SVERIGE|SWEDEN|[A-Z]{2})\\s*[:|]\\s*", RegexOption.IGNORE_CASE)
     private val suffix = Regex("\\s+(SE|SWE|SVERIGE|SWEDEN)$", RegexOption.IGNORE_CASE)
     private val general = listOf("SVT1", "SVT2", "TV3", "TV4", "Kanal 5", "TV6", "Sjuan", "TV8", "Kanal 9", "TV10", "Kanal 11", "TV12", "SVT24", "SVT Barn", "Kunskapskanalen")
-    private val known = general + listOf("TV4 Hockey", "TV4 Sport Live 1", "TV4 Sport Live 2", "TV4 Sport Live 3", "TV4 Sport Live 4", "TV4 Sportkanalen", "TV4 Fotboll", "V Sport Premium", "V Sport Hockey", "V Sport Motor", "V Sport Vinter", "V Sport Extra", "V Sport 1", "V Sport 2", "V Sport 3", "Eurosport 1", "Eurosport 2", "BBC News", "CNN", "Al Jazeera", "Nickelodeon", "Nick Jr", "Disney Channel", "Cartoon Network")
+    private val known = general + listOf("TV4 Hockey", "TV4 Sport Live 1", "TV4 Sport Live 2", "TV4 Sport Live 3", "TV4 Sport Live 4", "TV4 Sportkanalen", "TV4 Fotboll", "V Sport Premium", "V Sport Hockey", "V Sport Motor", "V Sport Vinter", "V Sport Extra", "V Sport Golf", "V Sport Fotboll", "V Sport 1", "V Sport 2", "V Sport 3", "Eurosport 1", "Eurosport 2", "Expressen TV", "BBC News", "CNN", "Al Jazeera", "Nickelodeon", "Nick Jr", "Disney Channel", "Cartoon Network")
     // Immutable recognition tables: the bounded catalog scan visits thousands of rows.
     private val knownByCompact = known.associateBy { it.lowercase(Locale.ROOT).replace(" ", "") }
     private val whitespace = Regex("\\s+")
     private val sportLive = Regex("tv4sportlive[1-9][0-9]{0,2}")
     private val hockeyLive = Regex("(?:tv4|tv)hockeylive[1-9][0-9]{0,2}")
-    // Viaplay's linear sport channels (formerly V Sport); Vinter carries cross-country skiing.
-    private val viaplaySport = Regex("viaplay(sport)?(premium|extra|hockey|motor|vinter|fotboll|golf|[1-9])")
+    // Viaplay's linear sport channels are listed both as "V Sport X" and "Viaplay (Sport) X": one channel, one card.
+    // Vinter carries cross-country skiing, Golf the PGA/TGL golf, Extra and Viaplay Sport the darts.
+    private val viaplaySport = Regex("(?:viaplay(?:sport)?|vsport)(premium|extra|hockey|motor|vinter|fotboll|football|golf|[1-9])")
+    /**
+     * General channels that also carry the owner's sports, so Hockey & sport always lists them too:
+     * SHL on TV4/TV12, junior world championship and Euro Hockey Tour on SVT1/SVT2/SVT24,
+     * darts and CHL on TV10, cross-country skiing on TV6 and Ski Classics on Kanal 5
+     * (TV listings 7 Dec 2026 – 4 Jan 2027). Matched on identity, so it survives playlist changes.
+     */
+    // Canadian channels are only taken in where they carry the owner's sports: TSN shows the junior
+    // world championship and Canada's pre-tournament games. Other Canadian channels stay out.
+    private val canadaSuffix = Regex("\\s+CA$", RegexOption.IGNORE_CASE)
+    private val tsn = Regex("tsn([1-5])")
+    private val sportBroadcasters = setOf("svt1", "svt2", "svt24", "tv4", "kanal5", "tv6", "tv10", "tv12")
+    fun inSport(name: SwedishName): Boolean = name.collection == SwedishCollection.SPORT || name.identity in sportBroadcasters
     fun recognize(raw: String): SwedishName? {
         if (raw.length !in 1..512) return null
         var value = Normalizer.normalize(raw, Normalizer.Form.NFKC).trim()
         val prefix = country.find(value)
-        if (prefix != null && prefix.groupValues[1].uppercase(Locale.ROOT) !in setOf("SE", "SWE", "SVERIGE", "SWEDEN")) return null
+        val prefixCountry = prefix?.groupValues?.get(1)?.uppercase(Locale.ROOT)
+        var canadian = prefixCountry == "CA" || canadaSuffix.containsMatchIn(value)
+        if (prefix != null && !canadian && prefixCountry !in setOf("SE", "SWE", "SVERIGE", "SWEDEN")) return null
         val tagged = prefix != null || suffix.containsMatchIn(value)
         if (prefix != null) value = value.substring(prefix.range.last + 1)
-        value = suffix.replace(value, "")
+        value = suffix.replace(canadaSuffix.replace(value, ""), "")
         val labels = quality.findAll(value).map { it.value.lowercase(Locale.ROOT).replace(" ", "").replace("-", "") }.toSet()
         val q = when {
             labels.any { it in setOf("4k", "uhd", "ultrahd", "2160p", "3840x2160", "3840×2160") } -> ChannelQuality.UHD
@@ -57,7 +72,13 @@ internal object SwedishChannels {
         value = quality.replace(value, " ").replace(whitespace, " ").trim().trim('|', ':', '-', ' ')
         // Remove a Swedish suffix that was separated by a quality label (TV4 HD SE).
         value = suffix.replace(value, "").trim()
+        canadian = canadian || canadaSuffix.containsMatchIn(value)
+        if (canadian) value = canadaSuffix.replace(value, "").trim()
         val compact = value.lowercase(Locale.ROOT).replace(" ", "")
+        if (canadian) return tsn.matchEntire(compact)?.let { m ->
+            val n = m.groupValues[1].toInt()
+            SwedishName("tsn$n", "TSN $n", q, SwedishCollection.SPORT, 1350 + n)
+        }
         val exact = knownByCompact[compact]
             ?: when {
                 compact in listOf("svt1värmland", "svt1varmland", "svt2värmland", "svt2varmland") ->
@@ -66,12 +87,15 @@ internal object SwedishChannels {
                 compact == "tvhockey" -> "TV4 Hockey"
                 // TV4 renamed it "Sportkanalen"; playlists use both names.
                 compact == "sportkanalen" -> "TV4 Sportkanalen"
+                // Viaplay's main linear sport channel, listed without a number since the V Sport rename.
+                compact == "viaplaysport" -> "Viaplay Sport"
                 sportLive.matches(compact) -> "TV4 Sport Live ${compact.removePrefix("tv4sportlive").toInt()}"
                 hockeyLive.matches(compact) -> "TV4 Sport Live ${compact.substringAfter("hockeylive").toInt()}"
-                viaplaySport.matches(compact) -> viaplaySport.matchEntire(compact)!!.let { m ->
-                    val kind = m.groupValues[2]
-                    (if (m.groupValues[1].isNotEmpty() || kind.first().isDigit()) "Viaplay Sport " else "Viaplay ") + kind.replaceFirstChar { it.uppercase() }
+                viaplaySport.matches(compact) -> viaplaySport.matchEntire(compact)!!.groupValues[1].let { kind ->
+                    "V Sport " + if (kind == "football") "Fotboll" else kind.replaceFirstChar { it.uppercase() }
                 }
+                // The shared SVT Barn/SVT24 channel; SVT24 carries junior world championship games.
+                compact == "svtb/svt24" || compact == "svtbarn/svt24" -> "SVT24"
                 else -> null
             }
         // Unknown suffixes (regions, +1, audio, alternate broadcasts) stay in a distinct identity.
@@ -81,7 +105,8 @@ internal object SwedishChannels {
         val label = exact ?: value
         val collection = when {
             label in general || label.endsWith(" Värmland") -> SwedishCollection.GENERAL
-            exact?.contains("Sport", true) == true || exact?.contains("Hockey", true) == true || exact?.startsWith("Eurosport") == true || exact?.startsWith("Viaplay ") == true || exact == "TV4 Fotboll" -> SwedishCollection.SPORT
+            exact?.contains("Sport", true) == true || exact?.contains("Hockey", true) == true || exact?.startsWith("Eurosport") == true || exact?.startsWith("Viaplay ") == true || exact == "TV4 Fotboll" ||
+                exact == "Expressen TV" -> SwedishCollection.SPORT // Expressen streams Swedish junior national-team hockey.
             exact in listOf("BBC News", "CNN", "Al Jazeera") -> SwedishCollection.NEWS
             exact in listOf("Nickelodeon", "Nick Jr", "Disney Channel", "Cartoon Network") -> SwedishCollection.CHILDREN
             else -> SwedishCollection.OTHER
@@ -94,7 +119,7 @@ internal object SwedishChannels {
         label.startsWith("TV4 Sport Live ") -> 100 + (label.substringAfterLast(' ').toIntOrNull() ?: 999)
         label == "TV4 Sportkanalen" -> 1200
         label.startsWith("TV4 ") -> 1201
-        label.startsWith("Viaplay ") -> 1250
+        label.startsWith("Viaplay ") || label.startsWith("V Sport ") -> 1250
         label.startsWith("Eurosport ") -> 1300 + (label.substringAfterLast(' ').toIntOrNull() ?: 9)
         else -> 1400
     }
@@ -105,3 +130,8 @@ internal object SwedishChannels {
             if (unambiguous.isEmpty()) null else SwedishGroup(id, unambiguous.first().name.label, unambiguous)
         }.sortedWith(compareBy<SwedishGroup> { order.indexOf(it.identity).takeIf { n -> n >= 0 } ?: (order.size + it.variants.first().name.order) }.thenBy { it.label })
 }
+
+/** "Värmland" for a regional service's label ("SVT1 Värmland"), null for a national channel. */
+internal fun swedishRegion(label: String): String? = if (label.endsWith(REGION_VARMLAND)) REGION_VARMLAND.trim() else null
+
+private const val REGION_VARMLAND = " Värmland"

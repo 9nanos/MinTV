@@ -8,7 +8,7 @@
     <string name="v023_team_tv_hint">Från din tv-guide. OK startar en match som pågår, eller påminner dig om en som kommer.</string>
     <string name="v023_team_tv_live">Pågår nu</string>
     <string name="v024_team_tv_replay">Repris · %1$s</string>
-    <string name="v023_team_tv_channels">%1$s +%2$d</string>
+    <string name="v023_team_tv_channels">%1$s och %2$d till</string>
     <string name="v023_team_tv_above">Dina lags matcher på TV finns ovanför.</string>
     <string name="v023_team_tv_none">Inga matcher för dina lag i tv-guiden den närmaste veckan.</string>
     <string name="v023_more_sport">Mer sport</string>

@@ -43,6 +43,9 @@ class TvSuiteInventoryTest(unittest.TestCase):
         for name in performance:
             self.assertIn(name, performance_script)
             for method in cases[name]:
+                if method == 'soak':  # 30 min: its own workflow (soak.yml) and runner.
+                    self.assertIn('#soak', (ROOT / 'tools/performance/run-soak.sh').read_text())
+                    continue
                 self.assertIn('run ' + method + ' ', performance_script)
         self.assertIn('OK (1 test)', performance_script)
         self.assertIn('INSTRUMENTATION_STATUS_CODE: -3', performance_script)

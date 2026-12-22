@@ -5,7 +5,10 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -23,7 +26,14 @@ internal data class NativeVodSnapshot(val profile: Long?, val type: MetadataType
     val resumes: List<SmartResume>, val loading: Boolean = false)
 
 /** Rows that end in "Show all": the user's own lists and provider folders. Rankings and genres are previews only. */
-internal fun DiscoveryRow.opensAll(): Boolean = folder != null || kind == DiscoveryKind.FAVORITES || kind == DiscoveryKind.HISTORY
+/**
+ * Favourites and history are read 20 at a time: with fewer the row already shows them all, and a lone
+ * "Show all" beside one poster (as on the beta) only promised more than there was.
+ */
+internal fun DiscoveryRow.opensAll(): Boolean = folder != null ||
+    ((kind == DiscoveryKind.FAVORITES || kind == DiscoveryKind.HISTORY) && cards.size >= PERSONAL_ROW_LIMIT)
+
+internal const val PERSONAL_ROW_LIMIT = 20
 
 internal fun vodRowId(row: DiscoveryRow) = "vod-row-${row.key}"
 internal fun vodCardKey(row: DiscoveryRow, card: DiscoveryCard) = "vod-${row.key}-${card.stableKey}"
@@ -52,10 +62,15 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
         }
     }
     val nav = rememberNativeRowsNavigation(rows, data.profile, first, onEntry, onHeader)
+    // The scene follows the poster that has focus; before any has, it shows the first shelf's first title.
+    var sceneCard by androidx.compose.runtime.remember(data.type) { androidx.compose.runtime.mutableStateOf<Pair<DiscoveryCard, DiscoveryRow>?>(null) }
+    val scene = sceneCard ?: data.rows.firstOrNull { it.cards.isNotEmpty() }?.let { it.cards.first() to it }
     BoxWithConstraints(modifier.fillMaxSize().background(DesignLabBackground)) {
         val resumeWidth = (maxWidth - 164.mpx) / 3
+        Column(Modifier.fillMaxSize()) {
+        if (scene != null) VodScene(scene.first, discoveryRowTitle(scene.second, data.type), Modifier.padding(start = 64.mpx, end = 64.mpx, top = 20.mpx))
         LazyColumn(state = nav.list, contentPadding = PaddingValues(horizontal = 64.mpx, vertical = 28.mpx),
-            verticalArrangement = Arrangement.spacedBy(26.mpx), modifier = Modifier.fillMaxSize().then(nav.modifier).focusGroup()) {
+            verticalArrangement = Arrangement.spacedBy(26.mpx), modifier = Modifier.weight(1f).fillMaxWidth().then(nav.modifier).focusGroup()) {
             if (empty) item(key = VOD_SEARCH_KEY) {
                 Column(verticalArrangement = Arrangement.spacedBy(18.mpx)) {
                     TvText(stringResource(if (data.loading) R.string.mintv_companion_loading else R.string.mintv_v021_vod_empty),
@@ -84,7 +99,7 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                             val key = vodCardKey(row, card)
                             StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(card.name), rating = card.rating?.takeIf { it > 0 }?.let(::vodRating),
                                 line = when { card.lost -> stringResource(R.string.mintv_wish_lost); card.arrivedSeason != null -> stringResource(R.string.mintv_season_arrived, card.arrivedSeason); card.airing != null && row.kind == DiscoveryKind.ON_AIR -> airingLine(card.airing); else -> card.year?.toString() }, width = 176.mpx, height = 264.mpx, onClick = { onTitle(card) },
-                                modifier = nav.item(key).testTag(key)) {
+                                modifier = nav.item(key).testTag(key).onFocusChanged { if (it.isFocused) sceneCard = card to row }) {
                                 VodPosterArt(card.poster, if (movie) OwnTVIcon.MOVIES else OwnTVIcon.SERIES)
                                 // One badge at most: only watched titles outside the library carry it, still and in the accent.
                                 if (card.external && card.wished) TvText(stringResource(R.string.mintv_wish_watching), size = 18,
@@ -101,6 +116,7 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                     }
                 }
             }
+        }
         }
     }
 }

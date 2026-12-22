@@ -729,10 +729,12 @@ class LiveViewModel(
                 val cust = cs.cust
                 val hiddenCats = cs.hiddenCats
                 val movedFrom = cust.movedFromOrigin
-                if (cust.hiddenItems.isEmpty() && cust.itemNames.isEmpty() && hiddenCats.isEmpty() && movedFrom.isEmpty() && cust.sealedCategories.isEmpty()) paging
+                // A provider's empty pay-per-view slots and its "▬▬ SWEDEN ▬▬" headings are no channels.
+                if (cust.hiddenItems.isEmpty() && cust.itemNames.isEmpty() && hiddenCats.isEmpty() && movedFrom.isEmpty() && cust.sealedCategories.isEmpty())
+                    paging.filter { ch -> !ChannelSlots.isPlaceholder(ch.name) }
                 else paging
                     .filter { ch ->
-                        isChannelVisible(ch, cust, hiddenCats, key) &&
+                        !ChannelSlots.isPlaceholder(ch.name) && isChannelVisible(ch, cust, hiddenCats, key) &&
                             // Moved-out items leave ONLY their origin folder (they stay in All/search).
                             (movedFrom[CustomizeKeys.channel(ch)]?.let { origin ->
                                 key !is LiveKey.Folder || origin != folderContextKeys.value[key.id]

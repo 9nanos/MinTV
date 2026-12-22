@@ -45,4 +45,37 @@ class IntroRulesTest {
         assertEquals(IntroRules.MAX_JUMPS, jumps.size)
         assertEquals("e10", jumps.last().episodeKey)
     }
+
+    @Test fun seekPressesAMomentApartAddUpToOneJump() {
+        val burst = SeekBurst()
+        // Playing from 44 s, then six presses of a 10 s step 400 ms apart.
+        assertNull(burst.onSample(44_000, 45_000, 1_000))
+        var pos = 45_000L; var now = 1_000L
+        repeat(6) { now += 400; assertNull(burst.onSample(pos, pos + 10_000, now)); pos += 10_000 }
+        assertTrue(burst.pending())
+        // Playback resumes; the burst ends once it has been quiet long enough.
+        assertNull(burst.onSample(pos, pos + 500, now + 500))
+        val jump = burst.onSample(pos + 500, pos + 2_000, now + SeekBurst.BURST_MS)
+        assertEquals(45_000L to 105_000L, jump)
+        assertTrue(IntroRules.isIntroJump(jump!!.first, jump.second))
+        assertFalse(burst.pending())
+    }
+
+    @Test fun pressesFarApartAreSeparateJumps() {
+        val burst = SeekBurst()
+        assertNull(burst.onSample(45_000, 55_000, 1_000))
+        val first = burst.onSample(55_000, 57_000, 1_000 + SeekBurst.BURST_MS)
+        assertEquals(45_000L to 55_000L, first)
+        assertFalse(IntroRules.isIntroJump(first!!.first, first.second)) // one 10 s step is not an intro skip
+    }
+
+    @Test fun normalPlaybackAndSeekingBackAreNotJumps() {
+        val burst = SeekBurst()
+        assertNull(burst.onSample(45_000, 46_000, 1_000))
+        assertFalse(burst.pending())
+        assertNull(burst.onSample(46_000, 56_000, 1_400))
+        assertNull(burst.onSample(56_000, 40_000, 1_800)) // back again: the burst is dropped
+        assertFalse(burst.pending())
+        assertNull(burst.onSample(40_000, 41_000, 10_000))
+    }
 }
