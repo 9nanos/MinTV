@@ -3,6 +3,7 @@
 package tv.own.owntv.features.movies
 
 import tv.own.owntv.features.metadata.resolveSafeMovie
+import kotlinx.coroutines.flow.update
 import tv.own.owntv.features.metadata.cachedSafeMoviePosters
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -45,6 +46,7 @@ import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.customize.SectionCustomizations
 import tv.own.owntv.core.content.movieCountFlow
+import tv.own.owntv.features.catalog.readCatalog
 import tv.own.owntv.core.categorylock.clearWhenSealed
 import tv.own.owntv.core.categorylock.lockAwareCountsByContexts
 import tv.own.owntv.core.categorylock.visibleOnceRead
@@ -110,9 +112,11 @@ class MovieViewModel(
     private val contentOrderDao: ContentOrderDao,
     private val customCategoryDao: CustomCategoryDao,
     private val metadata: tv.own.owntv.core.metadata.MetadataRepository,
+    private val tmdbTitles: tv.own.owntv.features.metadata.TmdbTitles,
     private val externalPlayerLauncher: tv.own.owntv.core.player.ExternalPlayerLauncher,
     private val streamUrlResolver: tv.own.owntv.core.stalker.StreamUrlResolver,
     private val subtitleController: tv.own.owntv.core.subtitles.SubtitleController,
+    private val db: tv.own.owntv.core.database.OwnTVDatabase,
 ) : ViewModel() {
     // viewModelScope with a logging exception handler: a failing database, Core or network call in
     // one of the launches below is logged instead of crashing the app. Same job, so leaving the
@@ -361,6 +365,17 @@ class MovieViewModel(
 
     fun onPosterlessVisible(movies: List<MovieEntity>) { _posterProbe.value = movies }
 
+    /**
+     * The right title for on-screen tiles whose provider name lost its å, ä or ö ("Snostormen",
+     * "Sn?stormen", "Snstormen"): the cached TMDB title of a safe match, else nothing and the tile
+     * keeps the provider's name. Same debounced, cache-only read as the poster fallback.
+     */
+    private val _titleProbe = MutableStateFlow<List<MovieEntity>>(emptyList())
+    val fixedTitles: StateFlow<Map<Long, tv.own.owntv.features.metadata.TmdbTitles.Fix>> = tmdbTitles.known(tv = false)
+    private val titleChecked = HashSet<Long>()
+
+    fun onTitlesVisible(movies: List<MovieEntity>) { _titleProbe.value = movies }
+
     /** Source mode — the detail pane uses it to flip provider/TMDB field precedence. */
     val metadataMode: StateFlow<tv.own.owntv.core.metadata.MetadataMode> = settings.metadataMode
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
@@ -431,6 +446,22 @@ class MovieViewModel(
                     _cachedPosters.value = base + found
                 }
         }
+        scope.launch {
+            var seenTick = -1L
+            combine(_titleProbe, _metaRefreshTick) { probe, tick -> probe to tick }
+                .debounce(250)
+                .collectLatest { (probe, tick) ->
+                    // A details page that just cached a TMDB title asks again for what is on screen.
+                    if (tick != seenTick) { seenTick = tick; titleChecked.clear() }
+                    val wanted = probe.filter { titleChecked.add(it.id) }
+                    if (wanted.isEmpty()) return@collectLatest
+                    val rows = wanted.map { tv.own.owntv.features.metadata.TmdbTitles.Row(it.id, it.sourceId, it.remoteId, it.name) }
+                    try { tmdbTitles.check(rows, tv = false) }
+                    catch (e: kotlinx.coroutines.CancellationException) { wanted.forEach { titleChecked.remove(it.id) }; throw e }
+                    catch (_: Exception) { }
+                    if (titleChecked.size > 2000) titleChecked.clear()
+                }
+        }
     }
 
     val railItems: StateFlow<List<LiveRailItem>> = ctx
@@ -482,7 +513,7 @@ class MovieViewModel(
             }.flow.map { paging ->
                 val cust = cs.cust
                 val movedFrom = cust.movedFromOrigin
-                if (cust.hiddenItems.isEmpty() && cust.itemNames.isEmpty() && cs.hiddenCats.isEmpty() && movedFrom.isEmpty() && cust.sealedCategories.isEmpty()) paging
+                val visible = if (cust.hiddenItems.isEmpty() && cust.itemNames.isEmpty() && cs.hiddenCats.isEmpty() && movedFrom.isEmpty() && cust.sealedCategories.isEmpty()) paging
                 else paging.filter { m ->
                     CustomizeKeys.movie(m) !in cust.hiddenItems && !cust.seals(args.key) && !cust.sealsItemIn(m.categoryId) &&
                         (m.categoryId == null || m.categoryId !in cs.hiddenCats) &&
@@ -494,6 +525,10 @@ class MovieViewModel(
                     // Bulk-renamed titles (Customize items screen) show here like Live TV does.
                     cust.itemNames[CustomizeKeys.movie(m)]?.let { m.copy(name = it) } ?: m
                 }
+                // C14 rutnätet: in All films each film shows once, the first visible copy. After the hidden
+                // filter, so hiding one copy never hides the film.
+                if (args.key != LiveKey.All && args.key != LiveKey.Catchup) visible
+                else GridCopies().let { copies -> visible.filter { m -> copies.keep(m.id, m.titleSignature, m.parsedYear ?: m.year) } }
             }
         }
         .cachedIn(scope)
@@ -631,7 +666,7 @@ class MovieViewModel(
         scope.launch {
             runCatchingCancellable { metadata.clearMovie(movie) }
             resolvedMeta.remove(movie.id)
-            _cachedPosters.value = _cachedPosters.value - movie.id
+            _cachedPosters.update { current -> current - movie.id }
             _metaRefreshTick.value++
         }
     }
@@ -1164,8 +1199,23 @@ class MovieViewModel(
         }
     }
 
-    private fun countFlow(key: LiveKey, c: Ctx, hiddenCats: Set<Long>, sealedCats: Set<Long>): Flow<Int> =
-        movieCountFlow(key, c.profileId, c.sourceIds, hiddenCats, movieDao, customCategoryDao, sealedCats)
+    private fun countFlow(key: LiveKey, c: Ctx, hiddenCats: Set<Long>, sealedCats: Set<Long>): Flow<Int> {
+        if (key != LiveKey.All && key != LiveKey.Catchup) return movieCountFlow(key, c.profileId, c.sourceIds, hiddenCats, movieDao, customCategoryDao, sealedCats)
+        val unseen = hiddenCats + sealedCats
+        val total = movieCountFlow(key, c.profileId, c.sourceIds, unseen, movieDao, customCategoryDao, sealedCats)
+        // C14 rutnätet: All films counts each film once, like the grid shows it. Re-read when the count
+        // changes (the movies table changed); one indexed pass over (sourceId, titleSignature, parsedYear).
+        // Only what this profile sees: copies in hidden, adult (children's profile) or locked categories are
+        // neither in the total nor folded, so they are never subtracted twice.
+        return total.mapLatest { n -> (n - gridCopies(c.sourceIds, unseen)).coerceAtLeast(0) }
+    }
+
+    private suspend fun gridCopies(sourceIds: List<Long>, unseen: Set<Long>): Int = try {
+        val (sql, args) = GridCopies.countQuery(sourceIds, unseen)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            db.readCatalog(sql, args) { cursor -> if (cursor.moveToNext()) cursor.getInt(0) else 0 }
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { 0 }
 
     // "Remember last category — Movies" (Settings → Browsing & lists, on by default), each profile its own.
     // Only a category the user picks is saved; the restore runs at start and again after each profile or

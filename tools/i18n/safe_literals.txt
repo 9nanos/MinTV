@@ -254,6 +254,9 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/FavoriteShadow.kt	mintv_favorite_shadow
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/FavoriteShadow.kt	p${profile}_${type.name}
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/FavoriteShadow.kt	w
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/FilmSeriesShelf.kt	:
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/FilmSeriesShelf.kt	https://image.tmdb.org/t/p/w342$it
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/FilmSeriesShelf.kt	tmdb:
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	${card.type}:${card.tmdbId}:${card.year}
 1	regex	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	\\s+
@@ -320,6 +323,8 @@
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	$p
 1	protocol	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	evening:${ch.key}
+1	protocol	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	guide-programme
+1	protocol	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	guide-row-${channel.id}
 2	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	·
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	▲ ▼
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	◀
@@ -356,6 +361,7 @@
 1	log	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	Day read failed channelId=${channel.id}
 1	technical	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	EEEd
 1	log	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	ProgrammeDayPage
+1	protocol	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	guide-programme-page
 1	technical	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	h$i
 1	technical	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	p${it.index}-${list[it.index].startMs}
 2	technical	app/src/main/java/tv/own/owntv/features/epg/ProgrammeDayPage.kt	·
@@ -380,6 +386,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	mintv-evening:tonight
 1	regex	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	skr[äa]ck|horror
 1	regex	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannels.kt	svensk|swedish|sverige|sweden|nordic|nordisk|skandinav|scandinav
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-about
 1	technical	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-channel-${channel.tag}
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-channels
 1	technical	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningChannelsSection.kt	evening-from-start-${channel.tag}
@@ -557,6 +564,14 @@
 1	log	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	MinTvContentHome
 1	compiler	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	RememberReturnType
 1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-composing
+1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-active
+1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-channels
+1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-choices
+1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-context
+1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-inputs
+1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-library
+1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-recent
+1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-snapshot
 2	empty	app/src/main/java/tv/own/owntv/features/home/MinTvPresentation.kt	\0
 1	locale	app/src/main/java/tv/own/owntv/features/home/MinTvPresentation.kt	EEE d MMM
 1	locale	app/src/main/java/tv/own/owntv/features/home/MinTvPresentation.kt	HH:mm
@@ -596,6 +611,7 @@
 1	log	app/src/main/java/tv/own/owntv/features/home/NativeRowsNavigation.kt	move $target -> ${current()} scrolled=$scrolled requested=$first
 1	log	app/src/main/java/tv/own/owntv/features/home/NativeRowsNavigation.kt	move $target: gone
 1	protocol	app/src/main/java/tv/own/owntv/features/home/NativeSportScreen.kt	sport-scores
+1	log	app/src/main/java/tv/own/owntv/features/home/NativeVodHost.kt	NativeVodResumeDetails
 2	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	all
 2	protocol	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	poster
 1	protocol	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	resume-
@@ -862,6 +878,7 @@
 2	preference-key	app/src/main/java/tv/own/owntv/features/home/ShlRepository.kt	shl-access-blocked
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/ShlRepository.kt	shl-blocked-code
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/ShlRepository.kt	shl-enabled
+1	protocol	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	last-live
 2	technical	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-apps
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-channel-${item.key}
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/SmartHomeContent.kt	smart-channel-row
@@ -1280,7 +1297,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	(?i)hockey|\\bshl\\b|\\bu20\\b|\\bjvm\\b|\\bwjc\\b|junior|golf|\\bpga\\b|\\btgl\\b|\\bdart|\\bpdc\\b|längd|langd|\\bski|tour de ski|vasalopp
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	ppv:
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	ppv:$stableKey
-2	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	${cursor.getLong(1)}:${if (cursor.isNull(2)) raw else cursor.getString(2)}
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	${row.sourceId}:${row.remoteId ?: raw}
 1	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	(?:stockholm|skane|skåne|goteborg|göteborg|\\+1|english|norsk|dansk)
 1	sql	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	,
 1	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	:$it
@@ -1445,6 +1462,17 @@
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	^\\s*(?:[A-Z]{2,3}|4K|8K)\\s*\\|\\s*
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	^\\s*[=#*~_\\-]{3,}|[=#*~_\\-]{3,}\\s*$
 2	protocol	app/src/main/java/tv/own/owntv/features/metadata/MetadataResponseLimit.kt	Metadata response budget
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	$type:
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	$type:$lang:
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	$type:${it.sourceId}:${it.remoteId ?: it.name}${if (kids) ":kids" else ""}
+1	sql	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	,
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	:kids
+1	sql	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	?
+1	sql	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	SELECT m.localKey,mc.title FROM metadata_match m JOIN metadata_cache mc ON mc.key = (? || m.tmdbId)
+1	sql	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	WHERE m.localKey IN ($marks) AND m.type = ? AND m.confidence >= 0.92 AND mc.title IS NOT NULL
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	movie
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	tv
 1	file-path	app/src/main/java/tv/own/owntv/features/more/CrashNotice.kt	mintv-crash-notice
 1	protocol	app/src/main/java/tv/own/owntv/features/more/CrashNotice.kt	seen
 1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	\0
@@ -1466,6 +1494,14 @@
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	profile-content-${selected.name}
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	profile-page-${it.name}
 1	technical	app/src/main/java/tv/own/owntv/features/more/MoreScreen.kt	▶
+2	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	$signature:$year
+2	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	,
+1	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	:
+2	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	?
+1	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	AND (categoryId IS NULL OR categoryId NOT IN (${unseen.joinToString(",") { "?" }}))
+1	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	SELECT COUNT(*) - COUNT(DISTINCT titleSignature || ? || COALESCE(parsedYear, year)) FROM movies
+1	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	WHERE sourceId IN (${ids.joinToString(",") { "?" }}) AND titleSignature != ? AND COALESCE(parsedYear, year) IS NOT NULL
 5	empty	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	${StorageAccess.sanitize(movie.name)}.${movie.containerExt ?: StorageAccess.extOf(movie.streamUrl)}
 1	technical	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	MOVIE
@@ -1516,7 +1552,11 @@
 1	technical	app/src/main/java/tv/own/owntv/features/recordings/RecordingsScreen.kt	rs_${it.rule.id}
 1	log	app/src/main/java/tv/own/owntv/features/recordings/RecordingsViewModel.kt	RecordingsVM
 1	protocol	app/src/main/java/tv/own/owntv/features/recordings/RecordingsViewModel.kt	RecordingsViewModel
+4	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	(?:\\bmed\\b|\\bwith\\b|\\bstarring\\b)\\s+(\\p{Lu}[\\p{L}'-]+(?:\\s+\\p{Lu}[\\p{L}'-]+){1,3})
+1	regex	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	(?i)(?:\\b(?:från|from|på|i|in)\\s+)?(?:the\\s+)?\\b(?:19|20)?\\d0(?:-talet|-tal|s|'s)\\b
+1	regex	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	(?i)(?:\\b(?:från|from|på|i|in)\\s+)?\\b(?:19|20)00-talet\\b
+1	regex	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	(?i)(?:\\bmed\\b|\\bwith\\b|\\bstarring\\b)\\s+([\\p{L}'-]{2,}(?:\\s+[\\p{L}'-]{2,}){1,2})\\s*$
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Action
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Action & Adventure
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	Adventure
@@ -1581,12 +1621,16 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	filmer
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	finsk
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	finska
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	from
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	från
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	funny
 1	regex	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	första\\s+(?:decenni|tio)
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	good
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	high rated
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	horror
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	högt betyg
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	i
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	in
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	komedi
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	kort
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	korta
@@ -1606,6 +1650,7 @@
 2	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	no
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	norsk
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	norska
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	på
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	rolig
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	roliga
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	roligt
@@ -1631,6 +1676,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	svenskt
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	swedish
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	tecknad
+1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	the
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	thriller
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	toppbetyg
 2	protocol	app/src/main/java/tv/own/owntv/features/search/AskMinTv.kt	war
@@ -1671,8 +1717,10 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	sv
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	swe
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	tv
-4	empty	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	\0
+7	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	$series $it
 2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:$id
+1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:${part.first.id}
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	%$it%
 1	regex	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	(?i)[\\s-]*(collection|samlingen|samling|filmsamling|kollektion|filmerna)$
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	) LIMIT $SCAN_LIMIT
@@ -1688,7 +1736,7 @@
 1	regex	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	\\p{M}+
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	at
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	backdrop
-1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	c
+2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	c
 3	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	c$id
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	collection
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	film
@@ -1697,6 +1745,7 @@
 4	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	id
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m
 3	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m$tmdbId
+1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m${part.second.tmdbId}
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	mintv_film_series
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	movie
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	movie:
@@ -1704,13 +1753,17 @@
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	name
 4	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	null
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	original
+1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	p
+1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	p$id
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	parts
 4	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	poster
+1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	r
+1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	r$tmdbId
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	samling
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	samlingen
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	the
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	title
-1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	w342
+2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	w342
 3	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	year
 1	technical	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+
@@ -2925,6 +2978,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/player/MediaSpecDisplayText.kt	mpv
 1	empty	app/src/main/java/tv/own/owntv/player/MiniPlayer.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/MiniPlayer.kt	miniControls
+1	log	app/src/main/java/tv/own/owntv/player/PatientRetry.kt	PatientRetry
+1	log	app/src/main/java/tv/own/owntv/player/PatientRetry.kt	attempt $attempt in ${delayMs / 1000}s
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerClock.kt	EEEdMMM
 8	empty	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	$k: $v
@@ -2944,6 +2999,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/player/PlayerHudDialogs.kt	player-levelling
 1	technical	app/src/main/java/tv/own/owntv/player/RecordingBadge.kt	rec
 1	technical	app/src/main/java/tv/own/owntv/player/RecordingBadge.kt	recPulse
+1	log	app/src/main/java/tv/own/owntv/player/StallCause.kt	StallCause
+1	log	app/src/main/java/tv/own/owntv/player/StallCause.kt	repeated stall: $value
 1	file-path	app/src/main/java/tv/own/owntv/ui/components/BackgroundImageChooserDialog.kt	background_${System.currentTimeMillis()}.$ext
 1	file-path	app/src/main/java/tv/own/owntv/ui/components/BackgroundImageChooserDialog.kt	png
 1	log	app/src/main/java/tv/own/owntv/ui/components/BackgroundPicture.kt	BgImage

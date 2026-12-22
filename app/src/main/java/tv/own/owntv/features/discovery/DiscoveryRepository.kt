@@ -29,7 +29,9 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
     private val wishlist: WishlistStore, private val visits: VisitStore, private val shadows: FavoriteShadowStore,
     private val seasonWatches: tv.own.owntv.features.series.SeasonWatchStore,
     private val onAir: tv.own.owntv.features.series.SeriesOnAirReader? = null,
-    private val filmSeries: tv.own.owntv.features.search.FilmSeriesReader? = null) {
+    private val filmSeries: tv.own.owntv.features.search.FilmSeriesReader? = null,
+    private val undated: UndatedTrends? = null,
+    private val syncs: tv.own.owntv.core.sync.SyncActivityTracker? = null) {
     private val mutex = Mutex()
     private var retryAt = 0L
     private val revision = MutableStateFlow(0L)
@@ -148,6 +150,9 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         val favoriteCards = ArrayList<DiscoveryCard>(); val historyCards = ArrayList<DiscoveryCard>()
         val wishes = if (metadataEnabled && !owner.isKids) wishlist.read(profile).filter { it.type == type } else emptyList()
         val since = visits.visit(profile, type, System.currentTimeMillis()).since
+        val undatedWanted = mutableListOf<DiscoveryCard>()
+        val undatedSince = System.currentTimeMillis() - UndatedTrends.RECENT_MS
+        val undatedFirst = if (undated != null && metadataEnabled) UndatedTrends.firstWords(candidates) else emptySet()
         val collector = DiscoveryAccumulator(candidates, seedGenres.take(8).toSet(), wishes, showMissing = metadataEnabled && !owner.isKids,
             seen = historyRank.keys, since = since, lens = lens,
             arrivals = if (type == MetadataType.TV && !owner.isKids)
@@ -192,6 +197,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                     }
                     if (!seriesWanted.isEmpty && seriesWanted.keeps(card)) seriesCards += card
                     collector.add(card)
+                    if (undated != null && undatedWanted.size < 24 && UndatedTrends.wanted(card, candidates, undatedFirst, undatedSince)) undatedWanted += card
                     themes.add(card, folders[card.categoryId]?.name)
                     if (card.id in favoriteRank) favoriteCards += card
                     if (card.id in historyRank) historyCards += card
@@ -204,8 +210,12 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         // C11 del 2: only after a complete scan of a non-empty catalog, never for kids profiles.
         if (metadataEnabled && !owner.isKids && ended && scanned > 0) {
             val now = System.currentTimeMillis()
-            val favoriteWorks = favoriteCards.mapNotNull { it.copy(external = true).toWish(now) }
-            val lost = shadows.reconcile(profile, type, favoriteWorks, presentWorks, now)
+            // C11 del 3: the titles started and not finished are followed too, so they never vanish silently.
+            val followed = (favoriteCards + historyCards.filterNot { it.completed }).distinctBy { it.id }
+            val favoriteWorks = followed.mapNotNull { it.copy(external = true).toWish(now) }
+            val syncing = syncs?.active?.value?.keys?.any { it in scopedSources } == true
+            val syncedAt = scopedSources.minOf { db.sourceDao().getById(it)?.lastSyncAt ?: 0L }
+            val lost = shadows.reconcile(profile, type, favoriteWorks, presentWorks, now, syncing, syncedAt)
             if (lost.isNotEmpty()) { wishlist.addAll(profile, lost); revision.value += 1 }
         }
         if (wishes.isNotEmpty()) wishlist.markFound(profile, type, collector.foundWishes(), System.currentTimeMillis())
@@ -225,9 +235,13 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             }.sortedBy { it.airing?.startMs }
         } else emptyList()
         val onAirRow = if (airing.isEmpty()) emptyList() else listOf(DiscoveryRow(DiscoveryKind.ON_AIR, airing))
-        val seriesRows = FilmSeriesShelf.rows(seriesCollections, seriesCards)
+        val seriesRows = FilmSeriesShelf.rows(seriesCollections, seriesCards, showMissing = metadataEnabled && !owner.isKids,
+            wished = wishes.mapTo(HashSet()) { it.tmdbId },
+            thisYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR))
         // Films not yet looked up: learn their collections in the background and redraw once one is new.
         if (seriesSeeds.isNotEmpty()) filmSeries?.learn(seriesSeeds.take(12)) { revision.value += 1 }
+        // Undated films named exactly like a trending title: match them through TMDB so Trendar can pair them.
+        if (undatedWanted.isNotEmpty()) undated?.verify(undatedWanted, type) { revision.value += 1 }
         val rows = LivingShelf.arrange(onAirRow + personal + seriesRows + folderCollector.rows() + collector.rows() + themes.rows(), System.currentTimeMillis())
         val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING && it.kind != DiscoveryKind.ON_AIR && it.kind != DiscoveryKind.COLLECTION }).flatMap { it.cards }
             .filterNot { it.external }

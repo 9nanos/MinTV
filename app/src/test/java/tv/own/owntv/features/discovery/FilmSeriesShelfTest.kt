@@ -48,4 +48,21 @@ class FilmSeriesShelfTest {
         val seen = listOf(card(10, "First Mission", 1962, 1, true), card(20, "Tomorrow Comes", 1997, 2, true))
         assertTrue(FilmSeriesShelf.rows(listOf(spy), seen).isEmpty())
     }
+
+    @Test fun missingFilmsFollowThePlayableOnesAndNeverReachAChildrensProfile() {
+        val series = spy.copy(parts = spy.parts + CollectionPart(4, "Coming Soon", null, 2031, null) + CollectionPart(5, "Undated", null, null, null))
+        val cards = listOf(card(10, "First Mission", 1962, 1), card(30, "Last Call", 2021, 3))
+        val row = FilmSeriesShelf.rows(listOf(series), cards, showMissing = true, thisYear = 2026).single()
+        assertEquals(listOf(10L, 30L, -2L), row.cards.map { it.id })
+        val missing = row.cards.last()
+        assertTrue(missing.external)
+        assertEquals(2, missing.tmdbId)
+        assertFalse(row.cards.take(2).any { it.external })
+        assertFalse(missing.wished)
+        // OK watched it: the card says "Bevakas" from the next build on.
+        val watched = FilmSeriesShelf.rows(listOf(series), cards, showMissing = true, thisYear = 2026, wished = setOf(2)).single()
+        assertTrue(watched.cards.last().wished)
+        // A children's profile (showMissing false) sees only what it can play.
+        assertEquals(listOf(10L, 30L), FilmSeriesShelf.rows(listOf(series), cards, showMissing = false).single().cards.map { it.id })
+    }
 }

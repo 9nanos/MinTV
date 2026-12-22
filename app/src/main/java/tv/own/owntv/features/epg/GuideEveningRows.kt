@@ -63,11 +63,41 @@ internal fun eveningGuideTunes(programme: EpgProgrammeEntity?, nowMs: Long): Boo
 internal fun eveningGuideLabel(channel: EveningChannel, name: String): ChannelEntity =
     ChannelEntity(id = 0L, sourceId = EVENING_SOURCE_ID, name = name, streamUrl = "", epgChannelId = channel.key)
 
+/**
+ * The guide row of the evening channel [key] (C17 part 6): after the [channelRows] ordinary rows, at its
+ * place in [eveningKeys] (the evening rows' order on screen). Null when [key] is null or not among them,
+ * so a reload with a different number of channels, or without that evening channel, never lands on a
+ * row by an old index.
+ */
+internal fun guideEveningRowIndex(channelRows: Int, eveningKeys: List<String>, key: String?): Int? {
+    if (key == null) return null
+    val i = eveningKeys.indexOf(key)
+    return if (i < 0) null else channelRows + i
+}
+
+/**
+ * The focused guide row: an evening row by its key when [focusedEveningKey] is on screen, otherwise the
+ * ordinary rule ([guideRowIndex]) with the evening rows counted after the channels. With no evening rows
+ * and no key (a standard build) this is exactly [guideRowIndex].
+ */
+internal fun guideFocusIndex(
+    channels: List<ChannelEntity>,
+    focusedChannelId: Long?,
+    fallbackIndex: Int,
+    eveningKeys: List<String>,
+    focusedEveningKey: String?,
+): Int = guideEveningRowIndex(channels.size, eveningKeys, focusedEveningKey)
+    ?: guideRowIndex(channels, focusedChannelId, fallbackIndex, eveningKeys.size)
+
 /** The evening rows' state in the guide: the channels once read, and how to tune one in. */
 @Stable
 internal class GuideEvening(private val tune: (EveningChannel, List<EveningChannel>) -> Unit) {
     /** Empty until read, and on any failure: the guide then simply has no evening rows. */
     var channels by mutableStateOf<List<EveningChannel>>(emptyList())
+        internal set
+
+    /** True once a read has finished (even an empty or failed one): a focus restore waits for it. */
+    var loaded by mutableStateOf(false)
         internal set
 
     fun play(channel: EveningChannel) = tune(channel, channels)
@@ -118,6 +148,7 @@ internal fun rememberGuideEvening(liveVm: LiveViewModel, ready: Boolean, onFulls
             emptyList()
         }
         readFor = context
+        state.loaded = true
     }
     return state
 }

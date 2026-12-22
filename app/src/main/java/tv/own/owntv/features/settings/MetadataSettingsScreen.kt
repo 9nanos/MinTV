@@ -193,20 +193,20 @@ fun MetadataSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         MetadataConfig.Tier.OWN_KEY -> maskSecret(storedKey)
                         MetadataConfig.Tier.SELF_HOST -> storedUrl
                     }
-                    if (detail != null) Text(detail, style = stageText(17, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (detail != null) Text(detail, style = stageText(18, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 if (tier == MetadataConfig.Tier.DEFAULT_WORKER) {
-                    Text(stringResource(R.string.settings_metadata_shared_worker_description), style = stageText(16, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 8.mpx))
+                    Text(stringResource(R.string.settings_metadata_shared_worker_description), style = stageText(18, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 8.mpx))
                     if (b != null) {
                         val refill = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(b.resetAtMs))
                         Text(
                             stringResource(R.string.settings_allowance_day) + dotSeparator() +
                                 pluralStringResource(R.plurals.settings_allowance_value, b.remainingDay, b.remainingDay, b.limitDay) +
                                 dotSeparator() + refill,
-                            style = stageText(16, 600), color = StageColors.Text, modifier = Modifier.padding(top = 6.mpx),
+                            style = stageText(18, 600), color = StageColors.Text, modifier = Modifier.padding(top = 6.mpx),
                         )
                     }
-                    Text(stringResource(R.string.settings_metadata_fair_share), style = stageText(15, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
+                    Text(stringResource(R.string.settings_metadata_fair_share), style = stageText(18, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
                 }
                 Box(Modifier.padding(top = 18.mpx, bottom = 18.mpx).fillMaxWidth().height(1.mpx).background(StageColors.Ink.copy(alpha = 0.1f)))
             }
@@ -276,7 +276,7 @@ fun MetadataSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             )
             Text(
                 stringResource(R.string.settings_tmdb_attribution),
-                style = stageText(15, 500),
+                style = stageText(18, 500),
                 color = StageColors.Muted,
                 modifier = Modifier.padding(top = 8.mpx),
             )
@@ -406,7 +406,7 @@ private fun MetadataTestLabel(state: SettingsViewModel.MetadataTestState) {
         else -> null to tv.own.owntv.ui.theme.StageColors.Muted
     }
     if (text != null) {
-        Text(text, style = stageText(16, 600), color = color)
+        Text(text, style = stageText(18, 600), color = color)
     }
 }
 
