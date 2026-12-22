@@ -110,6 +110,17 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
             libraryKey = key; variants = null; mode = NativeVodMode.LIBRARY
         }
     }
+    /** Hold OK on a started episode: its series page, where tonight's airing and Remind me live. */
+    fun resumeDetails(item: SmartResume) {
+        val series = item.seriesId ?: return
+        val owner = profile ?: return
+        scope.launch {
+            if (settings.activeProfileId.first() != owner) return@launch
+            val show = db.seriesDao().getSeriesById(series) ?: return@launch
+            seriesVm.openSeries(show); mode = NativeVodMode.SERIES_DETAILS
+        }
+    }
+
     fun title(card: DiscoveryCard) {
         if (card.external) { profile?.let { owner -> scope.launch { repository.toggleWish(card, owner) } }; return }
         if (card.variants.isNotEmpty()) { variants = card; return }
@@ -139,7 +150,7 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
     Box(modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) onChildFocused() }) {
         NativeVodLanding(NativeVodSnapshot(profile, type,
             remember(shelf.rows, resumes) { PersonalRows.tidy(shelf.rows, resumes.mapTo(HashSet()) { it.seriesId ?: it.itemId }) }, resumes, loading = foreground && shelf.rankedAt == null && shelf.rows.isEmpty() && !shelf.failed),
-            first, { landingEntry = it }, onHeader, onSearch, ::showAll, ::title, ::resume)
+            first, { landingEntry = it }, onHeader, onSearch, ::showAll, ::title, ::resume, onResumeDetails = ::resumeDetails)
         if (mode != NativeVodMode.LANDING) Box(Modifier.fillMaxSize().background(MinTvNavy)) {
             val locked = libraryKey.takeIf { mode == NativeVodMode.LIBRARY }
             if (type == MetadataType.MOVIE) MoviesScreen({ onFullscreen(MainSection.MOVIES) }, onChildFocused, lockedKey = locked,
