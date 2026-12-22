@@ -71,4 +71,34 @@ class VodTitlesTest {
         assertEquals("Snowstorm [2025]", VodTitles.withAccents("Snowstorm [2025]", "Snöstormen"))
         assertEquals("Pizza Night", VodTitles.withAccents("Pizza Night", null))
     }
+
+    @Test fun brokenSwedishLettersComeBackFromTheVerifiedTitle() {
+        assertEquals("Snöstormen [2025]", VodTitles.withAccents("Sn?stormen [2025]", "Snöstormen"))
+        assertEquals("Snöstormen [2025]", VodTitles.withAccents("Sn\uFFFDstormen [2025]", "Snöstormen"))
+        assertEquals("Snöstormen", VodTitles.withAccents("Snstormen", "Snöstormen"))
+        assertEquals("SE| Hälsningar från Åre", VodTitles.withAccents("SE| H?lsningar fr?n ?re", "Hälsningar från Åre"))
+        // Too much lost to be sure: the provider's name stays.
+        assertEquals("S??st??m??", VodTitles.withAccents("S??st??m??", "Snöstormen"))
+        assertEquals("Sn", VodTitles.withAccents("Sn", "Snö"))
+        // A "?" where TMDB has a plain letter is another title.
+        assertEquals("Sn?wstorm", VodTitles.withAccents("Sn?wstorm", "Snöstormen"))
+    }
+
+    @Test fun utf8ReadAsLatin1IsRepairedWithoutTmdb() {
+        assertEquals("Snöstormen", VodTitles.display("Sn\u00C3\u00B6stormen"))
+        assertEquals("Hälsningar från Åre", VodTitles.display("H\u00C3\u00A4lsningar fr\u00C3\u00A5n \u00C3\u2026re"))
+        assertEquals("Ängel", VodTitles.display("\u00C3\u201Engel"))
+        assertEquals("Ãcone", VodTitles.display("Ãcone"))
+    }
+
+    @Test fun searchFindsTheProvidersBrokenSpellingFromTheRightOne() {
+        assertTrue(VodTitles.brokenSpellingOf("Sn?stormen [SE] [2025]", "Snöstormen"))
+        assertTrue(VodTitles.brokenSpellingOf("Snstormen", "Snöstormen"))
+        assertTrue(VodTitles.brokenSpellingOf("Sn\u00C3\u00B6stormen", "Snöstormen"))
+        assertTrue(VodTitles.brokenSpellingOf("Snostormen", "snöstormen"))
+        assertTrue(VodTitles.brokenSpellingOf("Den stora sn?stormen", "snöstorm", prefix = true))
+        assertFalse(VodTitles.brokenSpellingOf("Snabba stormen", "Snöstormen"))
+        assertFalse(VodTitles.brokenSpellingOf("Snowstorm", "Snöstormen"))
+        assertFalse(VodTitles.brokenSpellingOf("Instormen", "snöstorm", prefix = true))
+    }
 }
