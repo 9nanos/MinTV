@@ -136,6 +136,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             seen = historyRank.keys, since = since, lens = lens,
             arrivals = if (type == MetadataType.TV && !owner.isKids)
                 tv.own.owntv.features.series.SeasonWatchCodec.arrivals(seasonWatches.read(profile), System.currentTimeMillis()) else emptyMap())
+        val themes = ThemeShelves(kids = owner.isKids)
         var last = 0L; var scanned = 0; var ended = false
         val presentWorks = HashSet<Int>()
         while (scanned < 100_000) {
@@ -174,6 +175,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                             backdrop = cachedBackdrop ?: providerBackdrop)
                     }
                     collector.add(card)
+                    themes.add(card, folders[card.categoryId]?.name)
                     if (card.id in favoriteRank) favoriteCards += card
                     if (card.id in historyRank) historyCards += card
                     val folder = folders[card.categoryId]
@@ -206,7 +208,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             }.sortedBy { it.airing?.startMs }
         } else emptyList()
         val onAirRow = if (airing.isEmpty()) emptyList() else listOf(DiscoveryRow(DiscoveryKind.ON_AIR, airing))
-        val rows = LivingShelf.arrange(onAirRow + personal + folderCollector.rows() + collector.rows(), System.currentTimeMillis())
+        val rows = LivingShelf.arrange(onAirRow + personal + folderCollector.rows() + collector.rows() + themes.rows(), System.currentTimeMillis())
         val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING && it.kind != DiscoveryKind.ON_AIR }).flatMap { it.cards }
             .filterNot { it.external }
             .distinctBy { it.stableKey }.take(6)

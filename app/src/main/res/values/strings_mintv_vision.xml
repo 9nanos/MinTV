@@ -35,4 +35,9 @@
   <string name="mintv_wish_search_title">Not here yet? Watch for it and MinTV tells you when your provider adds it.</string>
   <string name="mintv_wish_search_action">Watch for %1$s</string>
   <string name="mintv_wish_search_watching">Watching %1$s ✓</string>
+  <string name="mintv_theme_swedish">Swedish</string>
+  <string name="mintv_theme_swedish_kids">Swedish for kids</string>
+  <string name="mintv_theme_christmas">Christmas</string>
+  <string name="mintv_theme_documentary">Documentaries</string>
+  <string name="mintv_theme_new">New this year and last</string>
 </resources>
