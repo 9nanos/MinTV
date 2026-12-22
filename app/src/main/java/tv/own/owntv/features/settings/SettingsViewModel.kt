@@ -187,11 +187,11 @@ class SettingsViewModel(
     /** The profile's playlists; null until the first read, so a count never shows 0 while loading. */
     val loadedSources: StateFlow<List<SourceEntity>?> = settings.activeProfileId
         .flatMapLatest { pid -> if (pid < 0) flowOf(emptyList()) else sourceRepository.observeSources(pid) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     val sources: StateFlow<List<SourceEntity>> = loadedSources
         .map { it.orEmpty() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /**
      * Subscription expiry per source id — the "Expires …" note in the Manage-sources row.
@@ -213,7 +213,7 @@ class SettingsViewModel(
             }
             out
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     private suspend fun fetchExpiry(s: SourceEntity): String? = runCatching {
         when (s.type) {
@@ -241,11 +241,11 @@ class SettingsViewModel(
             val ids = srcs.map { it.id }
             kotlinx.coroutines.flow.flow { emit(if (ids.isEmpty()) 0 else channelDao.countCatchup(ids)) }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Configured download folder ("" = app-specific storage). */
     val downloadRoot: StateFlow<String> = settings.downloadRoot
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
 
     fun setDownloadRoot(path: String) {
         scope.launch { settings.setDownloadRoot(path) }
@@ -253,33 +253,33 @@ class SettingsViewModel(
 
     /** The source marked as default/active (shown in the sidebar). */
     val defaultSourceId: StateFlow<Long> = settings.defaultSourceId
-        .stateIn(viewModelScope, SharingStarted.Eagerly, -1L)
+        .stateIn(scope, SharingStarted.Eagerly, -1L)
 
     fun setDefaultSource(id: Long) {
         scope.launch { settings.setDefaultSource(id) }
     }
 
     val livePreviewEnabled: StateFlow<Boolean> = settings.livePreviewEnabled
-        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+        .stateIn(scope, SharingStarted.Eagerly, true)
 
     val livePreviewPanelActive: StateFlow<Boolean> = settings.livePreviewPanelActive
-        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+        .stateIn(scope, SharingStarted.Eagerly, true)
 
     fun setLivePreviewEnabled(enabled: Boolean) {
         scope.launch { settings.setLivePreviewEnabled(enabled) }
     }
 
     val livePreviewAudio: StateFlow<Boolean> = settings.livePreviewAudio
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     fun setLivePreviewAudio(enabled: Boolean) {
         scope.launch { settings.setLivePreviewAudio(enabled) }
     }
 
     val guidePreviewOnOk: StateFlow<Boolean> = settings.guidePreviewOnOk
-        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+        .stateIn(scope, SharingStarted.Eagerly, true)
     val livePreviewOnOk: StateFlow<Boolean> = settings.livePreviewOnOk
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+        .stateIn(scope, SharingStarted.Eagerly, false)
 
     fun setGuidePreviewOnOk(enabled: Boolean) {
         scope.launch { settings.setGuidePreviewOnOk(enabled) }
@@ -290,28 +290,28 @@ class SettingsViewModel(
     }
 
     val preferSdr: StateFlow<Boolean> = settings.preferSdr
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setPreferSdr(enabled: Boolean) {
         scope.launch { settings.setPreferSdr(enabled) }
     }
 
     val autoFrameRateFilms: StateFlow<Boolean> = settings.autoFrameRateFilms
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     val autoFrameRateLive: StateFlow<Boolean> = settings.autoFrameRateLive
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     // Multiview. The tile count is never reduced behind the user's back: the
     // warning above two tiles is asked once and obeyed either way.
     val multiviewEnabled: StateFlow<Boolean> = settings.multiviewEnabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     val multiviewTiles: StateFlow<Int> = settings.multiviewTiles
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.live.DEFAULT_MULTIVIEW_TILES)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.live.DEFAULT_MULTIVIEW_TILES)
 
     val multiviewWarningAccepted: StateFlow<Boolean> = settings.multiviewWarningAccepted
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun setMultiviewEnabled(enabled: Boolean) {
         scope.launch { settings.setMultiviewEnabled(enabled) }
@@ -334,7 +334,7 @@ class SettingsViewModel(
     // to it. The legacy key itself still lives in SettingsRepository, which reads it so an upgrading
     // user's old choice carries into the three-state setting.
     val surroundMode: StateFlow<SurroundMode> = settings.surroundMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SurroundMode.AUTO)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SurroundMode.AUTO)
 
     /** Picked from its list. Like [cycleSurroundMode], it gives the audio output another chance. */
     fun setSurroundMode(mode: SurroundMode) {
@@ -355,27 +355,27 @@ class SettingsViewModel(
     }
 
     // Passthrough, night mode, volume levelling.
-    val audioPassthrough: StateFlow<Boolean> = settings.audioPassthrough.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val audioPassthrough: StateFlow<Boolean> = settings.audioPassthrough.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
     fun setAudioPassthrough(enabled: Boolean) { scope.launch { settings.setAudioPassthrough(enabled) } }
-    val nightMode: StateFlow<Boolean> = settings.nightMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val nightMode: StateFlow<Boolean> = settings.nightMode.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setNightMode(enabled: Boolean) { scope.launch { settings.setNightMode(enabled) } }
-    val volumeLevelling: StateFlow<Boolean> = settings.volumeLevelling.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val volumeLevelling: StateFlow<Boolean> = settings.volumeLevelling.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setVolumeLevelling(enabled: Boolean) { scope.launch { settings.setVolumeLevelling(enabled) } }
 
     // Maximum video quality, tunneled playback (the row exists only where it can work).
     val maxVideoHeightChoices: List<Int> get() = settings.maxVideoHeightChoices
-    val maxVideoHeight: StateFlow<Int> = settings.maxVideoHeight.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    val maxVideoHeight: StateFlow<Int> = settings.maxVideoHeight.stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
     fun setMaxVideoHeight(height: Int) { scope.launch { settings.setMaxVideoHeight(height) } }
     val tunnelingSupported: Boolean get() = tv.own.owntv.player.Tunneling.supported
-    val tunneledPlayback: StateFlow<Boolean> = settings.tunneledPlayback.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-    val tunnelingFailed: StateFlow<Boolean> = settings.tunnelingFailed.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val tunneledPlayback: StateFlow<Boolean> = settings.tunneledPlayback.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
+    val tunnelingFailed: StateFlow<Boolean> = settings.tunnelingFailed.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setTunneledPlayback(enabled: Boolean) {
         if (enabled) tv.own.owntv.player.Tunneling.failedThisSession = false // the user asks for another try
         scope.launch { settings.setTunneledPlayback(enabled) }
     }
 
     val autoPlayNext: StateFlow<Boolean> = settings.autoPlayNext
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setAutoPlayNext(enabled: Boolean) {
         scope.launch { settings.setAutoPlayNext(enabled) }
@@ -384,17 +384,17 @@ class SettingsViewModel(
     // Seeded with the repository's own default (DEVICE). MANUAL here made the chip open reading "Manual"
     // for a frame before the stored value arrived — on a setting the user had never touched.
     val catchupTimezone: StateFlow<SettingsRepository.CatchupTimezone> = settings.catchupTimezone
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.CatchupTimezone.AUTOMATIC)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.CatchupTimezone.AUTOMATIC)
 
     val catchupOffsetMinutes: StateFlow<Int> = settings.catchupOffsetMinutes
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+        .stateIn(scope, SharingStarted.Eagerly, 0)
 
     val catchupOffsetRangeMinutes: IntRange = settings.catchupOffsetRangeMinutes
     val catchupOffsetStepMinutes: Int = settings.catchupOffsetStepMinutes
     val catchupOffsetChoicesMinutes: List<Int> = settings.catchupOffsetChoicesMinutes
 
     val catchupPlayer: StateFlow<SettingsRepository.CatchupPlayer> = settings.catchupPlayer
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.CatchupPlayer.INTERNAL)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.CatchupPlayer.INTERNAL)
 
     fun setCatchupPlayer(mode: SettingsRepository.CatchupPlayer) {
         scope.launch { settings.setCatchupPlayer(mode) }
@@ -411,7 +411,7 @@ class SettingsViewModel(
 
     /** Global guide shift in minutes (0 = off). Per-channel overrides live in the channel menu. */
     val epgOffsetMinutes: StateFlow<Int> = settings.epgOffsetMinutes
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+        .stateIn(scope, SharingStarted.Eagerly, 0)
 
     val epgOffsetRangeMinutes: IntRange = settings.epgOffsetRangeMinutes
 
@@ -426,14 +426,14 @@ class SettingsViewModel(
 
     /** How many days of upcoming guide to store — one value for every EPG source. */
     val guideDaysToKeep: StateFlow<Int> = settings.guideDaysToKeep
-        .stateIn(viewModelScope, SharingStarted.Eagerly, tv.own.owntv.core.settings.GuideRetention.DEFAULT_DAYS)
+        .stateIn(scope, SharingStarted.Eagerly, tv.own.owntv.core.settings.GuideRetention.DEFAULT_DAYS)
 
     fun setGuideDaysToKeep(days: Int) {
         scope.launch { settings.setGuideDaysToKeep(days) }
     }
 
     val androidTvHomeEnabled: StateFlow<Boolean> = settings.androidTvHomeEnabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setAndroidTvHomeEnabled(enabled: Boolean) {
         scope.launch {
@@ -464,19 +464,19 @@ class SettingsViewModel(
     }
 
     // --- Video Player Settings ---
-    val hwDecoding: StateFlow<Boolean> = settings.hwDecoding.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val hwDecoding: StateFlow<Boolean> = settings.hwDecoding.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
     fun setHwDecoding(enabled: Boolean) { scope.launch { settings.setHwDecoding(enabled) } }
-    val softwareDecodeAbove1080p: StateFlow<Boolean> = settings.softwareDecodeAbove1080p.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val softwareDecodeAbove1080p: StateFlow<Boolean> = settings.softwareDecodeAbove1080p.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setSoftwareDecodeAbove1080p(enabled: Boolean) { scope.launch { settings.setSoftwareDecodeAbove1080p(enabled) } }
 
     val vodEnginePreference: StateFlow<tv.own.owntv.core.player.EnginePreference> = settings.vodEnginePreference
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.player.EnginePreference.MPV_FIRST)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.player.EnginePreference.MPV_FIRST)
     fun setVodEnginePreference(preference: tv.own.owntv.core.player.EnginePreference) {
         scope.launch { settings.setVodEnginePreference(preference) }
     }
 
     val liveEnginePreference: StateFlow<tv.own.owntv.core.player.EnginePreference> = settings.liveEnginePreference
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.player.EnginePreference.EXO_FIRST)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.player.EnginePreference.EXO_FIRST)
     fun setLiveEnginePreference(preference: tv.own.owntv.core.player.EnginePreference) {
         scope.launch { settings.setLiveEnginePreference(preference) }
     }
@@ -486,7 +486,7 @@ class SettingsViewModel(
      *  override the setting above. */
     val vodEnginePinCount: StateFlow<Int> =
         combine(vodEngineStore.mpvUrls, vodEngineStore.exoUrls) { mpv, exo -> mpv.size + exo.size }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Forget every per-item engine pin, so everything follows the "Movies & Series player" setting
      *  again. Also the escape hatch for pins older builds wrote automatically after a decode failure —
@@ -496,23 +496,23 @@ class SettingsViewModel(
     /** How many channels are pinned to one engine (either direction), for the live reset row. */
     val livePinCount: StateFlow<Int> =
         combine(forceMpvStore.urls, forceMpvStore.exoUrls) { mpv, exo -> mpv.size + exo.size }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Every channel follows the Live TV player setting again; films' pins are kept. */
     fun clearLivePins() { scope.launch { forceMpvStore.clearAll() } }
 
     /** Volume every item starts at, before any per-item value the player remembered. */
-    val defaultVolume: StateFlow<Int> = settings.defaultVolume.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 100)
+    val defaultVolume: StateFlow<Int> = settings.defaultVolume.stateIn(scope, SharingStarted.WhileSubscribed(5_000), 100)
     fun setDefaultVolume(percent: Int) { scope.launch { settings.setDefaultVolume(percent) } }
 
     /** How many individual channels/films/episodes have a remembered zoom, and how many a volume.
      *  Counted and reset separately — wanting every film back at the default aspect is not a request
      *  to lose the levels set on the quiet ones. */
     val savedZoomCount: StateFlow<Int> =
-        playbackPrefs.observeZoomCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+        playbackPrefs.observeZoomCount().stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val savedVolumeCount: StateFlow<Int> =
-        playbackPrefs.observeVolumeCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+        playbackPrefs.observeVolumeCount().stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     fun clearSavedZoom() { scope.launch { playbackPrefs.clearZoom() } }
 
@@ -520,41 +520,41 @@ class SettingsViewModel(
 
     /** Same again for the per-item A/V-sync offsets (DB v35). */
     val savedAudioDelayCount: StateFlow<Int> =
-        playbackPrefs.observeAudioDelayCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+        playbackPrefs.observeAudioDelayCount().stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     fun clearSavedAudioDelay() { scope.launch { playbackPrefs.clearAudioDelay() } }
 
     /** Rewind/forward step in a movie or episode, and the separate one for a live archive. */
     val seekStepSec: StateFlow<Int> = settings.seekStepSec
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SeekSteps.DEFAULT_SEEK_STEP_SEC)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SeekSteps.DEFAULT_SEEK_STEP_SEC)
     fun setSeekStepSec(seconds: Int) { scope.launch { settings.setSeekStepSec(seconds) } }
 
     val liveRewindStepSec: StateFlow<Int> = settings.liveRewindStepSec
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SeekSteps.DEFAULT_LIVE_REWIND_STEP_SEC)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SeekSteps.DEFAULT_LIVE_REWIND_STEP_SEC)
     fun setLiveRewindStepSec(seconds: Int) { scope.launch { settings.setLiveRewindStepSec(seconds) } }
 
 
-    val measuredStreamStats: StateFlow<Boolean> = settings.measuredStreamStats.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), settings.measuredStreamStatsDefault)
+    val measuredStreamStats: StateFlow<Boolean> = settings.measuredStreamStats.stateIn(scope, SharingStarted.WhileSubscribed(5_000), settings.measuredStreamStatsDefault)
     fun setMeasuredStreamStats(enabled: Boolean) { scope.launch { settings.setMeasuredStreamStats(enabled) } }
 
-    val detailedDiagnostics: StateFlow<Boolean> = settings.detailedDiagnostics.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val detailedDiagnostics: StateFlow<Boolean> = settings.detailedDiagnostics.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setDetailedDiagnostics(enabled: Boolean) { scope.launch { settings.setDetailedDiagnostics(enabled) } }
 
-    val directTune: StateFlow<Boolean> = settings.directTune.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val directTune: StateFlow<Boolean> = settings.directTune.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
     fun setDirectTune(enabled: Boolean) { scope.launch { settings.setDirectTune(enabled) } }
 
-    val liveLeftRightRewinds: StateFlow<Boolean> = settings.liveLeftRightRewinds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val liveLeftRightRewinds: StateFlow<Boolean> = settings.liveLeftRightRewinds.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setLiveLeftRightRewinds(enabled: Boolean) { scope.launch { settings.setLiveLeftRightRewinds(enabled) } }
 
     // Pause and rewind channels without catch-up, from a copy saved while watching.
-    val timeshiftEnabled: StateFlow<Boolean> = settings.timeshiftEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val timeshiftEnabled: StateFlow<Boolean> = settings.timeshiftEnabled.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setTimeshiftEnabled(enabled: Boolean) { scope.launch { settings.setTimeshiftEnabled(enabled) } }
     val timeshiftWindowMinutes: StateFlow<Int> = settings.timeshiftWindowMinutes.stateIn(
-        viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.timeshift.TimeshiftRules.DEFAULT_WINDOW_MINUTES,
+        scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.timeshift.TimeshiftRules.DEFAULT_WINDOW_MINUTES,
     )
     fun setTimeshiftWindowMinutes(minutes: Int) { scope.launch { settings.setTimeshiftWindowMinutes(minutes) } }
     val timeshiftResumeMode: StateFlow<SettingsRepository.ResumeMode> =
-        settings.timeshiftResumeMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.ResumeMode.ASK)
+        settings.timeshiftResumeMode.stateIn(scope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.ResumeMode.ASK)
     fun setTimeshiftResumeMode(name: String) {
         scope.launch {
             settings.setTimeshiftResumeMode(runCatching { SettingsRepository.ResumeMode.valueOf(name) }.getOrDefault(SettingsRepository.ResumeMode.ASK))
@@ -565,37 +565,37 @@ class SettingsViewModel(
     val vodBufferChoicesSecs: List<Int> get() = settings.vodBufferChoicesSecs
     val vodNetworkTimeoutChoicesSecs: List<Int> get() = settings.vodNetworkTimeoutChoicesSecs
     val vodReconnectChoices: List<Int> get() = settings.vodReconnectChoices
-    val vodBufferSecs: StateFlow<Int> = settings.vodBufferSecs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    val vodBufferSecs: StateFlow<Int> = settings.vodBufferSecs.stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
     fun setVodBufferSecs(secs: Int) { scope.launch { settings.setVodBufferSecs(secs) } }
-    val vodNetworkTimeoutSecs: StateFlow<Int> = settings.vodNetworkTimeoutSecs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    val vodNetworkTimeoutSecs: StateFlow<Int> = settings.vodNetworkTimeoutSecs.stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
     fun setVodNetworkTimeoutSecs(secs: Int) { scope.launch { settings.setVodNetworkTimeoutSecs(secs) } }
-    val vodReconnects: StateFlow<Int> = settings.vodReconnects.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 1)
+    val vodReconnects: StateFlow<Int> = settings.vodReconnects.stateIn(scope, SharingStarted.WhileSubscribed(5_000), 1)
     fun setVodReconnects(count: Int) { scope.launch { settings.setVodReconnects(count) } }
 
     // Auto frame rate's film extras.
     val afrPauseMaxSecs: Int get() = settings.afrPauseMaxSecs
-    val afrPauseSecs: StateFlow<Int> = settings.afrPauseSecs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    val afrPauseSecs: StateFlow<Int> = settings.afrPauseSecs.stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
     fun setAfrPauseSecs(secs: Int) { scope.launch { settings.setAfrPauseSecs(secs) } }
-    val afrMatchResolution: StateFlow<Boolean> = settings.afrMatchResolution.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val afrMatchResolution: StateFlow<Boolean> = settings.afrMatchResolution.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setAfrMatchResolution(enabled: Boolean) { scope.launch { settings.setAfrMatchResolution(enabled) } }
 
     // External player is per-section (Live TV / Movies / Series) — the settings row opens a popup with
     // one toggle each rather than a single global On/Off.
-    val externalPlayerLive: StateFlow<Boolean> = settings.externalPlayerLive.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-    val externalPlayerMovies: StateFlow<Boolean> = settings.externalPlayerMovies.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-    val externalPlayerSeries: StateFlow<Boolean> = settings.externalPlayerSeries.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val externalPlayerLive: StateFlow<Boolean> = settings.externalPlayerLive.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
+    val externalPlayerMovies: StateFlow<Boolean> = settings.externalPlayerMovies.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
+    val externalPlayerSeries: StateFlow<Boolean> = settings.externalPlayerSeries.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun setExternalPlayer(section: SettingsRepository.ExternalPlayerSection, enabled: Boolean) {
         scope.launch { settings.setExternalPlayer(section, enabled) }
     }
 
     val updateCheckOnStart: StateFlow<Boolean> =
-        settings.updateCheckOnStart.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        settings.updateCheckOnStart.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
     fun setUpdateCheckOnStart(enabled: Boolean) { scope.launch { settings.setUpdateCheckOnStart(enabled) } }
 
     /** The Settings rows pinned to the Quick group, in display order. */
     val quickPinnedKeys: StateFlow<List<String>> =
-        settings.quickPinnedKeys.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        settings.quickPinnedKeys.stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
     fun setQuickPinnedKeys(keys: List<String>) { scope.launch { settings.setQuickPinnedKeys(keys) } }
 
     /** How one long-press content menu is arranged: its order and the actions hidden from it. */
@@ -605,7 +605,7 @@ class SettingsViewModel(
     }
 
     val resumeLastChannel: StateFlow<Boolean> =
-        settings.resumeLastChannel.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        settings.resumeLastChannel.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setResumeLastChannel(enabled: Boolean) { scope.launch { settings.setResumeLastChannel(enabled) } }
 
     // Per-profile startup landing (v4.0.0): Home / Last channel / Live·Favorites.
@@ -613,7 +613,7 @@ class SettingsViewModel(
     val startupMode: StateFlow<tv.own.owntv.core.settings.StartupMode> =
         settings.activeProfileId
             .flatMapLatest { settings.startupMode(it) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.StartupMode.HOME)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.StartupMode.HOME)
     fun setStartupMode(mode: tv.own.owntv.core.settings.StartupMode) {
         scope.launch { settings.setStartupMode(settings.activeProfileId.first(), mode) }
     }
@@ -623,7 +623,7 @@ class SettingsViewModel(
             .flatMapLatest { profileId ->
                 if (profileId < 0L) flowOf(null) else settings.startupChannel(profileId)
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val _startupChannelQuery = MutableStateFlow("")
     val startupChannelQuery: StateFlow<String> = _startupChannelQuery.asStateFlow()
@@ -637,7 +637,7 @@ class SettingsViewModel(
             startupChannelRefresh,
         ) { profileId, query, _ -> profileId to query }
             .mapLatest { (profileId, query) -> loadStartupChannelResults(profileId, query) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun setStartupChannelQuery(query: String) { _startupChannelQuery.value = query }
 
@@ -688,71 +688,71 @@ class SettingsViewModel(
     }
 
     val resumeMode: StateFlow<SettingsRepository.ResumeMode> =
-        settings.resumeMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.ResumeMode.ASK)
+        settings.resumeMode.stateIn(scope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.ResumeMode.ASK)
     fun setResumeMode(name: String) {
         scope.launch {
             settings.setResumeMode(runCatching { SettingsRepository.ResumeMode.valueOf(name) }.getOrDefault(SettingsRepository.ResumeMode.ASK))
         }
     }
 
-    val defaultZoom: StateFlow<String> = settings.defaultZoom.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "FIT")
+    val defaultZoom: StateFlow<String> = settings.defaultZoom.stateIn(scope, SharingStarted.WhileSubscribed(5_000), "FIT")
     fun setDefaultZoom(name: String) { scope.launch { settings.setDefaultZoom(name) } }
 
     // Subtitle appearance — while subtitleStyleEnabled is false the other four are inert, and
     // each of them separately does nothing until moved off its own "Default" value.
-    val subtitleStyleEnabled: StateFlow<Boolean> = settings.subtitleStyleEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val subtitleStyleEnabled: StateFlow<Boolean> = settings.subtitleStyleEnabled.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setSubtitleStyleEnabled(enabled: Boolean) { scope.launch { settings.setSubtitleStyleEnabled(enabled) } }
 
     // One size per engine: the same multiplier reads much larger on ExoPlayer than on mpv.
-    val subtitleScaleExo: StateFlow<Float> = settings.subtitleScaleExo.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SubtitleStyle.SCALE_DEFAULT)
+    val subtitleScaleExo: StateFlow<Float> = settings.subtitleScaleExo.stateIn(scope, SharingStarted.WhileSubscribed(5_000), SubtitleStyle.SCALE_DEFAULT)
     fun setSubtitleScaleExo(scale: Float) { scope.launch { settings.setSubtitleScaleExo(scale) } }
 
-    val subtitleScaleMpv: StateFlow<Float> = settings.subtitleScaleMpv.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SubtitleStyle.SCALE_DEFAULT)
+    val subtitleScaleMpv: StateFlow<Float> = settings.subtitleScaleMpv.stateIn(scope, SharingStarted.WhileSubscribed(5_000), SubtitleStyle.SCALE_DEFAULT)
     fun setSubtitleScaleMpv(scale: Float) { scope.launch { settings.setSubtitleScaleMpv(scale) } }
 
     val subtitleFont: StateFlow<tv.own.owntv.core.theme.AppFontFamily?> = settings.subtitleFont
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     fun setSubtitleFont(font: tv.own.owntv.core.theme.AppFontFamily?) { scope.launch { settings.setSubtitleFont(font) } }
 
-    val subtitleColor: StateFlow<String> = settings.subtitleColor.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SubtitleStyle.COLOR_DEFAULT)
+    val subtitleColor: StateFlow<String> = settings.subtitleColor.stateIn(scope, SharingStarted.WhileSubscribed(5_000), SubtitleStyle.COLOR_DEFAULT)
     fun setSubtitleColor(hex: String) { scope.launch { settings.setSubtitleColor(hex) } }
 
-    val subtitlePosition: StateFlow<SubtitleStyle.Position> = settings.subtitlePosition.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SubtitleStyle.Position.DEFAULT)
+    val subtitlePosition: StateFlow<SubtitleStyle.Position> = settings.subtitlePosition.stateIn(scope, SharingStarted.WhileSubscribed(5_000), SubtitleStyle.Position.DEFAULT)
     fun setSubtitlePosition(position: SubtitleStyle.Position) { scope.launch { settings.setSubtitlePosition(position) } }
 
-    val subtitleBgOpacity: StateFlow<Int> = settings.subtitleBgOpacity.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SubtitleStyle.OPACITY_DEFAULT)
+    val subtitleBgOpacity: StateFlow<Int> = settings.subtitleBgOpacity.stateIn(scope, SharingStarted.WhileSubscribed(5_000), SubtitleStyle.OPACITY_DEFAULT)
     fun setSubtitleBgOpacity(pct: Int) { scope.launch { settings.setSubtitleBgOpacity(pct) } }
 
-    val audioDelayMs: StateFlow<Int> = settings.audioDelayMs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+    val audioDelayMs: StateFlow<Int> = settings.audioDelayMs.stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
     fun setAudioDelayMs(ms: Int) { scope.launch { settings.setAudioDelayMs(ms) } }
     val outputAudioDelays: StateFlow<tv.own.owntv.core.player.OutputAudioDelays> =
-        settings.outputAudioDelays.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.player.OutputAudioDelays.NONE)
+        settings.outputAudioDelays.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.player.OutputAudioDelays.NONE)
     fun setOutputAudioDelay(kind: tv.own.owntv.core.player.AudioOutputKind, ms: Int) { scope.launch { settings.setOutputAudioDelay(kind, ms) } }
 
     // --- CH+- key paging (browse panels): master toggle + per-direction skip counts ---
     // --- Recording ---
     val recordWhatImWatching: StateFlow<Boolean> =
-        settings.recordWhatImWatching.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        settings.recordWhatImWatching.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setRecordWhatImWatching(enabled: Boolean) { scope.launch { settings.setRecordWhatImWatching(enabled) } }
     val recordingReserveConnection: StateFlow<Boolean> =
-        settings.recordingReserveConnection.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        settings.recordingReserveConnection.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
     fun setRecordingReserveConnection(reserve: Boolean) { scope.launch { settings.setRecordingReserveConnection(reserve) } }
     val recordingPreRollMinutes: StateFlow<Int> = settings.recordingPreRollMinutes
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.recording.RecordingSchedule.DEFAULT_PRE_ROLL_MINUTES)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.recording.RecordingSchedule.DEFAULT_PRE_ROLL_MINUTES)
     fun setRecordingPreRollMinutes(minutes: Int) { scope.launch { settings.setRecordingPreRollMinutes(minutes) } }
     val recordingPostRollMinutes: StateFlow<Int> = settings.recordingPostRollMinutes
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.recording.RecordingSchedule.DEFAULT_POST_ROLL_MINUTES)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.recording.RecordingSchedule.DEFAULT_POST_ROLL_MINUTES)
     fun setRecordingPostRollMinutes(minutes: Int) { scope.launch { settings.setRecordingPostRollMinutes(minutes) } }
 
-    val chNavEnabled: StateFlow<Boolean> = settings.chNavEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val chNavEnabled: StateFlow<Boolean> = settings.chNavEnabled.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
     fun setChNavEnabled(enabled: Boolean) { scope.launch { settings.setChNavEnabled(enabled) } }
-    val chNavUpSkip: StateFlow<Int> = settings.chNavUpSkip.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChNavLimits.DEFAULT_SKIP)
+    val chNavUpSkip: StateFlow<Int> = settings.chNavUpSkip.stateIn(scope, SharingStarted.WhileSubscribed(5_000), ChNavLimits.DEFAULT_SKIP)
     fun setChNavUpSkip(n: Int) { scope.launch { settings.setChNavUpSkip(n) } }
-    val chNavDownSkip: StateFlow<Int> = settings.chNavDownSkip.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ChNavLimits.DEFAULT_SKIP)
+    val chNavDownSkip: StateFlow<Int> = settings.chNavDownSkip.stateIn(scope, SharingStarted.WhileSubscribed(5_000), ChNavLimits.DEFAULT_SKIP)
     fun setChNavDownSkip(n: Int) { scope.launch { settings.setChNavDownSkip(n) } }
     val remoteShortcutBindings: StateFlow<List<tv.own.owntv.core.settings.RemoteShortcutBinding>> =
         settings.remoteShortcutBindings.stateIn(
-            viewModelScope,
+            scope,
             SharingStarted.WhileSubscribed(5_000),
             tv.own.owntv.core.settings.RemoteShortcutBindings.defaults,
         )
@@ -767,7 +767,7 @@ class SettingsViewModel(
     // --- Manual panel widths: one StateFlow per section, so Live/Movies/Series each read their own ---
     private fun <T> panelFlows(source: (PanelSection) -> kotlinx.coroutines.flow.Flow<T>, initial: T): Map<PanelSection, StateFlow<T>> =
         PanelSection.entries.associateWith {
-            source(it).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
+            source(it).stateIn(scope, SharingStarted.WhileSubscribed(5_000), initial)
         }
 
     val panelWidthEnabled: Map<PanelSection, StateFlow<Boolean>> = panelFlows(settings::panelWidthEnabled, false)
@@ -798,53 +798,53 @@ class SettingsViewModel(
     }
 
     val guideWidthEnabled: StateFlow<Boolean> = settings.guideWidthEnabled
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     val guideWidthShares: StateFlow<GuideWidthShares?> = settings.guideWidthShares
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     fun setGuideWidths(enabled: Boolean, shares: GuideWidthShares) {
         scope.launch { settings.setGuideWidths(enabled, shares) }
     }
 
-    val preferredAudioLang: StateFlow<String> = settings.preferredAudioLang.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+    val preferredAudioLang: StateFlow<String> = settings.preferredAudioLang.stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
     fun setPreferredAudioLang(lang: String) { scope.launch { settings.setPreferredAudioLang(lang) } }
 
-    val preferredSubLang: StateFlow<String> = settings.preferredSubLang.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+    val preferredSubLang: StateFlow<String> = settings.preferredSubLang.stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
     fun setPreferredSubLang(lang: String) { scope.launch { settings.setPreferredSubLang(lang) } }
 
     /** OpenSubtitles search language filter — off (the default) means results come back in every language. */
     val subSearchFilterEnabled: StateFlow<Boolean> =
-        settings.subSearchFilterEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        settings.subSearchFilterEnabled.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setSubSearchFilterEnabled(enabled: Boolean) { scope.launch { settings.setSubSearchFilterEnabled(enabled) } }
 
     val subSearchLanguages: StateFlow<String> =
-        settings.subSearchLanguages.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        settings.subSearchLanguages.stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
     fun setSubSearchLanguages(codes: String) { scope.launch { settings.setSubSearchLanguages(codes) } }
 
     // --- Personalization (theme / accent / UI zoom) ---
-    val themeMode: StateFlow<ThemeMode> = settings.themeMode.stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.DARK)
+    val themeMode: StateFlow<ThemeMode> = settings.themeMode.stateIn(scope, SharingStarted.Eagerly, ThemeMode.DARK)
     fun setThemeMode(mode: ThemeMode) { scope.launch { settings.setThemeMode(mode) } }
 
-    val accent: StateFlow<AccentColor> = settings.accent.stateIn(viewModelScope, SharingStarted.Eagerly, AccentColor.TEAL)
+    val accent: StateFlow<AccentColor> = settings.accent.stateIn(scope, SharingStarted.Eagerly, AccentColor.TEAL)
     fun setAccent(accent: AccentColor) { scope.launch { settings.setAccent(accent) } }
 
     /** Custom accent hex ("#52DBC8"); blank = the preset is in effect. */
-    val customAccent: StateFlow<String> = settings.customAccent.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+    val customAccent: StateFlow<String> = settings.customAccent.stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
     fun setCustomAccent(hex: String) { scope.launch { settings.setCustomAccent(hex) } }
 
     /** Focus highlight: ring color hex (blank = accent) and ring width in dp. */
-    val focusHighlight: StateFlow<String> = settings.focusHighlight.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
-    val focusHighlightWidth: StateFlow<Int> = settings.focusHighlightWidth.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 2)
+    val focusHighlight: StateFlow<String> = settings.focusHighlight.stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
+    val focusHighlightWidth: StateFlow<Int> = settings.focusHighlightWidth.stateIn(scope, SharingStarted.WhileSubscribed(5_000), 2)
     fun setFocusHighlight(hex: String) { scope.launch { settings.setFocusHighlight(hex) } }
     fun setFocusHighlightWidth(dp: Int) { scope.launch { settings.setFocusHighlightWidth(dp) } }
 
     // --- Glass: the background image and the Glass on/off and opacity ---
-    val bgImagePath: StateFlow<String> = settings.bgImagePath.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
-    val glassConfig: StateFlow<tv.own.owntv.core.theme.GlassConfig> = settings.glassConfig.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.theme.GlassConfig())
+    val bgImagePath: StateFlow<String> = settings.bgImagePath.stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
+    val glassConfig: StateFlow<tv.own.owntv.core.theme.GlassConfig> = settings.glassConfig.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.theme.GlassConfig())
     fun setBgImagePath(path: String) { scope.launch { settings.setBgImagePath(path) } }
 
     // --- Glass & background ---
     val backgroundConfig: StateFlow<tv.own.owntv.core.theme.BackgroundConfig> =
-        settings.backgroundConfig.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.theme.BackgroundConfig())
+        settings.backgroundConfig.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.theme.BackgroundConfig())
     /** A newly picked picture: Background becomes Picture, on Soft. */
     fun setNewBackgroundPicture(path: String) { scope.launch { settings.setNewBackgroundPicture(path) } }
     fun setBackgroundStyle(style: tv.own.owntv.core.theme.BackgroundStyle) { scope.launch { settings.setBackgroundStyle(style) } }
@@ -859,33 +859,33 @@ class SettingsViewModel(
     // --- Nav menu customization (v4.3.0) ---
     /** STATIC (default): user picks which icons to hide. DYNAMIC: icons adapt to the active playlist. */
     val navMenuMode: StateFlow<tv.own.owntv.core.settings.SettingsRepository.NavMenuMode> =
-        settings.navMenuMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.NavMenuMode.STATIC)
+        settings.navMenuMode.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.NavMenuMode.STATIC)
     fun setNavMenuMode(mode: tv.own.owntv.core.settings.SettingsRepository.NavMenuMode) {
         scope.launch { settings.setNavMenuMode(mode) }
     }
 
     // --- Stage navigation (the rail's style, size, length, hide delay) ---
     val navStyle: StateFlow<tv.own.owntv.core.settings.SettingsRepository.NavStyle> =
-        settings.navStyle.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.NavStyle.DOCKED)
+        settings.navStyle.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.NavStyle.DOCKED)
     fun setNavStyle(style: tv.own.owntv.core.settings.SettingsRepository.NavStyle) {
         scope.launch { settings.setNavStyle(style) }
     }
     val navSize: StateFlow<tv.own.owntv.core.settings.SettingsRepository.NavSize> =
-        settings.navSize.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.NavSize.COMPACT)
+        settings.navSize.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.NavSize.COMPACT)
     fun setNavSize(size: tv.own.owntv.core.settings.SettingsRepository.NavSize) {
         scope.launch { settings.setNavSize(size) }
     }
     val navLength: StateFlow<tv.own.owntv.core.settings.SettingsRepository.NavLength> =
-        settings.navLength.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.NavLength.FIT)
+        settings.navLength.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.NavLength.FIT)
     fun setNavLength(length: tv.own.owntv.core.settings.SettingsRepository.NavLength) {
         scope.launch { settings.setNavLength(length) }
     }
     val navWiden: StateFlow<tv.own.owntv.core.settings.SettingsRepository.NavSize?> =
-        settings.navWiden.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        settings.navWiden.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     fun setNavWiden(size: tv.own.owntv.core.settings.SettingsRepository.NavSize?) { scope.launch { settings.setNavWiden(size) } }
 
     val navHideAfterMs: StateFlow<Int> =
-        settings.navHideAfterMs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.NavHideAfter.DEFAULT_MS)
+        settings.navHideAfterMs.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.NavHideAfter.DEFAULT_MS)
     fun setNavHideAfterMs(ms: Int) {
         scope.launch { settings.setNavHideAfterMs(ms) }
     }
@@ -893,7 +893,7 @@ class SettingsViewModel(
     /** Browse sections the user has hidden (STATIC mode only). */
     val navMenuHidden: StateFlow<Set<tv.own.owntv.core.nav.MainSection>> = settings.navMenuHidden
         .map { raw -> raw.mapNotNull { name -> runCatching { tv.own.owntv.core.nav.MainSection.valueOf(name) }.getOrNull() }.toSet() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
     fun setNavSectionHidden(section: tv.own.owntv.core.nav.MainSection, hidden: Boolean) {
         scope.launch {
             val current = navMenuHidden.first()
@@ -908,25 +908,25 @@ class SettingsViewModel(
      * reflects. Re-emits automatically as content arrives (Room invalidates the count flows on every write).
      */
     val dynamicCaps: StateFlow<Set<tv.own.owntv.core.nav.MainSection>> = navVisibility.dynamicCaps()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.nav.MainSection.allBrowse)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.nav.MainSection.allBrowse)
 
-    val uiZoomPercent: StateFlow<Int> = settings.uiZoomPercent.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiZoom.DEFAULT)
+    val uiZoomPercent: StateFlow<Int> = settings.uiZoomPercent.stateIn(scope, SharingStarted.WhileSubscribed(5_000), UiZoom.DEFAULT)
     fun setUiZoom(percent: Int) { scope.launch { settings.setUiZoomPercent(UiZoom.clamp(percent)) } }
 
-    val appIcon: StateFlow<AppIcon> = settings.appIcon.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppIcon.DEFAULT)
+    val appIcon: StateFlow<AppIcon> = settings.appIcon.stateIn(scope, SharingStarted.WhileSubscribed(5_000), AppIcon.DEFAULT)
     fun setAppIcon(icon: AppIcon) { scope.launch { settings.setAppIcon(icon) } }
-    val brandAccentTriangle: StateFlow<Boolean> = settings.brandAccentTriangle.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val brandAccentTriangle: StateFlow<Boolean> = settings.brandAccentTriangle.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
     fun setBrandAccentTriangle(on: Boolean) { scope.launch { settings.setBrandAccentTriangle(on) } }
 
     // Docked mini-player: size (% of screen width) and screen position.
     val miniPlayerSizePct: StateFlow<Int> =
-        settings.miniPlayerSizePct.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.player.MiniPlayerSize.DEFAULT)
+        settings.miniPlayerSizePct.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.player.MiniPlayerSize.DEFAULT)
     fun setMiniPlayerSize(percent: Int) { scope.launch { settings.setMiniPlayerSizePct(percent) } }
 
     val miniPlayerPosition: StateFlow<tv.own.owntv.core.player.MiniPlayerPosition> =
         settings.miniPlayerPosition
             .map { tv.own.owntv.core.player.MiniPlayerPosition.fromName(it) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.player.MiniPlayerPosition.DEFAULT)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.player.MiniPlayerPosition.DEFAULT)
     fun setMiniPlayerPosition(position: tv.own.owntv.core.player.MiniPlayerPosition) {
         scope.launch { settings.setMiniPlayerPosition(position.name) }
     }
@@ -935,27 +935,27 @@ class SettingsViewModel(
     val liveLatencyMode: StateFlow<tv.own.owntv.core.settings.LiveLatency> =
         settings.liveLatencyMode
             .map { tv.own.owntv.core.settings.LiveLatency.fromName(it) }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.LiveLatency.DEFAULT)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.LiveLatency.DEFAULT)
     fun setLiveLatencyMode(mode: tv.own.owntv.core.settings.LiveLatency) {
         scope.launch { settings.setLiveLatencyMode(mode.name) }
     }
 
     val liveLatencyCustomSecs: StateFlow<Int> =
-        settings.liveLatencyCustomSecs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.LiveBuffer.CUSTOM_DEFAULT)
+        settings.liveLatencyCustomSecs.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.LiveBuffer.CUSTOM_DEFAULT)
     fun setLiveLatencyCustomSecs(secs: Int) {
         scope.launch { settings.setLiveLatencyCustomSecs(secs) }
     }
 
     /** "Pre-buffer": the global choice, in seconds (0 = Off). */
     val livePrerollSecs: StateFlow<Int> =
-        settings.livePrerollSecs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.LiveBuffer.PREROLL_OFF)
+        settings.livePrerollSecs.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.LiveBuffer.PREROLL_OFF)
     fun setLivePrerollSecs(secs: Int) {
         scope.launch { settings.setLivePrerollSecs(secs) }
     }
 
     /** "Give up on a channel after": the whole-tune budget in seconds (0 = Never). */
     val liveTuneTimeoutSecs: StateFlow<Int> =
-        settings.liveTuneTimeoutSecs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.player.LiveLadder.DEFAULT_BUDGET_SECS)
+        settings.liveTuneTimeoutSecs.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.player.LiveLadder.DEFAULT_BUDGET_SECS)
     fun setLiveTuneTimeoutSecs(secs: Int) {
         scope.launch { settings.setLiveTuneTimeoutSecs(secs) }
     }
@@ -992,80 +992,80 @@ class SettingsViewModel(
     }
 
     val animationLevel: StateFlow<tv.own.owntv.core.theme.AnimationLevel> =
-        settings.animationLevel.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.theme.AnimationLevel.FULL)
+        settings.animationLevel.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.theme.AnimationLevel.FULL)
     fun setAnimationLevel(level: tv.own.owntv.core.theme.AnimationLevel) { scope.launch { settings.setAnimationLevel(level) } }
 
     /** Separate panels (the default) or the Cinematic frame, shared by Movies and Series. */
     val vodLayout: StateFlow<tv.own.owntv.core.settings.SettingsRepository.VodLayout> =
-        settings.vodLayout.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.VodLayout.SEPARATE)
+        settings.vodLayout.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.VodLayout.SEPARATE)
     fun setVodLayout(layout: tv.own.owntv.core.settings.SettingsRepository.VodLayout) { scope.launch { settings.setVodLayout(layout) } }
     val liveLayout: StateFlow<tv.own.owntv.core.settings.SettingsRepository.LiveLayout> =
-        settings.liveLayout.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.LiveLayout.STAGE)
+        settings.liveLayout.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.LiveLayout.STAGE)
     fun setLiveLayout(layout: tv.own.owntv.core.settings.SettingsRepository.LiveLayout) { scope.launch { settings.setLiveLayout(layout) } }
     val liveView: StateFlow<tv.own.owntv.core.settings.SettingsRepository.LiveView> =
-        settings.liveView.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.LiveView.LIST)
+        settings.liveView.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.LiveView.LIST)
     fun setLiveView(view: tv.own.owntv.core.settings.SettingsRepository.LiveView) { scope.launch { settings.setLiveView(view) } }
     val reminderMode: StateFlow<tv.own.owntv.core.settings.SettingsRepository.ReminderMode> =
-        settings.reminderMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.ReminderMode.ASK)
+        settings.reminderMode.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SettingsRepository.ReminderMode.ASK)
     fun setReminderMode(mode: tv.own.owntv.core.settings.SettingsRepository.ReminderMode) { scope.launch { settings.setReminderMode(mode) } }
     val reminderLeadMinutes: StateFlow<Int> =
-        settings.reminderLeadMinutes.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.reminder.ReminderSchedule.DEFAULT_LEAD_MINUTES)
+        settings.reminderLeadMinutes.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.reminder.ReminderSchedule.DEFAULT_LEAD_MINUTES)
     fun setReminderLeadMinutes(minutes: Int) { scope.launch { settings.setReminderLeadMinutes(minutes) } }
     /** Live TV's Stage-layout widths: the categories sheet on its own, list + preview = 100. */
     val liveStageWidths: StateFlow<tv.own.owntv.core.settings.LiveStageWidths?> =
-        settings.liveStageWidths.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        settings.liveStageWidths.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
     fun setLiveStageWidths(enabled: Boolean, widths: tv.own.owntv.core.settings.LiveStageWidths) {
         scope.launch { settings.setLiveStageWidths(enabled, widths) }
     }
 
     val ambientGlowEnabled: StateFlow<Boolean> =
-        settings.ambientGlowEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        settings.ambientGlowEnabled.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setAmbientGlowEnabled(enabled: Boolean) { scope.launch { settings.setAmbientGlowEnabled(enabled) } }
 
     val ambientGlowPulse: StateFlow<Boolean> =
-        settings.ambientGlowPulse.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        settings.ambientGlowPulse.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
     fun setAmbientGlowPulse(enabled: Boolean) { scope.launch { settings.setAmbientGlowPulse(enabled) } }
 
     // Weather chip: visibility toggle + manual location override (for VPN users).
     val weatherEnabled: StateFlow<Boolean> =
-        settings.weatherEnabled.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        settings.weatherEnabled.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
     fun setWeatherEnabled(enabled: Boolean) { scope.launch { settings.setWeatherEnabled(enabled) } }
     val weatherLocation: StateFlow<String> =
-        settings.weatherLocation.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        settings.weatherLocation.stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
     fun setWeatherLocation(location: String) { scope.launch { settings.setWeatherLocation(location) } }
     val weatherFahrenheit: StateFlow<Boolean> =
-        settings.weatherFahrenheit.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        settings.weatherFahrenheit.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setWeatherFahrenheit(fahrenheit: Boolean) { scope.launch { settings.setWeatherFahrenheit(fahrenheit) } }
 
     val clockColors: StateFlow<tv.own.owntv.core.settings.ClockColors> =
-        settings.clockColors.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.ClockColors())
+        settings.clockColors.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.ClockColors())
     fun setClockColor(part: tv.own.owntv.core.settings.ClockPart, value: String) { scope.launch { settings.setClockColor(part, value) } }
 
     // Per-section "remember last item per category" (default OFF). OFF resets the browse list to the top
     // when switching category; ON keeps a separate scroll position per category. The Live toggle also
     // gates the last-focused-channel restore on re-entry.
     val rememberCategoryLive: StateFlow<Boolean> =
-        settings.rememberCategoryLive.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        settings.rememberCategoryLive.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
 
     val rememberCategoryMovies: StateFlow<Boolean> =
-        settings.rememberCategoryMovies.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        settings.rememberCategoryMovies.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
 
     val rememberCategorySeries: StateFlow<Boolean> =
-        settings.rememberCategorySeries.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+        settings.rememberCategorySeries.stateIn(scope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setRememberCategoryLive(enabled: Boolean) {
         scope.launch { settings.setRememberCategoryLive(enabled) }
     }
 
     val guideFollowsLiveCategory: StateFlow<Boolean> =
-        settings.guideFollowsLiveCategory.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        settings.guideFollowsLiveCategory.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun setGuideFollowsLiveCategory(enabled: Boolean) {
         scope.launch { settings.setGuideFollowsLiveCategory(enabled) }
     }
 
     val liveBuiltIns: StateFlow<tv.own.owntv.core.live.LiveBuiltIns> =
-        settings.liveBuiltIns.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.live.LiveBuiltIns())
+        settings.liveBuiltIns.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.live.LiveBuiltIns())
     fun setLiveShowAllRail(enabled: Boolean) {
         scope.launch { settings.setLiveShowAllRail(enabled) }
     }
@@ -1083,22 +1083,22 @@ class SettingsViewModel(
     }
 
     val rememberLastLive: StateFlow<Boolean> =
-        settings.rememberLastLive.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        settings.rememberLastLive.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setRememberLastLive(enabled: Boolean) { scope.launch { settings.setRememberLastLive(enabled) } }
     val rememberLastMovies: StateFlow<Boolean> =
-        settings.rememberLastMovies.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        settings.rememberLastMovies.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setRememberLastMovies(enabled: Boolean) { scope.launch { settings.setRememberLastMovies(enabled) } }
     val rememberLastSeries: StateFlow<Boolean> =
-        settings.rememberLastSeries.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        settings.rememberLastSeries.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
     fun setRememberLastSeries(enabled: Boolean) { scope.launch { settings.setRememberLastSeries(enabled) } }
 
     /** Per-source playlist auto-refresh selection (Off / Startup / staleness threshold). */
     val playlistAutoRefresh: StateFlow<Map<Long, PlaylistRefresh>> = settings.playlistAutoRefresh
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Per-source EPG auto-refresh selection (Off / Startup / staleness threshold). */
     val epgAutoRefresh: StateFlow<Map<Long, EpgRefresh>> = settings.epgAutoRefresh
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun setPlaylistAutoRefresh(sourceId: Long, mode: PlaylistRefresh) {
         scope.launch { settings.setPlaylistAutoRefresh(sourceId, mode) }
@@ -1184,7 +1184,7 @@ class SettingsViewModel(
      */
     val importState: StateFlow<ImportState> = importer.state
         .map { it.toUi() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ImportState.Idle)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), ImportState.Idle)
 
     val progress: StateFlow<ImportStage?> = importer.progress
 
@@ -1467,7 +1467,7 @@ class SettingsViewModel(
     // --- Global proxy (Approach 1 — one app-wide HTTP proxy) ---
 
     val proxyConfig: StateFlow<tv.own.owntv.core.network.ProxyConfig> = settings.proxyConfig
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.network.ProxyConfig())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.network.ProxyConfig())
 
     fun saveProxy(enabled: Boolean, host: String, port: Int, username: String, password: String) {
         scope.launch { settings.saveProxy(enabled, host, port, username, password) }
@@ -1547,7 +1547,7 @@ class SettingsViewModel(
     // --- Global custom DNS — same pattern as proxy ---
 
     val dnsConfig: StateFlow<tv.own.owntv.core.network.DnsConfig> = settings.dnsConfig
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.network.DnsConfig())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.network.DnsConfig())
 
     fun saveDns(enabled: Boolean, host: String, port: Int, dohUrl: String) {
         scope.launch { settings.saveDns(enabled, host, port, dohUrl) }
@@ -1641,28 +1641,28 @@ class SettingsViewModel(
     // --- TMDB metadata enrichment: config + manual "look up title" test ---
 
     val metadataMode: StateFlow<tv.own.owntv.core.metadata.MetadataMode> =
-        settings.metadataMode.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
+        settings.metadataMode.stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
     fun setMetadataMode(mode: tv.own.owntv.core.metadata.MetadataMode) { scope.launch { settings.setMetadataMode(mode) } }
 
     val tmdbApiKey: StateFlow<String> =
-        settings.tmdbApiKey.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        settings.tmdbApiKey.stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
     fun setTmdbApiKey(key: String) { scope.launch { settings.setTmdbApiKey(key) } }
 
     val metadataServerUrl: StateFlow<String> =
-        settings.metadataServerUrl.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        settings.metadataServerUrl.stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
     fun setMetadataServerUrl(url: String) { scope.launch { settings.setMetadataServerUrl(url) } }
 
     val openSubtitlesApiKey: StateFlow<String> = settings.openSubtitlesApiKey
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
     fun setOpenSubtitlesApiKey(key: String) { scope.launch { settings.setOpenSubtitlesApiKey(key) } }
 
     val openSubtitlesServerUrl: StateFlow<String> = settings.openSubtitlesServerUrl
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
     fun setOpenSubtitlesServerUrl(url: String) { scope.launch { settings.setOpenSubtitlesServerUrl(url) } }
 
     /** TMDB content language ("" = TMDB default en-US, "auto" = device locale, else an ISO 639-1 code). */
     val metadataLanguage: StateFlow<String> =
-        settings.metadataLanguage.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        settings.metadataLanguage.stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
 
     /**
      * Persist the metadata language and wipe the cached TMDB detail rows, which hold text in the *old*
@@ -1684,7 +1684,7 @@ class SettingsViewModel(
     val metadataTier: StateFlow<tv.own.owntv.core.metadata.MetadataConfig.Tier> =
         settings.metadataConfigFlow
             .map { it.tier }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataConfig.Tier.DEFAULT_WORKER)
+            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataConfig.Tier.DEFAULT_WORKER)
 
     /**
      * This install's remaining metadata allowance, for the status row on the Metadata screen. Only
