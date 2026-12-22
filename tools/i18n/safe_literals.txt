@@ -315,6 +315,7 @@
 1	log	app/src/main/java/tv/own/owntv/features/downloads/DownloadsViewModel.kt	DownloadsViewModel
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	$p
+1	protocol	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	evening:${ch.key}
 2	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	·
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	▲ ▼
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	◀
@@ -336,6 +337,10 @@
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	totalMs=${android.os.SystemClock.elapsedRealtime() - loadStartedAt}
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	window-moved
 1	technical	app/src/main/java/tv/own/owntv/features/epg/GuideCore.kt	tnum
+1	empty	app/src/main/java/tv/own/owntv/features/epg/GuideEveningRows.kt	\0
+1	log	app/src/main/java/tv/own/owntv/features/epg/GuideEveningRows.kt	Could not read the evening channels
+1	log	app/src/main/java/tv/own/owntv/features/epg/GuideEveningRows.kt	Could not tune in an evening channel
+2	log	app/src/main/java/tv/own/owntv/features/epg/GuideEveningRows.kt	GuideEvening
 1	empty	app/src/main/java/tv/own/owntv/features/epg/GuideStage.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/epg/GuideStage.kt	EEEdMMM
 1	technical	app/src/main/java/tv/own/owntv/features/epg/GuideStage.kt	tnum
