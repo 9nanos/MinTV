@@ -235,9 +235,6 @@ class ProductionStartupTest {
                 awaitPlaying("TV grid disposal")
                 assertEquals(channels[0].id, vm.previewChannel.value?.id)
                 // Wait real frames past disposal, not just synchronous engine-command acknowledgement.
-                Thread.sleep(700)
-                assertEquals(tv.own.owntv.player.LivePreviewEngine.State.PLAYING, vm.previewEngine.state.value)
-                val bitmap = instrumentation.uiAutomation.takeScreenshot()
                 // Sample the coloured video outside the central pause button and HUD scrims;
                 // a visible control over a black surface is not decoded-picture evidence.
                 fun colouredVideo(shot: android.graphics.Bitmap) = listOf(shot.width / 4, shot.width * 3 / 4).all { x ->
@@ -245,21 +242,32 @@ class ProductionStartupTest {
                     val rgb = listOf(android.graphics.Color.red(pixel), android.graphics.Color.green(pixel), android.graphics.Color.blue(pixel))
                     rgb.max() - rgb.min() > 24
                 }
+                // PLAYING is the engine's word; the picture is the full-screen surface's. On the emulator the
+                // decoder restarts on the new surface after the TV grid is disposed, which sometimes took longer
+                // than a fixed 700 ms (the 720p case on CI): wait for the first coloured frame on screen, bounded,
+                // and fail as before if the picture stays black. Each sample also checks the engine stays PLAYING.
+                Thread.sleep(700)
+                val firstLook = android.os.SystemClock.elapsedRealtime()
+                var bitmap = instrumentation.uiAutomation.takeScreenshot()
+                while (!colouredVideo(bitmap) && android.os.SystemClock.elapsedRealtime() - firstLook < FIRST_PICTURE_WAIT_MS) {
+                    assertEquals(tv.own.owntv.player.LivePreviewEngine.State.PLAYING, vm.previewEngine.state.value)
+                    bitmap.recycle()
+                    Thread.sleep(250)
+                    bitmap = instrumentation.uiAutomation.takeScreenshot()
+                }
+                assertEquals(tv.own.owntv.player.LivePreviewEngine.State.PLAYING, vm.previewEngine.state.value)
+                instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream",
+                    "First coloured frame after ${android.os.SystemClock.elapsedRealtime() - firstLook} ms: ${colouredVideo(bitmap)}") })
                 if (!colouredVideo(bitmap)) {
-                    // The check still fails here; the evidence tells a late first frame (coloured a few
-                    // seconds on) from a picture that never comes (black surface, sound only).
+                    // Still black after the whole wait: a picture that never came (black surface, sound only).
                     val sampled = listOf(bitmap.width / 4, bitmap.width * 3 / 4).joinToString { x ->
                         Integer.toHexString(bitmap.getPixel(x, bitmap.height / 2))
                     }
-                    Thread.sleep(3_000)
-                    val later = instrumentation.uiAutomation.takeScreenshot()
                     val directory = File(app.getExternalFilesDir(null), "startup-screenshots").apply { mkdirs() }
                     File(directory, "v014-black-${bitmap.width}x${bitmap.height}.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-                    File(directory, "v014-black-plus3s-${later.width}x${later.height}.png").outputStream().use { later.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
-                    entryEvidence("Black picture after entry (pixels $sampled; coloured 3 s later: ${colouredVideo(later)}; state then ${vm.previewEngine.state.value})")
+                    entryEvidence("Black picture ${FIRST_PICTURE_WAIT_MS} ms after entry (pixels $sampled; state ${vm.previewEngine.state.value})")
                     instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream",
                         "Engine log (last 40):\n" + tv.own.owntv.player.LiveDiagnosticsLog.snapshot().lines().takeLast(40).joinToString("\n")) })
-                    later.recycle()
                 }
                 assertTrue("Synthetic moving video must render after real TV grid disposal", colouredVideo(bitmap))
                 val images = File(app.getExternalFilesDir(null), "startup-screenshots").apply { mkdirs() }
@@ -1001,13 +1009,14 @@ class ProductionStartupTest {
             while (focusedRow() == null && downs < 4) { press(KeyEvent.KEYCODE_DPAD_DOWN); downs++; within(2_000) { focusedRow() != null } }
             if (focusedRow() == null) fail("▼ från Guide-knappen når inte guidens rader")
 
-            // A row below the first one that has the synthetic programmes (rows step asynchronously).
+            // The first row with the synthetic programmes, from the row the guide opened on (it may restore
+            // focus to the channel played last, which can be the list's last row; rows step asynchronously).
             var steps = 0
-            do {
+            while (!within(3_000) { shownTitle() != null } && steps < 15) {
                 val from = focusedRow()
                 press(KeyEvent.KEYCODE_DPAD_DOWN); steps++
                 await("▼ flyttar till nästa kanalrad") { focusedRow().let { it != null && it != from } }
-            } while (!within(3_000) { shownTitle() != null } && steps < 15)
+            }
             val row = focusedRow() ?: fail("Ingen rad i fokus")
             val opening = shownTitle() ?: fail("Ingen kanal med syntetiska program bland de ${steps + 1} första raderna")
 
@@ -1040,13 +1049,23 @@ class ProductionStartupTest {
             await("Tillbaka behåller programmet $title") { shownTitle() == title }
             trace.append("tillbaka: ${focusedTags()} · ${shownTitle()}\n")
 
-            // The restored focus is live remote focus: ▼ leaves the row, ▲ comes back to it.
+            // The restored focus is live remote focus: ▼ leaves the row and ▲ comes back to it (on the list's
+            // last row, ▲ leaves and ▼ comes back).
             press(KeyEvent.KEYCODE_DPAD_DOWN)
-            await("▼ efter Tillbaka flyttar till nästa rad") { focusedRow().let { it != null && it != row } }
-            press(KeyEvent.KEYCODE_DPAD_UP)
-            await("▲ tillbaka till $row") { focusedRow() == row }
+            if (within(2_000) { focusedRow().let { it != null && it != row } }) {
+                press(KeyEvent.KEYCODE_DPAD_UP)
+                await("▲ tillbaka till $row") { focusedRow() == row }
+            } else {
+                press(KeyEvent.KEYCODE_DPAD_UP)
+                await("▲ efter Tillbaka flyttar till raden ovanför") { focusedRow().let { it != null && it != row } }
+                press(KeyEvent.KEYCODE_DPAD_DOWN)
+                await("▼ tillbaka till $row") { focusedRow() == row }
+            }
             val status = android.os.Bundle().apply { putString("stream", "\nGUIDE TILLBAKA\n$trace") }
             instrumentation.sendStatus(0, status)
         }
     }
 }
+
+/** How long the live entry check waits for the full-screen surface's first coloured frame after PLAYING. */
+private const val FIRST_PICTURE_WAIT_MS = 5_000L
