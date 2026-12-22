@@ -252,13 +252,13 @@ private fun TranslateBlock() {
             }
         }
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.settings_language_contribution_description), style = stageText(16, 500), color = StageColors.Muted)
+            Text(stringResource(R.string.settings_language_contribution_description), style = stageText(18, 500), color = StageColors.Muted)
             Text(url.removePrefix("https://"), style = stageText(18, 700), color = StageColors.Text, modifier = Modifier.padding(top = 4.mpx))
         }
     }
     Text(
         stringResource(R.string.settings_language_request_workflow),
-        style = stageText(15, 500), color = StageColors.Muted,
+        style = stageText(18, 500), color = StageColors.Muted,
         modifier = Modifier.padding(top = 14.mpx),
     )
 }

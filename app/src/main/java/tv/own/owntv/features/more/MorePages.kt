@@ -164,7 +164,7 @@ internal fun StageActionRow(
                 leading(hasFocus)
                 Column(Modifier.weight(1f)) {
                     Text(title, style = stageText(titleSize, 700), color = if (hasFocus) StageColors.FxText else StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (line != null) Text(line, style = stageText(17, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx))
+                    if (line != null) Text(line, style = stageText(18, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx))
                     extra(hasFocus)
                 }
                 trailing?.invoke()
@@ -177,7 +177,7 @@ internal fun StageActionRow(
                     val c = if (focused) stageAccent.onAccent else StageColors.Text
                     Row(Modifier.padding(horizontal = 16.mpx), horizontalArrangement = Arrangement.spacedBy(9.mpx), verticalAlignment = Alignment.CenterVertically) {
                         OwnTVIcon(a.icon, c, Modifier.size(18.mpx), filled = a.icon == OwnTVIcon.PLAY)
-                        Text(a.text, style = stageText(16, 700), color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(a.text, style = stageText(18, 700), color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -229,7 +229,7 @@ internal fun SettingsPage(entry: FocusRequester, pinned: Int, onOpenGroup: (Int)
     Column(Modifier.fillMaxSize().focusGroup()) {
         PageHead(stringResource(R.string.common_nav_settings)) {
             Spacer(Modifier.weight(1f))
-            Text(stringResource(R.string.more_settings_pin_hint), style = stageText(17, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(R.string.more_settings_pin_hint), style = stageText(18, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         StageSurface(
             onClick = { lastOpenedCard = null; onSearch() }, radius = 18.mpx,
@@ -258,10 +258,10 @@ internal fun SettingsPage(entry: FocusRequester, pinned: Int, onOpenGroup: (Int)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     OwnTVIcon(card.icon, if (focused) StageColors.Text else StageColors.Muted, Modifier.size(28.mpx))
                                     Spacer(Modifier.weight(1f))
-                                    Text((if (index == 1) profiles else card.count ?: pinned).toString(), style = stageText(17, 700), color = StageColors.Dim)
+                                    Text((if (index == 1) profiles else card.count ?: pinned).toString(), style = stageText(18, 700), color = StageColors.Dim)
                                 }
                                 Text(stringResource(card.nameRes), style = stageText(24, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 14.mpx))
-                                Text(stringResource(card.summaryRes), style = stageText(16, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx))
+                                Text(stringResource(card.summaryRes), style = stageText(18, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx))
                             }
                         }
                     }
@@ -411,7 +411,7 @@ internal fun FavouritesPage(
 private fun RowHead(title: String, small: String?, top: Dp) {
     Row(Modifier.padding(top = top, bottom = 16.mpx), horizontalArrangement = Arrangement.spacedBy(14.mpx)) {
         Text(title, style = stageText(26, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
-        if (small != null) Text(small, style = stageText(17, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
+        if (small != null) Text(small, style = stageText(18, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
     }
 }
 
@@ -578,9 +578,9 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
         }
         val hasRows = !entries.isNullOrEmpty() || crash != null
         androidx.compose.runtime.SideEffect { setEntry { runCatching { (if (hasRows) firstRow else exportFocus).requestFocus() }.getOrDefault(false) } }
-        Text(stringResource(R.string.settings_playback_error_description_full), style = stageText(17, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 10.mpx))
-        exportPath?.let { Text(stringResource(R.string.settings_backup_saved_to, it), style = stageText(16, 500), color = stageAccent.accent, modifier = Modifier.padding(top = 8.mpx)) }
-        if (exportFailed) Text(stringResource(R.string.settings_backup_export_error), style = stageText(16, 500), color = StageColors.Danger, modifier = Modifier.padding(top = 8.mpx))
+        Text(stringResource(R.string.settings_playback_error_description_full), style = stageText(20, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 10.mpx))
+        exportPath?.let { Text(stringResource(R.string.settings_backup_saved_to, it), style = stageText(18, 500), color = stageAccent.accent, modifier = Modifier.padding(top = 8.mpx)) }
+        if (exportFailed) Text(stringResource(R.string.settings_backup_export_error), style = stageText(18, 500), color = StageColors.Danger, modifier = Modifier.padding(top = 8.mpx))
         val list = entries
         val lastCrash = crash
         when {
@@ -597,9 +597,9 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
                         leading = { ErrorKindTag(stringResource(R.string.mintv_last_crash_kind), StageColors.Danger) },
                         title = lastCrash.headline,
                         line = stringResource(R.string.mintv_last_crash_line),
-                        trailing = if (crashAt == null) null else { { Text(formatBestDateTime(context, "dMMM", crashAt), style = stageText(17, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+                        trailing = if (crashAt == null) null else { { Text(formatBestDateTime(context, "dMMM", crashAt), style = stageText(18, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
                         extra = { focused ->
-                            if (focused) lastCrash.ownFrame?.let { Text(it, style = stageText(15, 500), color = StageColors.Dim, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.mpx)) }
+                            if (focused) lastCrash.ownFrame?.let { Text(it, style = stageText(18, 500), color = StageColors.Dim, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.mpx)) }
                         },
                     )
                 }
@@ -621,11 +621,11 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
                             stringResource(if (e.live) R.string.settings_live else R.string.settings_vod),
                             e.mediaSpec()?.displayText() ?: e.spec,
                         ).joinToString(sep),
-                        trailing = { Text(formatBestDateTime(context, "dMMM", e.atMs), style = stageText(17, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        trailing = { Text(formatBestDateTime(context, "dMMM", e.atMs), style = stageText(18, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         extra = { focused ->
                             if (focused) {
-                                e.raw?.let { Text(it, style = stageText(15, 500), color = StageColors.Dim, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.mpx)) }
-                                Text(stringResource(R.string.settings_device_details, e.model, e.android), style = stageText(15, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx))
+                                e.raw?.let { Text(it, style = stageText(18, 500), color = StageColors.Dim, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.mpx)) }
+                                Text(stringResource(R.string.settings_device_details, e.model, e.android), style = stageText(18, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx))
                             }
                         },
                     )
@@ -639,7 +639,7 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
 private fun ErrorKindTag(label: String, color: Color) {
     Text(
         label.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
-        style = stageText(13, 800, 0.05.em), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        style = stageText(18, 800, 0.05.em), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.widthIn(min = 72.mpx)
             .background(if (color == StageColors.TagText) StageColors.Ink.copy(alpha = 0.08f) else color.copy(alpha = 0.16f), RoundedCornerShape(6.mpx))
             .padding(horizontal = 7.mpx, vertical = 3.mpx),
@@ -679,7 +679,7 @@ internal fun AboutPage(vm: MoreCountsViewModel, entry: FocusRequester, onOpenLan
                         else -> null
                     }
                     tag?.let {
-                        Text(it.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), style = stageText(13, 800, 0.05.em), color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        Text(it.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]), style = stageText(18, 800, 0.05.em), color = accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.background(accent.copy(alpha = 0.2f), RoundedCornerShape(6.mpx)).padding(horizontal = 7.mpx, vertical = 3.mpx))
                     }
                 }
@@ -688,14 +688,14 @@ internal fun AboutPage(vm: MoreCountsViewModel, entry: FocusRequester, onOpenLan
                         checkedAt?.let { stringResource(R.string.more_about_checked, recordingWhen(it)) },
                         stringResource(R.string.more_about_license),
                     ).joinToString(sep),
-                    style = stageText(17, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = stageText(18, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 6.mpx),
                 )
             }
         }
         Text(stringResource(R.string.more_about_description), style = stageText(18, 500).copy(lineHeight = 29.mpxSp), color = stageTone(Color(0xFFD3DCD8), StageColors.Body),
             modifier = Modifier.padding(top = 26.mpx).widthIn(max = 860.mpx))
-        Text(stringResource(R.string.settings_contributions), style = stageText(16, 500), color = StageColors.Dim,
+        Text(stringResource(R.string.settings_contributions), style = stageText(18, 500), color = StageColors.Dim,
             modifier = Modifier.padding(top = 10.mpx, bottom = 24.mpx).widthIn(max = 860.mpx))
         Row(horizontalArrangement = Arrangement.spacedBy(20.mpx)) {
         StageTile(Modifier.width(640.mpx)) {
@@ -707,8 +707,8 @@ internal fun AboutPage(vm: MoreCountsViewModel, entry: FocusRequester, onOpenLan
                 )
                 Column {
                     Text(stringResource(R.string.settings_join_telegram), style = stageText(22, 800), color = StageColors.Text)
-                    Text(TELEGRAM_LINK, style = stageText(17, 500), color = accent, modifier = Modifier.padding(top = 4.mpx))
-                    Text(stringResource(R.string.more_about_scan), style = stageText(15.5f, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 8.mpx))
+                    Text(TELEGRAM_LINK, style = stageText(18, 500), color = accent, modifier = Modifier.padding(top = 4.mpx))
+                    Text(stringResource(R.string.more_about_scan), style = stageText(20, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 8.mpx))
                 }
             }
         }
@@ -722,7 +722,7 @@ internal fun AboutPage(vm: MoreCountsViewModel, entry: FocusRequester, onOpenLan
                 horizontalArrangement = Arrangement.spacedBy(9.mpx), verticalAlignment = Alignment.CenterVertically,
             ) {
                 OwnTVIcon(OwnTVIcon.NETWORK, StageColors.Text, Modifier.size(18.mpx))
-                Text(GITHUB_REPO, style = stageText(16, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(GITHUB_REPO, style = stageText(18, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             val languages = SupportedLocales.all.count { it.packaged }
             StageTool(pluralStringResource(R.plurals.more_about_languages, languages, languages), onClick = onOpenLanguage, icon = OwnTVIcon.LIST, boxed = true, modifier = Modifier.focusRequester(entry))

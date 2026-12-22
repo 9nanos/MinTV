@@ -202,7 +202,7 @@ fun BackupScreen(
                             pluralStringResource(R.plurals.more_count_favorites, favorites.total, favorites.total),
                             pluralStringResource(R.plurals.more_count_history, history.total, history.total),
                         ),
-                        style = stageText(17, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 4.mpx),
+                        style = stageText(18, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 4.mpx),
                     )
                 }
             } else {
@@ -221,7 +221,7 @@ fun BackupScreen(
                             if (last.encrypted) stringResource(R.string.more_pane_encrypted) else null,
                             last.path.takeIf { it.isNotBlank() },
                         ).joinToString(sep),
-                        style = stageText(17, 500), color = StageColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        style = stageText(18, 500), color = StageColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.mpx),
                     )
                 }
@@ -240,7 +240,7 @@ fun BackupScreen(
             ) { focused ->
                 OwnTVIcon(OwnTVIcon.DOWNLOADS, if (focused) StageColors.Text else StageColors.Muted, Modifier.size(30.mpx))
                 Text(stringResource(R.string.more_backup_now), style = stageText(24, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.mpx))
-                Text(stringResource(R.string.more_backup_now_body), style = stageText(16, 500), color = if (focused) StageColors.Text.copy(alpha = 0.8f) else StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
+                Text(stringResource(R.string.more_backup_now_body), style = stageText(18, 500), color = if (focused) StageColors.Text.copy(alpha = 0.8f) else StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
                 Row(Modifier.padding(top = 16.mpx), horizontalArrangement = Arrangement.spacedBy(8.mpx)) {
                     BackupTool(stringResource(R.string.more_backup_file_tv), OwnTVIcon.FOLDER, Modifier.focusRequester(firstFocus)) { startExport(false, firstFocus) }
                     BackupTool(stringResource(R.string.settings_backup_remote), OwnTVIcon.NETWORK, Modifier.focusRequester(phoneFocus)) { startExport(true, phoneFocus) }
@@ -255,7 +255,7 @@ fun BackupScreen(
             ) { focused ->
                 OwnTVIcon(OwnTVIcon.REFRESH, if (focused) StageColors.Text else StageColors.Muted, Modifier.size(30.mpx))
                 Text(stringResource(R.string.settings_backup_restore_action), style = stageText(24, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.mpx))
-                Text(stringResource(R.string.more_restore_body), style = stageText(16, 500), color = if (focused) StageColors.Text.copy(alpha = 0.8f) else StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
+                Text(stringResource(R.string.more_restore_body), style = stageText(18, 500), color = if (focused) StageColors.Text.copy(alpha = 0.8f) else StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
                 Row(Modifier.padding(top = 16.mpx), horizontalArrangement = Arrangement.spacedBy(8.mpx)) {
                     BackupTool(stringResource(R.string.more_backup_file_tv), OwnTVIcon.FOLDER, Modifier.focusRequester(restoreBtnFocus)) {
                         if (!working) { dialogReturn = restoreBtnFocus; browser = BrowseMode.FILE; showBrowser = true }
@@ -269,7 +269,7 @@ fun BackupScreen(
 
         Text(
             stringResource(R.string.more_backup_included).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
-            style = stageText(13, 800, 0.13.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = stageText(18, 800, 0.13.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 28.mpx, bottom = 12.mpx),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
@@ -280,18 +280,18 @@ fun BackupScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OwnTVIcon(OwnTVIcon.CHECK, stageAccent.accent, Modifier.size(18.mpx))
-                    Text(stringResource(sectionLabelRes(section)), style = stageText(16, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(sectionLabelRes(section)), style = stageText(18, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
 
         // What the last action did — the same sentences as before, in Stage type.
-        val status = @Composable { text: String, color: Color -> Text(text, style = stageText(17, 500), color = color, modifier = Modifier.padding(top = 20.mpx)) }
+        val status = @Composable { text: String, color: Color -> Text(text, style = stageText(18, 500), color = color, modifier = Modifier.padding(top = 20.mpx)) }
         when (val s = state) {
             BackupViewModel.State.Working -> Row(Modifier.padding(top = 20.mpx), verticalAlignment = Alignment.CenterVertically) {
                 OwnTVSpinner(sizeDp = 22)
                 Spacer(Modifier.width(12.mpx))
-                Text(stringResource(R.string.settings_backup_working), style = stageText(17, 500), color = StageColors.Muted)
+                Text(stringResource(R.string.settings_backup_working), style = stageText(18, 500), color = StageColors.Muted)
             }
             is BackupViewModel.State.Done -> when (s.kind) {
                 DoneKind.EXPORTED -> status(
@@ -301,10 +301,10 @@ fun BackupScreen(
                 )
                 DoneKind.RESTORED -> Column {
                     status(pluralStringResource(R.plurals.settings_backup_restored, s.items, s.items), stageAccent.accent)
-                    Text(stringResource(R.string.settings_backup_restore_resync), style = stageText(16, 500), color = StageColors.Muted)
-                    if (s.passwordsOmitted) Text(stringResource(R.string.settings_backup_restore_password_note), style = stageText(16, 500), color = StageColors.Muted)
-                    if (s.skippedSources > 0) Text(pluralStringResource(R.plurals.settings_backup_skipped_sources, s.skippedSources, s.skippedSources), style = stageText(16, 500), color = StageColors.Muted)
-                    if (s.invalidLocale) Text(stringResource(R.string.settings_backup_invalid_locale), style = stageText(16, 500), color = StageColors.Muted)
+                    Text(stringResource(R.string.settings_backup_restore_resync), style = stageText(18, 500), color = StageColors.Muted)
+                    if (s.passwordsOmitted) Text(stringResource(R.string.settings_backup_restore_password_note), style = stageText(18, 500), color = StageColors.Muted)
+                    if (s.skippedSources > 0) Text(pluralStringResource(R.plurals.settings_backup_skipped_sources, s.skippedSources, s.skippedSources), style = stageText(18, 500), color = StageColors.Muted)
+                    if (s.invalidLocale) Text(stringResource(R.string.settings_backup_invalid_locale), style = stageText(18, 500), color = StageColors.Muted)
                 }
             }
             is BackupViewModel.State.Error -> status(
@@ -657,7 +657,7 @@ internal fun SectionPickerDialog(
         if (warnWithoutSources && selected.isNotEmpty() && BackupManager.Section.SOURCES !in selected) {
             Text(
                 stringResource(R.string.settings_backup_no_sources_warning),
-                style = stageText(17, 600),
+                style = stageText(18, 600),
                 color = StageColors.Warn,
                 modifier = Modifier.padding(top = 10.mpx),
             )
@@ -690,7 +690,7 @@ private fun BackupTool(text: String, icon: OwnTVIcon, modifier: Modifier = Modif
         val c = if (focused) stageAccent.onAccent else StageColors.Text
         Row(Modifier.padding(horizontal = 16.mpx), horizontalArrangement = Arrangement.spacedBy(9.mpx), verticalAlignment = Alignment.CenterVertically) {
             OwnTVIcon(icon, c, Modifier.size(18.mpx))
-            Text(text, style = stageText(16, 700), color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text, style = stageText(18, 700), color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
