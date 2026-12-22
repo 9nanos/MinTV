@@ -237,6 +237,11 @@ fun PlayerHud(
     onToastOk: (() -> Unit)? = null,
     // Live only: the Sources button and its list. Null hides the button.
     sources: HudSources? = null,
+    // Films only: an information card on the top bar's right edge where a live channel has its guide
+    // card (Kvällens kanal: what is on and what follows). Ignored when [liveEpgCard] is set.
+    vodInfoCard: (@Composable () -> Unit)? = null,
+    // Films only: "Watch from the start" in the media tools (Kvällens kanal). Null hides the button.
+    onWatchFromStart: (() -> Unit)? = null,
 ) {
     // Nothing that ticks is read in this root scope: with the controls hidden it used to recompose
     // the whole HUD once a second for a position nobody could see. The offset, the archive clock and the
@@ -719,7 +724,7 @@ fun PlayerHud(
                 player, isLive, listOfNotNull(engineChip) + streamChips.ifEmpty { listOfNotNull(videoRes) }, duration, onBack,
                 modifier = Modifier.align(Alignment.TopStart),
                 below = matchLine,
-                trailing = if (error == null) liveEpgCard else null,
+                trailing = if (error == null) liveEpgCard ?: vodInfoCard else null,
                 // Hidden behind an error overlay along with the rest of the chrome: a clock ticking
                 // over a failure message just draws the eye to the wrong thing.
                 centre = if (error == null) {
@@ -747,6 +752,7 @@ fun PlayerHud(
                     jumpBackIsArchive = catchupOpensArchive,
                     onPreviousChannel = onPreviousChannel,
                     onOtherChannels = onOtherChannels, otherChannelsCount = otherChannelsCount,
+                    onWatchFromStart = onWatchFromStart,
                     hasSources = sources != null,
                     compatMode = compatMode, onToggleCompatMode = toggleCompat,
                     vodOnExo = vodOnExo, onToggleVodEngine = toggleVod,

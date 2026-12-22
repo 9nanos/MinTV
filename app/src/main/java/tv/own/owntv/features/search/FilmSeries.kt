@@ -1,0 +1,178 @@
+package tv.own.owntv.features.search
+
+import android.content.Context
+import java.text.Normalizer
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import tv.own.owntv.core.customize.CustomizationStore
+import tv.own.owntv.core.customize.CustomizeKeys
+import tv.own.owntv.core.database.OwnTVDatabase
+import tv.own.owntv.core.database.entity.MovieEntity
+import tv.own.owntv.core.metadata.CollectionPart
+import tv.own.owntv.core.metadata.CollectionRef
+import tv.own.owntv.core.metadata.MetadataProvider
+import tv.own.owntv.core.metadata.MovieCollection
+import tv.own.owntv.core.model.MediaType
+import tv.own.owntv.core.repository.ActiveProfileSources
+import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.features.catalog.readCatalog
+import tv.own.owntv.features.metadata.VodTitles
+
+/** A film series found for a search: its name and the films the catalog has, in release order. */
+internal data class FoundSeries(val name: String, val movies: List<MovieEntity>, val missing: Int)
+
+/**
+ * Filmserier: "bond" finds every Bond film the catalog holds, also "Tomorrow Never Dies", which never
+ * says Bond. TMDB's collections name the films of a series; the catalog's own copies are matched to them
+ * strictly: a verified TMDB id, or the same washed title (or original title) AND the same year. A title
+ * without a year in the catalog only joins by a verified id. Matching too little beats matching wrong.
+ */
+internal object FilmSeriesMatch {
+    private val marks = Regex("\\p{M}+")
+    private val split = Regex("[^\\p{L}\\p{N}]+")
+    private val filler = setOf("collection", "samling", "samlingen", "filmerna", "films", "movies", "the", "film")
+
+    fun fold(text: String): String =
+        Normalizer.normalize(text, Normalizer.Form.NFD).replace(marks, "").lowercase(Locale.ROOT)
+            .split(split).filter { it.isNotEmpty() }.joinToString(" ")
+
+    /** Every word of [query] (filler aside) starts a word of the collection's name: "bond" → "James Bond Collection". */
+    fun queryNames(query: String, collection: String): Boolean {
+        val words = fold(query).split(' ').filter { it.isNotEmpty() && it !in filler }
+        if (words.isEmpty() || words.sumOf { it.length } < 3) return false
+        val name = fold(collection).split(' ')
+        return words.all { w -> name.any { it.startsWith(w) } }
+    }
+
+    /** A catalog row as the matcher sees it. */
+    data class Row(val id: Long, val name: String, val year: Int?, val tmdbId: Int?)
+
+    /** Each part with the catalog rows that are it, parts in release order; one row joins one part at most. */
+    fun match(parts: List<CollectionPart>, rows: List<Row>): List<Pair<CollectionPart, List<Long>>> {
+        val used = HashSet<Long>()
+        return parts.map { part ->
+            val titles = listOfNotNull(part.title, part.originalTitle).map(::fold).filter { it.isNotEmpty() }.toSet()
+            val ids = rows.filter { row ->
+                row.id !in used && (row.tmdbId == part.tmdbId || (row.tmdbId == null && row.year != null && part.year != null &&
+                    row.year == part.year && fold(VodTitles.display(row.name)) in titles))
+            }.map { it.id }
+            used += ids
+            part to ids
+        }
+    }
+}
+
+internal class FilmSeriesReader(
+    context: Context,
+    private val db: OwnTVDatabase,
+    private val settings: SettingsRepository,
+    private val provider: MetadataProvider,
+    private val customize: CustomizationStore,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
+    private val prefs = context.getSharedPreferences("mintv_film_series", Context.MODE_PRIVATE)
+    private val lock = Mutex()
+    private val searches = object : LinkedHashMap<String, Pair<Long, List<CollectionRef>>>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, List<CollectionRef>>>) = size > 64
+    }
+
+    suspend fun find(profileId: Long, sources: ActiveProfileSources, query: String): FoundSeries? = withContext(Dispatchers.IO) {
+        if (profileId < 0 || sources.profileId != profileId || sources.movieSourceIds.isEmpty()) return@withContext null
+        val q = FilmSeriesMatch.fold(query)
+        if (q.length < 3 || q.all { it.isDigit() || it == ' ' }) return@withContext null
+        if (!settings.metadataConfig().enabled) return@withContext null
+        val refs = collections(q)?.filter { FilmSeriesMatch.queryNames(q, it.name) }?.take(2) ?: return@withContext null
+        for (ref in refs) {
+            val collection = collection(ref.id) ?: continue
+            if (collection.parts.size < 2) continue
+            val matched = FilmSeriesMatch.match(collection.parts, rows(sources.movieSourceIds, collection.parts))
+            val ids = matched.flatMap { it.second }
+            if (matched.count { it.second.isNotEmpty() } < 2) continue
+            val byId = db.movieDao().getByIds(ids).associateBy { it.id }
+            val cust = customize.observeVisible(profileId, MediaType.MOVIE).first()
+            val movies = ids.mapNotNull { byId[it] }.filter { CustomizeKeys.movie(it) !in cust.hiddenItems }
+            if (movies.size < 2) continue
+            return@withContext FoundSeries(collection.name, movies, matched.count { it.second.isEmpty() })
+        }
+        null
+    }
+
+    private suspend fun collections(q: String): List<CollectionRef>? = lock.withLock {
+        searches[q]?.takeIf { now() - it.first < SEARCH_TTL_MS }?.let { return@withLock it.second }
+        val found = provider.searchCollection(q) ?: return@withLock null
+        searches[q] = now() to found
+        found
+    }
+
+    private suspend fun collection(id: Int): MovieCollection? = lock.withLock {
+        val key = "c$id"
+        prefs.getString(key, null)?.let(::decode)?.takeIf { now() - it.first < COLLECTION_TTL_MS }?.let { return@withLock it.second }
+        val fetched = provider.collection(id) ?: return@withLock null
+        prefs.edit().putString(key, encode(now(), fetched)).apply()
+        prune()
+        fetched
+    }
+
+    /** Catalog rows that could be a part: a verified id, or a name that holds a part's title. One bounded query. */
+    private suspend fun rows(sourceIds: List<Long>, parts: List<CollectionPart>): List<FilmSeriesMatch.Row> {
+        val titles = parts.flatMap { listOfNotNull(it.title, it.originalTitle) }.map { it.lowercase(Locale.ROOT) }.distinct().take(80)
+        val args = mutableListOf<Any>(MOVIE_KEY_PREFIX, MOVIE_TYPE)
+        args.addAll(sourceIds)
+        val idMarks = parts.joinToString(",") { "?" }
+        parts.forEach { args += it.tmdbId }
+        titles.forEach { args += "%$it%" }
+        val sql = "SELECT c.id,c.name,COALESCE(c.year,c.parsedYear),m.tmdbId FROM movies c" +
+            " LEFT JOIN metadata_match m ON m.localKey = (? || c.sourceId || ':' || COALESCE(c.remoteId,c.name)) AND m.type = ? AND m.confidence >= 0.92" +
+            " WHERE c.sourceId IN (${sourceIds.joinToString(",") { "?" }}) AND (m.tmdbId IN ($idMarks)" +
+            titles.joinToString("") { " OR c.nameKey LIKE ?" } + ") LIMIT $SCAN_LIMIT"
+        return db.readCatalog(sql, args.toTypedArray()) { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val name = cursor.getString(1)
+                    add(FilmSeriesMatch.Row(cursor.getLong(0), name,
+                        if (cursor.isNull(2)) VodTitles.year(name) else cursor.getInt(2), if (cursor.isNull(3)) null else cursor.getInt(3)))
+                }
+            }
+        }
+    }
+
+    private fun prune() {
+        val all = prefs.all.keys.filter { it.startsWith("c") }
+        if (all.size <= MAX_COLLECTIONS) return
+        val oldest = all.mapNotNull { k -> prefs.getString(k, null)?.let(::decode)?.let { k to it.first } }.sortedBy { it.second }
+        prefs.edit().apply { oldest.take(all.size - MAX_COLLECTIONS).forEach { remove(it.first) } }.apply()
+    }
+
+    private fun encode(at: Long, c: MovieCollection): String = JSONObject()
+        .put("at", at).put("id", c.id).put("name", c.name).put("poster", c.posterPath).put("backdrop", c.backdropPath)
+        .put("parts", JSONArray(c.parts.map { p ->
+            JSONObject().put("id", p.tmdbId).put("title", p.title).put("original", p.originalTitle).put("year", p.year).put("poster", p.posterPath)
+        })).toString()
+
+    private fun decode(raw: String): Pair<Long, MovieCollection>? = runCatching {
+        val o = JSONObject(raw)
+        val parts = o.getJSONArray("parts")
+        o.getLong("at") to MovieCollection(o.getInt("id"), o.getString("name"), o.optString("poster").takeIf { it.isNotEmpty() && it != "null" },
+            o.optString("backdrop").takeIf { it.isNotEmpty() && it != "null" },
+            (0 until parts.length()).map { i ->
+                val p = parts.getJSONObject(i)
+                CollectionPart(p.getInt("id"), p.getString("title"), p.optString("original").takeIf { it.isNotEmpty() && it != "null" },
+                    if (p.isNull("year")) null else p.optInt("year"), p.optString("poster").takeIf { it.isNotEmpty() && it != "null" })
+            })
+    }.getOrNull()
+
+    private companion object {
+        const val SEARCH_TTL_MS = 7L * 24 * 60 * 60_000
+        const val COLLECTION_TTL_MS = 30L * 24 * 60 * 60_000
+        const val MAX_COLLECTIONS = 60
+        const val SCAN_LIMIT = 200
+        const val MOVIE_KEY_PREFIX = "movie:"
+        const val MOVIE_TYPE = "movie"
+    }
+}

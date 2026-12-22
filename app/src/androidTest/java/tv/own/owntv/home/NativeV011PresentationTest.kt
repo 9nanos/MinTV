@@ -239,16 +239,16 @@ class NativeV011PresentationTest {
     @Test fun sportTeamGameCardPlaysItsChannelAt1080() { teamGameCard("1920x1080") }
     @Test fun sportTeamGameCardPlaysItsChannelAt720() { teamGameCard("1280x720") }
     @Test fun filmSeriesRowsUseDirectionalEntryDetailsAndExactResume() {
-        // Film tab: rows only. ▲▼ keep the column, OK opens details, a list row ends in "Show all".
+        // Film tab: rows only. ▲▼ keep the column, OK opens details; a short list row has no "Show all".
         mount(); enter(TopDestination.MOVIES)
         compose.onNodeWithTag("vod-FAVORITES:null-MOVIE:1").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("vod-RECENT:null-MOVIE:3").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("vod-RECENT:null-MOVIE:2").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("vod-FAVORITES:null-MOVIE:2").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(1, details); assertEquals(0, played); assertNull(resumed)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT); press(KeyEvent.KEYCODE_DPAD_RIGHT)
-        compose.onNodeWithTag("vod-FAVORITES:null-all").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(1, shownAll); assertEquals(1, details)
+        // Two favourites are the whole list: no "Show all" beside them (it needs a full row of 20).
+        compose.onNodeWithTag("vod-FAVORITES:null-all").assertDoesNotExist()
+        assertEquals(0, shownAll); assertEquals(1, details)
         // Rankings and recommendations are previews: no "Show all" there.
         compose.onNodeWithTag("vod-RECENT:null-all").assertDoesNotExist()
         // Serier tab: continue watching first, exact resume, ▲ from the first row returns to the header.
