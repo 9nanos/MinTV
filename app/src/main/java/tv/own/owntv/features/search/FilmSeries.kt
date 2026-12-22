@@ -157,8 +157,8 @@ internal class FilmSeriesReader(
         val ids = matched.flatMap { it.second }
         if (matched.count { it.second.isNotEmpty() } < 2) return null
         val byId = db.movieDao().getByIds(ids).associateBy { it.id }
-        val cust = customize.observeVisible(profileId, MediaType.MOVIE).first()
-        val movies = ids.mapNotNull { byId[it] }.filter { CustomizeKeys.movie(it) !in cust.hiddenItems }
+        val allowed = visible(profileId, sources.movieSourceIds, byId.values)
+        val movies = ids.mapNotNull { byId[it] }.filter { it.id in allowed }
         return if (movies.size < 2) null else FoundSeries(ref.name, movies, 0)
     }
 
