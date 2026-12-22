@@ -73,7 +73,8 @@ med PR-nummer.
   samtidiga anslutningar påverkas inte. Inspelningskonflikter, avkodarfel och trasiga filer behåller
   sin felskärm. Reservström (F3) byter först, nu även vid tappad anslutning när boxen är online
   (`ReserveStream.switchesWhenOnline`). `PatientRetry`, `PatientSign`, test
-  `PatientRetryTest`.
+  `PatientRetryTest`. Säger leverantören att kanalen saknas i 30 minuter säger skylten att kanalen
+  verkar vara borta, men provar ändå en gång i minuten (`PatientRetry.seemsGone`).
 - [x] **B31 (P1)** Varför hackar det? Vid andra avbrottet inom 5 minuter säger spelaren under
   snurran om orsaken är leverantören ("skickar för långsamt just nu, 2 av 8 Mbit/s", när
   anslutningen är kabel eller starkt wifi), wifi:t (svag signal och strömmen kommer för långsamt) eller
