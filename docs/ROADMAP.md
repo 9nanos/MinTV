@@ -194,8 +194,12 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   och kvällsdygn (brytpunkt kl 05) som stabila nycklar i SharedPreferences, så tablån står
   still hela kvällen; filmer som försvunnit eller dolts tas bort vid läsning (flyttar då
   tablån). Bara när kvällskanalerna läses, på IO, utan nätverk (`EveningTonight`, test
-  `EveningTonightTest`). Kvar: D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
-  (designtråden), och att slå på i standard.
+  `EveningTonightTest`). Del 8 (QA): ▲/▼ zappar mellan kvällskanalerna i filmspelaren när
+  en kanalsession pågår och kontrollerna är dolda, precis som CH+/CH− (▲ nästa, ▼ föregående,
+  varv runt, samma kanalbyte-feedback; omvända kanalknappar och spelarknapparnas val för ▲/▼
+  gäller som för live). Med kontrollerna synliga, utan session eller utan annan
+  kanal: oförändrat (`EveningRules.zapForKey`, test `EveningPlaybackTest`). Kvar: utseendet
+  på Hem/TV/guide (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
 

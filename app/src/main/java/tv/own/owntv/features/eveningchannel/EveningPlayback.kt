@@ -3,6 +3,9 @@ package tv.own.owntv.features.eveningchannel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import tv.own.owntv.core.settings.PlayerDpadUpDownAction
+import tv.own.owntv.core.settings.PlayerRemoteOptions
+import tv.own.owntv.player.zapDirection
 
 /**
  * Kvällens kanal, prototype part 3 (QA only): the player knows a film came from an evening channel.
@@ -106,6 +109,22 @@ internal object EveningRules {
         val target = EveningChannels.neighbour(session.lineup, session.key, delta) ?: return null
         val on = EveningSchedule.at(target.films, target.seed, atMs) ?: return null
         return EveningZap(EveningSession.of(target, on.current, session.lineup), on.positionMs)
+    }
+
+    /**
+     * Part 8: D-pad Up/Down in the film player while [sessionActive] (an evening session with another
+     * channel to go to) and the controls are hidden zap like CH+/CH− do on live TV: Up the next channel
+     * (+1), Down the previous (-1), through [zapDirection] so "Swap channel up/down" applies, and only when
+     * the "D-pad up/down" player-button setting is "Change channel". Null leaves the key to the player
+     * as before: the controls are showing, no session, another key, or another setting.
+     */
+    fun zapForKey(keyCode: Int, hudVisible: Boolean, sessionActive: Boolean, options: PlayerRemoteOptions): Int? {
+        if (hudVisible || !sessionActive || options.dpadUpDown != PlayerDpadUpDownAction.ZAP) return null
+        return when (keyCode) {
+            android.view.KeyEvent.KEYCODE_DPAD_UP -> zapDirection(up = true, options)
+            android.view.KeyEvent.KEYCODE_DPAD_DOWN -> zapDirection(up = false, options)
+            else -> null
+        }
     }
 
     /**
