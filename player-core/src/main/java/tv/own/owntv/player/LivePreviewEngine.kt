@@ -124,7 +124,9 @@ class LivePreviewEngine(
     /** The pre-roll this tune should use — zero for a stream already caught unable to satisfy one
      *  ([LiveStreamQuirks.defeatsPreroll]), otherwise the per-playlist override or the global setting. */
     private fun effectivePrerollSecs(): Int {
-        val chosen = prerollOverrideSecs ?: livePrerollSecs
+        // A pre-roll the playlist or Settings chose always wins; only with neither does the channel's own
+        // earned reserve apply ([SteadyBuffer]), and a healthy channel has none, so its zap is unchanged.
+        val chosen = prerollOverrideSecs ?: livePrerollSecs.takeIf { it > 0 } ?: steadyPrerollSecs
         if (chosen <= 0) return chosen
         return if (currentUrl?.let { LiveStreamQuirks.defeatsPreroll(it) } == true) LiveBuffer.PREROLL_OFF else chosen
     }
@@ -802,7 +804,38 @@ class LivePreviewEngine(
     // A STATE_READY on its own is not recovery — a feed that flaps READY→stall→READY every few seconds
     // used to zero tune.retryCount on each blip, so the ladder never advanced and never gave up. The count is
     // only cleared once playback has held for [HEALTHY_MS]; any reconnect cancels this.
+    /** Per-channel reserve memory (smart buffer). */
+    private val steadyBuffer = SteadyBuffer.of(context).also { buffer ->
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) { buffer.warm() }
+    }
+    /** The tuned channel's key and the pre-roll it has earned, read at [play]. */
+    @Volatile private var tunedChannelKey: String? = null
+    @Volatile private var steadyPrerollSecs: Int = 0
+
+    /** A played channel just stalled: count it towards a reserve of its own, unless it is starved. */
+    private fun noteStallForSteadyBuffer() {
+        val key = tunedChannelKey ?: return
+        val now = android.os.SystemClock.elapsedRealtime()
+        val declared = player?.let { p -> (p.videoFormat?.bitrate ?: 0).coerceAtLeast(0).toLong() + (p.audioFormat?.bitrate ?: 0).coerceAtLeast(0).toLong() } ?: 0L
+        val arrived = throughputTracker.window.bitsPerSecond(now, STARVED_SPAN_MS)
+        val starved = declared > 0L && arrived != null && arrived < declared * SteadyBuffer.STARVED_SHARE
+        steadyBuffer.onStall(key, System.currentTimeMillis(), starved)?.let {
+            LiveDiagnosticsLog.event("smart buffer: this channel stalls repeatedly — pre-roll ${it}s from its next tune")
+        }
+        if (starved) LiveDiagnosticsLog.event("smart buffer: stream arrives below its bitrate — a reserve would not help")
+    }
+
+    /** This box's ExoPlayer cannot keep up with the tuned channel: its next tunes start on mpv. */
+    private fun rememberExoCannotKeepUp() {
+        if (steadyBuffer.onExoCannotKeepUp(tunedChannelKey, System.currentTimeMillis())) {
+            LiveDiagnosticsLog.event("smart buffer: ExoPlayer cannot keep up with this channel — its next tunes start on mpv")
+        }
+    }
+
     private val healthyReset = Runnable {
+        steadyBuffer.onHealthy(tunedChannelKey, System.currentTimeMillis())?.let {
+            LiveDiagnosticsLog.event("smart buffer: this channel has held — pre-roll now ${it}s")
+        }
         if (tune.retryCount > 0) LiveDiagnosticsLog.event("playback healthy for ${HEALTHY_MS}ms — reconnect ladder reset")
         tune.retryCount = 0
         tune.failingSinceMs = 0L
@@ -999,12 +1032,14 @@ class LivePreviewEngine(
                     val dropped = (currentDroppedFrames(p) - dropsBaseline).coerceAtLeast(0).toLong()
                     if (dropWatch.poll(frames.toLong(), dropped)) {
                         LiveDiagnosticsLog.event("progressWatchdog: dropping more frames than it shows (frames=$frames dropped=$dropped) — giving up on ExoPlayer for this stream")
+                        rememberExoCannotKeepUp()
                         failLoad("frames dropped faster than shown"); return
                     }
                     if (smoothWatch.poll(frames.toLong(), dropped) &&
                         smoothnessHinted.add(_currentMeta.value.contentKey ?: currentUrl.orEmpty())
                     ) {
                         LiveDiagnosticsLog.event("progressWatchdog: over 20% of frames dropped for 30 s (frames=$frames dropped=$dropped) — hinting the other engine")
+                        rememberExoCannotKeepUp()
                         _smoothnessHint.value = true
                     }
                 } else {
@@ -1294,7 +1329,10 @@ class LivePreviewEngine(
                     // After it has played, a long buffer == a dropped feed → reconnect (live streams don't
                     // resume on their own here). Before first play, leave initial load alone.
                     if (tune.hasPlayed && !tune.gaveUp) {
-                        if (_stalledSinceMs.value == null) _stalledSinceMs.value = android.os.SystemClock.elapsedRealtime()
+                        if (_stalledSinceMs.value == null) {
+                            _stalledSinceMs.value = android.os.SystemClock.elapsedRealtime()
+                            noteStallForSteadyBuffer()
+                        }
                         LiveDiagnosticsLog.event("stallWatchdog armed (${STALL_MS}ms)")
                         mainHandler.removeCallbacks(stallWatchdog); mainHandler.postDelayed(stallWatchdog, STALL_MS)
                         // …and the watchdog above can only fire if this state LASTS. A stream that bounces
@@ -1688,6 +1726,8 @@ class LivePreviewEngine(
         /** The panel's own URL for this channel (Xtream `direct_source`); a LAST-RESORT retry only,
          *  never the URL tuned first — see [tv.own.owntv.core.database.entity.ChannelEntity.directSource]. */
         directSource: String? = null,
+        /** The channel's stable key, for [SteadyBuffer]; null for a stream that is not a channel. */
+        channelKey: String? = null,
     ) {
         LiveDiagnosticsLog.event("play() engine=$engineId url=${HttpClient.redactUrl(url)} muted=$muted")
         // THE reset. Everything a new channel must not inherit from the previous one lives in
@@ -1702,6 +1742,9 @@ class LivePreviewEngine(
         pendingReload = null // the previous channel's; an answer on this one must never bring it forward
         // Read BEFORE the player is (re)built below — the load control is fixed at construction.
         prerollOverrideSecs = prerollSecsOverride
+        if (tunedChannelKey != channelKey) steadyBuffer.forgetStalls(tunedChannelKey)
+        tunedChannelKey = channelKey
+        steadyPrerollSecs = steadyBuffer.prerollSecs(channelKey)
         this.liveBufferOverride = liveBufferOverride
         // Remember the request identity for the recovery paths (see [tunedUserAgent]).
         tunedUserAgent = userAgent; tunedPrerollSecs = prerollSecsOverride; tunedHttpHeaders = httpHeaders
@@ -1984,19 +2027,20 @@ class LivePreviewEngine(
         val drmConfig: String?,
         val manifestType: String?,
         val directSource: String?,
+        val channelKey: String?,
     )
     @Volatile private var backgroundRestore: TunedRequest? = null
 
     /** The current channel as it was tuned, at [url] (a Stalker retry swaps in a freshly minted one). */
     private fun tunedRequest(url: String) = TunedRequest(
         url, muted, _currentMeta.value, tunedUserAgent, tunedPrerollSecs, tunedLiveBufferOverride,
-        tunedHttpHeaders, tunedDrmConfig, tunedManifestType, tunedDirectSource,
+        tunedHttpHeaders, tunedDrmConfig, tunedManifestType, tunedDirectSource, tunedChannelKey,
     )
 
     private fun play(r: TunedRequest) = play(
         r.url, muted = r.muted, meta = r.meta, userAgent = r.userAgent, prerollSecsOverride = r.prerollSecs,
         liveBufferOverride = r.liveBufferOverride, httpHeaders = r.httpHeaders, drmConfig = r.drmConfig,
-        manifestType = r.manifestType, directSource = r.directSource,
+        manifestType = r.manifestType, directSource = r.directSource, channelKey = r.channelKey,
     )
 
     /** Backgrounded (screensaver / Home): remember what's playing, then free the stream. Paired with
@@ -3618,6 +3662,8 @@ class LivePreviewEngine(
         }
         /** Playback must hold this long before the reconnect ladder is considered recovered. */
         internal const val HEALTHY_MS = 60_000L
+        /** How far back a stall looks to tell starvation from unevenness (see [SteadyBuffer.STARVED_SHARE]). */
+        private const val STARVED_SPAN_MS = 30_000L
 
         /**
          * The reconnect backoff ladder, in milliseconds. The old rule — `1500 * n` capped at 4 s — hammered

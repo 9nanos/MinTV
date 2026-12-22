@@ -62,6 +62,8 @@ class LiveTuneController(
         suspend fun resolve(source: SourceEntity, cmd: String): String?
         /** true = pinned to mpv, false = pinned to ExoPlayer, null = follow the setting. */
         suspend fun enginePin(channel: ChannelEntity): Boolean?
+        /** Whether ExoPlayer on this box lately could not keep up with [channel]'s picture ([SteadyBuffer]). */
+        fun exoCannotKeepUp(channel: ChannelEntity): Boolean = false
         suspend fun pin(channel: ChannelEntity, onMpv: Boolean)
         suspend fun globalPreference(): EnginePreference
         /** Settings → "Give up on a channel after", in seconds; 0 is Never. */
@@ -231,6 +233,7 @@ class LiveTuneController(
             drmProtected = channel.drmConfig != null,
             panelRefusesSegments = panelRefusesSegments(channel, source),
             untrustedCertificate = panelCertificateUntrusted(channel, source),
+            exoCannotKeepUp = host.exoCannotKeepUp(channel),
         )
         engineLog("tune '${channel.name}' -> ${route.why} [${route.preference.name}]")
         // "Give up after" counts from here: the wait for a saved copy's first data is part of the tune.
@@ -365,7 +368,9 @@ class LiveTuneController(
         } else {
             exoUrlFor(channel, source)
         }
-        engine.play(url, muted, request(channel, source))
+        // No channel key: a tile shares the box with up to three others, so its stalls and dropped frames
+        // say nothing about the channel, and it neither learns nor uses the smart buffer.
+        engine.play(url, muted, request(channel, source).copy(channelKey = null))
     }
 
     /**
@@ -1063,6 +1068,7 @@ class LiveTuneController(
         drmConfig = channel.drmConfig,
         manifestType = channel.manifestType,
         directSource = channel.directSource,
+        channelKey = tv.own.owntv.core.customize.CustomizeKeys.channel(channel),
     )
 
     /** Routing decisions go to logcat unconditionally (`adb logcat -s LiveEngine`) and to the
@@ -1104,6 +1110,9 @@ class LiveTuneController(
 
         override suspend fun enginePin(channel: ChannelEntity): Boolean? =
             forceMpvStore.pinFor(pinKey(channel), channel.streamUrl)
+
+        override fun exoCannotKeepUp(channel: ChannelEntity): Boolean =
+            SteadyBuffer.of(context).startsOnMpv(tv.own.owntv.core.customize.CustomizeKeys.channel(channel), System.currentTimeMillis())
 
         override suspend fun pin(channel: ChannelEntity, onMpv: Boolean) {
             // The stable key, with any legacy URL-keyed entry cleared so an older pin cannot contradict it.

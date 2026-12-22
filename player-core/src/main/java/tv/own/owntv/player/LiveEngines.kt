@@ -16,6 +16,9 @@ data class LiveRequest(
     val drmConfig: String?,
     val manifestType: String?,
     val directSource: String?,
+    /** The channel's stable key ([tv.own.owntv.core.customize.CustomizeKeys.channel]), for what the engine
+     *  remembers per channel ([SteadyBuffer]); null for a stream that is not a channel. */
+    val channelKey: String? = null,
 )
 
 /**
@@ -122,6 +125,7 @@ internal fun LivePreviewEngine.play(url: String, muted: Boolean, request: LiveRe
     drmConfig = request.drmConfig,
     manifestType = request.manifestType,
     directSource = request.directSource,
+    channelKey = request.channelKey,
 )
 
 /** The real engines: the live ExoPlayer engine and the process-wide mpv player. */

@@ -14,7 +14,19 @@ class LiveRoutingTest {
         pin: Boolean? = null,
         drm: Boolean = false,
         refuses: Boolean = false,
-    ) = LiveRouting.decide(setting, pin, drm, refuses)
+        struggles: Boolean = false,
+    ) = LiveRouting.decide(setting, pin, drm, refuses, exoCannotKeepUp = struggles)
+
+    @Test
+    fun `a channel ExoPlayer could not keep up with starts on mpv, unless the user chose otherwise`() {
+        val learned = decide(EnginePreference.EXO_FIRST, struggles = true)
+        assertTrue(learned.onMpv)
+        assertEquals("mpv (exoplayer could not keep up on this box)", learned.why)
+        assertEquals("the ladder can still hand back", EnginePreference.MPV_FIRST, learned.preference)
+        assertFalse("a pin wins", decide(EnginePreference.EXO_FIRST, pin = false, struggles = true).onMpv)
+        assertFalse("an only-setting wins", decide(EnginePreference.EXO_ONLY, struggles = true).onMpv)
+        assertFalse("drm is ExoPlayer's", decide(EnginePreference.EXO_FIRST, drm = true, struggles = true).onMpv)
+    }
 
     @Test
     fun `the setting decides an unpinned channel`() {
