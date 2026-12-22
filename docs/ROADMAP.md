@@ -180,10 +180,12 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   som används på alla skärmar. Del 1: `ui/components/StatePanel.kt` (titel 26, brödtext 22,
   meta 20, upp till två knappar, märke för fel/offline) i TV-guiden, Nedladdningar/Inspelningar,
   Mer (favoriter, historik) och Sport-kalendern.
-- [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: arkivets tomläge i programlistan
-  (`LiveScreen`, en text i en dialog som redan har rubrik), undertextpopuperna (`Message`, upp
+- [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: undertextpopuperna (`Message`, upp
   till tre knappar: designfråga) och kategoritomläget i Film & serier (bara efter ägarens ord).
-  Kanalsökningen (del 1) och EPG-matchningen (del 2) är klara.
+  Kanalsökningen (del 1), EPG-matchningen (del 2) och arkivet (del 3) är klara.
+- [ ] **E1d (P2)** Fler dialoger som läser med `runCatching { … }.getOrDefault(emptyList())` visar
+  ett läsfel som en tom lista (och slukar avbrott). Gå igenom `features/` efter mönstret och ge
+  dem samma felläge med "Försök igen" som arkivet och EPG-matchningen.
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
@@ -310,6 +312,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **E1c del 3 (P2)** Arkivet (Kanaler › Arkiv för en kanal utan tablå): ingen guide och
+  inget arkivfönster visar `StatePanel` med knappen "Matcha EPG" (öppnar matchningen direkt) i
+  stället för en grå textrad utan väg vidare, och ett läsfel visar ett felläge med "Försök igen"
+  i stället för "ingen guide" (förut slukade `runCatching` felet, och även avbrott). Fokus landar
+  på panelens knapp. Test `CatchupContentTest`. Ingen PR än (gren `claude/roadmap-e1c-del3`), 2026-12-22.
 - [x] **E1c del 2 (P2)** Matcha EPG-dialogen (Kanaler och Guiden): en sökning som inte hittar
   någon guidekanal visar `StatePanel` med "Rensa sökningen", saknad guide visar panelen utan knapp,
   och ett läsfel visar ett felläge med "Försök igen" i stället för att se ut som en tom sökning
