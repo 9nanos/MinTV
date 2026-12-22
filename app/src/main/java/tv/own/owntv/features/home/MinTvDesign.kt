@@ -23,11 +23,11 @@ internal val MinTvNavy = tv.own.owntv.ui.theme.StageSurfaces.Background
 internal val MinTvTeal = tv.own.owntv.ui.theme.StageSurfaces.Cyan
 internal val MinTvMuted = Color(0xFFA6B5CA) // Min TV screens are dark-only; same as the dark Stage palette
 internal val MinTvPanel = tv.own.owntv.ui.theme.StageSurfaces.Panel
-/** Min TV's surface states, named once (values unchanged): a chosen row/card, a focused one, and action buttons. */
-internal val MinTvSelectedSurface = Color(0xFF1B3034)
-internal val MinTvFocusedSurface = Color(0xFF253542)
-internal val MinTvActionSelected = Color(0xFF234C45)
-internal val MinTvActionFocused = Color(0xFF2B3B47)
+/** Min TV's surface states, named once (navy since the redesign): a chosen row/card, a focused one, and action buttons. */
+internal val MinTvSelectedSurface = Color(0xFF1A2740) // navy family (redesign); was teal
+internal val MinTvFocusedSurface = Color(0xFF1E2A3F)
+internal val MinTvActionSelected = Color(0xFF203556)
+internal val MinTvActionFocused = Color(0xFF26344C)
 internal val MinTvLogoWell = Color(0xFF0D141E)
 /** Redesign 2026-12-21: the one card surface on the dark page, and the same card focused (ring + this). */
 internal val MinTvCard = Color(0xFF131B2A)
