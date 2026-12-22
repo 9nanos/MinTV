@@ -9,6 +9,16 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,7 +79,23 @@ data class MediaDetailsUi(
     val genres: List<String> = emptyList(),
     val plot: String? = null,
     val cast: List<tv.own.owntv.core.metadata.CastMember> = emptyList(),
+    /** Filmserier: the film series this film is part of, every film of it; null when none is known. */
+    val series: MediaSeriesUi? = null,
+    /** Mer som den här: recommended films the provider has; empty for none. */
+    val similar: List<MediaSeriesPart> = emptyList(),
+    /** Seconds left to watch, from where the profile stopped; shown as "1 h 52 min · slutar 22:47". */
+    val remainingSecs: Long? = null,
 )
+
+/** A film series on the details page: its short name ("James Bond") and its films in release order. */
+data class MediaSeriesUi(val name: String, val parts: List<MediaSeriesPart>)
+
+/**
+ * One film of a series: [have] when the provider has it, [seen] when finished, [current] for this film.
+ * [movieId] is the provider's copy to open; null when it lacks the film (or for the open film itself).
+ */
+data class MediaSeriesPart(val title: String, val year: Int?, val posterUrl: String?, val have: Boolean,
+    val seen: Boolean, val current: Boolean, val movieId: Long? = null)
 
 /**
  * Merged provider/TMDB details as a Stage page in its own full-screen window: the backdrop edge to edge,
@@ -79,11 +105,21 @@ data class MediaDetailsUi(
  */
 @Composable
 fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Modifier = Modifier,
-    onPlay: (() -> Unit)? = null, playLabel: String? = null) {
+    onPlay: (() -> Unit)? = null, playLabel: String? = null,
+    /** Opens another film of the series; its poster is focusable only when this is set and it has a movieId. */
+    onOpenPart: ((MediaSeriesPart) -> Unit)? = null) {
     val scroll = rememberScrollState()
     val focus = remember { FocusRequester() }
     val playFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
+    val partFocus = remember { FocusRequester() }
+    var pageFocused by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val openable = onOpenPart != null && details.series?.parts?.any { it.movieId != null } == true
+    // Filmserier: where the series grid sits on screen; once it is in view, ▼ steps into its posters.
+    var gridTop by remember { androidx.compose.runtime.mutableStateOf(Float.MAX_VALUE) }
+    val screenH = with(androidx.compose.ui.platform.LocalDensity.current) {
+        androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp.toPx()
+    }
     val step = 260f
     val onKey: (androidx.compose.ui.input.key.KeyEvent) -> Boolean = onKey@{ e ->
         // Back is taken here: on the page's own focus node it would otherwise be spent as a focus exit,
@@ -94,14 +130,26 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
         }
         if (e.type != KeyEventType.KeyDown) return@onKey false
         when (e.key) {
-            Key.DirectionDown -> { scope.launch { scroll.animateScrollBy(step) }; true }
+            Key.DirectionDown -> {
+                if (!(openable && gridTop < screenH * 0.8f && runCatching { partFocus.requestFocus() }.isSuccess)) {
+                    scope.launch { scroll.animateScrollBy(step) }
+                }
+                true
+            }
             Key.DirectionUp -> { scope.launch { scroll.animateScrollBy(-step) }; true }
+            // ◀▶ steps into the series' posters (the films the provider has), when there are any.
+            Key.DirectionLeft, Key.DirectionRight -> pageFocused && openable && runCatching { partFocus.requestFocus() }.isSuccess
             else -> false
         }
     }
     val page = stageTone(tv.own.owntv.ui.theme.StageSurfaces.Background, LocalStagePalette.current.page) // Min TV dark + upstream light theme
     tv.own.owntv.ui.components.OwnTVPopup(onDismissRequest = onExit, stageLayout = true, stageScaled = false) {
-        LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { (if (onPlay != null) playFocus else focus).requestFocus() } }
+        // Keyed on the title: opening another film of the series in this same window starts it over —
+        // back at the top with Play focused — instead of leaving focus on a poster that just went away.
+        LaunchedEffect(details.title) {
+            scroll.scrollTo(0)
+            kotlinx.coroutines.delay(60); runCatching { (if (onPlay != null) playFocus else focus).requestFocus() }
+        }
         Box(modifier.fillMaxSize().background(page).trapAllFocusExit()) {
             if (!details.backdropUrl.isNullOrBlank()) {
                 AsyncImage(
@@ -114,7 +162,7 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).gradientWash(vertical = true, 0.2f to Color.Transparent, 0.8f to page))
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).gradientWash(vertical = false, 0f to page.copy(alpha = 0.85f), 0.6f to Color.Transparent))
             Column(
-                Modifier.fillMaxSize().focusRequester(focus).onKeyEvent(onKey).focusable().verticalScroll(scroll)
+                Modifier.fillMaxSize().focusRequester(focus).onFocusChanged { pageFocused = it.isFocused }.onKeyEvent(onKey).focusable().verticalScroll(scroll)
                     .padding(start = 120.mpx, end = 120.mpx, top = if (details.backdropUrl.isNullOrBlank()) 64.mpx else 200.mpx, bottom = if (onPlay != null) 160.mpx else 80.mpx),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(36.mpx), verticalAlignment = Alignment.Bottom) {
@@ -132,6 +180,7 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                         if (details.metaLine.isNotBlank()) {
                             Text(details.metaLine, style = stageText(22, 600), color = StageColors.ItemText, modifier = Modifier.padding(top = 12.mpx))
                         }
+                        details.remainingSecs?.let { left -> EndsAtLine(left) }
                         if (details.genres.isNotEmpty()) {
                             FlowRow(Modifier.padding(top = 16.mpx), horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
                                 details.genres.forEach { tv.own.owntv.ui.stage.StageTag(it) }
@@ -142,6 +191,19 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                 if (!details.plot.isNullOrBlank()) {
                     DetailsLabel(stringResource(R.string.content_media_overview))
                     Text(details.plot, style = stageText(21, 400).copy(lineHeight = (21 * 1.55f).mpxSp), color = StageColors.ItemText, modifier = Modifier.widthIn(max = 1300.mpx))
+                }
+                details.series?.takeIf { it.parts.size >= 2 }?.let { series ->
+                    DetailsLabel(stringResource(R.string.mintv_details_series, series.name))
+                    SeriesGrid(series.parts, partFocus.takeIf { openable }, onOpenPart,
+                        Modifier.onGloballyPositioned { gridTop = it.positionInWindow().y }) { key ->
+                        // ▲▼ on a poster: back to Play (or the page), which scrolls as before.
+                        runCatching { (if (onPlay != null) playFocus else focus).requestFocus() }
+                        scope.launch { scroll.animateScrollBy(if (key == Key.DirectionDown) step else -step) }
+                    }
+                }
+                if (details.similar.size >= 2) {
+                    DetailsLabel(stringResource(R.string.mintv_details_similar))
+                    SeriesGrid(details.similar)
                 }
                 if (details.cast.isNotEmpty()) {
                     DetailsLabel(stringResource(R.string.content_media_cast))
@@ -154,7 +216,7 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                     .padding(start = 120.mpx, end = 120.mpx, top = 18.mpx, bottom = 28.mpx)
                     .onKeyEvent(onKey), horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
                     tv.own.owntv.ui.stage.StageTool(playLabel ?: stringResource(R.string.content_play),
-                        boxed = true, modifier = Modifier.focusRequester(playFocus), onClick = play)
+                        boxed = true, modifier = Modifier.focusRequester(playFocus).testTag("details-play"), onClick = play)
                     tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_back), boxed = true, onClick = onExit)
                 }
             }
@@ -167,6 +229,47 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
 private fun DetailsLabel(text: String) {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     Text(text.uppercase(locale), style = stageText(15, 800, 0.13.em), color = StageColors.Dim, modifier = Modifier.padding(top = 44.mpx, bottom = 14.mpx))
+}
+
+/**
+ * The series' films as posters that wrap like the cast: not focusable, so Up/Down keeps scrolling the
+ * page. A film the provider lacks is dimmed and says so; the open film and the seen ones are marked.
+ */
+@Composable
+private fun SeriesGrid(parts: List<MediaSeriesPart>, firstFocus: FocusRequester? = null,
+    onOpen: ((MediaSeriesPart) -> Unit)? = null, modifier: Modifier = Modifier, onVertical: (Key) -> Unit = {}) {
+    val missing = stringResource(R.string.mintv_details_series_missing)
+    val here = stringResource(R.string.mintv_details_series_current)
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(28.mpx), verticalArrangement = Arrangement.spacedBy(24.mpx)) {
+        val first = parts.indexOfFirst { it.movieId != null }
+        parts.forEachIndexed { i, part ->
+            val opens = onOpen != null && part.movieId != null
+            tv.own.owntv.ui.stage.StagePoster(
+                title = part.title, onClick = { if (opens) onOpen?.invoke(part) }, width = 150.mpx, height = 225.mpx,
+                modifier = Modifier
+                    .then(if (i == first && firstFocus != null) Modifier.focusRequester(firstFocus) else Modifier)
+                    .focusProperties { canFocus = opens }
+                    .then(if (opens) Modifier.testTag("details-series-part-${part.movieId}") else Modifier)
+                    .onPreviewKeyEvent { e ->
+                        val vertical = e.key == Key.DirectionUp || e.key == Key.DirectionDown
+                        if (vertical && e.type == KeyEventType.KeyDown) onVertical(e.key)
+                        vertical
+                    }
+                    .alpha(if (part.have) 1f else 0.45f),
+                compact = true,
+                line = when {
+                    part.current -> here
+                    !part.have -> missing
+                    else -> part.year?.toString()
+                },
+                watched = part.seen,
+            ) {
+                if (!part.posterUrl.isNullOrBlank()) {
+                    AsyncImage(model = part.posterUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                }
+            }
+        }
+    }
 }
 
 /**
@@ -209,3 +312,21 @@ private fun CastGrid(cast: List<tv.own.owntv.core.metadata.CastMember>) {
     }
 }
 
+/** "1 h 52 min · slutar 22:47": what is left, and when it ends if started now. Moves once a minute. */
+@Composable
+private fun EndsAtLine(remainingSecs: Long) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val now by androidx.compose.runtime.produceState(System.currentTimeMillis()) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L)
+            value = System.currentTimeMillis()
+        }
+    }
+    val h = (remainingSecs / 3600).toInt()
+    val m = ((remainingSecs % 3600) / 60).toInt()
+    val left = if (h > 0) stringResource(R.string.content_duration_hours, h, m) else stringResource(R.string.content_duration_minutes, m)
+    val end = android.text.format.DateFormat.getTimeFormat(context)
+        .format(java.util.Date(tv.own.owntv.features.movies.FilmEnds.endsAtMs(now, remainingSecs)))
+    Text(stringResource(R.string.mintv_details_ends_at, left, end), style = stageText(22, 600), color = StageColors.ItemText,
+        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.mpx))
+}

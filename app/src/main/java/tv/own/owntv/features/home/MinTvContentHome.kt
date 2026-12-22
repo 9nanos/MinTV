@@ -1,5 +1,6 @@
 package tv.own.owntv.features.home
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,15 +58,15 @@ internal fun MinTvContentHome(
     val sourceAccess by remember(settings, db) {
         activeProfileSources(settings, db.sourceDao()).map {
             SmartSourceAccess(it.profileId, it.liveSourceIds, it.movieSourceIds, it.seriesSourceIds)
-        }.distinctUntilChanged()
+        }.distinctUntilChanged().loggingReadFailures(HOME_TAG)
     }.collectAsStateWithLifecycle(initialValue = null)
     val context by liveVm.homeLibraryContext.collectAsStateWithLifecycle()
     val metadata by liveVm.swedishRowContext.collectAsStateWithLifecycle()
-    val movieVisibility by remember(activeProfileId) { custom.observe(activeProfileId ?: -1, MediaType.MOVIE) }
+    val movieVisibility by remember(activeProfileId) { custom.observe(activeProfileId ?: -1, MediaType.MOVIE).loggingReadFailures(HOME_TAG) }
         .collectAsStateWithLifecycle(initialValue = null)
-    val seriesVisibility by remember(activeProfileId) { custom.observe(activeProfileId ?: -1, MediaType.SERIES) }
+    val seriesVisibility by remember(activeProfileId) { custom.observe(activeProfileId ?: -1, MediaType.SERIES).loggingReadFailures(HOME_TAG) }
         .collectAsStateWithLifecycle(initialValue = null)
-    val profileSettings by remember(activeProfileId) { db.profileDao().observeById(activeProfileId ?: -1) }
+    val profileSettings by remember(activeProfileId) { db.profileDao().observeById(activeProfileId ?: -1).loggingReadFailures(HOME_TAG) }
         .collectAsStateWithLifecycle(initialValue = null)
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     val active = previewEnabled && lifecycle == Lifecycle.State.RESUMED
@@ -259,3 +260,6 @@ internal fun homeSectionLabel(section: HomeSection) = when (section) {
     HomeSection.NOW -> R.string.mintv_v08_now
     HomeSection.APPS -> R.string.mintv_home_label_external_apps
 }
+
+/** Log tag for Home's own database reads (B28). */
+private const val HOME_TAG = "MinTvContentHome"

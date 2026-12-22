@@ -28,7 +28,7 @@ internal fun HomeSurface(onClick: () -> Unit, modifier: Modifier = Modifier, hig
     Button(onClick, modifier, contentPadding = PaddingValues(horizontal = 18.mpx, vertical = 14.mpx),
         shape = ButtonDefaults.shape(RoundedCornerShape(HomeRadius)),
         colors = ButtonDefaults.colors(
-            containerColor = if (highlighted) Color(0xFF152A32) else surfaceColor,
+            containerColor = if (highlighted) MinTvCardFocused else surfaceColor,
             contentColor = Color.White, focusedContainerColor = MinTvCardFocused, focusedContentColor = Color.White),
         border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
         scale = ButtonDefaults.scale(focusedScale = focusedScale)) {
@@ -39,7 +39,7 @@ internal fun HomeSurface(onClick: () -> Unit, modifier: Modifier = Modifier, hig
 @Composable
 internal fun HomeChannelLogo(name: String, logo: String?, modifier: Modifier = Modifier) {
     var artworkLoaded by remember(logo) { mutableStateOf(false) }
-    Box(modifier.background(Brush.verticalGradient(listOf(Color(0xFF223449), HomeSurfaceColor)), RoundedCornerShape(12.mpx)),
+    Box(modifier.background(MinTvLogoWell, RoundedCornerShape(12.mpx)),
         contentAlignment = Alignment.Center) {
         if (!artworkLoaded) TvText(name.take(2), size = 23, color = MinTvTeal, lines = 1, bold = true)
         if (logo != null) AsyncImage(logo, null, contentScale = ContentScale.Fit,
