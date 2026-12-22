@@ -406,7 +406,7 @@ class LivePreviewEngine(
     private var deliverySinceMs = 0L
 
     /** See [PlaybackEngine.deliveryReading]. Main thread: it reads the player's formats. */
-    override fun deliveryReading(): DeliveryReading? {
+    override suspend fun deliveryReading(): DeliveryReading? {
         val p = player ?: return null
         val now = android.os.SystemClock.elapsedRealtime()
         val window = throughputTracker.window

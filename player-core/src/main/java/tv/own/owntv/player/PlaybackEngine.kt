@@ -75,9 +75,10 @@ interface PlaybackEngine {
     val smoothnessHint: StateFlow<Boolean> get() = FALSE_FLOW
     /**
      * B31: how fast the stream arrived just now and before, read once when the player wants to say why a
-     * live channel keeps stalling. Null when this engine does not measure it (mpv, films).
+     * live channel keeps stalling. Null when this engine does not measure it (films). Call from the main
+     * thread: ExoPlayer reads its formats there, mpv hops to its own executor.
      */
-    fun deliveryReading(): DeliveryReading? = null
+    suspend fun deliveryReading(): DeliveryReading? = null
     /** Stop the video decoder/output but keep audio playing at position (Audio Mode enter). No-op if
      *  already audio-only. Audio is uninterrupted — mpv drops the video track (`vid=no`), ExoPlayer
      *  releases its surface. */
@@ -241,4 +242,5 @@ class MpvPlaybackEngine(private val p: OwnTVPlayer) : PlaybackEngine {
     override fun seekBy(deltaMs: Long) = p.seekBy(deltaMs)
     override val seekStepMs get() = p.seekStepMs
     override fun cancelAutoNext() = p.cancelAutoNext()
+    override suspend fun deliveryReading() = p.deliveryReading()
 }

@@ -1665,6 +1665,24 @@ class OwnTVPlayer(
     /** One property, read off the caller's thread. See [readOnMpv]. */
     private suspend fun readProperty(name: String): String? = readOnMpv { it.getPropertyString(name) }
 
+    /**
+     * B31 on mpv: mpv fetches the stream itself, so there is no byte counter of ours to read. Its demuxer
+     * reports the input rate it is receiving right now (`demuxer-cache-state/raw-input-rate`, bytes per
+     * second), and the bitrate of the packets it demuxes (`video-bitrate` + `audio-bitrate`) is what the
+     * stream needs. There is no "before" span: the declared rate stands in for it. Live only.
+     */
+    suspend fun deliveryReading(): DeliveryReading? {
+        if (!isLiveContent) return null
+        return readOnMpv { m ->
+            val inputBytes = m.getPropertyString("demuxer-cache-state/raw-input-rate")?.toDoubleOrNull()
+                ?: m.getPropertyString("cache-speed")?.toDoubleOrNull()
+                ?: return@readOnMpv null
+            val video = m.getPropertyString("video-bitrate")?.toLongOrNull()?.takeIf { it > 0 } ?: 0L
+            val audio = m.getPropertyString("audio-bitrate")?.toLongOrNull()?.takeIf { it > 0 } ?: 0L
+            DeliveryReading(recentBps = (inputBytes * 8).toLong(), beforeBps = null, declaredBps = (video + audio).takeIf { it > 0 })
+        }
+    }
+
     private fun updateStreamChips() {
         val w = load.currentWidthPx; val h = load.currentHeightPx
         if (w <= 0 || h <= 0) { _streamChips.value = emptyList(); return }
