@@ -28,8 +28,14 @@ internal class FilmStallWatch(startPositionMs: Long, private val stallMs: Long =
     /** How long the position has stood still while playing, as of the last [tick]. */
     val stillForMs: Long get() = clock.stillForMs
 
-    fun tick(nowMs: Long, positionMs: Long, playing: Boolean, used: Int, lastReopenAtPosMs: Long, budget: Int): Step {
-        if (!clock.tick(nowMs, positionMs, playing)) return Step.Wait
+    /**
+     * [receivingData]: bytes arrived from the network in the last moments. An engine that can tell
+     * (ExoPlayer) passes it, and a film that is only buffering while data still comes in is then not
+     * frozen: it is refilling, and reopening it would throw that refill away. mpv cannot tell and passes
+     * false.
+     */
+    fun tick(nowMs: Long, positionMs: Long, playing: Boolean, used: Int, lastReopenAtPosMs: Long, budget: Int, receivingData: Boolean = false): Step {
+        if (!clock.tick(nowMs, positionMs, playing && !receivingData)) return Step.Wait
         val next = FilmNetwork.nextReconnect(used, lastReopenAtPosMs, positionMs, budget) ?: return Step.GiveUp
         return Step.Reopen(positionMs, next)
     }

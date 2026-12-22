@@ -37,4 +37,12 @@ class FilmStallWatchTest {
         val w = FilmStallWatch(startPositionMs = 700_000L)
         assertEquals(FilmStallWatch.Step.Reopen(700_000L, 1), w.run(0L, 20_000L, positionMs = 700_000L, used = 1, lastAt = 600_000L))
     }
+
+    @Test fun bufferingWhileDataStillArrivesIsARefillNotAFreeze() {
+        val w = FilmStallWatch(startPositionMs = 600_000L)
+        for (s in 0..60) assertEquals(FilmStallWatch.Step.Wait, w.tick(s * 1_000L, 600_000L, true, 0, 0L, 1, receivingData = true))
+        // The data stops: from then on it counts, and 20 s later it is frozen.
+        for (s in 61..80) assertEquals(FilmStallWatch.Step.Wait, w.tick(s * 1_000L, 600_000L, true, 0, 0L, 1, receivingData = false))
+        assertEquals(FilmStallWatch.Step.Reopen(600_000L, 1), w.tick(81_000L, 600_000L, true, 0, 0L, 1, receivingData = false))
+    }
 }

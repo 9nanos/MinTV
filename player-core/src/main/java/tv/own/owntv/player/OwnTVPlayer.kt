@@ -2333,6 +2333,7 @@ class OwnTVPlayer(
         engine.hwDecodingEnabled = hwDecoding
         engine.softwareAbove1080p = softwareAbove1080p
         engine.preferSdr = preferSdr
+        engine.vodReconnects = playbackSettings.value?.vodReconnects ?: 1
         playbackSettings.value?.let {
             engine.passthroughAllowed = AudioDynamics.passthroughAllowed(it.audioPassthrough, it.nightMode, it.volumeLevelling)
         }
