@@ -322,6 +322,12 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **B27 (P1)** En databasläsning som kastar (stängd eller skadad databas, en återställning som
+  byter den) kraschade hela appen från vilken skärm som helst: `stateIn`/`shareIn`/`launchIn` gick på
+  den nakna `viewModelScope`. Alla ViewModels delar nu loggningsskopet (`loggingFailures`), skärmen
+  behåller sitt senaste värde, och `ViewModelLaunchGuardTest` fäller nya nakna anrop. Även hjälparna
+  som fick `viewModelScope` (`LiveEntryGate`, `LiveTimeshift`, `LiveCategoryMemory`, `CategoryRelock`,
+  `CategoryLockFlow`, `cachedIn`) får loggningsskopet; vakten tillåter bara `viewModelScope.loggingFailures`.
 - [x] **E1c del 1 (P2)** Kanaler: en sökning som inte hittar något visar `StatePanel` med
   "Inga kanaler hittades för …", en mening om att sökningen bara gäller kategorin och knappen
   "Rensa sökningen" (fokus går först till sökfältet). Låst kategori och läsfel behåller sina
