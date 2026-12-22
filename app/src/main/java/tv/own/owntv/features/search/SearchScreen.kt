@@ -121,6 +121,27 @@ private fun SearchIntent.displayLabel(): String = stringResource(
     },
 )
 
+/** A wish part's button text (F7d): "Filmer", "Komedi", "1990–1999", "Betyg 7+", "Svenska", "Korta", a name. */
+@Composable
+private fun wishLabel(w: AskQuery, part: AskPart): String {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    return when (part) {
+        AskPart.KIND -> stringResource(if (w.kind == AskQuery.Kind.SERIES) R.string.common_nav_series else R.string.common_nav_movies)
+        AskPart.GENRE -> w.genres.toList().let { it.getOrNull(1) ?: it.first() }
+        AskPart.YEARS -> {
+            val from = w.yearFrom ?: 0
+            val to = w.yearTo
+            if (to == null) stringResource(R.string.mintv_wish_from_year, localizedInteger(from, grouping = false))
+            else if (to == from) localizedInteger(from, grouping = false)
+            else stringResource(R.string.mintv_wish_years, localizedInteger(from, grouping = false), localizedInteger(to, grouping = false))
+        }
+        AskPart.RATING -> stringResource(R.string.mintv_wish_rating, localizedInteger(w.minRating?.toInt() ?: 0))
+        AskPart.LANGUAGE -> java.util.Locale(w.language.orEmpty()).getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+        AskPart.SHORT -> stringResource(R.string.mintv_wish_short)
+        AskPart.PERSON -> w.person.orEmpty()
+    }
+}
+
 @Composable
 private fun SearchKind.label(): String = stringResource(
     when (this) {
@@ -186,6 +207,8 @@ fun SearchScreen(
     val recent by vm.recentSearches.collectAsStateWithLifecycle()
     val popular by vm.popularChannels.collectAsStateWithLifecycle()
     val kinds by vm.kinds.collectAsStateWithLifecycle()
+    val wish by vm.wish.collectAsStateWithLifecycle()
+    val wishOff by vm.wishOff.collectAsStateWithLifecycle()
     val marks by vm.playlistMarks.collectAsStateWithLifecycle()
     val categoryNames by vm.categoryNames.collectAsStateWithLifecycle()
     val focusedMeta by vm.focusedMeta.collectAsStateWithLifecycle()
@@ -424,6 +447,14 @@ fun SearchScreen(
                             .focusRequester(filterFocus.getValue(k))
                             .onFocusChanged { if (it.isFocused) filterFocused = k else if (filterFocused == k) filterFocused = null },
                     )
+                }
+                // F7d: how Fråga MinTV read the wish, one button per part; OK turns a part off or on again.
+                wish?.let { w ->
+                    Spacer(Modifier.width(24.mpx))
+                    w.parts().forEach { part ->
+                        StageTab(label = wishLabel(w, part), count = "", selected = part !in wishOff,
+                            onClick = { vm.toggleWishPart(part) }, modifier = Modifier.testTag("search-wish-part-${part.name}"))
+                    }
                 }
             }
         }
