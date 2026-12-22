@@ -136,7 +136,9 @@ med PR-nummer.
   läser språk- och kvalitetstaggar ("SE|", "4K|", [MULTI]) och låter kopian på
   profilens språk (spelarens ljud- och textspråk, sedan appens) leda i Film- och
   Serier-raderna. C14b del 1: i sökträffarna står en titels kopior ihop med
-  profilens bästa kopia först. Kvar: rutnätet, och att läsa Cores
+  profilens bästa kopia först. C14 rutnätet: Alla filmer visar varje film en
+  gång (`GridCopies`, titelsignatur + år, första synliga kopian) och antalet
+  räknar filmer, inte kopior. Kvar: att läsa Cores
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
   Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
   även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
@@ -332,6 +334,20 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   Live-TV:s tidsförskjutningsdialog förväljer förslaget (`GuideClock`). Guidens
   dialog förväljer samma förslag (`EpgViewModel.guideClockSuggestion`). Kvar: släppa
   ur QA efter test.
+
+- [ ] **F12 (P2)** Nästa avsnitt utan väntan. Del 1 (Core #210,
+  `NextUpPrep`, i appen via pin eb9a7e7): Stalker-avsnittets adress
+  (`create_link`) hämtas 40 s före slutet, aldrig strömmen, så ingen andra
+  anslutning till leverantören och inget extra minne. Xtream/M3U har en fast
+  adress, där görs bara en DNS-uppslagning i förväg. Kvar för Xtream/M3U:
+  tiden mellan avsnitt är 600 ms avkodarvila (`DECODER_RELEASE_MS`, krävs på
+  Chromecasts enda hårdvaruavkodare), ytterligare 600 ms om filmer startar på
+  ExoPlayer, och sedan öppningen (TCP, ofta en 302-omdirigering, mpv:s probe
+  och förbuffring). Öppningen kan inte göras i förväg utan en andra anslutning
+  medan avsnittet spelar. Möjligt men omätt: när mpv redan har resten av
+  filmen i cachen är leverantörens anslutning stängd, och då kunde
+  omdirigeringen följas under avkodarvilan (~0,1–0,3 s). Kräver mätning på
+  riktig TV innan något byggs; lämnas tills dess.
 
 ## Klart
 

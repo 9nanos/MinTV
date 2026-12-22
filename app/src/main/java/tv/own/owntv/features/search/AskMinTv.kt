@@ -59,6 +59,31 @@ internal object AskMinTv {
     }
 
     /**
+     * Filmserier i Fråga MinTV: what the wish is ABOUT once its person and time are taken out —
+     * "Bond med Daniel Craig" → "Bond", "filmer med Tom Hanks från 90-talet" → "" — so the rest can name a
+     * film series. Kind words ("filmer") and the little words before a time ("från") go too.
+     */
+    fun subject(raw: String): String {
+        var text = withoutTimes(PERSON.replace(raw, " "))
+        PERSON_ANY_CASE.find(text)?.let { text = text.removeRange(it.range) }
+        return text.lowercase(Locale.ROOT).split(WORD_SPLIT)
+            .filter { it.isNotEmpty() && it !in KIND_WORDS && it !in TIME_LINKS }.joinToString(" ")
+    }
+
+    /** The person a wish names, also typed or spoken in lower case at its end ("bond med daniel craig").
+     *  Only a candidate: the series reader accepts it only when TMDB knows exactly that name. */
+    fun personCandidate(raw: String): String? =
+        PERSON.find(raw)?.groupValues?.get(1)?.trim() ?: PERSON_ANY_CASE.find(withoutTimes(raw))?.groupValues?.get(1)?.trim()
+
+    /** The wish with its decade, century or year phrase ("från 90-talet") taken out; kept in its own case. */
+    private fun withoutTimes(raw: String): String {
+        var text = raw
+        for (r in listOf(CENTURY_PHRASE, DECADE_PHRASE, YEAR)) text = r.replace(text, " ")
+        DECADE_WORDS.keys.forEach { text = text.replace(it, " ", ignoreCase = true) }
+        return text.trim()
+    }
+
+    /**
      * A genre key is a word stem ("komedi" matches "komedin"), except the short English stems in
      * [WHOLE_WORD_GENRES], which must be the whole word: "war" is no stem of "Star Wars" or "Warcraft".
      */
@@ -94,6 +119,11 @@ internal object AskMinTv {
     private val YEAR = Regex("""\b(?:från|from|år|in)\s+((?:19|20)\d\d)\b""")
     /** "med Brad Pitt", "with Meryl Streep": a capitalised name, read from the original text. */
     private val PERSON = Regex("""(?:\bmed\b|\bwith\b|\bstarring\b)\s+(\p{Lu}[\p{L}'-]+(?:\s+\p{Lu}[\p{L}'-]+){1,3})""")
+    /** "med daniel craig" at the end of the wish, any case, two or three words. */
+    private val PERSON_ANY_CASE = Regex("""(?i)(?:\bmed\b|\bwith\b|\bstarring\b)\s+([\p{L}'-]{2,}(?:\s+[\p{L}'-]{2,}){1,2})\s*$""")
+    private val DECADE_PHRASE = Regex("""(?i)(?:\b(?:från|from|på|i|in)\s+)?(?:the\s+)?\b(?:19|20)?\d0(?:-talet|-tal|s|'s)\b""")
+    private val CENTURY_PHRASE = Regex("""(?i)(?:\b(?:från|from|på|i|in)\s+)?\b(?:19|20)00-talet\b""")
+    private val TIME_LINKS = setOf("från", "from", "på", "i", "in", "the")
 
     private val KIND_WORDS = linkedMapOf(
         "film" to AskQuery.Kind.MOVIE, "filmer" to AskQuery.Kind.MOVIE, "movie" to AskQuery.Kind.MOVIE, "movies" to AskQuery.Kind.MOVIE,

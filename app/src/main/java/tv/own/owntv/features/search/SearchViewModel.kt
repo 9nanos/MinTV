@@ -282,9 +282,18 @@ class SearchViewModel internal constructor(
     private suspend fun withSeries(found: SearchResults, pid: Long, q: String): SearchResults {
         val hit = try { filmSeries.find(pid, ctx.value, q) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (_: Exception) { null } ?: return found
+        catch (_: Exception) { null } ?: return withOtherTitles(found, pid, q)
         _series.value = SeriesHits(FilmSeriesMatch.shortName(hit.name), hit.movies.map { it.id }, hit.missing)
         return found.copy(movies = (hit.movies + found.movies).distinctBy { it.id })
+    }
+
+    /** Samma film, annan titel: when the catalog's own names find little, the film's other titles are tried. */
+    private suspend fun withOtherTitles(found: SearchResults, pid: Long, q: String): SearchResults {
+        if (found.movies.size >= OTHER_TITLES_BELOW) return found
+        val others = try { filmSeries.otherTitles(pid, ctx.value, q) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { emptyList() }
+        return if (others.isEmpty()) found else found.copy(movies = (found.movies + others).distinctBy { it.id })
     }
 
     /** The catalog's own hits (and Fråga MinTV's), before any TMDB lookup. */
@@ -367,6 +376,8 @@ class SearchViewModel internal constructor(
         const val POPULAR_CHANNELS = 5
         /** Extra rows read for the popular row, so a few hidden ones do not leave it short. */
         const val POPULAR_SLACK = 15
+        /** Fewer film hits than this from the catalog's own names, and the films' other titles are tried. */
+        const val OTHER_TITLES_BELOW = 3
     }
 
     private suspend fun currentProfileId(): Long? {
