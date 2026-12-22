@@ -1443,6 +1443,17 @@
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	^\\s*(?:[A-Z]{2,3}|4K|8K)\\s*\\|\\s*
 1	regex	app/src/main/java/tv/own/owntv/features/metadata/ConservativeTitles.kt	^\\s*[=#*~_\\-]{3,}|[=#*~_\\-]{3,}\\s*$
 2	protocol	app/src/main/java/tv/own/owntv/features/metadata/MetadataResponseLimit.kt	Metadata response budget
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	$type:
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	$type:$lang:
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	$type:${it.sourceId}:${it.remoteId ?: it.name}${if (kids) ":kids" else ""}
+1	sql	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	,
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	:kids
+1	sql	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	?
+1	sql	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	SELECT m.localKey,mc.title FROM metadata_match m JOIN metadata_cache mc ON mc.key = (? || m.tmdbId)
+1	sql	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	WHERE m.localKey IN ($marks) AND m.type = ? AND m.confidence >= 0.92 AND mc.title IS NOT NULL
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	movie
+1	protocol	app/src/main/java/tv/own/owntv/features/metadata/TmdbTitles.kt	tv
 1	file-path	app/src/main/java/tv/own/owntv/features/more/CrashNotice.kt	mintv-crash-notice
 1	protocol	app/src/main/java/tv/own/owntv/features/more/CrashNotice.kt	seen
 1	protocol	app/src/main/java/tv/own/owntv/features/more/LastCrash.kt	\0

@@ -87,6 +87,7 @@ val appModule = module {
     single { tv.own.owntv.features.series.SeriesOnAirReader(get(), get(), get()) }
     single { tv.own.owntv.features.series.SeasonWatchChecker(get(), get(), get()) }
     singleOf(::DiscoveryRepository)
+    single { tv.own.owntv.features.metadata.TmdbTitles(get(), get()) }
     singleOf(::SwedishChannelStore)
     singleOf(::ShlRepository)
     singleOf(::SportsPreferences)
@@ -153,9 +154,10 @@ val appModule = module {
     viewModelOf(::SportsViewModel)
     viewModelOf(::SportsSettingsViewModel)
     viewModelOf(::PlayerButtonsSettingsViewModel)
-    // 24 dependencies: past what viewModelOf can wire.
+    // 25 dependencies: past what viewModelOf can wire.
     viewModel {
         SeriesViewModel(
+            get(),
             get(),
             get(),
             get(),

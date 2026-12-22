@@ -278,9 +278,34 @@ class SearchViewModel internal constructor(
         return found.copy(movies = (hit.movies + found.movies).distinctBy { it.id })
     }
 
+    /**
+     * "Snöstormen" also finds the provider's broken spellings: "Sn?stormen", "SnÃ¶stormen" and
+     * "Snstormen" (the search index already finds "Snostormen"). Only for a query with å, ä, ö or
+     * another accented letter: the word is searched split at those letters and without them, and a hit
+     * is kept only when its name is the query with nothing but those letters lost.
+     */
+    private suspend fun withBrokenSpellings(found: SearchResults, pid: Long, q: String): SearchResults {
+        val query = q.trim()
+        if (query.none { it.code in 0xC0..0x24F && it.isLetter() }) return found
+        val variants = listOf(
+            String(query.map { if (it.code in 0xC0..0x24F && it.isLetter()) ' ' else it }.toCharArray()),
+            query.filterNot { it.code in 0xC0..0x24F && it.isLetter() },
+        ).map { it.trim() }.filter { it.length >= 2 }.distinct()
+        var movies = found.movies
+        var series = found.series
+        for (variant in variants) {
+            val extra = try { searchReader.search(pid, ctx.value, variant) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { continue }
+            movies = movies + extra.movies.filter { tv.own.owntv.features.metadata.VodTitles.brokenSpellingOf(it.name, query, prefix = true) }
+            series = series + extra.series.filter { tv.own.owntv.features.metadata.VodTitles.brokenSpellingOf(it.name, query, prefix = true) }
+        }
+        return found.copy(movies = movies.distinctBy { it.id }, series = series.distinctBy { it.id })
+    }
+
     private suspend fun search(q: String): SearchResults {
         val pid = currentProfileId() ?: return SearchResults()
-        val found = searchReader.search(pid, ctx.value, q)
+        val found = withBrokenSpellings(searchReader.search(pid, ctx.value, q), pid, q)
         val results = withSeries(withAsked(found, pid, q), pid, q)
         // C14b Profilens lins: each title's copy in the profile's languages comes first.
         val lens = runCatching {
