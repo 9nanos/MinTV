@@ -41,6 +41,24 @@ internal fun vodAllKey(row: DiscoveryRow) = "vod-${row.key}-all"
 internal const val VOD_SEARCH_KEY = "vod-search"
 
 /**
+ * The scene before any poster has focus. With "My series" on the page focus starts on its first card,
+ * a continue-watching title, so the scene shows that same title: one title at the top, never a second
+ * personal title (on beta 3 a favourite filled the scene while the rows below repeated it).
+ */
+internal fun vodSceneStart(rows: List<DiscoveryRow>, resumes: List<SmartResume>, type: MetadataType): Pair<DiscoveryCard, DiscoveryRow>? {
+    val mine = rows.firstOrNull { it.kind == DiscoveryKind.MINE }
+    val lead = resumes.firstOrNull()
+    val first = rows.firstOrNull { it.cards.isNotEmpty() }
+    // Continue watching is the first row when it stands alone, or the head of "My series" when that row leads.
+    if (lead != null && (mine == null || first === mine)) return lead.sceneCard(type) to (mine ?: DiscoveryRow(DiscoveryKind.HISTORY, emptyList()))
+    return first?.let { it.cards.first() to it }
+}
+
+/** A continue-watching title as the scene shows it: the series (or film) name and its poster. */
+internal fun SmartResume.sceneCard(type: MetadataType) = DiscoveryCard(id = seriesId ?: itemId, sourceId = 0, stableKey = key,
+    type = type, name = seriesTitle ?: title, poster = poster, year = null, addedAt = null, rating = null, genres = emptySet(), tmdbId = null)
+
+/**
  * Min TV 0.21 Film / Serier tab: Continue watching, then the profile's Favourites and Recently watched,
  * then one row per provider folder and the local recommendations. No sub-menus: the only way deeper is a
  * title's details or a row's "Show all". Every card is a real focus target owned by [rememberNativeRowsNavigation],
@@ -68,11 +86,11 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
     val nav = rememberNativeRowsNavigation(rows, data.profile, first, onEntry, onHeader)
     // The scene follows the poster that has focus; before any has, it shows the first shelf's first title.
     var sceneCard by androidx.compose.runtime.remember(data.type) { androidx.compose.runtime.mutableStateOf<Pair<DiscoveryCard, DiscoveryRow>?>(null) }
-    val scene = sceneCard ?: data.rows.firstOrNull { it.cards.isNotEmpty() }?.let { it.cards.first() to it }
+    val scene = sceneCard ?: vodSceneStart(data.rows, resumes, data.type)
     BoxWithConstraints(modifier.fillMaxSize().background(DesignLabBackground)) {
         val resumeWidth = (maxWidth - 164.mpx) / 3
         Column(Modifier.fillMaxSize()) {
-        if (scene != null) VodScene(scene.first, discoveryRowTitle(scene.second, data.type), Modifier.padding(start = 64.mpx, end = 64.mpx, top = 20.mpx))
+        if (scene != null) VodScene(scene.first, if (scene.second.cards.isEmpty()) stringResource(R.string.search_continue) else discoveryRowTitle(scene.second, data.type), Modifier.padding(start = 64.mpx, end = 64.mpx, top = 20.mpx))
         LazyColumn(state = nav.list, contentPadding = PaddingValues(horizontal = 64.mpx, vertical = 28.mpx),
             verticalArrangement = Arrangement.spacedBy(26.mpx), modifier = Modifier.weight(1f).fillMaxWidth().then(nav.modifier).focusGroup()) {
             if (empty) item(key = VOD_SEARCH_KEY) {
@@ -88,7 +106,8 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                     TvText(stringResource(R.string.search_continue), size = 26, bold = true)
                     LazyRow(state = nav.rails.getValue("vod-continue"), horizontalArrangement = Arrangement.spacedBy(18.mpx), contentPadding = PaddingValues(5.mpx)) {
                         items(resumes, key = { it.key }) { item ->
-                            SmartResumeCard(item, { onResume(item) }, nav.item("vod-resume-${item.key}").testTag("vod-resume-${item.key}").width(resumeWidth))
+                            SmartResumeCard(item, { onResume(item) }, nav.item("vod-resume-${item.key}").testTag("vod-resume-${item.key}").width(resumeWidth)
+                                .onFocusChanged { if (it.isFocused) sceneCard = item.sceneCard(data.type) to DiscoveryRow(DiscoveryKind.HISTORY, emptyList()) })
                         }
                     }
                 }
@@ -100,7 +119,8 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                     if (row.kind == DiscoveryKind.MISSING) TvText(stringResource(R.string.mintv_wish_missing_hint), size = 20, color = MinTvMuted, lines = 1)
                     LazyRow(state = nav.rails.getValue(vodRowId(row)), horizontalArrangement = Arrangement.spacedBy(20.mpx), contentPadding = PaddingValues(8.mpx)) {
                         if (row === mine) items(resumes, key = { "resume-" + it.key }, contentType = { "poster" }) { item ->
-                            VodResumePoster(item, movie, { onResume(item) }, nav.item("vod-resume-${item.key}").testTag("vod-resume-${item.key}"))
+                            VodResumePoster(item, movie, { onResume(item) }, nav.item("vod-resume-${item.key}").testTag("vod-resume-${item.key}")
+                                .onFocusChanged { if (it.isFocused) sceneCard = item.sceneCard(data.type) to row })
                         }
                         items(row.cards, key = { it.stableKey }, contentType = { "poster" }) { card ->
                             val key = vodCardKey(row, card)
