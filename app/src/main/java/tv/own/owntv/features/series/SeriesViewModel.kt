@@ -535,7 +535,7 @@ class SeriesViewModel(
                 val pid = currentProfileId() ?: return@launch
                 if (pid != ref.profileId) return@launch
                 Log.d(TAG, "saveEpisodeProgressNow episodeId=${ep.id} profile=$pid positionMs=$pos durationMs=$dur")
-                runCatching {
+                tv.own.owntv.core.coroutines.runCatchingCancellable {
                     progressDao.save(
                         PlaybackProgressEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = ep.id, positionMs = pos, durationMs = dur),
                     )
@@ -1135,10 +1135,10 @@ class SeriesViewModel(
                 startPositionMs = savedPositionMs(episode),
             )
             if (pid != null) {
-                runCatching {
+                tv.own.owntv.core.coroutines.runCatchingCancellable {
                     historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = episode.id))
                 }.onFailure { t -> Log.w(TAG, "external play episode history record failed episodeId=${episode.id} profile=$pid", t) }
-                runCatching {
+                tv.own.owntv.core.coroutines.runCatchingCancellable {
                     historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.SERIES, itemId = episode.seriesId))
                 }.onFailure { t -> Log.w(TAG, "external play series history record failed seriesId=${episode.seriesId} profile=$pid", t) }
             }
@@ -1179,10 +1179,10 @@ class SeriesViewModel(
                     startPositionMs = startPositionMs, // the screen's Resume / Start over answer
                 )
                 if (pid != null) {
-                    runCatching {
+                    tv.own.owntv.core.coroutines.runCatchingCancellable {
                         historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = episode.id))
                     }.onFailure { t -> Log.w(TAG, "external play episode history record failed episodeId=${episode.id} profile=$pid", t) }
-                    runCatching {
+                    tv.own.owntv.core.coroutines.runCatchingCancellable {
                         historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.SERIES, itemId = episode.seriesId))
                     }.onFailure { t -> Log.w(TAG, "external play series history record failed seriesId=${episode.seriesId} profile=$pid", t) }
                 }
@@ -1242,12 +1242,12 @@ class SeriesViewModel(
                 playingQueue = PlayingQueue(show, queue, pid, parentTmdbId)
             }
             if (pid != null) {
-                runCatching {
+                tv.own.owntv.core.coroutines.runCatchingCancellable {
                     historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = episode.id))
                 }.onFailure { t ->
                     Log.w(TAG, "playEpisodeQueue episode history record failed episodeId=${episode.id} profile=$pid", t)
                 }
-                runCatching {
+                tv.own.owntv.core.coroutines.runCatchingCancellable {
                     historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.SERIES, itemId = episode.seriesId))
                 }.onFailure { t ->
                     Log.w(TAG, "playEpisodeQueue series history record failed seriesId=${episode.seriesId} profile=$pid", t)

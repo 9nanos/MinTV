@@ -45,7 +45,7 @@ fun StagePlaylistMenu(
 ) {
     val channelDao = org.koin.compose.koinInject<tv.own.owntv.core.database.dao.ChannelDao>()
     val counts by androidx.compose.runtime.produceState(emptyMap<Long, Int>(), playlists) {
-        value = playlists.associate { it.id to runCatching { channelDao.countForSourceOnce(it.id) }.getOrDefault(0) }
+        value = playlists.associate { it.id to tv.own.owntv.core.coroutines.runCatchingCancellable { channelDao.countForSourceOnce(it.id) }.getOrDefault(0) }
     }
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val numbers = remember(locale) { java.text.NumberFormat.getIntegerInstance(locale) }

@@ -112,6 +112,10 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   bitrate. En kanal som ExoPlayer på boxen inte hinner med (tappar bildrutor) startar på mpv i 7 dagar.
   Friska kanaler har ingen förbuffring och zappar som förut. Användarens eget val gäller alltid.
   Core #218 (`SteadyBuffer`, `LiveRouting`), pinnen 6bab1cf; kvar: kontroll på tv.
+- [x] **B34 (P2)** `runCatching` fångar allt, även avbrottet som skickas när man lämnar en skärm. Runt
+  ett avbrytbart anrop (databas, flödets `first()`, `delay`) fortsatte arbetet då ändå: inaktuella
+  resultat skrevs och fokus flyttades på en skärm som inte fanns. 22 ställen använder nu
+  `runCatchingCancellable`; vakt-test `RunCatchingCancellationGuardTest`.
 
 ## Spår C – Funktioner
 

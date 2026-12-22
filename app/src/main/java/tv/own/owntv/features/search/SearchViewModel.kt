@@ -329,7 +329,7 @@ class SearchViewModel internal constructor(
 
     private suspend fun lensed(results: SearchResults): SearchResults {
         // C14b Profilens lins: each title's copy in the profile's languages comes first.
-        val lens = runCatching {
+        val lens = tv.own.owntv.core.coroutines.runCatchingCancellable {
             tv.own.owntv.features.discovery.CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first())
         }.getOrDefault(tv.own.owntv.features.discovery.CopyLens.NONE)
         return results.copy(
