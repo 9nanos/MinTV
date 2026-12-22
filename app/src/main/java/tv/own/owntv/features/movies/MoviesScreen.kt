@@ -273,8 +273,11 @@ fun MoviesScreen(
     // Cinematic is the browse section's; More → Favourites / History pin the plain Separate list.
     var completeLibrary by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val discoveryReveal by vm.reveal.collectAsStateWithLifecycle()
-    LaunchedEffect(discoveryReveal) { if (discoveryReveal != null) completeLibrary = true }
-    androidx.activity.compose.BackHandler(enabled = completeLibrary && lockedKey == null) { completeLibrary = false }
+    // Search's "Go to movie" opens the complete library; Back from there is the shell's (back to Search),
+    // not this page's own "back to the landing page".
+    var libraryFromSearch by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(discoveryReveal) { if (discoveryReveal != null) { completeLibrary = true; libraryFromSearch = true } }
+    androidx.activity.compose.BackHandler(enabled = completeLibrary && lockedKey == null && !libraryFromSearch) { completeLibrary = false }
     val cinematic = vodLayout == SettingsRepository.VodLayout.CINEMATIC && lockedKey == null
     val cinematicDetailsPct by settingsVm.cinematicDetailsHeight(PanelSection.MOVIES).collectAsStateWithLifecycle()
     // Cinematic is grid-only: the List rows have nowhere to put a full-bleed backdrop. The stored
@@ -609,8 +612,8 @@ fun MoviesScreen(
                 onContinue = { item -> scope.launch { if (vm.playByIdAsync(item.sourceItemId, item.positionMs)) goFullscreen() } },
                 onSelect = { card -> scope.launch { catalog.getById(card.id)?.let { movie ->
                     vm.onMovieFocused(movie); contextMovieId = movie.id; detailsMovie = movie
-                } } }, onLibrary = { vm.select(LiveKey.All); completeLibrary = true }, restoreFocus = restoreFocus || (detailsMovie == null && contextMovieId != null),
-                onRestored = onRestored, onEntryHook = onEntryHook, modifier = Modifier, onFolder = { folder -> vm.select(LiveKey.Folder(folder.id)); completeLibrary = true },
+                } } }, onLibrary = { vm.select(LiveKey.All); completeLibrary = true; libraryFromSearch = false }, restoreFocus = restoreFocus || (detailsMovie == null && contextMovieId != null),
+                onRestored = onRestored, onEntryHook = onEntryHook, modifier = Modifier, onFolder = { folder -> vm.select(LiveKey.Folder(folder.id)); completeLibrary = true; libraryFromSearch = false },
                 onPlay = { card -> scope.launch { if (vm.playByIdAsync(card.id)) goFullscreen() } })
         } else if (cinematic) {
             val requestedHero = if (panelShares != null) maxHeight * (cinematicDetailsPct / 100f) else 240.mpx
