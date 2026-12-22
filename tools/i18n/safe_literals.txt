@@ -509,8 +509,11 @@
 1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-composing
 1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-active
 1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-channels
+1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-choices
 1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-context
 1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-inputs
+1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-library
+1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-read-recent
 1	performance	app/src/main/java/tv/own/owntv/features/home/MinTvContentHome.kt	home-snapshot
 2	empty	app/src/main/java/tv/own/owntv/features/home/MinTvPresentation.kt	\0
 1	locale	app/src/main/java/tv/own/owntv/features/home/MinTvPresentation.kt	EEE d MMM

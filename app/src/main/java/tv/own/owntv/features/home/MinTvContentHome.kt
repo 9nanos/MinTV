@@ -107,11 +107,14 @@ internal fun MinTvContentHome(
         HomeStartupStamps.once(HomeStartupStamps.CONTEXT)
         try {
             val choices = store.choices(profile)
+            HomeStartupStamps.once(HomeStartupStamps.CHOICES)
             val allGroups = store.library(profile, expected.sourceIds, choices.copy(hidden = emptySet())).groups
+            HomeStartupStamps.once(HomeStartupStamps.LIBRARY)
             logicalBySource = allGroups.flatMap { g -> g.variants.map { it.stableKey to g.identity } }.toMap()
             // One card per channel on Home: regional and EPG variants (SVT1 Värmland) stay on the TV page.
             val groups = allGroups.filterNot { it.identity in choices.hidden }.distinctBy { homeChannelFamily(it.identity) }.take(48)
             val recent = db.channelDao().recentlyWatchedWithTimestampFiltered(profile, expected.sourceIds, 20).first()
+            HomeStartupStamps.once(HomeStartupStamps.RECENT)
             val selectedIds = (groups + recent.mapNotNull { row -> allGroups.firstOrNull { g -> g.variants.any { it.id == row.channel.id } } })
                 .mapNotNull { it.preferred(choices.preferred[it.identity], choices.showUhd)?.id }
             val authorized = liveVm.homeChannels(selectedIds + recent.map { it.channel.id } + favoriteIds.take(16), profile)
@@ -275,7 +278,11 @@ private object HomeStartupStamps {
     const val CONTEXT = 2
     const val CHANNELS = 3
     const val SNAPSHOT = 4
-    private val labels = arrayOf("home-read-active", "home-read-inputs", "home-read-context", "home-read-channels", "home-snapshot")
+    const val CHOICES = 5
+    const val LIBRARY = 6
+    const val RECENT = 7
+    private val labels = arrayOf("home-read-active", "home-read-inputs", "home-read-context", "home-read-channels", "home-snapshot",
+        "home-read-choices", "home-read-library", "home-read-recent")
     private val done = java.util.concurrent.atomic.AtomicIntegerArray(labels.size)
     fun once(step: Int) { if (done.compareAndSet(step, 0, 1)) tv.own.owntv.core.util.Perf.stamp(labels[step]) }
 }
