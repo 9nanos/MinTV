@@ -314,6 +314,12 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   `BackupRestoreFlow` i Core (port av OwnTV_Core PR 5 till `core/v5.2`, #181) gör varje väg ut ur
   Running till ett tillstånd. Pinnen flyttad i main (via #188, som pekar på en senare Core-commit).
 
+- [x] **B27 (P1)** En databasläsning som kastar (stängd eller skadad databas, en återställning som
+  byter den) kraschade hela appen från vilken skärm som helst: `stateIn`/`shareIn`/`launchIn` gick på
+  den nakna `viewModelScope`. Alla ViewModels delar nu loggningsskopet (`loggingFailures`), skärmen
+  behåller sitt senaste värde, och `ViewModelLaunchGuardTest` fäller nya nakna anrop. Även hjälparna
+  som fick `viewModelScope` (`LiveEntryGate`, `LiveTimeshift`, `LiveCategoryMemory`, `CategoryRelock`,
+  `CategoryLockFlow`, `cachedIn`) får loggningsskopet; vakten tillåter bara `viewModelScope.loggingFailures`.
 - [x] **E1c del 1 (P2)** Kanaler: en sökning som inte hittar något visar `StatePanel` med
   "Inga kanaler hittades för …", en mening om att sökningen bara gäller kategorin och knappen
   "Rensa sökningen" (fokus går först till sökfältet). Låst kategori och läsfel behåller sina
