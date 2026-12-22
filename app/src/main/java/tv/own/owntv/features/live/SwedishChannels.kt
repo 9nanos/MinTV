@@ -45,15 +45,11 @@ internal object SwedishChannels {
         if (prefix != null && prefix.groupValues[1].uppercase(Locale.ROOT) !in setOf("SE", "SWE", "SVERIGE", "SWEDEN")) return null
         val tagged = prefix != null || suffix.containsMatchIn(value)
         if (prefix != null) value = value.substring(prefix.range.last + 1)
-        value = suffix.replace(value, "")
-        val labels = quality.findAll(value).map { it.value.lowercase(Locale.ROOT).replace(" ", "").replace("-", "") }.toSet()
-        val q = when {
-            labels.any { it in setOf("4k", "uhd", "ultrahd", "2160p", "3840x2160", "3840×2160") } -> ChannelQuality.UHD
-            labels.any { it in setOf("fhd", "1080p") } -> ChannelQuality.FHD
-            labels.any { it in setOf("hd", "720p") } -> ChannelQuality.HD
-            labels.any { it in setOf("sd", "576p", "480p") } -> ChannelQuality.SD
-            else -> ChannelQuality.UNKNOWN
-        }
+        // Untagged means no prefix and no matching suffix, so this replace would change nothing.
+        if (tagged) value = suffix.replace(value, "")
+        // The quality labels are only read once the name is known to be recognized: most rows of a
+        // big playlist are not, and the catalog scan runs this for every row (roadmap A2h).
+        val labelled = value
         value = quality.replace(value, " ").replace(whitespace, " ").trim().trim('|', ':', '-', ' ')
         // Remove a Swedish suffix that was separated by a quality label (TV4 HD SE).
         value = suffix.replace(value, "").trim()
@@ -78,6 +74,14 @@ internal object SwedishChannels {
         // Only country-tagged unknown names enter Other; untagged uncertain names stay in All.
         if (exact == null && !tagged) return null
         if (compact.isEmpty() || compact == "tv4playhockey") return null // An OTT service is not a linear channel.
+        val labels = quality.findAll(labelled).map { it.value.lowercase(Locale.ROOT).replace(" ", "").replace("-", "") }.toSet()
+        val q = when {
+            labels.any { it in setOf("4k", "uhd", "ultrahd", "2160p", "3840x2160", "3840×2160") } -> ChannelQuality.UHD
+            labels.any { it in setOf("fhd", "1080p") } -> ChannelQuality.FHD
+            labels.any { it in setOf("hd", "720p") } -> ChannelQuality.HD
+            labels.any { it in setOf("sd", "576p", "480p") } -> ChannelQuality.SD
+            else -> ChannelQuality.UNKNOWN
+        }
         val label = exact ?: value
         val collection = when {
             label in general || label.endsWith(" Värmland") -> SwedishCollection.GENERAL
