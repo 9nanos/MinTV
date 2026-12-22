@@ -1,5 +1,6 @@
 package tv.own.owntv.features.home
 
+import tv.own.owntv.core.coroutines.launchCatching
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -114,9 +115,10 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
     fun resumeDetails(item: SmartResume) {
         val series = item.seriesId ?: return
         val owner = profile ?: return
-        scope.launch {
-            if (settings.activeProfileId.first() != owner) return@launch
-            val show = db.seriesDao().getSeriesById(series) ?: return@launch
+        // A failed read leaves the user on the landing (logged), never closes the app (B28).
+        scope.launchCatching(RESUME_DETAILS_TAG) {
+            if (settings.activeProfileId.first() != owner) return@launchCatching
+            val show = db.seriesDao().getSeriesById(series) ?: return@launchCatching
             seriesVm.openSeries(show); mode = NativeVodMode.SERIES_DETAILS
         }
     }
@@ -164,3 +166,6 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
             onDismiss = { variants = null; restore = true }) }
     }
 }
+
+/** Log tag for the series read behind "hold OK on a continue card". */
+private const val RESUME_DETAILS_TAG = "NativeVodResumeDetails"
