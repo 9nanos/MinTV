@@ -137,7 +137,8 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
     }
     BackHandler(mode != NativeVodMode.LANDING) { landing() }
     Box(modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) onChildFocused() }) {
-        NativeVodLanding(NativeVodSnapshot(profile, type, shelf.rows, resumes, loading = foreground && shelf.rankedAt == null && shelf.rows.isEmpty() && !shelf.failed),
+        NativeVodLanding(NativeVodSnapshot(profile, type,
+            remember(shelf.rows, resumes) { PersonalRows.tidy(shelf.rows, resumes.mapTo(HashSet()) { it.seriesId ?: it.itemId }) }, resumes, loading = foreground && shelf.rankedAt == null && shelf.rows.isEmpty() && !shelf.failed),
             first, { landingEntry = it }, onHeader, onSearch, ::showAll, ::title, ::resume)
         if (mode != NativeVodMode.LANDING) Box(Modifier.fillMaxSize().background(MinTvNavy)) {
             val locked = libraryKey.takeIf { mode == NativeVodMode.LIBRARY }
