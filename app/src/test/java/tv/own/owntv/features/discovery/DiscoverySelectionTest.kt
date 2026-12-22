@@ -66,4 +66,11 @@ class DiscoverySelectionTest {
         assertTrue(TrendingDepth.deepEnough(3, 500))
         assertTrue(TrendingDepth.deepEnough(1, 1))
     }
+    @Test fun providerSubtitleAndLanguageTagsDoNotStopATrendingMatch() {
+        val feed = listOf(candidate(7, "Pizza Night", year = 2024))
+        listOf("Pizza Night [Multi-Subs] [2024]", "Pizza Night [Multi-Audio] [EN] [2024]", "SE| Pizza Night [SE] [2024]").forEach {
+            assertEquals(it, 7, DiscoverySelection.candidate(card(1, it, year = null), feed)?.tmdbId)
+        }
+        assertNull(DiscoverySelection.candidate(card(1, "Pizza Night [Multi-Subs] [2023]", year = null), feed))
+    }
 }
