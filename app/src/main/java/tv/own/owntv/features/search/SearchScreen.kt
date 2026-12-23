@@ -296,15 +296,17 @@ fun SearchScreen(
         val picked = recentPicked ?: return@LaunchedEffect
         if (query != picked) { recentPicked = null; return@LaunchedEffect }
         if (firstResult == null) return@LaunchedEffect
-        recentPicked = null
-        if (!fieldHasFocus) return@LaunchedEffect
-        // The answers may already be known (the same search a moment ago) before their list is drawn: the
-        // row's requester is not attached in the first frame, so try for a few frames, while the field
-        // still has focus (the user has not moved on).
+        if (!fieldHasFocus) { recentPicked = null; return@LaunchedEffect }
+        // The first answer known may be a stale one, or its row not drawn yet: try for a few frames, and keep
+        // the pick until focus lands, so the next answer list (when the search settles) tries again. The
+        // user moving on (focus leaves the field) or typing (the query changes) drops it.
         repeat(RECENT_FOCUS_FRAMES) {
             withFrameNanos { }
-            if (!fieldHasFocus) return@LaunchedEffect
-            if (runCatching { requesterFor(firstResult).requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+            if (!fieldHasFocus) { recentPicked = null; return@LaunchedEffect }
+            if (runCatching { requesterFor(firstResult).requestFocus() }.getOrDefault(false)) {
+                recentPicked = null
+                return@LaunchedEffect
+            }
         }
     }
     // An intent's list replaces the launcher under the cursor: land on its first row.
