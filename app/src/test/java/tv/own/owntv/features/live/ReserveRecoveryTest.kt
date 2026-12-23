@@ -11,7 +11,8 @@ import org.junit.Test
 
 /**
  * The reserve stream (F3) through a whole bad moment: what it switches to, how often, and where it ends
- * once a stream plays again. Drives the same pure pieces [ReserveStreamSwitcher] uses, in its order.
+ * once a stream plays again. Drives the switcher's own decisions ([ReserveStream.step], [ReserveStream.ongoing],
+ * [ReserveStream.heldReserve]), so this test and the composable cannot drift apart.
  */
 class ReserveRecoveryTest {
     private val versions = listOf(1L, 2L, 3L)
@@ -23,21 +24,23 @@ class ReserveRecoveryTest {
         val tuned = mutableListOf<Long>()
         val gate = OneAtATime()
 
-        /** What switchNow does: read the session, pick the next version, advance, tune. */
+        /** What switchNow does: read the versions off the main thread, then the switcher's own [ReserveStream.step]. */
         suspend fun switchFrom(versions: List<Long>, pause: suspend () -> Unit = {}) = gate.run {
-            val run = session?.takeIf { it.owns(playing) } ?: ReserveStream.start(playing)
             pause() // reading the versions and the reliability store happens off the main thread
-            val target = ReserveStream.next(run, versions, memory.held(run.originId), playing) ?: return@run
-            session = ReserveStream.advance(run, target)
-            playing = target
-            tuned += target
+            val step = ReserveStream.step(session, playing, versions, memory::held) ?: return@run
+            session = step.session
+            playing = step.target
+            tuned += step.target
         }
 
-        /** The reserve kept playing for HELD_MS: remembered for next time. */
-        fun held() { session?.let { if (playing != it.originId) memory.remember(it.originId, playing) } }
+        /** The stream played HELD_MS ([failed] = it had an error by then): a reserve that held is remembered. */
+        fun held(failed: Boolean = false) {
+            val run = session ?: return
+            ReserveStream.heldReserve(run, playing, failed)?.let { memory.remember(run.originId, it) }
+        }
 
         /** The user picks a channel: a channel this run did not switch to starts over. */
-        fun pick(id: Long) { if (session?.owns(id) != true) session = null; playing = id }
+        fun pick(id: Long) { session = ReserveStream.ongoing(session, id); playing = id }
     }
 
     @Test fun twoFailuresAtOnceThenPlaybackSwitchOnceAndStay() = runBlocking {
@@ -70,6 +73,45 @@ class ReserveRecoveryTest {
         s.session = ReserveStream.advance(ReserveStream.start(1L), 2L)
         s.pick(5L)
         assertNull(s.session)
+    }
+
+    @Test fun landingOnTheOriginOrAReserveKeepsTheSession() {
+        val run = ReserveStream.advance(ReserveStream.start(1L), 2L)
+        assertEquals(run, ReserveStream.ongoing(run, 1L))
+        assertEquals(run, ReserveStream.ongoing(run, 2L))
+        assertNull(ReserveStream.ongoing(run, null))
+        assertNull(ReserveStream.ongoing(null, 1L))
+    }
+
+    @Test fun aSwitchFromAChannelTheUserPickedStartsANewSessionFromIt() {
+        val old = ReserveStream.advance(ReserveStream.advance(ReserveStream.start(1L), 2L), 3L)
+        // The old session is spent, but channel 7 is not one of its switches: a fresh run from 7.
+        val step = ReserveStream.step(old, playingId = 7L, versions = listOf(7L, 8L), held = { null })!!
+        assertEquals(8L, step.target)
+        assertEquals(ReserveStream.Session(7L, setOf(7L, 8L), hops = 1), step.session)
+    }
+
+    @Test fun theVersionThatHeldForTheOriginGoesFirst() {
+        val step = ReserveStream.step(null, playingId = 1L, versions = listOf(1L, 2L, 3L), held = { if (it == 1L) 3L else null })!!
+        assertEquals(3L, step.target)
+    }
+
+    @Test fun nothingLeftToTryIsNoStep() {
+        assertNull(ReserveStream.step(null, playingId = 1L, versions = listOf(1L), held = { null }))
+        assertNull(ReserveStream.step(null, playingId = 1L, versions = emptyList(), held = { null }))
+    }
+
+    @Test fun aReserveThatFailsBeforeItHeldIsNotRemembered() {
+        val s = Switcher(origin = 1L)
+        s.session = ReserveStream.advance(ReserveStream.start(1L), 2L)
+        s.playing = 2L
+        s.held(failed = true)
+        assertNull(s.memory.held(1L))
+        // The chosen channel itself playing on is nothing to remember either.
+        s.playing = 1L
+        s.held()
+        assertNull(s.memory.held(1L))
+        assertNull(ReserveStream.heldReserve(null, 2L, failed = false))
     }
 
     @Test fun whenEveryReserveFailsTheChosenChannelGetsOneMoreGo() = runBlocking {
