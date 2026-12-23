@@ -57,7 +57,7 @@ class PerformanceJourneyTest {
         if (db.profileDao().getById(profile) == null) {
             db.profileDao().insert(ProfileEntity(id = profile, name = name, avatarColor = 1, createdAt = 99000))
             db.sourceDao().insert(SourceEntity(id = profile, name = "Synthetic performance source", type = SourceType.M3U,
-                url = "http://127.0.0.1:9/performance.m3u", syncMovies = false, syncSeries = false))
+                url = "http://127.0.0.1:9/performance.m3u", syncMovies = true, syncSeries = true))
             db.sourceDao().link(ProfileSourceCrossRef(profile, profile))
             val names = listOf("SVT1 HD", "SVT2 HD", "TV3 HD", "TV4 HD", "Kanal 5 HD", "TV6 HD", "Sjuan HD", "TV8 HD", "Kanal 9 HD", "TV10 HD", "TV4 Hockey HD") +
                 (1..12).map { "TV4 Sport Live $it HD" }
@@ -69,6 +69,8 @@ class PerformanceJourneyTest {
             db.favoriteDao().add(FavoriteEntity(profileId = profile, mediaType = MediaType.LIVE, itemId = 9900000))
             db.historyDao().record(WatchHistoryEntity(profileId = profile, mediaType = MediaType.LIVE, itemId = 9900000))
         }
+        // Films and series with generated posters (own guard): Film/Serier scrolling and the design captures.
+        SyntheticVodLibrary.seed(app, db, profile)
         // Re-normalize opt-in synthetic settings even on a previously seeded disposable image.
         // Otherwise a prior populated screenshot journey can enable SHL/weather in later timings.
         settings.setWeatherEnabled(false)
