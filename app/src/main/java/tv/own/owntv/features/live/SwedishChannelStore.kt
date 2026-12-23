@@ -197,7 +197,9 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
         catalogReads.withLock { readLibrary(profile, sources, choices) }
 
     private suspend fun readLibrary(profile: Long, sources: List<Long>, choices: SwedishChoices): SwedishLibrary = withContext(Dispatchers.IO) {
+        if (!firstLibraryRead.get()) tv.own.owntv.core.util.Perf.stamp("library-start")
         val beforeAccess = catalogStamp()
+        if (!firstLibraryRead.get()) tv.own.owntv.core.util.Perf.stamp("library-stamped")
         val permitted = db.sourceDao().observeForProfile(profile).first().filter { it.syncLive }.map { it.id }.toSet()
         val scopedSources = sources.filter { it in permitted }
         if (scopedSources.isEmpty()) return@withContext SwedishLibrary(emptyList())
@@ -207,6 +209,7 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
             ?: return@withContext SwedishLibrary(emptyList())
         // The category snapshot already contains the names. Reuse Core's exact policy rather
         // than re-reading the same profile/category for every category (including adult users).
+        if (!firstLibraryRead.get()) tv.own.owntv.core.util.Perf.stamp("library-access-read")
         val forbidden = tv.own.owntv.core.content.AdultCategoryClassifier.hiddenCategoryIds(
             categories, cust.hiddenCategories, owner.isKids)
         val access = Access(profile, owner.createdAt, owner.isKids, scopedSources,
@@ -223,6 +226,7 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
         val diskKey = SwedishLibraryDiskCache.key(access.profile, access.owner, access.kids, access.sources,
             access.forbidden, access.hidden)
         val disk = diskCache.load(diskKey)
+        if (!firstLibraryRead.get()) tv.own.owntv.core.util.Perf.stamp("library-disk-loaded")
         val fromDisk = disk?.let { scan(scopedSources, cust.hiddenItems, forbidden, categoryNames, now, it) }
             ?.takeIf { it.fingerprint == disk.fingerprint && it.scanned == disk.scanned && it.ended == disk.ended }
         val result = fromDisk ?: scan(scopedSources, cust.hiddenItems, forbidden, categoryNames, now, null).also { fresh ->

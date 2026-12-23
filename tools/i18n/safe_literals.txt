@@ -1305,8 +1305,12 @@
 1	sql	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	SELECT id,sourceId,remoteId,name,number,categoryId,epgChannelId FROM channels WHERE sourceId IN ($marks) AND id > ? AND trim(streamUrl)!='' ORDER BY id LIMIT 400
 1	sql	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	SELECT total_changes(), data_version FROM pragma_data_version
 2	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	hidden
+1	performance	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	library-access-read
+1	performance	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	library-disk-loaded
 1	performance	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	library-from-disk
 1	performance	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	library-scanned
+1	performance	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	library-stamped
+1	performance	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	library-start
 1	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	mintv-swedish-channels
 1	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	mintv-swedish-library.json
 2	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	order
