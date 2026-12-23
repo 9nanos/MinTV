@@ -283,12 +283,16 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   (`GuideStage`, `GuideCore`), delade Stage-komponenter (`StageComponents`, `StagePopup`, `StageControls`),
   spelarens HUD, uppdateringsdialogen, synkchipet, Live-scenen och installationsguiden. Samordna Sport och
   guiden med designtråden; kolla fasta höjder skärm för skärm.
-- [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
+- [x] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
   Del 1 (Guide): `ProductionStartupTest#guideProgrammeBackLandsOnTheSameCell` i riktiga appen med
   premiumfixturen: Guide-knappen → ▼ till en kanalrad som inte är först → ▶ till en annan programcell än
   den guiden öppnade på → Info öppnar programsidan → Tillbaka landar på samma kanalrad och samma program,
   och ▼/▲ visar att fokus är levande. Körs i production-startup-regressions (`guide-back-1080p`, krävs).
+  Del 2 (Sport): `ProductionStartupTest#sportMatchBackLandsOnTheSameCard` med ett lokalt sportflöde
+  (SportsSource byts i Koin, en följd liga, tre matcher i kväll): Sport → ▼ till ett matchkort → ett annat
+  kort → OK öppnar matchsidan → Tillbaka landar på samma kort, och ▲ visar att fokus lever
+  (`sport-back-1080p`, krävs). Matchkorten har taggen `sport-match-<nyckel>`, matchsidan `sport-match-page`.
   Nya testTags: `guide-row-<kanal-id>`, `guide-programme`, `guide-programme-page`. Sportnavets
   återställning efter en match försöker nu igen när `requestFocus()` svarar false (som Kalendern).
   Kvar (Sport): ingen seedad matchdata för Sport-navet (`SportsViewModel` läser Cores sportkälla över
