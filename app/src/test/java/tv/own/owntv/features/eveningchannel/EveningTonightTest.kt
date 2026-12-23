@@ -92,6 +92,20 @@ class EveningTonightTest {
         assertEquals("3:r1", EveningTonight.keyOf(3, "r1", "Name"))
     }
 
+    @Test fun aPickKeepsItsReasonsAndOldPicksStillRead() {
+        val stored = TonightPick(day = 20_000, seed = 7, keys = listOf("3:a", "3:b"), reasons = listOf(11L, 12L))
+        assertEquals(stored, EveningTonight.decode(EveningTonight.encode(stored)))
+        // Stored before part 9: three fields, no reasons.
+        assertEquals(TonightPick(20_000, 7, listOf("3:a", "3:b")), EveningTonight.decode("20000\u001F7\u001F3:a\u001E3:b"))
+    }
+
+    @Test fun onlyFilmsFromTheTastesCategoriesGetABecauseLine() {
+        val films = listOf(EveningFilm(1, "a", null, categoryId = 11), EveningFilm(2, "b", null, categoryId = 99), EveningFilm(3, "c", null))
+        val shown = EveningTonight.withReasons(films, listOf(11L), mapOf(11L to "SE | Skräck", 99L to "Drama"))
+        assertEquals(listOf("Skräck", null, null), shown.map { it.reason })
+        assertEquals(films, EveningTonight.withReasons(films, emptyList(), mapOf(11L to "Skräck")))
+    }
+
     @Test fun theEveningDayTurnsAtFiveInTheMorning() {
         val evening = EveningTonight.dayOf(at(2026, 12, 22, 21), zone)
         assertEquals(evening, EveningTonight.dayOf(at(2026, 12, 23, 0, 30), zone))

@@ -11,6 +11,7 @@
     <item quantity="one">· %d min left</item>
     <item quantity="other">· %d min left</item>
   </plurals>
+  <string name="mintv_evening_because">· Because you like %1$s</string>
   <string name="mintv_evening_next">Next: %1$s</string>
   <string name="mintv_evening_from_start">Watch from the start</string>
   <string name="mintv_evening_empty_title">No evening channels yet</string>

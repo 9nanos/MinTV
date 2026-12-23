@@ -210,7 +210,12 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   en kanalsession pågår och kontrollerna är dolda, precis som CH+/CH− (▲ nästa, ▼ föregående,
   varv runt, samma kanalbyte-feedback; omvända kanalknappar och spelarknapparnas val för ▲/▼
   gäller som för live). Med kontrollerna synliga, utan session eller utan annan
-  kanal: oförändrat (`EveningRules.zapForKey`, test `EveningPlaybackTest`). Kvar: utseendet
+  kanal: oförändrat (`EveningRules.zapForKey`, test `EveningPlaybackTest`). Del 9 (QA):
+  Ikväll för dig visar "För att du gillar <kategori>" bredvid kanalnamnet när filmen som går
+  valdes ur smakprofilen (kategorierna fryses med kvällens urval; påfyllda nyheter får ingen
+  rad). En film som setts klart på en kvällskanal (från första halvan) hålls borta från den
+  kanalen i 7 dagar, räknat till kvällsdygnets början så att tablån står still; en kanal som
+  då får för få filmer släpper tillbaka sedda (`EveningSeen`, test `EveningSeenTest`). Kvar: utseendet
   på Hem/TV/guide (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet

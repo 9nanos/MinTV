@@ -28,9 +28,10 @@ internal class EveningChannelStore(
     private val db: OwnTVDatabase,
     private val customize: CustomizationStore,
     private val memory: TonightMemory,
+    private val seen: EveningSeenStore? = null,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
-    constructor(db: OwnTVDatabase, customize: CustomizationStore, context: Context) : this(db, customize, TonightMemory(context))
+    constructor(db: OwnTVDatabase, customize: CustomizationStore, context: Context) : this(db, customize, TonightMemory(context), EveningSeenStore(context))
 
     suspend fun channels(profile: Long, sources: List<Long>): List<EveningChannel> = withContext(Dispatchers.IO) {
         if (profile < 0) return@withContext emptyList()
@@ -55,26 +56,40 @@ internal class EveningChannelStore(
             films[kind] = read("SELECT id,sourceId,remoteId,name,durationSecs,categoryId FROM movies WHERE categoryId IN ($marks) AND length(trim(streamUrl))>0 ORDER BY id LIMIT ?",
                 (ids + (EveningChannels.MAX_FILMS * 2).toLong()).toTypedArray(), forbidden, hiddenItems).map { it.film }
         }
-        films[EveningChannelKind.TONIGHT] = tonight(profile, scoped, categories.mapTo(HashSet()) { it.id } - forbidden, forbidden, hiddenItems)
-        EveningChannels.assemble(films, decades(scoped, forbidden, hiddenItems))
+        // Part 9: a film seen to the end on a channel stays off that channel for a week, counted up to
+        // the start of today's evening-day so tonight's tablå holds still.
+        val seenEntries = seen?.read(profile).orEmpty()
+        val dayStart = EveningSeen.dayStartMs(EveningTonight.dayOf(clock(), ZoneId.systemDefault()), ZoneId.systemDefault())
+        fun fresh(key: String, list: List<EveningFilm>) = EveningSeen.withoutSeen(list, EveningSeen.hiddenOn(seenEntries, key, dayStart))
+        films.replaceAll { kind, list -> fresh(kind.keyFor(0), list) }
+        films[EveningChannelKind.TONIGHT] = tonight(profile, scoped, categories, forbidden, hiddenItems,
+            EveningSeen.hiddenOn(seenEntries, EveningChannelKind.TONIGHT.keyFor(0), dayStart))
+        val decades = decades(scoped, forbidden, hiddenItems).mapValues { (decade, list) -> fresh(EveningChannelKind.DECADE.keyFor(decade), list) }
+        EveningChannels.assemble(films, decades)
     }
 
     /**
      * "Ikväll för dig": the frozen pick for this profile and evening-day when there is one with enough
      * films still in the library, else a new pick that is then frozen until the next day.
      */
-    private suspend fun tonight(profile: Long, scoped: List<Long>, allowed: Set<Long>, forbidden: Set<Long>, hidden: Set<String>): List<EveningFilm> {
+    private suspend fun tonight(
+        profile: Long, scoped: List<Long>, categories: List<tv.own.owntv.core.database.entity.CategoryEntity>,
+        forbidden: Set<Long>, hidden: Set<String>, seenHere: Set<Long>,
+    ): List<EveningFilm> {
+        val allowed = categories.mapTo(HashSet()) { it.id } - forbidden
+        val names = categories.associate { it.id to it.name }
         val day = EveningTonight.dayOf(clock(), ZoneId.systemDefault())
-        EveningTonight.frozenFor(memory.read(profile), day)?.let { keys ->
+        val stored = memory.read(profile)
+        EveningTonight.frozenFor(stored, day)?.let { keys ->
             val films = resolve(keys, scoped, forbidden, hidden)
-            if (films.size >= EveningChannels.MIN_FILMS) return films
+            if (films.size >= EveningChannels.MIN_FILMS) return EveningTonight.withReasons(films, stored?.reasons.orEmpty(), names)
         }
         currentCoroutineContext().ensureActive()
         val seed = EveningTonight.seedFor(profile, day)
         val type = MediaType.MOVIE.name
         // The profile's movies: favorites, then watch history, then resume positions; few rows, all indexed by profile.
         val signals = ArrayList<TasteSignal>()
-        val excluded = HashSet<Long>()
+        val excluded = HashSet<Long>(seenHere)
         db.readCatalog("SELECT f.itemId,m.categoryId FROM favorites f JOIN movies m ON m.id=f.itemId WHERE f.profileId=? AND f.mediaType=? ORDER BY f.addedAt DESC LIMIT ?",
             arrayOf<Any>(profile, type, SIGNAL_ROWS)) { cursor ->
             while (cursor.moveToNext()) signals += TasteSignal(cursor.getLong(0), if (cursor.isNull(1)) null else cursor.getLong(1), EveningTonight.FAVORITE)
@@ -120,8 +135,10 @@ internal class EveningChannelStore(
                 while (cursor.moveToNext()) keys[cursor.getLong(0)] = EveningTonight.keyOf(cursor.getLong(1), if (cursor.isNull(2)) null else cursor.getString(2), cursor.getString(3))
             }
         }
-        memory.write(profile, TonightPick(day, seed, picked.mapNotNull { keys[it.id] }))
-        return picked
+        // Part 9: the categories the pick drew on, frozen with it, give each film its "because you like" line.
+        val reasons = if (personal) EveningTonight.topCategories(taste) else emptyList()
+        memory.write(profile, TonightPick(day, seed, picked.mapNotNull { keys[it.id] }, reasons))
+        return EveningTonight.withReasons(picked, reasons, names)
     }
 
     /** The frozen films still in the library, in their frozen order; one indexed query per source. */
@@ -169,7 +186,7 @@ internal class EveningChannelStore(
                 val name = cursor.getString(3)
                 val key = EveningTonight.keyOf(cursor.getLong(1), if (cursor.isNull(2)) null else cursor.getString(2), name)
                 if (key in hidden || !cursor.isNull(5) && cursor.getLong(5) in forbidden) continue
-                out += Keyed(EveningFilm(cursor.getLong(0), name, if (cursor.isNull(4)) null else cursor.getInt(4)), key)
+                out += Keyed(EveningFilm(cursor.getLong(0), name, if (cursor.isNull(4)) null else cursor.getInt(4), if (cursor.isNull(5)) null else cursor.getLong(5)), key)
             }
             out
         }
