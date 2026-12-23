@@ -129,6 +129,12 @@ class MovieViewModel(
     internal fun requestDetails(card: tv.own.owntv.features.discovery.DiscoveryCard) { scope.launch { _detailsRequest.value = card to settings.activeProfileIdNow() } }
     fun consumeDetailsRequest() { _detailsRequest.value = null }
 
+    /** Search's OK on a film: its page opens over the list, where the film is also revealed for Back. */
+    private val _openFromSearch = MutableStateFlow<Long?>(null)
+    internal val searchOpened = _openFromSearch.asStateFlow()
+    fun openFromSearch(movie: MovieEntity) { revealMovie(movie); _openFromSearch.value = movie.id }
+    fun consumeOpenFromSearch() { _openFromSearch.value = null }
+
     /** The categories' search text, held here so it survives the player (see LiveViewModel). */
     private val _categoryQuery = kotlinx.coroutines.flow.MutableStateFlow("")
     val categoryQuery: kotlinx.coroutines.flow.StateFlow<String> = _categoryQuery

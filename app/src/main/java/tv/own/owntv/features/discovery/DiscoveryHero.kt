@@ -56,7 +56,7 @@ internal fun DiscoveryFeaturedHero(hero: DiscoveryHero, primaryLabel: String, on
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(MinTvNavy, MinTvNavy.copy(alpha = 0.7f), MinTvNavy.copy(alpha = 0.05f)))))
         Column(Modifier.align(Alignment.CenterStart).width(830.mpx).fillMaxHeight().padding(24.mpx), verticalArrangement = Arrangement.spacedBy(12.mpx)) {
             TvText(stringResource(R.string.mintv_featured_available), color = MinTvTeal, size = 18, bold = true, lines = 1)
-            TvText(card.name, size = 44, bold = true, lines = 2)
+            TvText(tv.own.owntv.features.metadata.VodTitles.display(card.name), size = 44, bold = true, lines = 2)
             val meta = listOfNotNull(card.year?.toString(), card.genres.take(3).takeIf { it.isNotEmpty() }
                 ?.joinToString(stringResource(R.string.mintv_team_separator)), hero.rating?.let { vodRating(it) })
             if (meta.isNotEmpty()) TvText(meta.joinToString(stringResource(R.string.mintv_team_separator)), size = 21, color = MinTvMuted, lines = 1)

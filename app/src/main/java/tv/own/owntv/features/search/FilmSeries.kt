@@ -87,9 +87,11 @@ internal object FilmSeriesMatch {
         parts.filter { p -> (years == null || p.year?.let { it in years } == true) && (onlyTmdbIds == null || p.tmdbId in onlyTmdbIds) }
 
     fun detailsParts(matched: List<Pair<CollectionPart, List<Long>>>, openTmdbId: Int, openable: Set<Long>, seen: Set<Long>,
-        poster: (String?) -> String?): List<MediaSeriesPart> = matched.map { (part, ids) ->
+        own: (List<Long>) -> String? = { null }, thisYear: Int = Int.MAX_VALUE, poster: (String?) -> String?): List<MediaSeriesPart> =
+        // A film not out yet ("Untitled …", no year or a later one) is not "missing": it is left out until released.
+        matched.filter { (part, ids) -> ids.isNotEmpty() || (part.year?.let { it <= thisYear } == true) }.map { (part, ids) ->
         val current = part.tmdbId == openTmdbId
-        MediaSeriesPart(part.title, part.year, poster(part.posterPath), ids.isNotEmpty(), ids.any { it in seen }, current,
+        MediaSeriesPart(part.title, part.year, poster(part.posterPath) ?: own(ids), ids.isNotEmpty(), ids.any { it in seen }, current,
             if (current) null else ids.firstOrNull { it in openable })
     }
 
@@ -123,9 +125,12 @@ internal object FilmSeriesMatch {
         return parts.map { part ->
             val own = listOfNotNull(part.title, part.originalTitle).map(::fold).filter { it.isNotEmpty() }
             val titles = (own + (if (series == null) emptyList() else own.map { "$series $it" })).toSet()
+            val prefixed = if (series == null) emptySet() else own.mapTo(HashSet()) { "$series $it" }
             val ids = rows.filter { row ->
                 row.id !in used && (row.tmdbId == part.tmdbId || (row.tmdbId == null && row.year != null && part.year != null &&
-                    row.year == part.year && fold(VodTitles.display(row.name)) in titles))
+                    row.year == part.year && fold(VodTitles.display(row.name)) in titles) ||
+                    // "James Bond Octopussy" with no year at all: the series' name and the film's whole title say it.
+                    (row.tmdbId == null && row.year == null && fold(VodTitles.display(row.name)) in prefixed))
             }.map { it.id }
             used += ids
             part to ids
@@ -157,18 +162,20 @@ internal class FilmSeriesReader(
 
     suspend fun find(profileId: Long, sources: ActiveProfileSources, query: String): FoundSeries? = withContext(Dispatchers.IO) {
         if (profileId < 0 || sources.profileId != profileId || sources.movieSourceIds.isEmpty()) return@withContext null
-        if (!settings.metadataConfig().enabled) return@withContext null
+        val online = settings.metadataConfig().enabled
         // Fråga MinTV: "Bond med Daniel Craig", "filmer med Tom Hanks från 90-talet". The person and the
         // time narrow the series; what is left names it. A plain "bond" or "tom hanks" reads as before.
         val ask = AskMinTv.parse(query)
         val years = ask?.yearFrom?.let { from -> from..(ask.yearTo ?: from) }
         val subject = AskMinTv.subject(query)
-        val named = AskMinTv.personCandidate(query)?.let { personWork(it) }
+        val named = if (online) AskMinTv.personCandidate(query)?.let { personWork(it) } else null
         val q = FilmSeriesMatch.fold(subject)
         if (q.length >= 3 && !q.all { it.isDigit() || it == ' ' }) {
-            val refs = collections(q)?.filter { FilmSeriesMatch.queryNames(q, it.name) }?.take(2).orEmpty()
-            for (ref in refs) {
-                val collection = collection(ref.id) ?: continue
+            val refs = if (online) collections(q)?.filter { FilmSeriesMatch.queryNames(q, it.name) }?.take(2).orEmpty() else emptyList()
+            val fetched = refs.mapNotNull { collection(it.id) }
+            // TMDB unreachable, refused or off: the series written into the app still answer "bond".
+            val candidates = fetched + KnownFilmSeries.named(q).filter { k -> fetched.none { it.id == k.id } }
+            for (collection in candidates) {
                 if (collection.parts.size < 2) continue
                 val parts = FilmSeriesMatch.narrow(collection.parts, years, named?.second?.mapTo(HashSet()) { it.tmdbId })
                 val found = held(profileId, sources, parts, minimum = if (parts.size < collection.parts.size) 1 else 2, seriesName = collection.name) ?: continue
@@ -177,6 +184,7 @@ internal class FilmSeriesReader(
                 return@withContext FoundSeries(name, found.first, found.second)
             }
         }
+        if (!online) return@withContext null
         if (q.isNotEmpty() && named == null && years == null) return@withContext person(profileId, sources, query)
         val work = named ?: return@withContext null
         val parts = FilmSeriesMatch.narrow(work.second, years, null)
@@ -194,7 +202,10 @@ internal class FilmSeriesReader(
         val byId = db.movieDao().getByIds(ids).associateBy { it.id }
         val allowed = visible(profileId, sources.movieSourceIds, byId.values)
         val movies = ids.mapNotNull { byId[it] }.filter { it.id in allowed }
-        return if (movies.size < minimum) null else movies to matched.count { it.second.isEmpty() }
+        val thisYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+        // Missing = released and not held: a film still to come is not counted.
+        return if (movies.size < minimum) null
+            else movies to matched.count { (part, ids) -> ids.isEmpty() && part.year?.let { it <= thisYear } == true }
     }
 
     /**
@@ -308,10 +319,12 @@ internal class FilmSeriesReader(
      * metered searches, a dated film only); null when that finds none either.
      */
     suspend fun forCatalogFilm(movie: MovieEntity): MediaSeriesUi? = withContext(Dispatchers.IO) {
-        if (!settings.metadataConfig().enabled) return@withContext null
         val row = FilmSeriesMatch.Row(movie.id, movie.name, movie.year ?: movie.parsedYear ?: VodTitles.year(movie.name), null)
-        val collections = prefs.all.keys.filter { it.startsWith("c") }.mapNotNull { k -> prefs.getString(k, null)?.let(::decode)?.second }
-        val part = FilmSeriesMatch.partOf(row, collections) ?: guessed(row) ?: return@withContext null
+        val cached = prefs.all.keys.filter { it.startsWith("c") }.mapNotNull { k -> prefs.getString(k, null)?.let(::decode)?.second }
+        val collections = cached + KnownFilmSeries.all.filter { k -> cached.none { it.id == k.id } }
+        val part = FilmSeriesMatch.partOf(row, collections)
+            ?: (if (settings.metadataConfig().enabled) guessed(row) else null) ?: return@withContext null
+        remember(part.first)
         prefs.edit().putString("m${part.second.tmdbId}", "${now()}:${part.first.id}").apply()
         forFilm(part.second.tmdbId)
     }
@@ -335,12 +348,19 @@ internal class FilmSeriesReader(
      * has and which this profile finished. One metered lookup the first time a film is opened, then cached.
      */
     suspend fun forFilm(tmdbId: Int): MediaSeriesUi? = withContext(Dispatchers.IO) {
-        if (tmdbId <= 0 || !settings.metadataConfig().enabled) return@withContext null
+        if (tmdbId <= 0) return@withContext null
         if (!knows(tmdbId)) {
-            val details = provider.movieDetails(tmdbId) ?: return@withContext null
-            val id = details.collection?.id ?: 0
-            prefs.edit().putString("m$tmdbId", "${now()}:$id").apply()
-            if (id > 0) collection(id)
+            val details = if (settings.metadataConfig().enabled) provider.movieDetails(tmdbId) else null
+            if (details != null) {
+                val id = details.collection?.id ?: 0
+                prefs.edit().putString("m$tmdbId", "${now()}:$id").apply()
+                if (id > 0) collection(id)
+            } else {
+                // No answer from TMDB: a film of a series written into the app still gets its series.
+                val known = KnownFilmSeries.containing(tmdbId) ?: return@withContext null
+                remember(known)
+                prefs.edit().putString("m$tmdbId", "${now()}:${known.id}").apply()
+            }
         }
         val collection = cachedFor(tmdbId)?.takeIf { it.parts.size >= 2 } ?: return@withContext null
         val sources = activeProfileSources(settings, db.sourceDao()).first()
@@ -351,8 +371,12 @@ internal class FilmSeriesReader(
         val openable = visible(sources.profileId, sources.movieSourceIds, byId.values)
         val matched = found.map { (part, ids) -> part to ids.filter { it in openable } }
         val seen = finished(sources.profileId, matched.flatMap { it.second })
+        // A built-in series has no TMDB posters: a film the provider has shows the provider's own.
         MediaSeriesUi(FilmSeriesMatch.shortName(collection.name),
-            FilmSeriesMatch.detailsParts(matched, tmdbId, openable, seen) { MetadataImages.poster(it, "w342") })
+            FilmSeriesMatch.detailsParts(matched, tmdbId, openable, seen, own = { ids -> ids.firstNotNullOfOrNull { byId[it]?.posterUrl } },
+                thisYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)) {
+                MetadataImages.poster(it, "w342")
+            })
     }
 
     /**
@@ -409,6 +433,11 @@ internal class FilmSeriesReader(
         return db.readCatalog(sql, args.toTypedArray()) { cursor -> buildSet { while (cursor.moveToNext()) add(cursor.getLong(0)) } }
     }
 
+    /** Caches a built-in [collection] as stale (time 0) unless TMDB's own is cached: TMDB's replaces it when it answers. */
+    private fun remember(collection: MovieCollection) {
+        if (!prefs.contains("c${collection.id}")) prefs.edit().putString("c${collection.id}", encode(0L, collection)).apply()
+    }
+
     private fun membership(tmdbId: Int): Pair<Long, Int>? {
         val raw = prefs.getString("m$tmdbId", null) ?: return null
         val at = raw.substringBefore(':').toLongOrNull() ?: return null
@@ -462,6 +491,25 @@ internal class FilmSeriesReader(
         }
     }
 
+    /**
+     * Sök som tål stavfel: names of films and series that hold one of [patterns] ([Typos.patterns]), at most
+     * [TYPO_SCAN] per kind. Only candidates: the search itself then runs on the corrected word, with every
+     * rule a search has (hidden and adult categories).
+     */
+    suspend fun spelledLike(sources: ActiveProfileSources, patterns: List<String>): List<String> = withContext(Dispatchers.IO) {
+        if (patterns.isEmpty()) return@withContext emptyList()
+        val names = ArrayList<String>()
+        for ((table, ids) in listOf(MOVIE_TABLE to sources.movieSourceIds, SERIES_TABLE to sources.seriesSourceIds)) {
+            if (ids.isEmpty()) continue
+            val args = ArrayList<Any>(ids)
+            patterns.forEach { args += "%$it%" }
+            val sql = "SELECT name FROM $table WHERE sourceId IN (${ids.joinToString(",") { "?" }}) AND (" +
+                patterns.joinToString(" OR ") { "nameKey LIKE ?" } + ") LIMIT $TYPO_SCAN"
+            db.readCatalog(sql, args.toTypedArray()) { cursor -> while (cursor.moveToNext()) names += cursor.getString(0) }
+        }
+        names
+    }
+
     private fun prune(prefix: String = "c", max: Int = MAX_COLLECTIONS) {
         val all = prefs.all.keys.filter { it.startsWith(prefix) }
         if (all.size <= max) return
@@ -499,6 +547,9 @@ internal class FilmSeriesReader(
         const val SIMILAR_SHOWN = 12
         const val PERSON_FILMS = 120
         const val SCAN_LIMIT = 200
+        const val TYPO_SCAN = 60
+        const val MOVIE_TABLE = "movies"
+        const val SERIES_TABLE = "series"
         const val MOVIE_KEY_PREFIX = "movie:"
         const val MOVIE_TYPE = "movie"
     }

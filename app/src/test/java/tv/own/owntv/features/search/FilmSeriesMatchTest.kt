@@ -148,4 +148,59 @@ class FilmSeriesMatchTest {
         val danger = tv.own.owntv.core.metadata.MovieCollection(7, "Max Danger Collection", null, null, parts)
         assertEquals(4, FilmSeriesMatch.partOf(FilmSeriesMatch.Row(1, "Max Danger Remade [Multi-Subs] [1983]", 1983, null), listOf(danger))?.second?.tmdbId)
     }
+
+    /** No TMDB at all (beta 5's refused service): "bond" still names the built-in series, and a film opens in it. */
+    @Test fun theBuiltInSeriesAnswerWithoutTmdb() {
+        val bond = KnownFilmSeries.named("bond").single()
+        assertEquals(645, bond.id)
+        assertEquals("James Bond", FilmSeriesMatch.shortName(bond.name))
+        assertEquals(emptyList<Int>(), KnownFilmSeries.named("bourne").map { it.id })
+        assertEquals(645, KnownFilmSeries.containing(700)?.id)
+        val rows = listOf(
+            FilmSeriesMatch.Row(1, "James Bond A View To A Kill [1985]", 1985, null),
+            FilmSeriesMatch.Row(2, "Tomorrow Never Dies", 1997, null),
+            FilmSeriesMatch.Row(3, "Skyfall", 2019, null), // another film with the same name
+        )
+        val matched = FilmSeriesMatch.match(bond.parts, rows, bond.name).filter { it.second.isNotEmpty() }
+            .associate { it.first.title to it.second }
+        assertEquals(mapOf("A View to a Kill" to listOf(1L), "Tomorrow Never Dies" to listOf(2L)), matched)
+        assertEquals(707, FilmSeriesMatch.partOf(rows[0], KnownFilmSeries.all)?.second?.tmdbId)
+        // Every built-in series is in release order and has unique ids.
+        KnownFilmSeries.all.forEach { c ->
+            assertEquals(c.parts.sortedBy { it.year }, c.parts)
+            assertEquals(c.parts.size, c.parts.map { it.tmdbId }.toSet().size)
+        }
+    }
+
+    /** "James Bond Octopussy" with no year anywhere: the series' name plus the whole title, nothing looser. */
+    @Test fun aSeriesPrefixedNameJoinsWithoutAYear() {
+        val bond = KnownFilmSeries.named("bond").single()
+        val rows = listOf(
+            FilmSeriesMatch.Row(1, "James Bond Octopussy", null, null),
+            FilmSeriesMatch.Row(2, "Octopussy", null, null), // no series name, no year: not enough
+            FilmSeriesMatch.Row(3, "James Bond Octopussy Returns", null, null),
+        )
+        val octopussy = FilmSeriesMatch.match(bond.parts, rows, bond.name).single { it.first.tmdbId == 700 }.second
+        assertEquals(listOf(1L), octopussy)
+        assertEquals(emptyList<Long>(), FilmSeriesMatch.match(bond.parts, rows).single { it.first.tmdbId == 700 }.second)
+    }
+
+    /** A built-in series has no TMDB posters: the provider's own poster stands in for a film it has. */
+    @Test fun aPartWithoutAPosterShowsTheProvidersOwn() {
+        val matched = listOf(CollectionPart(1, "A", null, 2000, null) to listOf(10L), CollectionPart(2, "B", null, 2001, null) to emptyList())
+        val shown = FilmSeriesMatch.detailsParts(matched, 1, setOf(10L), emptySet(), own = { ids -> ids.firstOrNull()?.let { "own$it" } }) { it }
+        assertEquals(listOf("own10", null), shown.map { it.posterUrl })
+    }
+
+    /** "Untitled …" with no year, or a film due next year, is not shown as missing; one the provider has stays. */
+    @Test fun anUnreleasedFilmIsNotMissing() {
+        val matched = listOf(
+            CollectionPart(1, "Out", null, 2021, null) to emptyList(),
+            CollectionPart(2, "Untitled", null, null, null) to emptyList(),
+            CollectionPart(3, "Next year", null, 2027, null) to emptyList(),
+            CollectionPart(4, "Early copy", null, 2027, null) to listOf(40L),
+        )
+        val shown = FilmSeriesMatch.detailsParts(matched, 1, setOf(40L), emptySet(), thisYear = 2026) { null }
+        assertEquals(listOf("Out", "Early copy"), shown.map { it.title })
+    }
 }

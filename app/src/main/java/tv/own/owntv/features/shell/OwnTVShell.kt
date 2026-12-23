@@ -1407,7 +1407,7 @@ fun OwnTVShell(
                             },
                             onGoToMovie = { movie ->
                                 restoreFocus = false
-                                movieVm.revealMovie(movie)
+                                movieVm.openFromSearch(movie)
                                 searchReturn = MainSection.MOVIES
                                 onSelectSection(MainSection.MOVIES)
                             },

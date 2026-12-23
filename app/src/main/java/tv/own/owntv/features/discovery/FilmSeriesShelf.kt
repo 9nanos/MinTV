@@ -62,7 +62,10 @@ internal object FilmSeriesShelf {
             val missing = if (!showMissing) emptyList() else matched
                 .filter { (part, ids) -> ids.isEmpty() && part.year != null && part.year!! <= thisYear }
                 .take(MAX_MISSING).map { (part, _) -> missingCard(part, part.tmdbId in wished) }
-            DiscoveryRow(DiscoveryKind.COLLECTION, shown + missing, label = FilmSeriesMatch.shortName(collection.name), collectionId = collection.id)
+            // Fortsätt filmserien: the films not yet seen lead, in release order, so the next one is first; the
+            // seen ones follow, marked.
+            val ordered = shown.filterNot { it.completed } + shown.filter { it.completed }
+            DiscoveryRow(DiscoveryKind.COLLECTION, ordered + missing, label = FilmSeriesMatch.shortName(collection.name), collectionId = collection.id)
         }.take(MAX_ROWS).toList()
     }
 
