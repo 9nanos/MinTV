@@ -2,6 +2,13 @@ package tv.own.owntv.features.live
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.tv.material3.Text
+import tv.own.owntv.ui.theme.StageColors
+import tv.own.owntv.ui.theme.stageText
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -56,13 +63,21 @@ internal fun ChannelQuickMenu(state: QuickMenuState, at: Long, openingDownTime: 
     val actions = quickActions(state.channelKnown, state.next, at)
     val first = remember { FocusRequester() }
     val time = tv.own.owntv.ui.format.rememberSystemTimeFormatter()
-    StagePopup(onDismiss = onDismiss, title = state.label, width = 720.mpx,
-        body = state.now?.let { stringResource(R.string.mintv_quick_now, it.title) },
+    // Heading drawn here, not by StagePopup: the channel name in Title (26), "Now" one muted Meta line.
+    StagePopup(onDismiss = onDismiss, title = null, width = 720.mpx,
         modifier = Modifier.sourcePickerOpeningGuard(openingDownTime).testTag("channel-quick-menu")) {
         val windowFocused = LocalWindowInfo.current.isWindowFocused
         LaunchedEffect(windowFocused) { if (windowFocused) repeat(3) { if (first.requestSafely()) return@LaunchedEffect; withFrameNanos { } } }
+        Text(state.label, style = stageText(TvType.Title, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        state.now?.let {
+            Text(stringResource(R.string.mintv_quick_now, it.title), style = stageText(TvType.Meta, 500), color = StageColors.Muted,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.mpx))
+        }
+        Spacer(Modifier.height(18.mpx))
         Column(verticalArrangement = Arrangement.spacedBy(6.mpx)) {
             actions.forEachIndexed { index, action ->
+                // The dangerous choice sits apart from the ordinary ones.
+                if (action == QuickAction.HIDE) Spacer(Modifier.height(12.mpx))
                 val label = when (action) {
                     QuickAction.PLAY -> stringResource(R.string.mintv_quick_play)
                     QuickAction.SOURCES -> stringResource(R.string.mintv_quick_sources)
