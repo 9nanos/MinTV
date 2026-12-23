@@ -51,10 +51,11 @@ internal class EveningHomeState {
 internal fun rememberEveningHome(profile: Long?, sources: List<Long>): EveningHomeState {
     val db: OwnTVDatabase = koinInject()
     val customize: CustomizationStore = koinInject()
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val state = remember(profile, sources) { EveningHomeState() }
     LaunchedEffect(state) {
         awaitMainIdle()
-        state.channels = try { EveningChannelStore(db, customize).channels(profile ?: -1L, sources) }
+        state.channels = try { EveningChannelStore(db, customize, context).channels(profile ?: -1L, sources) }
         catch (cancelled: CancellationException) { throw cancelled }
         // Home is no place for an error panel: a failed read just leaves the row out.
         catch (_: Exception) { emptyList() }
