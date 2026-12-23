@@ -62,7 +62,7 @@ internal fun SeriesOnAirRemindButton(airing: ProgrammeSearchResult) {
     if (airing.programme.startMs <= System.currentTimeMillis()) return
     val manager: tv.own.owntv.core.reminder.ReminderManager = koinInject()
     val settings: tv.own.owntv.core.settings.SettingsRepository = koinInject()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("SeriesOnAirButton")
     val profileId by settings.activeProfileId.collectAsState(initial = -1L)
     val reminders by androidx.compose.runtime.remember(profileId) { manager.observe(profileId).loggingReadFailures(ON_AIR_TAG) }
         .collectAsState(initial = emptyList())

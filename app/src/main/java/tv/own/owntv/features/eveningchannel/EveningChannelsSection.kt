@@ -21,7 +21,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +68,7 @@ internal fun EveningChannelsSection(
     val customize: CustomizationStore = koinInject()
     val movieVm: MovieViewModel = org.koin.androidx.compose.koinViewModel()
     val store = remember(db, customize) { EveningChannelStore(db, customize) }
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("EveningChannelsSection")
     var channels by remember(profile, sources) { mutableStateOf<List<EveningChannel>?>(null) }
     var failed by remember(profile, sources) { mutableStateOf(false) }
     var attempt by remember(profile, sources) { mutableIntStateOf(0) }

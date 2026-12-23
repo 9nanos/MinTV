@@ -106,6 +106,12 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`ReserveStreamSwitcher(player = ExoPlayer eller mpv)`). Kommer strömmen under 75 % av sin bitrate
   provas en lättare version först, närmaste steg ned (4K → FHD → HD → SD), eftersom ingen buffert
   hjälper då (`ReserveStream.lighterFirst`, `StallCauses.starved`).
+- [x] **B35 (P1)** En inställning som inte gick att spara (DataStore kastar `IOException` när filen
+  inte kan skrivas, full disk) eller en databasskrivning från en knapp stängde appen, eftersom
+  `rememberCoroutineScope().launch` skickar felet till kompositionen. Alla 49 skärm-scope är nu
+  `rememberScreenScope(tag)`: varje start övervakas och loggas, appen stannar uppe och nästa tryck
+  fungerar. Vakt-test `ScreenScopeTest`. Samma PR: E1d del 1 (Fyll från spellista visar läsfel med
+  "Försök igen" i stället för "ingen spellista har en guide").
 
 ## Spår C – Funktioner
 

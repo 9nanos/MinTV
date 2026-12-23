@@ -8,7 +8,6 @@ import android.view.Display
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import android.hardware.display.DisplayManager
 import kotlinx.coroutines.Job
@@ -429,7 +428,7 @@ fun AutoFrameRateEffect(
     DisposableEffect(activity) {
         onDispose { if (activity != null) FrameRateController.reset(activity) }
     }
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("FrameRateController")
     DisposableEffect(activity, film, enabled, holdSecs) {
         var hold: Job? = null
         val listener: ((Boolean) -> Unit)? = if (activity != null && film != null && enabled && holdSecs > 0) {
