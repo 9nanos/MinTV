@@ -10,6 +10,7 @@ class TyposTest {
         assertEquals("bnod", Typos.candidate("Bnod"))
         assertNull(Typos.candidate("abc"))
         assertNull(Typos.candidate("max danger"))
+        assertNull("a long word is not worth the scan", Typos.candidate("abcdefghijk"))
     }
 
     @Test fun thePatternsCoverEverySpellingOneKeyAway() {

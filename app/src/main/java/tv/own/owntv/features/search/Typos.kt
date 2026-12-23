@@ -1,13 +1,14 @@
 package tv.own.owntv.features.search
 
 /**
- * Sök som tål stavfel: "bnod" finds Bond. Only for one word of 4 to 14 letters that found (almost) nothing
- * as typed. [patterns] are SQL LIKE patterns for every spelling one key away (a letter swapped with its
+ * Sök som tål stavfel: "bnod" finds Bond. Only for one word of 4 to 10 letters that found (almost) nothing
+ * as typed (at most ~40 patterns, one bounded scan: 20–130 ms on 100 000 titles in a desktop SQLite bench,
+ * and only after the plain results are on screen). [patterns] are SQL LIKE patterns for every spelling one key away (a letter swapped with its
  * neighbour, replaced, missing or extra); the catalog's names they find are only candidates, and
  * [correction] keeps the word of those names that is one edit from what was typed, the most common one.
  */
 internal object Typos {
-    private val word = Regex("[\\p{L}\\p{N}]{4,14}")
+    private val word = Regex("[\\p{L}\\p{N}]{4,10}")
 
     /** The folded word when [query] is one plain word of a length worth correcting; null otherwise. */
     fun candidate(query: String): String? = FilmSeriesMatch.fold(query).takeIf { word.matches(it) }
