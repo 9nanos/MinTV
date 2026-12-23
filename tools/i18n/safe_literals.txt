@@ -1803,6 +1803,17 @@
 1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Quantum of Solace
 1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Skyfall
 1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Spectre
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Living Daylights
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings Collection
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Fellowship of the Ring
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Return of the King
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Two Towers
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Man with the Golden Gun
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Spy Who Loved Me
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The World Is Not Enough
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Thunderball
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Tomorrow Never Dies
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	You Only Live Twice
 1	technical	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchFieldRow.kt	search-field
@@ -2316,6 +2327,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/GlassEffectPage.kt	◀ ▶
 1	empty	app/src/main/java/tv/own/owntv/features/shell/components/MediaDetailsScreen.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/MediaDetailsScreen.kt	details-play
+1	technical	app/src/main/java/tv/own/owntv/features/shell/components/MediaDetailsScreen.kt	details-series-next
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/MediaDetailsScreen.kt	details-series-part-${part.movieId}
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/SettingsCategoryMenu.kt	settings-categories
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/SettingsCategoryMenu.kt	settings-downloads
@@ -3068,14 +3080,3 @@
 1	technical	app/src/main/java/tv/own/owntv/ui/theme/Glass.kt	glassPosition
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/OwnTVColors.kt	\0
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/Theme.kt	\0
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Living Daylights
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings Collection
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Fellowship of the Ring
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Return of the King
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Two Towers
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Man with the Golden Gun
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Spy Who Loved Me
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The World Is Not Enough
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Thunderball
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Tomorrow Never Dies
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	You Only Live Twice
