@@ -43,6 +43,11 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
 
 ## Spår A – Prestanda och starttid
 
+- [x] **A2h (P1)** Hems första läsning väntade på igenkänning av alla kanalnamn (~600 ms med
+  12 000 kanaler på CI-emulatorn). Lat kvalitetsetikett (#179, fully-drawn −147 ms),
+  igenkänning på flera kärnor (#212, −224 ms) och igenkända namn sparade mellan starter i
+  `noBackupFilesDir` med fingeravtryck av raderna, appversion och åtkomst (A2h-b, −360 ms).
+  Prövat utan vinst: förvärmning under första bilden, Hems indata vid processstart.
 - [ ] **A2g (P2)** Första bildrutans ~600 ms på RenderThread är nästan bara
   shaderkompilering (`shader_compile`/`cache_miss` för ~9 program: FillRect,
   AtlasText, Texture, CircularRRect, FillRRect, AAConvexPath, DrawAtlasPath,
