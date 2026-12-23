@@ -143,7 +143,22 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             }
             seedIds.mapNotNullTo(seriesSeeds) { tmdbOf[it] }
         }
-        val seriesCollections = seriesSeeds.distinct().mapNotNull { filmSeries?.cachedFor(it) }.distinctBy { it.id }
+        // Without TMDB (off, refused, or no match yet): a watched or saved film that is a part of a series written
+        // into the app ("James Bond Octopussy") still gives that series its row, by title and year.
+        val known = ArrayList<tv.own.owntv.core.metadata.MovieCollection>()
+        if (type == MetadataType.MOVIE && seedIds.isNotEmpty()) {
+            val untyped = seedIds.take(40)
+            db.readCatalog("SELECT id,name,COALESCE(year,parsedYear) FROM $table WHERE id IN (${untyped.joinToString(",") { "?" }})",
+                untyped.toTypedArray<Any>()) { cursor ->
+                while (cursor.moveToNext()) {
+                    val name = cursor.getString(1)
+                    val row = tv.own.owntv.features.search.FilmSeriesMatch.Row(cursor.getLong(0), name,
+                        if (cursor.isNull(2)) tv.own.owntv.features.metadata.VodTitles.year(name) else cursor.getInt(2), null)
+                    tv.own.owntv.features.search.FilmSeriesMatch.partOf(row, tv.own.owntv.features.search.KnownFilmSeries.all)?.let { known += it.first }
+                }
+            }
+        }
+        val seriesCollections = (seriesSeeds.distinct().mapNotNull { filmSeries?.cachedFor(it) } + known).distinctBy { it.id }
         val seriesWanted = FilmSeriesShelf.Wanted(seriesCollections)
         val seriesCards = ArrayList<DiscoveryCard>()
         val badgeNow = System.currentTimeMillis()
