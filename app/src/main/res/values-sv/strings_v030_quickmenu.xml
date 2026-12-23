@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mintv_channel_keys_hint_menu">OK: spela · Håll OK: meny</string>
+    <string name="mintv_quick_now">Nu: %1$s</string>
+    <string name="mintv_quick_play">Titta</string>
+    <string name="mintv_quick_sources">Välj källa</string>
+    <string name="mintv_quick_favorite">Lägg till i favoriter</string>
+    <string name="mintv_quick_unfavorite">Ta bort från favoriter</string>
+    <string name="mintv_quick_remind">Påminn mig: %1$s kl. %2$s</string>
+    <string name="mintv_quick_unremind">Ta bort påminnelsen</string>
+    <string name="mintv_quick_record">Spela in nu</string>
+    <string name="mintv_quick_stop_recording">Stoppa inspelningen</string>
+    <string name="mintv_quick_hide">Dölj kanalen</string>
+    <string name="mintv_quick_hidden">Kanalen är dold. Visa den igen under Inställningar › Anpassa samlingen.</string>
+</resources>
