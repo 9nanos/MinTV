@@ -3090,3 +3090,5 @@
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/Theme.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchCopies.kt	$sig:$y
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	search-copies
+1	technical	app/src/main/java/tv/own/owntv/features/shell/components/MediaDetailsScreen.kt	details-version-picker
+1	technical	app/src/main/java/tv/own/owntv/features/shell/components/MediaDetailsScreen.kt	details-versions

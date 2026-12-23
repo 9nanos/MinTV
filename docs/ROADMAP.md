@@ -307,7 +307,8 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   versioner på långtryck. Osäkra matchningar slås aldrig ihop. (Tvättade
   titlar på affischerna är klart, F2 del 1.) Del 2: Sök visar ett kort per verk
   (`SearchCopies`, titelsignatur + år som rutnätets `GridCopies`; profilens bästa kopia, "3 versioner" på
-  raden, håll OK listar kopiorna). Film-landningen hade det redan (`DiscoveryCard.variants`). Kvar: filmsidan.
+  raden, håll OK listar kopiorna). Film-landningen hade det redan (`DiscoveryCard.variants`). Del 3: filmsidan har
+  knappen "3 versioner" bredvid Spela upp (`FilmSeriesReader.copies`, en indexerad läsning, profilens bästa först).
 - [x] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
   sökträffarna och i spelarens titelrad (`VodTitles.display`). Del 1:
   detaljsidorna (rubrik, menyer, listvy), Fortsätt titta, spelarens titel

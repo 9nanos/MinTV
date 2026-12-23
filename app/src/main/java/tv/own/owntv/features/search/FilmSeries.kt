@@ -510,6 +510,24 @@ internal class FilmSeriesReader(
         names
     }
 
+    /**
+     * F2 En film, en bricka: [movie]'s copies at its provider that the profile may play (the same title
+     * signature AND year, as the grid's GridCopies), the profile's best copy first. Nothing below two, and
+     * nothing for a film without signature or year (a remake can share the name). One indexed read.
+     */
+    suspend fun copies(movie: MovieEntity): List<MovieEntity> = withContext(Dispatchers.IO) {
+        val year = movie.parsedYear ?: movie.year
+        if (movie.titleSignature.isBlank() || year == null) return@withContext emptyList()
+        val ids = db.movieDao().trendingExact(movie.sourceId, listOf(movie.titleSignature))
+            .filter { (it.parsedYear ?: it.year) == year }.map { it.id }.take(MAX_COPIES)
+        if (ids.size < 2) return@withContext emptyList()
+        val all = ids.mapNotNull { if (it == movie.id) movie else db.movieDao().getById(it) }
+        val pid = settings.activeProfileIdNow()
+        val ok = visible(pid, listOf(movie.sourceId), all)
+        val lens = tv.own.owntv.features.discovery.CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first())
+        all.filter { it.id in ok || it.id == movie.id }.sortedByDescending { lens.score(it.name) }.takeIf { it.size >= 2 }.orEmpty()
+    }
+
     private fun prune(prefix: String = "c", max: Int = MAX_COLLECTIONS) {
         val all = prefs.all.keys.filter { it.startsWith(prefix) }
         if (all.size <= max) return
@@ -548,6 +566,8 @@ internal class FilmSeriesReader(
         const val PERSON_FILMS = 120
         const val SCAN_LIMIT = 200
         const val TYPO_SCAN = 60
+        /** A film's copies read for its version picker: a provider with more is not listing versions. */
+        const val MAX_COPIES = 8
         const val MOVIE_TABLE = "movies"
         const val SERIES_TABLE = "series"
         const val MOVIE_KEY_PREFIX = "movie:"

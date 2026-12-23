@@ -35,6 +35,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,11 +86,16 @@ data class MediaDetailsUi(
     val series: MediaSeriesUi? = null,
     /** Mer som den här: recommended films the provider has; empty for none. */
     val similar: List<MediaSeriesPart> = emptyList(),
+    /** F2 En film, en bricka: every copy of this film the profile may play, the profile's best first; empty below two. */
+    val versions: List<MediaVersion> = emptyList(),
     /** Seconds left to watch, from where the profile stopped; shown as "1 h 52 min · slutar 22:47". */
     val remainingSecs: Long? = null,
 )
 
 /** A film series on the details page: its short name ("James Bond") and its films in release order. */
+/** F2: one playable copy of the open film (its provider name, tags and all), for the page's version picker. */
+data class MediaVersion(val label: String, val movieId: Long)
+
 data class MediaSeriesUi(val name: String, val parts: List<MediaSeriesPart>)
 
 /**
@@ -121,7 +128,10 @@ internal object SeriesPlace {
 fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Modifier = Modifier,
     onPlay: (() -> Unit)? = null, playLabel: String? = null,
     /** Opens another film of the series; its poster is focusable only when this is set and it has a movieId. */
-    onOpenPart: ((MediaSeriesPart) -> Unit)? = null) {
+    onOpenPart: ((MediaSeriesPart) -> Unit)? = null,
+    onPlayVersion: ((MediaVersion) -> Unit)? = null) {
+    var choosingVersion by remember { mutableStateOf(false) }
+    if (choosingVersion && onPlayVersion != null) VersionPicker(details.versions, { choosingVersion = false; onPlayVersion(it) }, { choosingVersion = false })
     val scroll = rememberScrollState()
     val focus = remember { FocusRequester() }
     val playFocus = remember { FocusRequester() }
@@ -248,6 +258,10 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                     val next = if (onOpenPart != null) details.series?.parts?.let(SeriesPlace::next) else null
                     if (next != null) tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_details_series_next, next.title),
                         boxed = true, modifier = Modifier.testTag("details-series-next"), onClick = { onOpenPart?.invoke(next) })
+                    // F2: the film's other copies (language, 4K), one press away instead of one card each.
+                    if (onPlayVersion != null && details.versions.size >= 2) tv.own.owntv.ui.stage.StageTool(
+                        pluralStringResource(R.plurals.search_copies, details.versions.size, details.versions.size),
+                        boxed = true, modifier = Modifier.testTag("details-versions"), onClick = { choosingVersion = true })
                     tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_back), boxed = true, onClick = onExit)
                 }
             }
@@ -360,4 +374,24 @@ private fun EndsAtLine(remainingSecs: Long) {
         .format(java.util.Date(tv.own.owntv.features.movies.FilmEnds.endsAtMs(now, remainingSecs)))
     Text(stringResource(R.string.mintv_details_ends_at, left, end), style = stageText(22, 600), color = StageColors.ItemText,
         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.mpx))
+}
+
+/** F2: the open film's copies, the profile's best first; OK plays that copy. */
+@Composable
+private fun VersionPicker(versions: List<MediaVersion>, onSelect: (MediaVersion) -> Unit, onDismiss: () -> Unit) {
+    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        androidx.compose.runtime.LaunchedEffect(Unit) { androidx.compose.runtime.withFrameNanos { }; runCatching { first.requestFocus() } }
+        Column(
+            Modifier.width(760.mpx).background(tv.own.owntv.ui.theme.StageSurfaces.Background, RoundedCornerShape(14.mpx)).padding(28.mpx).testTag("details-version-picker"),
+            verticalArrangement = Arrangement.spacedBy(14.mpx),
+        ) {
+            Text(stringResource(R.string.mintv_vod_choose_variant), style = stageText(26, 700), color = StageColors.Text)
+            versions.forEachIndexed { index, v ->
+                tv.own.owntv.ui.stage.StageTool(v.label, boxed = true,
+                    modifier = if (index == 0) Modifier.focusRequester(first) else Modifier, onClick = { onSelect(v) })
+            }
+            tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_close), boxed = true, onClick = onDismiss)
+        }
+    }
 }
