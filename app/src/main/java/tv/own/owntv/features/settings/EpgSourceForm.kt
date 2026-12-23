@@ -199,14 +199,9 @@ private fun PlaylistEpgPicker(
     var attempt by remember { mutableStateOf(0) }
     var readFailed by remember { mutableStateOf(false) }
     val options by produceState<List<EpgSourcesViewModel.PlaylistEpg>?>(initialValue = null, attempt) {
-        value = try {
-            load().also { readFailed = false }
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            readFailed = true
-            emptyList()
-        }
+        val read = tv.own.owntv.core.coroutines.readOrNull { load() }
+        readFailed = read == null
+        value = read ?: emptyList()
     }
     // A list picked from: in the page's panel, a Stage popup elsewhere.
     val list: @Composable () -> Unit = {
