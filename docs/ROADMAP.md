@@ -119,10 +119,16 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (t.ex. swehockeys Live/GameSummary-sida, villkor och anropstakt att godkänna),
   ett pågår-läge med ställning i `SportFixture`, och hämtning bara när Hem syns
   och en bevakad match pågår (högst 1/min).
-- [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
+- [x] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
   originalljud eller svensk text), så att valet inte måste göras om varje gång.
+  Spelaren minns redan språket per ström; ett val på en Min TV-kanal kopieras nu
+  till kanalens andra strömmar (HD/FHD, andra källor) (`LogicalTrackMemory`).
 - [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
-  favorit, dölj, påminn, spela in, på ett ställe.
+  favorit, dölj, påminn, spela in, på ett ställe. Del 1: Håll OK i TV-flikens
+  kanalrutnät öppnar menyn (Titta, Välj källa, favorit, påminn om nästa program,
+  spela in, dölj) som Stage-popup (`ChannelQuickMenu`, test
+  `ChannelQuickMenuDeviceTest`). Kvar: program i guiden. Håll OK på Fortsätt titta
+  och i Sök är oförändrat.
 
 - [x] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
   ("Hockeylördag", lagen i beskrivningen) söks bara när ingen titel namnger
