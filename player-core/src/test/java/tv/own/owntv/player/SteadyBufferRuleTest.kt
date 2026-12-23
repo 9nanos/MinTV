@@ -55,6 +55,15 @@ class SteadyBufferRuleTest {
         assertFalse("ExoPlayer gets a new try", Rule.startsOnMpv(struggled, 1_000L + SteadyBuffer.ENGINE_LESSON_MS))
     }
 
+    @Test fun onMpvOnlyARebufferOfAPlayingLiveChannelCounts() {
+        assertTrue(Rule.mpvRebuffer(pausedNow = true, wasPaused = false, live = true, opening = false, positionMs = 5_000L))
+        assertFalse("its opening", Rule.mpvRebuffer(true, false, live = true, opening = true, positionMs = 5_000L))
+        assertFalse("never played", Rule.mpvRebuffer(true, false, live = true, opening = false, positionMs = 0L))
+        assertFalse("a film", Rule.mpvRebuffer(true, false, live = false, opening = false, positionMs = 5_000L))
+        assertFalse("already paused", Rule.mpvRebuffer(true, true, live = true, opening = false, positionMs = 5_000L))
+        assertFalse("refilled", Rule.mpvRebuffer(false, true, live = true, opening = false, positionMs = 5_000L))
+    }
+
     @Test fun anOlderStoredEntryWithoutTheEngineLessonStillReads() {
         assertEquals(Entry(level = 1, lastStallAtMs = 2L, changedAtMs = 3L), Entry.decode("1|2|3"))
     }
