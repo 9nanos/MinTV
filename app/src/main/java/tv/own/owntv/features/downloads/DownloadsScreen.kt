@@ -33,7 +33,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -136,7 +135,7 @@ fun DownloadsScreen(
     val recExternal by recVm.externalPlayerOn.collectAsStateWithLifecycle()
     val recMissing by recVm.missingFiles.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("DownloadsScreen")
 
     var tab by rememberSaveable { mutableStateOf(DownloadsTab.RECORDINGS) }
     // Which tab holds which kind is core's rule: an episode download is EPISODE, which files under Series.

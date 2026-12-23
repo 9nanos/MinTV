@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +43,7 @@ fun StageTitleArt(
     val light = LocalStagePalette.current.isLight
     val ink = StageColors.Text.toArgb()
     var inked by remember(url, light) { mutableStateOf(if (light) LightArt.cache.get(url) else null) }
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("StageTitleArt")
     val context = LocalContext.current
     // Pixels can only be read from a software bitmap, so light asks for one; dark keeps the default.
     val model = remember(url, light) {

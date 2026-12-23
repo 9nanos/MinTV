@@ -696,7 +696,7 @@ internal fun GuideReviewPopup(
     fun acceptFocus(i: Int) = rowFocus.getOrPut(i) { FocusRequester() }
     val bulkFocus = remember { FocusRequester() }
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("GuideStage")
     var focusedRow by remember { mutableStateOf(0) }
     var listFocused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { acceptFocus(0).requestFocus() } }

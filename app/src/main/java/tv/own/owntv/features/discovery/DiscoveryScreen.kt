@@ -136,7 +136,7 @@ internal fun DiscoveryScreen(type: MetadataType, continuation: List<LauncherCont
     onRemoveContinue: ((LauncherContinuationItem) -> Unit)? = null) {
     val shelf = rememberDiscovery(type)
     val selection: DiscoveryRepository = koinInject()
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("DiscoveryScreen")
     val profileSettings: SettingsRepository = koinInject()
     val profileId by profileSettings.activeProfileId.collectAsStateWithLifecycle(-1L)
     val list = rememberLazyListState()

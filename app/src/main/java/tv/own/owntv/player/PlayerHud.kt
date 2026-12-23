@@ -453,7 +453,7 @@ fun PlayerHud(
     BackHandler(enabled = digitsActive) { digitBuffer = ""; tuneOsd = null }
 
     // Only for the "report this stream" button, whose readout is now gathered off the main thread.
-    val hudScope = androidx.compose.runtime.rememberCoroutineScope()
+    val hudScope = tv.own.owntv.core.coroutines.rememberScreenScope("PlayerHud")
 
     LaunchedEffect(forceShow) { if (forceShow) controlsVisible = true }
     LaunchedEffect(controlsVisible, player) { if (controlsVisible) player.refreshStreamChips() }

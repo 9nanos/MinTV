@@ -25,7 +25,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.withFrameNanos
@@ -161,7 +160,7 @@ fun OwnTVShell(
     val homeChannelUnavailable = stringResource(R.string.mintv_channel_unavailable)
     val subtitleLoadFailed = stringResource(R.string.content_subtitle_load_failed)
 
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("OwnTVShell")
     val sidebarFocus = remember(activeProfileId) { FocusRequester() }
     // When focus was last sent to the rail on purpose: ◀ / ▶ from the content, or the app itself
     // ([focusRail]). A rail visit that follows neither does not open the floating rail (#7.1).
@@ -346,7 +345,7 @@ fun OwnTVShell(
     // the store queries nothing at all while the toggle is off, so cold start stays free of EPG reads.
     val epgDaoForLogos = koinInject<tv.own.owntv.core.database.dao.EpgDao>()
     val customizeForLogos = koinInject<tv.own.owntv.core.customize.CustomizationStore>()
-    val logoScope = rememberCoroutineScope()
+    val logoScope = tv.own.owntv.core.coroutines.rememberScreenScope("OwnTVShell")
     LaunchedEffect(Unit) {
         tv.own.owntv.core.epg.EpgLogoStore.start(logoScope, settingsRepo, epgDaoForLogos, customizeForLogos)
     }

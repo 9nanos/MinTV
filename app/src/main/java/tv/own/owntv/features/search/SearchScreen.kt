@@ -30,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -258,7 +257,7 @@ fun SearchScreen(
     }
 
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("SearchScreen")
     DisposableEffect(onEntryHook) {
         onEntryHook?.invoke { runCatching { fieldFocus.requestFocus() }.getOrDefault(false) }
         onDispose { onEntryHook?.invoke(null) }

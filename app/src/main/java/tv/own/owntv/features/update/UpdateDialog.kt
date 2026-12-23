@@ -42,7 +42,7 @@ fun UpdateDialog(onDismiss: () -> Unit, checkOnOpen: Boolean = false) {
     val state by manager.state.collectAsStateWithLifecycle()
     val automatic by settings.updateCheckOnStart.collectAsStateWithLifecycle(initialValue = false)
     val checked by settings.lastUpdateCheckAt.collectAsStateWithLifecycle(initialValue = null)
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("UpdateDialog")
     var requestedInstall by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { manager.resume(); if (checkOnOpen && checkUpdateOnEntry(manager.state.value)) manager.requestCheck() }
     var freeBytes by remember { mutableStateOf<Long?>(null) }
@@ -84,7 +84,7 @@ internal fun UpdatePresentation(state: MinTvUpdater.State, channel: String, auto
     cached: Boolean = false, availableBytes: Long? = null) {
     val resources = LocalResources.current
     val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("UpdateDialog")
     val notesFocus = remember { FocusRequester() }
     val bodyScroll = rememberScrollState()
     var bodyFocused by remember { mutableStateOf(false) }

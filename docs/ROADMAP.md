@@ -106,6 +106,12 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`ReserveStreamSwitcher(player = ExoPlayer eller mpv)`). Kommer strömmen under 75 % av sin bitrate
   provas en lättare version först, närmaste steg ned (4K → FHD → HD → SD), eftersom ingen buffert
   hjälper då (`ReserveStream.lighterFirst`, `StallCauses.starved`).
+- [x] **B35 (P1)** En inställning som inte gick att spara (DataStore kastar `IOException` när filen
+  inte kan skrivas, full disk) eller en databasskrivning från en knapp stängde appen, eftersom
+  `rememberCoroutineScope().launch` skickar felet till kompositionen. Alla 49 skärm-scope är nu
+  `rememberScreenScope(tag)`: varje start övervakas och loggas, appen stannar uppe och nästa tryck
+  fungerar. Vakt-test `ScreenScopeTest`. Samma PR: E1d del 1 (Fyll från spellista visar läsfel med
+  "Försök igen" i stället för "ingen spellista har en guide").
 
 ## Spår C – Funktioner
 
@@ -234,8 +240,17 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   till tre knappar: designfråga) och kategoritomläget i Film & serier (bara efter ägarens ord).
   Kanalsökningen (del 1), EPG-matchningen (del 2) och arkivet (del 3) är klara.
 - [ ] **E1d (P2)** Fler dialoger som läser med `runCatching { … }.getOrDefault(emptyList())` visar
-  ett läsfel som en tom lista (och slukar avbrott). Gå igenom `features/` efter mönstret och ge
-  dem samma felläge med "Försök igen" som arkivet och EPG-matchningen.
+  ett läsfel som en tom lista (och slukar avbrott). Del 1 och 2 klara. Kvar: undertextvalet i
+  snabbmenyerna för Film och Serier (bara efter ägarens ord). Kanalhistoriken i spelaren
+  (`OwnTVShell.historyEntries`) lämnas: den öppnas bara när det finns kanaler, så ett läsfel ser ut som
+  tom historik utan att visa något fel. Övriga träffar är bakgrundsläsningar utan dialog.
+- [x] **E1d del 1 (P2)** Inställningar › EPG-källor › "Fyll i från spellista": ett läsfel visar ett
+  felläge med "Försök igen" i stället för "Ingen av dina spellistor tillhandahåller en EPG-webbadress",
+  och att stänga väljaren avbryter läsningen. PR #240 (samma ändring som schemalagda #239).
+- [x] **E1d del 2 (P2)** Installationsguiden, steget Lägg till innehåll: ett läsfel dolde kortet
+  "Befintliga". Nu står kortet kvar och steget visar felläget med "Försök igen". Gemensam
+  `readOrNull` (fel → null, avbrott kastas vidare), test `ReadOrNullTest`. Core-pinnen till 2f622a2
+  (smarta bufferten på mpv, #241).
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
