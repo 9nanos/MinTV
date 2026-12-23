@@ -1335,8 +1335,10 @@ class ProductionStartupTest {
             compose.waitUntil(30_000) { runCatching { compose.onNodeWithTag("top-HOME").assertIsFocused(); true }.getOrDefault(false) }
             val trace = StringBuilder()
             fun focused() = compose.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false)
+            // The film page is a dialog, its own window: the list behind it keeps its focused node, so two are
+            // focused then. The dialog's comes last.
             fun focusedTag(): String {
-                var node = focused().singleOrNull()
+                var node = focused().lastOrNull()
                 while (node != null) {
                     node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.let { return it }
                     node = node.parent
@@ -1350,9 +1352,9 @@ class ProductionStartupTest {
                 compose.waitForIdle()
                 instrumentation.sendKeyDownUpSync(code)
                 compose.waitForIdle()
-                runCatching { compose.waitUntil(3_000) { focused().size == 1 } }
+                runCatching { compose.waitUntil(3_000) { focused().isNotEmpty() } }
                 trace.append("${KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")} → ${focusedTag()}\n")
-                if (focused().size != 1) fail("Fokus tappades")
+                if (focused().isEmpty()) fail("Fokus tappades")
             }
 
             // 1. The top row's Search button, then ▼ to the field.
