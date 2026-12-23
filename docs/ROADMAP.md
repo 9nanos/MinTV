@@ -393,7 +393,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   funktioner som composablen (förut en egen kopia av logiken som kunde glida isär). Nya fall: en kanal
   användaren valt startar en ny session även när den gamla är förbrukad, versionen som höll går först,
   ingen version kvar ger inget byte, och en reserv som felar innan den hållit minns inte. Beteendet är
-  oförändrat. PR #PRNR, 2026-12-23.
+  oförändrat. PR #249, 2026-12-23.
 - [x] **E1c del 3 (P2)** Arkivet (Kanaler › Arkiv för en kanal utan tablå): ingen guide och
   inget arkivfönster visar `StatePanel` med knappen "Matcha EPG" (öppnar matchningen direkt) i
   stället för en grå textrad utan väg vidare, och ett läsfel visar ett felläge med "Försök igen"
