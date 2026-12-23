@@ -95,7 +95,7 @@ suspend fun loadAppDiagnostics(
     val playlists = activeProfileSources(settings, sourceDao).first().sources
     val guides = epgStore.getAll()
     val rows = playlists.map { src ->
-        val channels = runCatching { channelDao.countForSourceOnce(src.id) }.getOrDefault(0)
+        val channels = tv.own.owntv.core.coroutines.runCatchingCancellable { channelDao.countForSourceOnce(src.id) }.getOrDefault(0)
         SourceDiagnostic(src.name, guide = false, playlistHealth(src.lastSyncAt, src.syncLive, channels), channels)
     } + guides.map { SourceDiagnostic(it.name, guide = true, guideHealth(it.lastSyncAt, it.lastError), null) }
     AppDiagnosticsData(latestGuideSync(guides), rows)

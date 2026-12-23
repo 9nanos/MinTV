@@ -16,7 +16,7 @@
   <string name="mintv_hide_channel">Hide this logical channel</string>
   <string name="mintv_all_movies">All movies / search</string>
   <string name="mintv_all_series">All series / search</string>
-  <string name="mintv_discovery_fallback">Some discovery data is unavailable. Your full library is still available.</string>
+  <string name="mintv_discovery_fallback">Film info is missing right now. Everything in your library still plays.</string>
   <string name="mintv_discovery_empty">Discovery rows appear when your library contains qualifying titles. Open the full library to browse or search.</string>
   <string name="mintv_top_available_movies">Top 10 among my movies</string>
   <string name="mintv_top_available_series">Top 10 among my series</string>

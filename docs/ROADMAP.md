@@ -106,6 +106,16 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`ReserveStreamSwitcher(player = ExoPlayer eller mpv)`). Kommer strömmen under 75 % av sin bitrate
   provas en lättare version först, närmaste steg ned (4K → FHD → HD → SD), eftersom ingen buffert
   hjälper då (`ReserveStream.lighterFirst`, `StallCauses.starved`).
+- [ ] **B32 (P1)** Smart buffert för live-TV: en kanal som hackar upprepade gånger för att
+  leverantören skickar ojämnt får 5 s, sedan 10 s förbuffring från nästa inställning, och appen minns
+  det per kanal (krymper ett steg efter 6 timmar utan hack). Ingen reserv när strömmen kommer under sin
+  bitrate. En kanal som ExoPlayer på boxen inte hinner med (tappar bildrutor) startar på mpv i 7 dagar.
+  Friska kanaler har ingen förbuffring och zappar som förut. Användarens eget val gäller alltid.
+  Core #218 (`SteadyBuffer`, `LiveRouting`), pinnen 6bab1cf; kvar: kontroll på tv.
+- [x] **B34 (P2)** `runCatching` fångar allt, även avbrottet som skickas när man lämnar en skärm. Runt
+  ett avbrytbart anrop (databas, flödets `first()`, `delay`) fortsatte arbetet då ändå: inaktuella
+  resultat skrevs och fokus flyttades på en skärm som inte fanns. 22 ställen använder nu
+  `runCatchingCancellable`; vakt-test `RunCatchingCancellationGuardTest`.
 
 ## Spår C – Funktioner
 
@@ -207,6 +217,11 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   Del 1 (#62): `remoteOnlyJourneyKeepsFocusOnEveryMainTab` går igenom alla sex
   flikar med bara D-pad och Tillbaka och larmar om fokus försvinner, hamnar på fel
   flik eller om Tillbaka kräver mer än ett tryck. Kvar: dialoger och undersidor.
+  Del 4 (#223): resorna `series-onair-1080p` och `ask-mintv-1080p` (seriesidans
+  tablåknapp → fokus på kanalen i TV-fliken; Sök → film → Tillbaka till Sök).
+  Lagsidan-resan (`lagsidan-remote-1080p`) lyftes ut ur #223 eftersom det först var oklart
+  om felet låg i testet eller appen. Orsaken visade sig vara testdatan (kanalens id krockade
+  med fixturens kanaler); rättningen läggs i en egen PR efter pausen.
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
   Del 1 klar 2026-12-21: `XmltvParserReadsTest` (14 tester) kör Cores riktiga XMLTV-läsare på

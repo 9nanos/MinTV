@@ -130,7 +130,7 @@ private fun BulkRuleBuilderDialog(session: BulkRenameSession) {
     val rowFocusers = remember(draft.size) { List(draft.size) { FocusRequester() } }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(60)
-        runCatching { (rowFocusers.firstOrNull() ?: addRuleFocus).requestFocus() }
+        tv.own.owntv.core.coroutines.runCatchingCancellable { (rowFocusers.firstOrNull() ?: addRuleFocus).requestFocus() }
     }
     // Adding/deleting a rule disposes and rebuilds row focus nodes. Hand focus to the new row or the
     // Add button explicitly instead of relying on spatial fallback through a full-screen scrim.

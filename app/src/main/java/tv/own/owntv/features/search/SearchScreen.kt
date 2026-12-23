@@ -121,6 +121,27 @@ private fun SearchIntent.displayLabel(): String = stringResource(
     },
 )
 
+/** A wish part's button text (F7d): "Filmer", "Komedi", "1990–1999", "Betyg 7+", "Svenska", "Korta", a name. */
+@Composable
+private fun wishLabel(w: AskQuery, part: AskPart): String {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    return when (part) {
+        AskPart.KIND -> stringResource(if (w.kind == AskQuery.Kind.SERIES) R.string.common_nav_series else R.string.common_nav_movies)
+        AskPart.GENRE -> w.genres.toList().let { it.getOrNull(1) ?: it.first() }
+        AskPart.YEARS -> {
+            val from = w.yearFrom ?: 0
+            val to = w.yearTo
+            if (to == null) stringResource(R.string.mintv_wish_from_year, localizedInteger(from, grouping = false))
+            else if (to == from) localizedInteger(from, grouping = false)
+            else stringResource(R.string.mintv_wish_years, localizedInteger(from, grouping = false), localizedInteger(to, grouping = false))
+        }
+        AskPart.RATING -> stringResource(R.string.mintv_wish_rating, localizedInteger(w.minRating?.toInt() ?: 0))
+        AskPart.LANGUAGE -> java.util.Locale(w.language.orEmpty()).getDisplayLanguage(locale).replaceFirstChar { it.titlecase(locale) }
+        AskPart.SHORT -> stringResource(R.string.mintv_wish_short)
+        AskPart.PERSON -> w.person.orEmpty()
+    }
+}
+
 @Composable
 private fun SearchKind.label(): String = stringResource(
     when (this) {
@@ -186,6 +207,8 @@ fun SearchScreen(
     val recent by vm.recentSearches.collectAsStateWithLifecycle()
     val popular by vm.popularChannels.collectAsStateWithLifecycle()
     val kinds by vm.kinds.collectAsStateWithLifecycle()
+    val wish by vm.wish.collectAsStateWithLifecycle()
+    val wishOff by vm.wishOff.collectAsStateWithLifecycle()
     val marks by vm.playlistMarks.collectAsStateWithLifecycle()
     val categoryNames by vm.categoryNames.collectAsStateWithLifecycle()
     val focusedMeta by vm.focusedMeta.collectAsStateWithLifecycle()
@@ -296,10 +319,18 @@ fun SearchScreen(
         val picked = recentPicked ?: return@LaunchedEffect
         if (query != picked) { recentPicked = null; return@LaunchedEffect }
         if (firstResult == null) return@LaunchedEffect
-        recentPicked = null
-        if (!fieldHasFocus) return@LaunchedEffect
-        withFrameNanos { }
-        runCatching { requesterFor(firstResult).requestFocus() }
+        if (!fieldHasFocus) { recentPicked = null; return@LaunchedEffect }
+        // The first answer known may be a stale one, or its row not drawn yet: try for a few frames, and keep
+        // the pick until focus lands, so the next answer list (when the search settles) tries again. The
+        // user moving on (focus leaves the field) or typing (the query changes) drops it.
+        repeat(RECENT_FOCUS_FRAMES) {
+            withFrameNanos { }
+            if (!fieldHasFocus) { recentPicked = null; return@LaunchedEffect }
+            if (runCatching { requesterFor(firstResult).requestFocus() }.getOrDefault(false)) {
+                recentPicked = null
+                return@LaunchedEffect
+            }
+        }
     }
     // An intent's list replaces the launcher under the cursor: land on its first row.
     LaunchedEffect(intent, entries.isNotEmpty()) {
@@ -424,6 +455,14 @@ fun SearchScreen(
                             .focusRequester(filterFocus.getValue(k))
                             .onFocusChanged { if (it.isFocused) filterFocused = k else if (filterFocused == k) filterFocused = null },
                     )
+                }
+                // F7d: how Fråga MinTV read the wish, one button per part; OK turns a part off or on again.
+                wish?.let { w ->
+                    Spacer(Modifier.width(24.mpx))
+                    w.parts().forEach { part ->
+                        StageTab(label = wishLabel(w, part), count = "", selected = part !in wishOff,
+                            onClick = { vm.toggleWishPart(part) }, modifier = Modifier.testTag("search-wish-part-${part.name}"))
+                    }
                 }
             }
         }
@@ -734,9 +773,9 @@ private fun PosterPanel(info: VodTitleInfo, series: Boolean, modifier: Modifier 
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .drawBehind { drawBoxShadow(videoShadow, 80.mpx.toPx(), videoR.toPx(), dy = 30.mpx.toPx()) }
+                .then(if (tv.own.owntv.ui.theme.SolidPage.ENABLED) Modifier else Modifier.drawBehind { drawBoxShadow(videoShadow, 80.mpx.toPx(), videoR.toPx(), dy = 30.mpx.toPx()) })
                 .clip(RoundedCornerShape(videoR))
-                .background(Color.Black),
+                .background(if (tv.own.owntv.ui.theme.SolidPage.ENABLED) tv.own.owntv.features.home.MinTvCard else Color.Black),
         ) {
             val frameH = maxHeight
             val posterUrl = info.posterUrl
@@ -746,8 +785,11 @@ private fun PosterPanel(info: VodTitleInfo, series: Boolean, modifier: Modifier 
                     alignment = BiasAlignment(0f, -0.4f), modifier = Modifier.fillMaxSize(),
                 )
             } else if (!posterUrl.isNullOrBlank()) {
-                BlurredPoster(url = posterUrl, modifier = Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
+                // Min TV: the sharp poster on the plain card; no blurred copy behind it (Chromecast budget, no haze).
+                if (!tv.own.owntv.ui.theme.SolidPage.ENABLED) {
+                    BlurredPoster(url = posterUrl, modifier = Modifier.fillMaxSize())
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
+                }
                 AsyncImage(
                     model = posterUrl, contentDescription = null, contentScale = ContentScale.Fit,
                     modifier = Modifier.align(Alignment.TopEnd).padding(end = 40.mpx, top = 36.mpx).height(frameH - 72.mpx).clip(RoundedCornerShape(14.mpx)),
@@ -916,3 +958,6 @@ private fun NothingFound(title: String, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** Frames a picked recent search waits for its first answer's row to be drawn (about half a second). */
+private const val RECENT_FOCUS_FRAMES = 30

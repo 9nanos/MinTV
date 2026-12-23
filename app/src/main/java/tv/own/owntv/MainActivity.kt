@@ -247,7 +247,7 @@ open class MainActivity : ComponentActivity() {
     private fun traceStartupReads() {
         android.os.Looper.myQueue().addIdleHandler { Perf.stamp("main-idle"); false }
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            runCatching {
+            tv.own.owntv.core.coroutines.runCatchingCancellable {
                 get<tv.own.owntv.core.settings.SettingsRepository>().activeProfileId.first()
                 Perf.stamp("profile-id-read-io")
                 get<tv.own.owntv.core.database.dao.ProfileDao>().getAllOnce()

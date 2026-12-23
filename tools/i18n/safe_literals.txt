@@ -1263,7 +1263,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/live/LiveStage.kt	tnum
 2	technical	app/src/main/java/tv/own/owntv/features/live/LiveStage.kt	·
 1	technical	app/src/main/java/tv/own/owntv/features/live/LiveStage.kt	· $left
-7	empty	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	\0
+8	empty	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	\0
 1	sql	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	"$it"
 1	technical	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	#$it
 1	sql	app/src/main/java/tv/own/owntv/features/live/LiveViewModel.kt	AND
@@ -1718,8 +1718,9 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	swe
 1	protocol	app/src/main/java/tv/own/owntv/features/search/AskReader.kt	tv
 7	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	\0
-1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	$series $it
+2	preference-key	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	$series $it
 2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:$id
+1	preference-key	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:${known.id}
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:${part.first.id}
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	%$it%
 1	regex	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	(?i)[\\s-]*(collection|samlingen|samling|filmsamling|kollektion|filmerna)$
@@ -1738,13 +1739,14 @@
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	backdrop
 2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	c
 3	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	c$id
+2	preference-key	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	c${collection.id}
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	collection
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	film
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	filmerna
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	films
 4	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	id
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m
-3	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m$tmdbId
+4	preference-key	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m$tmdbId
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	m${part.second.tmdbId}
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	mintv_film_series
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	movie
@@ -1765,12 +1767,48 @@
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	title
 2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	w342
 3	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	year
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	A View to a Kill
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Casino Royale
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Diamonds Are Forever
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Die Another Day
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Dr. No
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	For Your Eyes Only
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	From Russia with Love
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	GoldenEye
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Goldfinger
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Harry Potter Collection
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Harry Potter and the Chamber of Secrets
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Harry Potter and the Deathly Hallows: Part 1
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Harry Potter and the Deathly Hallows: Part 2
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Harry Potter and the Goblet of Fire
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Harry Potter and the Half-Blood Prince
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Harry Potter and the Order of the Phoenix
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Harry Potter and the Philosopher's Stone
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Harry Potter and the Prisoner of Azkaban
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	James Bond Collection
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Licence to Kill
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Live and Let Die
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Mission: Impossible
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Mission: Impossible - Dead Reckoning Part One
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Mission: Impossible - Fallout
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Mission: Impossible - Ghost Protocol
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Mission: Impossible - Rogue Nation
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Mission: Impossible Collection
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Mission: Impossible II
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Mission: Impossible III
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Moonraker
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	No Time to Die
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Octopussy
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	On Her Majesty's Secret Service
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Quantum of Solace
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Skyfall
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Spectre
 1	technical	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchFieldRow.kt	search-field
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	Search read failed: $what
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	SearchViewModel
-3	empty	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	\0
+4	empty	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	,
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	all-channels
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	c${row.channel.id}
@@ -1786,6 +1824,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	search-recent
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	search-row-${e.key}
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	search-wish-${s.item.type}-${s.item.tmdbId}
+1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	search-wish-part-${part.name}
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	▲
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	★
 2	empty	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	\0
@@ -2989,12 +3028,14 @@
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	position: $reportPosition${reportDuration?.let { " / $it" }.orEmpty()}
 3	empty	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	\0
 2	technical	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	?
+1	protocol	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	OK
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	tuneCaret
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	tuneCaretAlpha
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHudControls.kt	liveDot
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHudControls.kt	liveDotAlpha
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHudControls.kt	toolPadding
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHudDialogs.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/player/PlayerHudDialogs.kt	player-levelling
 1	technical	app/src/main/java/tv/own/owntv/player/RecordingBadge.kt	rec
 1	technical	app/src/main/java/tv/own/owntv/player/RecordingBadge.kt	recPulse
 1	log	app/src/main/java/tv/own/owntv/player/StallCause.kt	StallCause
@@ -3030,3 +3071,14 @@
 1	technical	app/src/main/java/tv/own/owntv/ui/theme/Glass.kt	glassPosition
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/OwnTVColors.kt	\0
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/Theme.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Living Daylights
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings Collection
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Fellowship of the Ring
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Return of the King
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Two Towers
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Man with the Golden Gun
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Spy Who Loved Me
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The World Is Not Enough
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Thunderball
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Tomorrow Never Dies
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	You Only Live Twice

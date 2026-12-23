@@ -259,13 +259,31 @@ class SearchViewModel internal constructor(
     /** F7b: which results answer a wish of two or more parts, so Search can head them "Fråga MinTV". */
     internal val asked: StateFlow<AskedIds?> = _asked.asStateFlow()
 
+    /**
+     * F7d: how the wish was read, as buttons above the answers. OK on one turns that part off (and on
+     * again), and the answers are read again without it. A new query starts with every part on.
+     */
+    private val _wish = MutableStateFlow<AskQuery?>(null)
+    internal val wish: StateFlow<AskQuery?> = _wish.asStateFlow()
+    private val _wishOff = MutableStateFlow<Set<AskPart>>(emptySet())
+    internal val wishOff: StateFlow<Set<AskPart>> = _wishOff.asStateFlow()
+    @Volatile private var wishFor: String? = null
+    internal fun toggleWishPart(part: AskPart) {
+        _wishOff.update { if (part in it) it - part else it + part }
+        retrySearch()
+    }
+
     private suspend fun withAsked(found: SearchResults, pid: Long, q: String): SearchResults {
         _asked.value = null
-        val ask = AskMinTv.parse(q) ?: return found
+        if (q != wishFor) { wishFor = q; _wishOff.value = emptySet() }
+        val parsed = AskMinTv.parse(q)
+        // Buttons only for a real wish: two parts or more, so "komedi" alone stays a plain search.
+        _wish.value = parsed?.takeIf { it.parts().size >= 2 }
+        val ask = parsed?.without(_wishOff.value)?.takeIf { it.signals >= 1 } ?: return found
         val answer = try { askReader.ask(pid, ctx.value, ask) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (_: Exception) { return found }
-        val lead = ask.signals >= 2
+        val lead = parsed.signals >= 2
         if (lead && (answer.movies.isNotEmpty() || answer.series.isNotEmpty())) {
             _asked.value = AskedIds(answer.movies.mapTo(HashSet()) { it.id }, answer.series.mapTo(HashSet()) { it.id })
         }
@@ -329,7 +347,7 @@ class SearchViewModel internal constructor(
 
     private suspend fun lensed(results: SearchResults): SearchResults {
         // C14b Profilens lins: each title's copy in the profile's languages comes first.
-        val lens = runCatching {
+        val lens = tv.own.owntv.core.coroutines.runCatchingCancellable {
             tv.own.owntv.features.discovery.CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first())
         }.getOrDefault(tv.own.owntv.features.discovery.CopyLens.NONE)
         return results.copy(

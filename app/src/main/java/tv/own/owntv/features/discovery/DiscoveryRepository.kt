@@ -106,7 +106,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                 cust.categoryNames[CustomizeKeys.category(cat)] ?: cat.name, sourceNames[cat.sourceId].orEmpty(), index,
                 pinned = CustomizeKeys.category(cat) in explicitOrder) }.toMap()
         // C14 Profilens lins: the copy in this profile's languages leads its title's variants.
-        val lens = runCatching { CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first()) }
+        val lens = tv.own.owntv.core.coroutines.runCatchingCancellable { CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first()) }
             .getOrDefault(CopyLens.NONE)
         val folderCollector = ProviderFolderCollector(folders, lens)
         // Min TV 0.21: the profile's own Favourites and Recently watched as the first rows of the Film/Serier

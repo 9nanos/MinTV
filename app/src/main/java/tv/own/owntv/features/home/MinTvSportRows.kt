@@ -293,7 +293,7 @@ internal fun gamesOnAt(games: List<TeamBroadcast>, at: Long): List<TeamBroadcast
 private suspend fun sportsProgrammes(epgDao: tv.own.owntv.core.database.dao.EpgDao, channels: List<ChannelEntity>, from: Long, to: Long,
     keyOf: (ChannelEntity) -> String?) =
     channels.take(12).mapNotNull(keyOf).distinct()
-        .flatMap { key -> runCatching { epgDao.upcoming(key, from, 600).first() }.getOrDefault(emptyList()) }
+        .flatMap { key -> tv.own.owntv.core.coroutines.runCatchingCancellable { epgDao.upcoming(key, from, 600).first() }.getOrDefault(emptyList()) }
         .filter { it.startMs < to }
 
 /** The latest stop in the stored guide of the first live sports channels (each read up to 600 rows ahead). */
@@ -301,7 +301,7 @@ private suspend fun guideEnd(epgDao: tv.own.owntv.core.database.dao.EpgDao, chan
     keyOf: (ChannelEntity) -> String?): Long? {
     val at = System.currentTimeMillis()
     return channels.take(6).mapNotNull(keyOf).distinct()
-        .mapNotNull { key -> runCatching { epgDao.upcoming(key, at, 600).first().lastOrNull()?.stopMs }.getOrNull() }
+        .mapNotNull { key -> tv.own.owntv.core.coroutines.runCatchingCancellable { epgDao.upcoming(key, at, 600).first().lastOrNull()?.stopMs }.getOrNull() }
         .maxOrNull()
 }
 

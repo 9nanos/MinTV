@@ -96,4 +96,18 @@ class AskMinTvTest {
         // A lower-case name is not read as a person, and alone it carries no wish.
         assertNull(AskMinTv.parse("med brad pitt"))
     }
+
+    /** F7d: the wish's parts are buttons; one turned off leaves the rest of the wish as it was. */
+    @Test fun aWishsPartsCanBeTurnedOffOneByOne() {
+        val q = AskMinTv.parse("svensk komedi från 90-talet")!!
+        assertEquals(listOf(AskPart.GENRE, AskPart.YEARS, AskPart.LANGUAGE), q.parts())
+        val noYears = q.without(setOf(AskPart.YEARS))
+        assertNull(noYears.yearFrom)
+        assertNull(noYears.yearTo)
+        assertEquals(q.genres, noYears.genres)
+        assertEquals(q.language, noYears.language)
+        assertEquals(2, noYears.signals)
+        assertEquals(0, q.without(q.parts().toSet()).signals)
+        assertEquals(q, q.without(emptySet()))
+    }
 }
