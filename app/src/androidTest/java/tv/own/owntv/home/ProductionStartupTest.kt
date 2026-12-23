@@ -1,5 +1,7 @@
 package tv.own.owntv.home
 
+import androidx.room.execSQL
+import androidx.room.useWriterConnection
 import android.content.Context
 import android.content.Intent
 import android.view.KeyEvent
@@ -272,7 +274,7 @@ class ProductionStartupTest {
             settings.setMetadataServerUrl("")
             server.close()
             serving.join(2_000)
-            db.openHelper.writableDatabase.execSQL("DELETE FROM movies WHERE id IN (${films.joinToString(",") { it.id.toString() }})")
+            db.useWriterConnection { it.execSQL("DELETE FROM movies WHERE id IN (${films.joinToString(",") { film -> film.id.toString() }})") }
         }
     }
 
