@@ -18,4 +18,6 @@
   <string name="state_guide_channels_failed_title">Guide channels could not be read</string>
   <string name="state_guide_channels_failed_body">Your guides are still there. Try again, or restart the app if it happens again.</string>
   <string name="state_guide_channel_search_empty_body">The search looks in every guide you have added. Clear it to see all guide channels.</string>
+  <string name="state_playlist_guides_failed_title">The playlists\' guides couldn\'t be read</string>
+  <string name="state_playlist_guides_failed_body">Your playlists and guides are still there. Try again, or restart the app if it happens again.</string>
 </resources>
