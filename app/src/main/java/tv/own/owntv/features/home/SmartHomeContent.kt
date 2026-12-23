@@ -67,7 +67,7 @@ internal fun SmartHomeContent(snapshot: SmartHomeSnapshot?, guide: HomeGuideStat
     val favoritesRail = rememberLazyListState()
     val favoriteFocus = rememberSaveable(profile, saver = RowFocusMemory.Saver) { RowFocusMemory(null) }
     val entryFavorite = favoriteFocus.entry?.takeIf { key -> favorites.any { it.key == key } } ?: favorites.firstOrNull()?.key
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("SmartHomeContent")
     var movement by remember(profile) { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var pendingSection by remember(profile) { mutableIntStateOf(0) }
     DisposableEffect(profile) { onDispose { movement?.cancel() } }

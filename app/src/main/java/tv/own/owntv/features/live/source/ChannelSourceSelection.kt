@@ -21,7 +21,7 @@ private data class PickerSession(val identity: String, val owner: Long, val open
 @Composable
 internal fun rememberChannelSourceSelection(store: SwedishChannelStore, db: OwnTVDatabase, vm: LiveViewModel,
     profile: Long, sources: List<Long>, onPlay: (ChannelEntity, String) -> Unit, onClosed: () -> Unit): ChannelSourceActions {
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("ChannelSourceSelection")
     val access by vm.swedishRowContext.collectAsStateWithLifecycle()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     val currentProfile by rememberUpdatedState(profile)

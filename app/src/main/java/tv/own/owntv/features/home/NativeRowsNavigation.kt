@@ -33,7 +33,7 @@ internal fun rememberNativeRowsNavigation(rows: List<NativeRow>, profile: Long?,
     onEntry: ((() -> Boolean)?) -> Unit, onHeader: () -> Unit): NativeRowsNavigation {
     val list = rememberLazyListState()
     val rails = rows.filter { it.horizontalRail }.associate { row -> row.id to key(row.id) { rememberLazyListState() } }
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("NativeRowsNavigation")
     val targets = remember(profile, first) { mutableMapOf<String, FocusRequester>() }
     var selected by rememberSaveable(profile) { mutableStateOf<String?>(null) }
     var column by rememberSaveable(profile) { mutableIntStateOf(0) }

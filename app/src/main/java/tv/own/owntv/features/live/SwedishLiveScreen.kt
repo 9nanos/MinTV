@@ -49,7 +49,7 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     val db: OwnTVDatabase = koinInject()
     val context by vm.homeLibraryContext.collectAsStateWithLifecycle()
     val profile = context.first
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("SwedishLiveScreen")
     val pendingSourcePress = remember(profile) { SourcePressCancellation() }
     var choices by remember(profile) { mutableStateOf(SwedishChoices()) }
     var library by remember(profile) { mutableStateOf(SwedishLibrary(emptyList())) }
