@@ -195,14 +195,29 @@ private fun PlaylistEpgPicker(
     onPick: (EpgSourcesViewModel.PlaylistEpg) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val options by produceState<List<EpgSourcesViewModel.PlaylistEpg>?>(initialValue = null) { value = runCatching { load() }.getOrDefault(emptyList()) }
+    // E1d: a failed read is its own state with "Try again", not "no playlist has a guide"; bumping this reloads.
+    var attempt by remember { mutableStateOf(0) }
+    var readFailed by remember { mutableStateOf(false) }
+    val options by produceState<List<EpgSourcesViewModel.PlaylistEpg>?>(initialValue = null, attempt) {
+        // A retry keeps the error panel (and focus on its button) up until the new read answers.
+        val read = readPlaylistGuides(load)
+        readFailed = read == null
+        value = read ?: emptyList()
+    }
     // A list picked from: in the page's panel, a Stage popup elsewhere.
     val list: @Composable () -> Unit = {
         val firstFocus = remember { FocusRequester() }
-        LaunchedEffect(options) { if (!options.isNullOrEmpty()) { kotlinx.coroutines.delay(60); runCatching { firstFocus.requestFocus() } } }
+        LaunchedEffect(options, readFailed) { if (!options.isNullOrEmpty() || (options != null && readFailed)) { kotlinx.coroutines.delay(60); runCatching { firstFocus.requestFocus() } } }
         val opts = options
         when {
             opts == null -> Box(Modifier.fillMaxWidth().height(80.mpx), contentAlignment = Alignment.Center) { OwnTVSpinner(sizeDp = 28) }
+            opts.isEmpty() && readFailed -> tv.own.owntv.ui.components.StatePanel(
+                title = stringResource(R.string.state_playlist_guides_failed_title),
+                kind = tv.own.owntv.ui.components.StateKind.ERROR,
+                body = stringResource(R.string.state_playlist_guides_failed_body),
+                action = tv.own.owntv.ui.components.StateAction(stringResource(R.string.state_retry), onClick = { attempt++ }),
+                actionFocus = firstFocus,
+            )
             opts.isEmpty() -> Text(stringResource(R.string.settings_epg_sources_none_playlist), style = tv.own.owntv.ui.theme.stageText(18, 500), color = tv.own.owntv.ui.theme.StageColors.Muted)
             else -> Column(Modifier.trapAllFocusExit().focusGroup()) {
                 opts.forEach { opt ->
@@ -219,4 +234,17 @@ private fun PlaylistEpgPicker(
     }
     if (panelEditor(onDismiss) { list() }) return
     tv.own.owntv.ui.stage.StagePopup(onDismiss = onDismiss, title = stringResource(R.string.settings_epg_sources_fill_playlist)) { list() }
+}
+
+/**
+ * E1d: reads the playlists whose guide can fill the form. Null when the read failed, so the picker can say so
+ * and offer "Try again" instead of claiming no playlist has a guide. Cancellation (the picker closed) still
+ * stops the read.
+ */
+internal suspend fun <T> readPlaylistGuides(load: suspend () -> List<T>): List<T>? = try {
+    load()
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
 }

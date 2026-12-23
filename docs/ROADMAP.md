@@ -234,8 +234,11 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   till tre knappar: designfråga) och kategoritomläget i Film & serier (bara efter ägarens ord).
   Kanalsökningen (del 1), EPG-matchningen (del 2) och arkivet (del 3) är klara.
 - [ ] **E1d (P2)** Fler dialoger som läser med `runCatching { … }.getOrDefault(emptyList())` visar
-  ett läsfel som en tom lista (och slukar avbrott). Gå igenom `features/` efter mönstret och ge
-  dem samma felläge med "Försök igen" som arkivet och EPG-matchningen.
+  ett läsfel som en tom lista (och slukar avbrott). Del 1 (spellistornas guider) är klar. Kvar:
+  befintliga spellistor i installationsguiden (`SetupWizard`, steget Lägg till innehåll: ett läsfel
+  döljer kortet "Befintliga"), kanalhistoriken i spelaren (`OwnTVShell.historyEntries`) och
+  undertextvalet i snabbmenyerna för Film och Serier (bara efter ägarens ord). Övriga träffar är
+  bakgrundsläsningar utan dialog (Hem, sport, önskelistor) och lämnas.
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
@@ -390,6 +393,10 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **E1d del 1 (P2)** Inställningar › EPG-källor › "Fyll i från spellista": ett läsfel visar ett
+  felläge med "Försök igen" (fokus på knappen) i stället för "Ingen av dina spellistor tillhandahåller en EPG-webbadress", och att
+  stänga väljaren avbryter läsningen (förut slukade `runCatching` både fel och avbrott).
+  `readPlaylistGuides`, test `PlaylistGuidesReadTest`. PR #NNN, 2026-12-23.
 - [x] **E1c del 3 (P2)** Arkivet (Kanaler › Arkiv för en kanal utan tablå): ingen guide och
   inget arkivfönster visar `StatePanel` med knappen "Matcha EPG" (öppnar matchningen direkt) i
   stället för en grå textrad utan väg vidare, och ett läsfel visar ett felläge med "Försök igen"

@@ -21,4 +21,6 @@
   <string name="state_archive_failed_title">The archive could not be read</string>
   <string name="state_archive_failed_body">The channel and its archive are still there. Try again, or restart the app if it happens again.</string>
   <string name="state_archive_empty_title">Nothing in the archive to show</string>
+  <string name="state_playlist_guides_failed_title">Playlist guides could not be read</string>
+  <string name="state_playlist_guides_failed_body">Your playlists are still there. Try again, or restart the app if it happens again.</string>
 </resources>

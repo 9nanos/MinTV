@@ -20,4 +20,6 @@
   <string name="state_archive_failed_title">Arkivet kunde inte läsas</string>
   <string name="state_archive_failed_body">Kanalen och dess arkiv finns kvar. Försök igen, eller starta om appen om det händer igen.</string>
   <string name="state_archive_empty_title">Inget i arkivet att visa</string>
+  <string name="state_playlist_guides_failed_title">Spellistornas guider kunde inte läsas</string>
+  <string name="state_playlist_guides_failed_body">Dina spellistor finns kvar. Försök igen, eller starta om appen om det händer igen.</string>
 </resources>
