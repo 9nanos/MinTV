@@ -165,7 +165,10 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).gradientWash(vertical = true, 0.2f to Color.Transparent, 0.8f to page))
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).gradientWash(vertical = false, 0f to page.copy(alpha = 0.85f), 0.6f to Color.Transparent))
             Column(
-                Modifier.fillMaxSize().focusRequester(focus).onFocusChanged { pageFocused = it.isFocused }.onKeyEvent(onKey).focusable().verticalScroll(scroll)
+                // A sparse page with Play has nothing to scroll: Play and Back are the only focus targets (not
+                // nested in a focusable page, which kept Play from taking the first focus).
+                (if (sparse && onPlay != null) Modifier.fillMaxSize()
+                else Modifier.fillMaxSize().focusRequester(focus).onFocusChanged { pageFocused = it.isFocused }.onKeyEvent(onKey).focusable().verticalScroll(scroll))
                     .padding(start = 120.mpx, end = 120.mpx, top = if (details.backdropUrl.isNullOrBlank()) 64.mpx else 200.mpx, bottom = if (onPlay != null) 160.mpx else 80.mpx),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(36.mpx), verticalAlignment = Alignment.Bottom) {

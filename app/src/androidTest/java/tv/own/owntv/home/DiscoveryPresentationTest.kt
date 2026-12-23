@@ -155,6 +155,8 @@ class DiscoveryPresentationTest {
         }}
         compose.waitForIdle();Thread.sleep(300);compose.waitForIdle()
         val play=compose.onNodeWithTag("details-play")
+        // The popup window may take focus a few frames late; the page asks again until Play holds it.
+        runCatching{compose.waitUntil(2_000){runCatching{play.assertIsFocused()}.isSuccess}}
         play.assertIsFocused()
         val screen=InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.heightPixels
         assertTrue("Play under the title",play.fetchSemanticsNode().boundsInWindow.top<screen/2f)
