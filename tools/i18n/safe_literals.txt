@@ -2944,6 +2944,12 @@
 1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	process-requested
 1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	process-start
 1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	providers-start
+1	protocol	app/src/main/java/tv/own/owntv/perf/ShaderWarmup.kt	MinTV 12:34
+1	protocol	app/src/main/java/tv/own/owntv/perf/ShaderWarmup.kt	com.android.opengl.shaders_cache
+1	protocol	app/src/main/java/tv/own/owntv/perf/ShaderWarmup.kt	com.android.skia.shaders_cache
+1	protocol	app/src/main/java/tv/own/owntv/perf/ShaderWarmup.kt	shader-warmup
+1	protocol	app/src/main/java/tv/own/owntv/perf/ShaderWarmup.kt	shader-warmup-drawn
+1	protocol	app/src/main/java/tv/own/owntv/perf/ShaderWarmup.kt	shader-warmup-start
 2	empty	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	eq
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	eqBar$i

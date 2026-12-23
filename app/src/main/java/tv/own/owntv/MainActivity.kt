@@ -282,6 +282,9 @@ open class MainActivity : ComponentActivity() {
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         Perf.stamp("activity-created")
+        // A2g part 2: with no saved shader cache, let the RenderThread compile Home's first programs now,
+        // offscreen, while the main thread still has Home to build.
+        tv.own.owntv.perf.ShaderWarmup.startIfNeeded(this)
         tv.own.owntv.perf.FirstFrameTimeline.install(this)
         tv.own.owntv.perf.MainLooperTrace.startIfRequested(this)
         tv.own.owntv.features.pip.PictureInPictureWindow.attach(this, get())
