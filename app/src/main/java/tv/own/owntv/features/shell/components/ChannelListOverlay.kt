@@ -32,6 +32,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -102,6 +103,7 @@ fun ChannelListOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .testTag(if (alignEnd) "player-history-list" else "player-channel-list")
             // Darken only the side the sheet is on, so the picture stays visible beside it.
             .gradientWash(
                 vertical = false,

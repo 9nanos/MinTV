@@ -705,7 +705,7 @@ fun PlayerHud(
     ) {
         if (!controlsVisible && !showNextCard) {
             Box(
-                Modifier.fillMaxSize().focusRequester(catchFocus).focusable()
+                Modifier.fillMaxSize().testTag("player-picture").focusRequester(catchFocus).focusable()
                     .onKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key != Key.Back) { controlsVisible = true; true } else false },
             )
         }

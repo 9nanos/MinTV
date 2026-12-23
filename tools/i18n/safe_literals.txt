@@ -2417,6 +2417,8 @@
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/ChannelBrowserOverlay.kt	◀
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/ChannelListOverlay.kt	CH±
 1	log	app/src/main/java/tv/own/owntv/features/shell/components/ChannelListOverlay.kt	ChannelListOverlay
+1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/ChannelListOverlay.kt	player-channel-list
+1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/ChannelListOverlay.kt	player-history-list
 2	technical	app/src/main/java/tv/own/owntv/features/shell/components/ChannelListOverlay.kt	·
 2	technical	app/src/main/java/tv/own/owntv/features/shell/components/ChannelListOverlay.kt	▶
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/ChannelListOverlay.kt	◀
@@ -3144,6 +3146,7 @@
 1	log	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	PlayerHud
 1	log	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	PlayerHud.audio
 1	protocol	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	player-hud-controls
+1	protocol	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	player-picture
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	position: $reportPosition${reportDuration?.let { " / $it" }.orEmpty()}
 3	empty	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	\0
 2	technical	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	?
