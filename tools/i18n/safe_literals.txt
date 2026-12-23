@@ -402,9 +402,12 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningHomeRow.kt	evening-home-$kind
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningHomeRow.kt	evening-home-row
 1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningPlayerCard.kt	player-evening-card
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningSeen.kt	${it.channelKey}$FIELD${it.filmId}$FIELD${it.atMs}
+1	preference-key	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningSeen.kt	mintv_evening_seen
+1	preference-key	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningSeen.kt	seen_$profile
 1	technical	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningTonight.kt	$sourceId:${remoteId ?: name}
 1	technical	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningTonight.kt	${EveningChannelKind.TONIGHT.seedKey}:$profile:$day
-1	technical	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningTonight.kt	${pick.day}$FIELD${pick.seed}$FIELD${pick.keys.joinToString(ITEM.toString())}
+1	protocol	app/src/main/java/tv/own/owntv/features/eveningchannel/EveningTonight.kt	${pick.day}$FIELD${pick.seed}$FIELD${pick.keys.joinToString(ITEM.toString())}$FIELD${pick.reasons.joinToString(ITEM.toString())}
 1	empty	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	\0
 1	log	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Response exceeds source budget
 2	protocol	app/src/main/java/tv/own/owntv/features/home/CompanionHttp.kt	Retry-After

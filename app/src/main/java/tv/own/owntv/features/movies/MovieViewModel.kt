@@ -21,6 +21,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -401,6 +402,11 @@ class MovieViewModel(
 
     /** Kvällens kanal (QA only): the channel session while the player is actually on its film, else null. */
     internal val eveningOnScreen: StateFlow<tv.own.owntv.features.eveningchannel.EveningSession?> = _eveningOnScreen.asStateFlow()
+
+    // Kvällens kanal (QA, part 9): films seen to the end on a channel, per profile. The player's evening
+    // pieces store them (they have a Context; this view model has no room for another dependency).
+    private val _eveningSeen = kotlinx.coroutines.channels.Channel<Pair<Long, tv.own.owntv.features.eveningchannel.SeenFilm>>(capacity = 8)
+    internal val eveningSeen: kotlinx.coroutines.flow.Flow<Pair<Long, tv.own.owntv.features.eveningchannel.SeenFilm>> = _eveningSeen.receiveAsFlow()
 
     init {
         scope.clearWhenSealed(_selectedMovie, sealedCategoryIds) { it.categoryId }
@@ -1032,6 +1038,7 @@ class MovieViewModel(
         var last = -1L
         var still = 0
         var off = 0
+        var joinedAt = -1L
         while (true) {
             val ref = playingRef
             val on = ref != null && ref.movie.id == session.slot.film.id && !player.isLiveContent && playerIsOn(ref)
@@ -1042,9 +1049,15 @@ class MovieViewModel(
             } else {
                 off = 0
                 val pos = player.position.value
+                if (joinedAt < 0) joinedAt = pos
                 still = if (rules.atEnd(player.duration.value, last, pos, player.isPlaying.value, player.buffering.value)) still + 1 else 0
                 last = pos
                 if (still >= rules.END_CHECKS) {
+                    val profile = ref?.profileId
+                    if (profile != null && tv.own.owntv.features.eveningchannel.EveningSeen.countsAsSeen(joinedAt, player.duration.value)) {
+                        val seen = tv.own.owntv.features.eveningchannel.SeenFilm(session.key, session.slot.film.id, System.currentTimeMillis())
+                        _eveningSeen.trySend(profile to seen)
+                    }
                     val next = rules.following(session)
                     if (next == null) { tv.own.owntv.features.eveningchannel.EveningPlayback.end(); return }
                     Log.d(TAG, "evening channel ${session.key}: film ${session.slot.film.id} ended, next ${next.slot.film.id}")

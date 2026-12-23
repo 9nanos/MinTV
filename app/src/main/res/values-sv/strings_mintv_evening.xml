@@ -11,6 +11,7 @@
     <item quantity="one">· %d min kvar</item>
     <item quantity="other">· %d min kvar</item>
   </plurals>
+  <string name="mintv_evening_because">· För att du gillar %1$s</string>
   <string name="mintv_evening_next">Sedan: %1$s</string>
   <string name="mintv_evening_from_start">Se från början</string>
   <string name="mintv_evening_empty_title">Inga kvällskanaler än</string>

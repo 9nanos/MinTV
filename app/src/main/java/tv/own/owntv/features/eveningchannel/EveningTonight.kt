@@ -6,8 +6,11 @@ import java.time.ZoneId
 /** One thing the profile did with a film, and how much it says about taste ([EveningTonight.FAVORITE] and so on). */
 internal data class TasteSignal(val filmId: Long, val categoryId: Long?, val weight: Int)
 
-/** A frozen "Ikväll för dig": the evening-day it was picked for, its seed and its films' stable keys in order. */
-internal data class TonightPick(val day: Long, val seed: Long, val keys: List<String>)
+/**
+ * A frozen "Ikväll för dig": the evening-day it was picked for, its seed, its films' stable keys in order
+ * and (part 9) the categories the pick drew on, strongest first, for the "because you like" line.
+ */
+internal data class TonightPick(val day: Long, val seed: Long, val keys: List<String>, val reasons: List<Long> = emptyList())
 
 /**
  * "Ikväll för dig" (part 7, QA): the films picked for one profile and one evening-day. Pure: no Android,
@@ -113,17 +116,34 @@ internal object EveningTonight {
 
     /** The pick as one stored string. Keys hold no control characters (they are provider ids and titles). */
     fun encode(pick: TonightPick): String =
-        "${pick.day}$FIELD${pick.seed}$FIELD${pick.keys.joinToString(ITEM.toString())}"
+        "${pick.day}$FIELD${pick.seed}$FIELD${pick.keys.joinToString(ITEM.toString())}$FIELD${pick.reasons.joinToString(ITEM.toString())}"
 
     /** The stored pick, or null for nothing stored or anything unreadable (it is then picked again). */
     fun decode(raw: String?): TonightPick? {
         if (raw.isNullOrEmpty()) return null
         val parts = raw.split(FIELD)
-        if (parts.size != 3) return null
+        // Three fields before part 9 (no reasons), four since.
+        if (parts.size != 3 && parts.size != 4) return null
         val day = parts[0].toLongOrNull() ?: return null
         val seed = parts[1].toLongOrNull() ?: return null
         val keys = if (parts[2].isEmpty()) emptyList() else parts[2].split(ITEM)
-        return TonightPick(day, seed, keys)
+        val reasons = parts.getOrNull(3)?.takeIf { it.isNotEmpty() }?.split(ITEM)?.mapNotNull { it.toLongOrNull() }.orEmpty()
+        return TonightPick(day, seed, keys, reasons)
+    }
+
+    /**
+     * [films] with their "because you like" line (part 9): a film whose category is one of the pick's
+     * [reasons] gets that category's shown name ([names] are the provider's, cleaned like titles); any
+     * other film, such as one filled in from the newest additions, gets none.
+     */
+    fun withReasons(films: List<EveningFilm>, reasons: List<Long>, names: Map<Long, String>): List<EveningFilm> {
+        if (reasons.isEmpty()) return films
+        val wanted = reasons.toHashSet()
+        return films.map { film ->
+            val category = film.categoryId?.takeIf { it in wanted } ?: return@map film
+            val name = names[category]?.let(tv.own.owntv.features.metadata.VodTitles::display)?.takeIf { it.isNotBlank() } ?: return@map film
+            film.copy(reason = name)
+        }
     }
 
     /** The stored keys to use on [day], or null when the stored pick is from another day (or there is none). */
