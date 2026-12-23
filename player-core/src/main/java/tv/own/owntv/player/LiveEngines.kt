@@ -169,6 +169,7 @@ class EnginePair(private val exo: LivePreviewEngine, private val mpv: OwnTVPlaye
         contentKey = request.meta.contentKey,
         livePrerollSecsOverride = request.prerollSecs,
         liveBufferOverride = request.liveBuffer,
+        channelKey = request.channelKey,
     )
 
     override fun mpvStop() = mpv.stop()

@@ -129,6 +129,10 @@ class SteadyBuffer(context: Context) {
             return stalled.copy(level = e.level + 1, changedAtMs = nowMs)
         }
 
+        /** mpv's `paused-for-cache` turning on counts as a stall only for a live channel past its opening that had played. */
+        fun mpvRebuffer(pausedNow: Boolean, wasPaused: Boolean, live: Boolean, opening: Boolean, positionMs: Long): Boolean =
+            pausedNow && !wasPaused && live && !opening && positionMs > 0
+
         fun startsOnMpv(e: Entry, nowMs: Long): Boolean =
             e.exoStruggledAtMs > 0L && nowMs - e.exoStruggledAtMs in 0 until ENGINE_LESSON_MS
 

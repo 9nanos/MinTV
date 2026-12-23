@@ -971,7 +971,29 @@ class OwnTVPlayer(
     // was opened with (null = follow the global one). Live only; applied per-load in applyProbeProfile.
     @Volatile private var livePrerollSecs: Int = 0
     @Volatile private var prerollOverrideSecs: Int? = null
-    private fun effectivePrerollSecs(): Int = prerollOverrideSecs ?: livePrerollSecs
+    // A pre-roll the playlist or Settings chose always wins; only with neither does the channel's own
+    // earned reserve apply ([SteadyBuffer]), and a healthy channel has none, so its zap is unchanged.
+    private fun effectivePrerollSecs(): Int = prerollOverrideSecs ?: livePrerollSecs.takeIf { it > 0 } ?: steadyPrerollSecs
+
+    /** Smart buffer on mpv: the tuned live channel's key, the pre-roll it has earned, and whether this tune has held. */
+    private val steadyBuffer by lazy { SteadyBuffer.of(context) }
+    @Volatile private var tunedChannelKey: String? = null
+    @Volatile private var steadyPrerollSecs: Int = 0
+    private var steadyHeldNoted = false
+
+    /** mpv paused to refill its cache on a live channel that was playing: count it towards a reserve. */
+    private fun noteStallForSteadyBuffer() {
+        val key = tunedChannelKey ?: return
+        steadyHeldNoted = false
+        scope.launch {
+            val reading = try { deliveryReading() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+            val declared = reading?.declaredBps
+            val starved = reading != null && declared != null && reading.recentBps < declared * SteadyBuffer.STARVED_SHARE
+            steadyBuffer.onStall(key, System.currentTimeMillis(), starved)?.let {
+                LiveDiagnosticsLog.event("smart buffer (mpv): this channel stalls repeatedly — pre-roll ${it}s from its next tune")
+            }
+        }
+    }
     /** This playlist's Live latency override, or null to follow the global setting. Wrapped because the
      *  override's own value may be null (Balanced) — see [LiveBuffer.Override]. */
     @Volatile private var liveBufferOverride: LiveBuffer.Override? = null
@@ -3050,6 +3072,8 @@ class OwnTVPlayer(
         rewindStartMs: Long? = null,
         /** Per-playlist "Pre-buffer" override in seconds; null follows the global setting. */
         livePrerollSecsOverride: Int? = null,
+        /** The live channel's stable key, for its own earned reserve ([SteadyBuffer]); null for anything else. */
+        channelKey: String? = null,
         /** Per-playlist Live latency override; null follows the global setting. */
         liveBufferOverride: LiveBuffer.Override? = null,
         /** Expiring-URL provider for THIS item (Stalker VOD). See [reconnectUrlProvider]. */
@@ -3073,6 +3097,11 @@ class OwnTVPlayer(
         tunedUserAgent = userAgent?.takeIf { it.isNotBlank() }
         tunedHttpHeaders = httpHeaders
         prerollOverrideSecs = livePrerollSecsOverride
+        val steadyKey = channelKey?.takeIf { isLive }
+        if (tunedChannelKey != steadyKey) steadyBuffer.forgetStalls(tunedChannelKey)
+        tunedChannelKey = steadyKey
+        steadyPrerollSecs = steadyBuffer.prerollSecs(steadyKey)
+        steadyHeldNoted = false
         this.liveBufferOverride = liveBufferOverride
         playlist = emptyList()
         playlistIndex = 0
@@ -3813,7 +3842,14 @@ class OwnTVPlayer(
                         // LivePreviewEngine.HEALTHY_MS, so a channel that dies seconds after every
                         // reconnect still runs out of attempts.
                         stalls = 0
-                        if (item.liveStallReconnects > 0 && health.onProgress(android.os.SystemClock.elapsedRealtime())) {
+                        val heldNow = health.onProgress(android.os.SystemClock.elapsedRealtime())
+                        if (heldNow && !steadyHeldNoted) {
+                            steadyHeldNoted = true
+                            steadyBuffer.onHealthy(tunedChannelKey, System.currentTimeMillis())?.let {
+                                LiveDiagnosticsLog.event("smart buffer (mpv): this channel has held — pre-roll now ${it}s")
+                            }
+                        }
+                        if (item.liveStallReconnects > 0 && heldNow) {
                             android.util.Log.i(TAG, "live playback healthy (mpv, Live) after reconnect — budget reset")
                             item.liveStallReconnects = 0
                         }
@@ -5317,7 +5353,11 @@ class OwnTVPlayer(
                 _isPlaying.value = !value
                 load.pausedAtMs = if (value) android.os.SystemClock.elapsedRealtime() else 0L
             }
-            "paused-for-cache" -> { mpvPausedForCache = value; _buffering.value = value }
+            "paused-for-cache" -> {
+                // A rebuffer of a live channel that was already playing (not its opening): the smart buffer counts it.
+                if (SteadyBuffer.Rule.mpvRebuffer(value, mpvPausedForCache, isLiveContent, load.expectingPlayback, _position.value)) noteStallForSteadyBuffer()
+                mpvPausedForCache = value; _buffering.value = value
+            }
         }
     }
 

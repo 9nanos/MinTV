@@ -7016,6 +7016,8 @@
 9	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	sid
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	simulator
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	slang
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	smart buffer (mpv): this channel has held — pre-roll now ${it}s
+1	log	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	smart buffer (mpv): this channel stalls repeatedly — pre-roll ${it}s from its next tune
 1	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	smpte vc-1
 3	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	speed
 2	technical	player-core/src/main/java/tv/own/owntv/player/OwnTVPlayer.kt	start
