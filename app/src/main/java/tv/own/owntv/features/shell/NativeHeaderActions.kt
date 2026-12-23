@@ -40,7 +40,7 @@ internal fun NativeHeaderActions(epg: EpgViewModel, profile: Long?, guide: () ->
 @Composable
 private fun HeaderAction(icon: OwnTVIcon, label: String, tag: String, action: () -> Unit) {
     StageSurface(action, 12.mpx, Modifier.size(44.mpx).testTag(tag).semantics { contentDescription = label }) { focused ->
-        OwnTVIcon(icon, if (focused) stageAccent.accent else StageColors.Text,
+        tv.own.owntv.ui.components.OwnTVIconRaster(icon, if (focused) stageAccent.accent else StageColors.Text,
             Modifier.size(26.mpx).align(androidx.compose.ui.Alignment.Center))
     }
 }

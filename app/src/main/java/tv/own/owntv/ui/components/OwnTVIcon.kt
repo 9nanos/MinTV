@@ -88,7 +88,14 @@ fun OwnTVIcon(
     modifier: Modifier = Modifier,
     filled: Boolean = false,
 ) {
-    Canvas(modifier = modifier) {
+    Canvas(modifier = modifier) { drawOwnTVIcon(icon, tint, filled) }
+}
+
+/**
+ * The drawing behind [OwnTVIcon], on a [size] square or larger (the shorter side is the 24-unit grid). Shared with
+ * [OwnTVIconRaster], which draws the same thing once into a bitmap (roadmap A2g).
+ */
+internal fun DrawScope.drawOwnTVIcon(icon: OwnTVIcon, tint: Color, filled: Boolean) {
         val s = size.minDimension / 24f // scale: 24-unit grid -> px
         fun p(x: Float, y: Float) = Offset(x * s, y * s)
         val stroke = Stroke(width = 2f * s, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -102,7 +109,7 @@ fun OwnTVIcon(
                     style = if (filled && icon in StageFillable) Fill else Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }
-            return@Canvas
+            return
         }
 
         when (icon) {
@@ -429,8 +436,7 @@ fun OwnTVIcon(
                 drawArc(tint, 55f, 100f, false, p(1.8f, 1.8f), Size(20.4f * s, 20.4f * s), style = stroke)
             }
             else -> Unit // drawn from StagePaths above
-    }
-    }
+        }
 }
 
 private fun triangle(a: Offset, b: Offset, c: Offset): Path = Path().apply {
