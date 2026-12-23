@@ -23,4 +23,6 @@
   <string name="state_archive_empty_title">Nothing in the archive to show</string>
   <string name="state_playlist_guides_failed_title">The playlists\' guides couldn\'t be read</string>
   <string name="state_playlist_guides_failed_body">Your playlists and guides are still there. Try again, or restart the app if it happens again.</string>
+  <string name="state_existing_playlists_failed_title">The other profiles\' playlists couldn\'t be read</string>
+  <string name="state_existing_playlists_failed_body">The playlists are still there. Try again, or add a playlist another way.</string>
 </resources>

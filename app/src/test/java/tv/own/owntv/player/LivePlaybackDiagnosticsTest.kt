@@ -24,6 +24,8 @@ class LivePlaybackDiagnosticsTest {
                     resolve.startCoroutineUninterceptedOrReturn(args!!.last() as Continuation<String?>)
                 }
                 "needsResolve" -> true
+                // Core's smart buffer: no learned lesson for this synthetic channel.
+                "exoCannotKeepUp" -> false
                 "globalPreference" -> tv.own.owntv.core.player.EnginePreference.EXO_FIRST
                 "globalBudgetSecs" -> 0
                 "nowMs" -> testScheduler.currentTime

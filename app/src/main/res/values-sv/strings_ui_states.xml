@@ -22,4 +22,6 @@
   <string name="state_archive_empty_title">Inget i arkivet att visa</string>
   <string name="state_playlist_guides_failed_title">Spellistornas guider kunde inte läsas</string>
   <string name="state_playlist_guides_failed_body">Dina spellistor och guider finns kvar. Försök igen, eller starta om appen om det händer igen.</string>
+  <string name="state_existing_playlists_failed_title">De andra profilernas spellistor kunde inte läsas</string>
+  <string name="state_existing_playlists_failed_body">Spellistorna finns kvar. Försök igen, eller lägg till en spellista på ett annat sätt.</string>
 </resources>
