@@ -141,3 +141,15 @@ ritoperation (FillRect 106 + 41 + 68, AAConvexPath 91, Texture 76, FillRRect
 56, CircularRRect 41, DrawAtlasPath 39, AtlasText 38 ms). Emulatorn får cachemiss
 vid varje kallstart, så den sparar inte shadercachen. En riktig enhet betalar
 det bara vid första starten efter installation eller uppdatering. Se A2g.
+
+### A2g del 1: ikonerna i första bildrutan som bitmappar (2026-12-22, A/B väntar)
+
+Stigarna i Hems första bildruta är fem `OwnTVIcon` (sidhuvudet: REFRESH, EPG,
+SEARCH; Twitch-rutan: HEADPHONES; kanalkortens favoritstjärna). Streckade och
+konkava stigar rastreras i Skias stigatlas (`PathStencilCover` in i atlasen,
+`DrawAtlasPath` ut). De ritas nu via `OwnTVIconRaster`: samma ritkod en gång på
+CPU:n till en bitmapp i ikonens pixelstorlek, cachad per ikon, storlek och färg,
+och sedan som bild (Texture). `tools/performance/summarize-trace.py` skriver nu
+avsnittet `shader_compile on RenderThread` med antal slices, total tid och ett
+program per rad, namngivet efter ritoperationen ovanför (t.ex. `FillRectOp`).
+Jämför det avsnittet mellan A och B i jobbets `trace-summary.txt`.

@@ -58,6 +58,18 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   att stigarna (vektorikoner och egna former: AAConvexPath, DrawAtlasPath,
   PathStencilCover, ~130 ms) ritas som rundade rektanglar eller bitmappar.
   Bekräfta med en Perfetto-spårning på Chromecast först.
+  Del 1 (2026-12-22, A/B väntar): Hems första bildruta ritar fem ikoner som stigar
+  (sidhuvudets REFRESH, EPG och SEARCH, Twitch-rutans HEADPHONES, favoritstjärnan
+  på kanalkorten). De ritas nu en gång på CPU:n till en bitmapp i exakt pixelstorlek
+  (`OwnTVIconRaster`, samma ritkod som `OwnTVIcon`) och sedan som bild, så de
+  använder Texture-programmet i stället för stigprogrammen. Övriga ritningar i
+  första bildrutan är rektanglar, rundade rektanglar (även `drawPath` av en
+  rundad rektangel blir RRect i Skia), text och bilder; `CircleShape` är redan
+  `RoundedCornerShape(50 %)` i Compose. `summarize-trace.py` listar nu varje
+  `shader_compile` per ritoperation. Förväntat i Startup A/B-jobbets
+  trace-sammanfattning: `DrawAtlasPathOp` och `PathStencilCover…` borta ur
+  shader_compile-listan (2 program färre, ~40–130 ms RenderThread). Om
+  `AAConvexPathOp` står kvar kommer den från något annat än ikonerna (del 2).
 
 ## Spår B – Stabilitet
 
@@ -269,10 +281,12 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   som används på alla skärmar. Del 1: `ui/components/StatePanel.kt` (titel 26, brödtext 22,
   meta 20, upp till två knappar, märke för fel/offline) i TV-guiden, Nedladdningar/Inspelningar,
   Mer (favoriter, historik) och Sport-kalendern.
-- [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: arkivets tomläge i programlistan
-  (`LiveScreen`, en text i en dialog som redan har rubrik), undertextpopuperna (`Message`, upp
+- [ ] **E1c (P2)** Resten av tomlägena till `StatePanel`: undertextpopuperna (`Message`, upp
   till tre knappar: designfråga) och kategoritomläget i Film & serier (bara efter ägarens ord).
-  Kanalsökningen (del 1) och EPG-matchningen (del 2) är klara.
+  Kanalsökningen (del 1), EPG-matchningen (del 2) och arkivet (del 3) är klara.
+- [ ] **E1d (P2)** Fler dialoger som läser med `runCatching { … }.getOrDefault(emptyList())` visar
+  ett läsfel som en tom lista (och slukar avbrott). Gå igenom `features/` efter mönstret och ge
+  dem samma felläge med "Försök igen" som arkivet och EPG-matchningen.
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
@@ -427,6 +441,11 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **E1c del 3 (P2)** Arkivet (Kanaler › Arkiv för en kanal utan tablå): ingen guide och
+  inget arkivfönster visar `StatePanel` med knappen "Matcha EPG" (öppnar matchningen direkt) i
+  stället för en grå textrad utan väg vidare, och ett läsfel visar ett felläge med "Försök igen"
+  i stället för "ingen guide" (förut slukade `runCatching` felet, och även avbrott). Fokus landar
+  på panelens knapp. Test `CatchupContentTest`. PR #232, 2026-12-22.
 - [x] **D11 del 1 (P2)** Cores XMLTV-läsare testas på välformade flöden i appens JVM-tester
   (`XmltvParserReadsTest`): logga, kanalfilter, titel, beskrivning och detaljraden. PR #178, 2026-12-21.
 - [x] **E1c del 2 (P2)** Matcha EPG-dialogen (Kanaler och Guiden): en sökning som inte hittar
