@@ -30,7 +30,8 @@ class LivePlaybackDiagnosticsTest {
                 "globalBudgetSecs" -> 0
                 "nowMs" -> testScheduler.currentTime
                 "meta" -> MediaMeta()
-                else -> null
+                // Core #241 (smart buffert) asks whether ExoPlayer keeps up: a host with no history says no.
+                else -> if (method.returnType == Boolean::class.javaPrimitiveType) false else null
             }
         } as LiveTuneController.Host
         var dispatched = 0

@@ -39,8 +39,9 @@ class FilmSeriesShelfTest {
         assertEquals(1, rows.size)
         assertEquals("Agent", rows[0].label)
         assertEquals("collection:7", rows[0].key)
-        assertEquals(listOf(10L, 30L), rows[0].cards.map { it.id })
-        assertTrue(rows[0].cards[0].completed)
+        // The film not yet seen leads; the seen one follows, marked.
+        assertEquals(listOf(30L, 10L), rows[0].cards.map { it.id })
+        assertTrue(rows[0].cards[1].completed)
     }
 
     @Test fun noRowForOneFilmOrASeriesAlreadySeen() {
