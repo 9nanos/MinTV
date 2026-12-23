@@ -123,11 +123,12 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   originalljud eller svensk text), så att valet inte måste göras om varje gång.
   Spelaren minns redan språket per ström; ett val på en Min TV-kanal kopieras nu
   till kanalens andra strömmar (HD/FHD, andra källor) (`LogicalTrackMemory`).
-- [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
+- [x] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
   favorit, dölj, påminn, spela in, på ett ställe. Del 1: Håll OK i TV-flikens
   kanalrutnät öppnar menyn (Titta, Välj källa, favorit, påminn om nästa program,
   spela in, dölj) som Stage-popup (`ChannelQuickMenu`, test
-  `ChannelQuickMenuDeviceTest`). Kvar: program i guiden. Håll OK på Fortsätt titta
+  `ChannelQuickMenuDeviceTest`). Program i guiden har redan sin meny (Håll OK i
+  guiden: titta, från början, favorit, spela in/serie, `GuideCore`). Håll OK på Fortsätt titta
   och i Sök är oförändrat.
 
 - [x] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
