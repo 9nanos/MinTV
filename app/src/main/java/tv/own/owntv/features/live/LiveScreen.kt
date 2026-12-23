@@ -1003,6 +1003,7 @@ fun LiveScreen(
                 vm.playCatchupAt(ch, offset)
                 if (!externalPlayerOn) onFullscreen()
             },
+            onMatchEpg = { matchingEpg = ch; catchupChannel = null },
             onDismiss = { catchupChannel = null },
         )
     }
@@ -1363,6 +1364,8 @@ private fun CatchupDialog(
     jumpOffsetsSec: List<Int>,
     jumpWindowSec: Int,
     onJump: (Int) -> Unit,
+    // E1c: the empty state's way out — the guide match is what fills the archive list.
+    onMatchEpg: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val formatTime = rememberSystemTimeFormatter()
@@ -1371,8 +1374,18 @@ private fun CatchupDialog(
     val chNavUpSkip by settingsVm.chNavUpSkip.collectAsStateWithLifecycle()
     val chNavDownSkip by settingsVm.chNavDownSkip.collectAsStateWithLifecycle()
     val scope = tv.own.owntv.core.coroutines.rememberScreenScope("LiveScreen")
-    val list by androidx.compose.runtime.produceState<List<tv.own.owntv.core.database.entity.EpgProgrammeEntity>?>(initialValue = null) {
-        value = runCatching { loadProgrammes() }.getOrDefault(emptyList())
+    // E1c: a failed read is its own state with "Try again", not "no guide data"; bumping this reloads.
+    var attempt by remember { mutableStateOf(0) }
+    var readFailed by remember { mutableStateOf(false) }
+    val list by androidx.compose.runtime.produceState<List<tv.own.owntv.core.database.entity.EpgProgrammeEntity>?>(initialValue = null, attempt) {
+        value = try {
+            loadProgrammes().also { readFailed = false }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            readFailed = true
+            emptyList()
+        }
     }
     // "Choose exact time…" opens on top of this dialog, same as the player's route into it.
     var manualTime by remember { mutableStateOf(false) }
@@ -1384,12 +1397,13 @@ private fun CatchupDialog(
         )
     }
     val firstFocus = remember { FocusRequester() }
-    LaunchedEffect(list) {
-        // Still loading, or nothing focusable at all (no programmes AND no archive to jump into).
-        if (list == null || (list!!.isEmpty() && jumpOffsetsSec.isEmpty())) return@LaunchedEffect
+    val content = list?.let { catchupContent(programmes = it.size, hasArchiveWindow = jumpOffsetsSec.isNotEmpty(), readFailed = readFailed) }
+    LaunchedEffect(list, readFailed) {
+        // Still loading. Every other state has something for [firstFocus]: a row, or the panel's button.
+        if (list == null) return@LaunchedEffect
         kotlinx.coroutines.delay(60); runCatching { firstFocus.requestFocus() }
     }
-    val noGuide = list?.isEmpty() == true && jumpOffsetsSec.isNotEmpty()
+    val noGuide = content == CatchupContent.JUMP_TIMES
     // A Stage popup: its own window, so nothing behind can take focus (as EpgMatchDialog / the menus).
     tv.own.owntv.ui.stage.StagePopup(
         onDismiss = onDismiss,
@@ -1399,23 +1413,33 @@ private fun CatchupDialog(
         scroll = false,
         buttons = { tv.own.owntv.ui.stage.StageButton(stringResource(R.string.content_close), onClick = onDismiss, height = 56.mpx, textSize = 19) },
     ) {
-        when (val progs = list) {
+        val progs = list
+        when (content) {
             null -> tv.own.owntv.ui.components.OwnTVPlaceholderRows(2, 44.mpx, 6.mpx, Modifier.fillMaxWidth())
-            else -> if (progs.isEmpty()) {
-                // No guide for this channel. The archive still exists, so offer times to jump to; only
-                // fall back to the "match your EPG" note when there is no archive window either.
-                if (jumpOffsetsSec.isNotEmpty()) {
-                    CatchupJumpRows(
-                        offsetsSec = jumpOffsetsSec,
-                        firstFocus = firstFocus,
-                        onPick = onJump,
-                        modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-                        onChooseExact = { manualTime = true },
-                    )
-                } else {
-                    Text(stringResource(R.string.content_catchup_empty), style = tv.own.owntv.ui.theme.stageText(18, 500), color = tv.own.owntv.ui.theme.StageColors.Muted)
-                }
-            } else {
+            // E1c: the shared panel. A failed read offers a retry (focus stays on the button, which the
+            // panel keeps while it reloads); no guide and no archive window offers the guide match.
+            CatchupContent.READ_FAILED -> tv.own.owntv.ui.components.StatePanel(
+                title = stringResource(R.string.state_archive_failed_title),
+                kind = tv.own.owntv.ui.components.StateKind.ERROR,
+                body = stringResource(R.string.state_archive_failed_body),
+                action = tv.own.owntv.ui.components.StateAction(stringResource(R.string.state_retry), onClick = { attempt++ }),
+                actionFocus = firstFocus,
+            )
+            CatchupContent.NO_GUIDE -> tv.own.owntv.ui.components.StatePanel(
+                title = stringResource(R.string.state_archive_empty_title),
+                body = stringResource(R.string.content_catchup_empty),
+                action = tv.own.owntv.ui.components.StateAction(stringResource(R.string.content_match_epg), onClick = onMatchEpg),
+                actionFocus = firstFocus,
+            )
+            // No guide for this channel. The archive still exists, so offer times to jump to.
+            CatchupContent.JUMP_TIMES -> CatchupJumpRows(
+                offsetsSec = jumpOffsetsSec,
+                firstFocus = firstFocus,
+                onPick = onJump,
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                onChooseExact = { manualTime = true },
+            )
+            CatchupContent.PROGRAMMES -> if (progs != null) {
                 // CH+ / CH− page the list as they do every other list: the row jumped to takes over
                 // [firstFocus], so the focus request lands on it.
                 val listState = androidx.compose.foundation.lazy.rememberLazyListState()
@@ -1702,4 +1726,14 @@ internal fun epgMatchEmptyState(query: String, readFailed: Boolean): EpgMatchEmp
     readFailed -> EpgMatchEmpty.READ_FAILED
     query.isNotBlank() -> EpgMatchEmpty.NOTHING_FOUND
     else -> EpgMatchEmpty.NO_GUIDE
+}
+
+/** E1c: what the archive picker shows once its read is done. */
+internal enum class CatchupContent { PROGRAMMES, JUMP_TIMES, NO_GUIDE, READ_FAILED }
+
+internal fun catchupContent(programmes: Int, hasArchiveWindow: Boolean, readFailed: Boolean): CatchupContent = when {
+    readFailed -> CatchupContent.READ_FAILED
+    programmes > 0 -> CatchupContent.PROGRAMMES
+    hasArchiveWindow -> CatchupContent.JUMP_TIMES
+    else -> CatchupContent.NO_GUIDE
 }
