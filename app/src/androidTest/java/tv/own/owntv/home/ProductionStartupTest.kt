@@ -1008,11 +1008,15 @@ class ProductionStartupTest {
             fun press(code: Int) { compose.waitForIdle(); instrumentation.sendKeyDownUpSync(code); compose.waitForIdle() }
             fun fail(message: String): Nothing = throw AssertionError(message)
             fun page(): String = runCatching { compose.onNodeWithTag("sport-scores").printToString(maxDepth = 6) }.getOrDefault("").take(3_000)
-            compose.onNodeWithTag("top-SPORT").performClick()
+            // ▶ along the top row to Sport (a focused tab is only focused; ▼ opens and enters it), as the remote does.
+            var hops = 0
+            while ("top-SPORT" !in focusedTags() && hops < 10) { press(KeyEvent.KEYCODE_DPAD_RIGHT); hops++ }
+            if ("top-SPORT" !in focusedTags()) fail("▶ från Hem når inte Sport-fliken\nFOCUS: ${focusedTags()}")
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
             compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("sport-match-${matches[0].key}") or hasTestTag("sport-match-${matches[1].key}"))
                 .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
             // Down into the page until a match card has focus (the Min TV rows and the tabs come first).
-            repeat(8) { if (focusedCard() == null) { press(KeyEvent.KEYCODE_DPAD_DOWN); compose.waitForIdle() } }
+            repeat(8) { if (focusedCard() == null) { press(KeyEvent.KEYCODE_DPAD_DOWN); runCatching { compose.waitUntil(1_000) { focusedCard() != null } } } }
             val first = focusedCard() ?: fail("No match card took focus\nFOCUS: ${focusedTags()}\nPAGE:\n${page()}")
             // Another card than the one focus entered on, so landing back on the first would not pass.
             press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.waitForIdle()
