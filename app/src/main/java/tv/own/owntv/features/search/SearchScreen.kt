@@ -298,8 +298,14 @@ fun SearchScreen(
         if (firstResult == null) return@LaunchedEffect
         recentPicked = null
         if (!fieldHasFocus) return@LaunchedEffect
-        withFrameNanos { }
-        runCatching { requesterFor(firstResult).requestFocus() }
+        // The answers may already be known (the same search a moment ago) before their list is drawn: the
+        // row's requester is not attached in the first frame, so try for a few frames, while the field
+        // still has focus (the user has not moved on).
+        repeat(RECENT_FOCUS_FRAMES) {
+            withFrameNanos { }
+            if (!fieldHasFocus) return@LaunchedEffect
+            if (runCatching { requesterFor(firstResult).requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+        }
     }
     // An intent's list replaces the launcher under the cursor: land on its first row.
     LaunchedEffect(intent, entries.isNotEmpty()) {
@@ -916,3 +922,6 @@ private fun NothingFound(title: String, modifier: Modifier = Modifier) {
         )
     }
 }
+
+/** Frames a picked recent search waits for its first answer's row to be drawn (about half a second). */
+private const val RECENT_FOCUS_FRAMES = 30
