@@ -351,11 +351,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   århundradet (1900–1999, 2000–2099); "2000-talets första decennium",
   "00-talet" och engelska "2000s" är decenniet. Testat i `AskMinTvTest`.
 
-- [ ] **F8 (P1)** Lärd introhoppning: lär sig av dina egna hopp i början av
-  avsnitten och hoppar över introt själv från tredje avsnittet
-  ([idérunda 3](vision/iderunda-3.md)). 2026-12-21: flera spoltryck med
-  under 2,5 s mellanrum räknas som ett hopp (`SeekBurst`), annars lärde sig
-  appen aldrig introt med standardsteget 10 s.
+- [ ] **F8b (P1)** Lärd introhoppning ur QA: prova på riktig TV med en serie på
+  både mpv och ExoPlayer (två egna hopp, tredje avsnittet hoppar själv, ett
+  steg bakåt glömmer serien) och slå sedan på den i Stable.
 - [ ] **F9 (P2)** Kanalens pålitlighetsminne: fel och buffring per kanalversion
   sorterar Källor och reservordningen. Del 1 (QA): `ChannelReliability` +
   `ChannelReliabilityStore` minns 14 dagar per version (håller/buffrar/fel),
@@ -395,6 +393,12 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   stället för en grå textrad utan väg vidare, och ett läsfel visar ett felläge med "Försök igen"
   i stället för "ingen guide" (förut slukade `runCatching` felet, och även avbrott). Fokus landar
   på panelens knapp. Test `CatchupContentTest`. PR #232, 2026-12-22.
+- [x] **F8 (P1)** Lärd introhoppning (QA): lär sig av dina egna hopp i början av avsnitten och
+  hoppar över introt själv från tredje avsnittet ([idérunda 3](vision/iderunda-3.md)); flera
+  spoltryck under 2,5 s isär räknas som ett hopp (`SeekBurst`). Buggfix: spelaren söker asynkront
+  (mpv rapporterar gamla positionen en stund), så första provet efter appens eget hopp såg ut som att
+  tittaren backat och serien glömdes direkt. Nu räknas ånger först när hoppet landat, och ett enda
+  steg bakåt (10 s) räcker (`SkipRegret`, `IntroRulesTest`). PR #237, 2026-12-23.
 - [x] **D11 del 1 (P2)** Cores XMLTV-läsare testas på välformade flöden i appens JVM-tester
   (`XmltvParserReadsTest`): logga, kanalfilter, titel, beskrivning och detaljraden. PR #178, 2026-12-21.
 - [x] **E1c del 2 (P2)** Matcha EPG-dialogen (Kanaler och Guiden): en sökning som inte hittar
