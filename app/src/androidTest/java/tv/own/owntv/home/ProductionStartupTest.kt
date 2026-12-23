@@ -1019,13 +1019,14 @@ class ProductionStartupTest {
             repeat(8) { if (focusedCard() == null) { press(KeyEvent.KEYCODE_DPAD_DOWN); runCatching { compose.waitUntil(1_000) { focusedCard() != null } } } }
             val first = focusedCard() ?: fail("No match card took focus\nFOCUS: ${focusedTags()}\nPAGE:\n${page()}")
             // Another card than the one focus entered on, so landing back on the first would not pass.
-            press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.waitForIdle()
-            if (focusedCard() == first || focusedCard() == null) { press(KeyEvent.KEYCODE_DPAD_DOWN); compose.waitForIdle() }
-            val chosen = focusedCard()?.takeIf { it != first } ?: first
+            press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            if (focusedCard() == null) press(KeyEvent.KEYCODE_DPAD_LEFT) // the row ended: back to the card
+            val chosen = focusedCard() ?: fail("Fokus lämnade matchkorten\nFOCUS: ${focusedTags()}\nPAGE:\n${page()}")
             press(KeyEvent.KEYCODE_DPAD_CENTER)
-            compose.waitUntil(10_000) { compose.onAllNodesWithTag("sport-match-page").fetchSemanticsNodes().isNotEmpty() }
+            if (runCatching { compose.waitUntil(10_000) { compose.onAllNodesWithTag("sport-match-page").fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() } }.isFailure)
+                fail("OK på $chosen öppnar ingen matchsida\nFOCUS: ${focusedTags()}\nPAGE:\n${page()}")
             press(KeyEvent.KEYCODE_BACK)
-            compose.waitUntil(10_000) { compose.onAllNodesWithTag("sport-match-page").fetchSemanticsNodes().isEmpty() }
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("sport-match-page").fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty() }
             runCatching { compose.waitUntil(5_000) { focusedCard() == chosen } }
             assertEquals("Tillbaka från matchen landar på samma kort\nFOCUS: ${focusedTags()}\nPAGE:\n${page()}", chosen, focusedCard())
             // Focus is alive: it moves, and comes back.
