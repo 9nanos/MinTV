@@ -6,7 +6,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
@@ -115,7 +114,7 @@ internal fun rememberGuideEvening(liveVm: LiveViewModel, ready: Boolean, onFulls
     val customize: CustomizationStore = koinInject()
     val movieVm: MovieViewModel = org.koin.androidx.compose.koinViewModel()
     val context by liveVm.homeLibraryContext.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("GuideEveningRows")
     val openPlayer by rememberUpdatedState(onFullscreenMovie)
     val state = remember(movieVm) {
         GuideEvening { channel, lineup ->

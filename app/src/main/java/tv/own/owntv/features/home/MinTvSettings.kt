@@ -87,7 +87,7 @@ private fun HomeLayoutSettings(profile: Long?, modifier: Modifier, entry: FocusR
     val previews by settings.livePreviewEnabled.collectAsStateWithLifecycle(initialValue = false)
     var hidden by remember(profile) { mutableStateOf<Set<HomeSection>>(emptySet()) }
     var loaded by remember(profile) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("MinTvSettings")
     LaunchedEffect(profile) { if (profile != null) { hidden = store.hidden(profile); loaded = true } }
     LaunchedEffect(profile, loaded) {
         if (loaded) { withFrameNanos { }; withFrameNanos { }; entry.requestSafely() }
