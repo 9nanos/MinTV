@@ -212,8 +212,8 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   Del 1 klar 2026-12-21: `XmltvParserReadsTest` (14 tester) kör Cores riktiga XMLTV-läsare på
   välformade flöden: kanalnamn och logga (bara http/https), kanalfiltret (skiftläge och mellanslag),
   titel/beskrivning och detaljraden (kategorier, år, längd, åldersgräns, avsnitt). Källval/reservström
-  hade redan tester (`ReserveStreamTest`, `ChannelReliabilityTest`). Kvar: `ReserveStreamSwitcher`
-  (Compose-delen) och tablåsynkens fönster/rensning i Core.
+  hade redan tester (`ReserveStreamTest`, `ChannelReliabilityTest`). Del 2 klar 2026-12-23 (se Klart).
+  Kvar: tablåsynkens fönster/rensning i Core.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
   sommartidsbytet visas morgondagen som "Idag" (`guideDayOffset`, test med
   `@Ignore` i `GuideDaysTest`).
@@ -388,6 +388,12 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **D11 del 2 (P2)** Reservströmmens beslut ligger nu i `ReserveStream` (`step`, `ongoing`,
+  `heldReserve`) i stället för inne i `ReserveStreamSwitcher`, och `ReserveRecoveryTest` driver samma
+  funktioner som composablen (förut en egen kopia av logiken som kunde glida isär). Nya fall: en kanal
+  användaren valt startar en ny session även när den gamla är förbrukad, versionen som höll går först,
+  ingen version kvar ger inget byte, och en reserv som felar innan den hållit minns inte. Beteendet är
+  oförändrat. PR #249, 2026-12-23.
 - [x] **E1c del 3 (P2)** Arkivet (Kanaler › Arkiv för en kanal utan tablå): ingen guide och
   inget arkivfönster visar `StatePanel` med knappen "Matcha EPG" (öppnar matchningen direkt) i
   stället för en grå textrad utan väg vidare, och ett läsfel visar ett felläge med "Försök igen"
