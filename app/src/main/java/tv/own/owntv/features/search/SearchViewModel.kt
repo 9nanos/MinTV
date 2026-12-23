@@ -142,11 +142,22 @@ class SearchViewModel internal constructor(
             // answer comes, so a slow network never holds the list back.
             else keptOutcome(kotlinx.coroutines.flow.flow {
                 _series.value = null
+                _corrected.value = null
                 var local: SearchResults? = null
                 emit(searchOutcome(::logReadFailure) { localSearch(q).also { local = it }.let { lensed(it) } })
-                val base = local ?: return@flow
+                var base = local ?: return@flow
                 val pid = currentProfileId() ?: return@flow
-                val enriched = withSeries(base, pid, q)
+                // Sök som tål stavfel: one word that found (almost) nothing is searched again as the word one key
+                // away that the catalog's names hold ("bnod" → "bond"); the title says what was searched.
+                var asked = q
+                if (base.movies.size + base.series.size < TYPO_BELOW) typoFix(q)?.let { fix ->
+                    val fixed = try { localSearch(fix) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+                    if (fixed != null && fixed.movies.size + fixed.series.size > base.movies.size + base.series.size) {
+                        _corrected.value = fix; base = fixed; asked = fix
+                        emit(searchOutcome(::logReadFailure) { lensed(fixed) })
+                    }
+                }
+                val enriched = withSeries(base, pid, asked)
                 if (enriched !== base) emit(searchOutcome(::logReadFailure) { lensed(enriched) })
             })
         }
@@ -273,6 +284,18 @@ class SearchViewModel internal constructor(
             movies = (if (lead) answer.movies + found.movies else found.movies + answer.movies).distinctBy { it.id },
             series = (if (lead) answer.series + found.series else found.series + answer.series).distinctBy { it.id },
         )
+    }
+
+    /** The word searched instead of the typed one (Sök som tål stavfel); null when the typed one was used. */
+    private val _corrected = MutableStateFlow<String?>(null)
+    internal val corrected: StateFlow<String?> = _corrected.asStateFlow()
+
+    private suspend fun typoFix(q: String): String? {
+        val word = Typos.candidate(q) ?: return null
+        val names = try { filmSeries.spelledLike(ctx.value, Typos.patterns(word)) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { return null }
+        return Typos.correction(word, names)
     }
 
     /** Filmserier: the film series a search names ("bond"), shown first under the series' own name. */
@@ -402,6 +425,7 @@ class SearchViewModel internal constructor(
         /** Extra rows read for the popular row, so a few hidden ones do not leave it short. */
         const val POPULAR_SLACK = 15
         /** Fewer film hits than this from the catalog's own names, and the films' other titles are tried. */
+        private const val TYPO_BELOW = 2
         const val OTHER_TITLES_BELOW = 3
     }
 

@@ -51,4 +51,5 @@
   <string name="mintv_details_ends_at">%1$s · slutar %2$s</string>
   <string name="mintv_details_series_place">Del %1$s av %2$s</string>
   <string name="mintv_details_series_next">Nästa: %1$s</string>
+  <string name="search_query_corrected">Visar träffar för ”%1$s”</string>
 </resources>

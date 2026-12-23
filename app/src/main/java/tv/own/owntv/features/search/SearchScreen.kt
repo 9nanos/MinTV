@@ -186,6 +186,7 @@ fun SearchScreen(
     val recent by vm.recentSearches.collectAsStateWithLifecycle()
     val popular by vm.popularChannels.collectAsStateWithLifecycle()
     val kinds by vm.kinds.collectAsStateWithLifecycle()
+    val corrected by vm.corrected.collectAsStateWithLifecycle()
     val marks by vm.playlistMarks.collectAsStateWithLifecycle()
     val categoryNames by vm.categoryNames.collectAsStateWithLifecycle()
     val focusedMeta by vm.focusedMeta.collectAsStateWithLifecycle()
@@ -335,7 +336,8 @@ fun SearchScreen(
             val total = shown.channels.size + shown.movies.size + shown.series.size + shown.programmes.size
             VodHeader(
                 section = stringResource(R.string.search_title),
-                category = if (searching) stringResource(R.string.search_query_quoted, query.trim()) else intent?.displayLabel().orEmpty(),
+                category = if (searching) corrected?.let { stringResource(R.string.search_query_corrected, it) }
+                    ?: stringResource(R.string.search_query_quoted, query.trim()) else intent?.displayLabel().orEmpty(),
                 count = pluralStringResource(R.plurals.search_result_count, total, total),
                 showChevron = false,
                 modifier = titleModifier,

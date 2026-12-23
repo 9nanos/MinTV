@@ -491,6 +491,25 @@ internal class FilmSeriesReader(
         }
     }
 
+    /**
+     * Sök som tål stavfel: names of films and series that hold one of [patterns] ([Typos.patterns]), at most
+     * [TYPO_SCAN] per kind. Only candidates: the search itself then runs on the corrected word, with every
+     * rule a search has (hidden and adult categories).
+     */
+    suspend fun spelledLike(sources: ActiveProfileSources, patterns: List<String>): List<String> = withContext(Dispatchers.IO) {
+        if (patterns.isEmpty()) return@withContext emptyList()
+        val names = ArrayList<String>()
+        for ((table, ids) in listOf(MOVIE_TABLE to sources.movieSourceIds, SERIES_TABLE to sources.seriesSourceIds)) {
+            if (ids.isEmpty()) continue
+            val args = ArrayList<Any>(ids)
+            patterns.forEach { args += "%$it%" }
+            val sql = "SELECT name FROM $table WHERE sourceId IN (${ids.joinToString(",") { "?" }}) AND (" +
+                patterns.joinToString(" OR ") { "nameKey LIKE ?" } + ") LIMIT $TYPO_SCAN"
+            db.readCatalog(sql, args.toTypedArray()) { cursor -> while (cursor.moveToNext()) names += cursor.getString(0) }
+        }
+        names
+    }
+
     private fun prune(prefix: String = "c", max: Int = MAX_COLLECTIONS) {
         val all = prefs.all.keys.filter { it.startsWith(prefix) }
         if (all.size <= max) return
@@ -528,6 +547,9 @@ internal class FilmSeriesReader(
         const val SIMILAR_SHOWN = 12
         const val PERSON_FILMS = 120
         const val SCAN_LIMIT = 200
+        const val TYPO_SCAN = 60
+        const val MOVIE_TABLE = "movies"
+        const val SERIES_TABLE = "series"
         const val MOVIE_KEY_PREFIX = "movie:"
         const val MOVIE_TYPE = "movie"
     }

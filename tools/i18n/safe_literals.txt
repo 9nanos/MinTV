@@ -1723,16 +1723,19 @@
 2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:$id
 1	preference-key	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:${known.id}
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	${now()}:${part.first.id}
-1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	%$it%
+2	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	%$it%
 1	regex	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	(?i)[\\s-]*(collection|samlingen|samling|filmsamling|kollektion|filmerna)$
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	) LIMIT $SCAN_LIMIT
-3	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	,
-3	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	?
+1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	) LIMIT $TYPO_SCAN
+4	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	,
+4	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	?
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	AND durationMs>0 AND positionMs >= durationMs * 0.9
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	LEFT JOIN metadata_match m ON m.localKey = (? || c.sourceId || ':' || COALESCE(c.remoteId,c.name)) AND m.type = ? AND m.confidence >= 0.92
+1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	OR
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	OR c.nameKey LIKE ?
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	SELECT c.id,c.name,COALESCE(c.year,c.parsedYear),m.tmdbId FROM movies c
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	SELECT itemId FROM playback_progress WHERE profileId=? AND mediaType=? AND itemId IN (${ids.joinToString(",") { "?" }})
+1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	SELECT name FROM $table WHERE sourceId IN (${ids.joinToString(",") { "?" }}) AND (
 1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	WHERE c.sourceId IN (${sourceIds.joinToString(",") { "?" }}) AND (m.tmdbId IN ($idMarks)
 1	regex	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	[^\\p{L}\\p{N}]+
 1	regex	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	\\p{M}+
@@ -1752,8 +1755,9 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	mintv_film_series
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	movie
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	movie:
-1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	movies
+2	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	movies
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	name
+1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	nameKey LIKE ?
 4	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	null
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	original
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	p
@@ -1764,6 +1768,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	r$tmdbId
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	samling
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	samlingen
+1	sql	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	series
 1	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	the
 2	json	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	title
 2	protocol	app/src/main/java/tv/own/owntv/features/search/FilmSeries.kt	w342
@@ -1845,6 +1850,8 @@
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	m${item.id}
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	popular
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	s${item.id}
+1	regex	app/src/main/java/tv/own/owntv/features/search/Typos.kt	[\\p{L}\\p{N}]{4,14}
+2	technical	app/src/main/java/tv/own/owntv/features/search/Typos.kt	_
 1	technical	app/src/main/java/tv/own/owntv/features/search/VoiceSearch.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/VoiceSearch.kt	\\s+
 1	preference-key	app/src/main/java/tv/own/owntv/features/search/VoiceSearch.kt	voice_recognition_service

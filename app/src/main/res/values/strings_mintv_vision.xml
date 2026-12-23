@@ -51,4 +51,5 @@
   <string name="mintv_details_ends_at">%1$s · ends %2$s</string>
   <string name="mintv_details_series_place">Part %1$s of %2$s</string>
   <string name="mintv_details_series_next">Next: %1$s</string>
+  <string name="search_query_corrected">Showing results for “%1$s”</string>
 </resources>
