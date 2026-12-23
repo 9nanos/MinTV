@@ -396,7 +396,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 - [x] **E1d del 1 (P2)** Inställningar › EPG-källor › "Fyll i från spellista": ett läsfel visar ett
   felläge med "Försök igen" (fokus på knappen) i stället för "Ingen av dina spellistor tillhandahåller en EPG-webbadress", och att
   stänga väljaren avbryter läsningen (förut slukade `runCatching` både fel och avbrott).
-  `readPlaylistGuides`, test `PlaylistGuidesReadTest`. PR #NNN, 2026-12-23.
+  `readPlaylistGuides`, test `PlaylistGuidesReadTest`. PR #239, 2026-12-23.
 - [x] **E1c del 3 (P2)** Arkivet (Kanaler › Arkiv för en kanal utan tablå): ingen guide och
   inget arkivfönster visar `StatePanel` med knappen "Matcha EPG" (öppnar matchningen direkt) i
   stället för en grå textrad utan väg vidare, och ett läsfel visar ett felläge med "Försök igen"
