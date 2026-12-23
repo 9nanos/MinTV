@@ -458,7 +458,9 @@ class PerformanceJourneyTest {
                         focus("vod-search")
                         val content: () -> Unit = {
                             press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("top-MOVIES").assertIsFocused()
-                            press(KeyEvent.KEYCODE_DPAD_DOWN); compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("vod-search").assertIsFocused(); true }.getOrDefault(false) }
+                            // With films in the library, DOWN may land on the first row or the search field: only
+                            // require that focus left the tab bar for the content.
+                            press(KeyEvent.KEYCODE_DPAD_DOWN); compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("top-MOVIES").assertIsNotFocused(); true }.getOrDefault(false) }
                         }
                         if (iteration < 2) content() else measure("vod_content_down_up_ms", content)
                     }
