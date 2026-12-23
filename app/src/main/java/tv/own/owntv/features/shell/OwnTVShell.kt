@@ -1784,6 +1784,9 @@ fun OwnTVShell(
                         }
                     }
                 }
+                val logicalTrackMemory = koinInject<tv.own.owntv.features.live.LogicalTrackMemory>()
+                val appScope = koinInject<kotlinx.coroutines.CoroutineScope>()
+                val liveTrackContext by liveVm.homeLibraryContext.collectAsStateWithLifecycle()
                 PlayerHud(
                     player = if (liveOnExo) liveVm.previewEngine else mpvEngine, // HUD drives the active engine
                     onBack = exitPlayer,
@@ -1863,6 +1866,12 @@ fun OwnTVShell(
                     onToggleVodEngine = if (!isLiveStream && !isTunedLive) player::toggleVodEngine else null,
                     // ADD SUBTITLES entry: movies/episodes only, and only when the play path set an
                     // item context. Opens the OpenSubtitles search overlay below.
+                    // A language picked on a Min TV channel also holds for its other streams (HD/FHD, other source).
+                    onTrackPicked = previewChannel?.takeIf { isTunedLive }?.let { channel -> { audio, lang ->
+                        val (profile, sources) = liveTrackContext
+                        appScope.launch { logicalTrackMemory.share(profile, sources, channel, audio,
+                            lang ?: tv.own.owntv.core.player.PlaybackPrefsStore.SUBTITLES_OFF) }
+                    } },
                     onSearchSubtitles = if (!isLiveStream && !isLiveChannel && subtitleContext != null) {
                         { showSubtitleSearch = true }
                     } else null,

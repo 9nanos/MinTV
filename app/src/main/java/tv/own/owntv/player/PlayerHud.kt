@@ -204,6 +204,8 @@ fun PlayerHud(
     onToggleVodEngine: (() -> Unit)? = null,
     // Movie/episode only: open the OpenSubtitles search from the Subtitles dialog.
     // Null for Live TV and when there's no current-item context, which hides the ADD SUBTITLES row.
+    /** A live channel's audio (true) or subtitle language was picked here; null lang = subtitles off. */
+    onTrackPicked: ((audio: Boolean, lang: String?) -> Unit)? = null,
     onSearchSubtitles: (() -> Unit)? = null,
     // Movie/episode only: pick a local subtitle file — no account needed, same gating.
     onSelectLocalSubtitle: (() -> Unit)? = null,
@@ -1020,7 +1022,7 @@ fun PlayerHud(
                 levelling = levelling,
                 onToggleLevelling = { audioScope.launch { audioSettings.setVolumeLevelling(!levelling) } },
                 levellingNote = if (passthrough) stringResource(R.string.mintv_levelling_passthrough_note) else null,
-                onSelect = { player.selectAudio(it.mpvId); dialog = HudDialog.NONE }, onOff = null,
+                onSelect = { player.selectAudio(it.mpvId); onTrackPicked?.invoke(true, it.lang); dialog = HudDialog.NONE }, onOff = null,
                 onDismiss = { dialog = HudDialog.NONE },
                 // A/V-sync nudge wherever the engine can actually shift audio: mpv, VOD *and* live (a live
                 // stream can arrive with the provider's own drift baked in), on mpv and ExoPlayer alike.
@@ -1042,8 +1044,8 @@ fun PlayerHud(
             val subDelay by player.subDelayMs.collectAsStateWithLifecycle()
             TrackDialog(
                 stringResource(R.string.player_subtitles), subTracks,
-                onSelect = { player.selectSubtitle(it.mpvId); dialog = HudDialog.NONE },
-                onOff = { player.disableSubtitles(); dialog = HudDialog.NONE },
+                onSelect = { player.selectSubtitle(it.mpvId); onTrackPicked?.invoke(false, it.lang); dialog = HudDialog.NONE },
+                onOff = { player.disableSubtitles(); onTrackPicked?.invoke(false, null); dialog = HudDialog.NONE },
                 onDismiss = { dialog = HudDialog.NONE },
                 onSearchSubtitles = onSearchSubtitles?.let { open -> { dialog = HudDialog.NONE; open() } },
                 onSelectLocalSubtitle = onSelectLocalSubtitle?.let { open -> { dialog = HudDialog.NONE; open() } },

@@ -270,6 +270,8 @@ class PerformanceJourneyTest {
                     instrumentation.sendKeySync(KeyEvent(down, down, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, 0))
                     Thread.sleep(650)
                     instrumentation.sendKeySync(KeyEvent(down, SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER, 0))
+                    waitTag("channel-quick-menu"); capture(scenario, "QUICK_MENU")
+                    focus("quick-sources"); press(KeyEvent.KEYCODE_DPAD_CENTER)
                     waitTag("source-picker"); capture(scenario, "SOURCE_PICKER")
                     press(KeyEvent.KEYCODE_BACK)
                     compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag(tag).assertIsFocused(); true }.getOrDefault(false) }

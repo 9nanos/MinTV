@@ -333,6 +333,48 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         onPlay = { channel, identity -> playChannel(channel, identity) }, onClosed = { scope.launch { restoreChannel() } })
     LaunchedEffect(sourceActions.isOpen) { if (sourceActions.isOpen) previewSuppressedFor = focusId }
     fun openSources() { focused?.let { sourceActions.open(it.identity, null) } }
+    // Hold OK on a channel: the quick menu. Its state is read only while it is open.
+    var quickMenu by remember(profile) { mutableStateOf<Pair<String, Long?>?>(null) }
+    val quickToast = tv.own.owntv.ui.components.rememberInAppToast()
+    val quickRes = androidx.compose.ui.platform.LocalContext.current.resources
+    quickMenu?.let { (identity, downTime) ->
+        val group = library.groups.firstOrNull { it.identity == identity }
+        val variant = group?.preferred(choices.preferred[identity], choices.showUhd)
+        if (group == null || variant == null) LaunchedEffect(identity) { quickMenu = null } else {
+        val channel by produceState<ChannelEntity?>(null, variant.id, profile) {
+            value = vm.homeChannel(variant.id, profile)?.takeIf { tv.own.owntv.core.customize.CustomizeKeys.channel(it) == variant.stableKey && it.sourceId == variant.sourceId }
+        }
+        val favorites by vm.favoriteIds.collectAsStateWithLifecycle()
+        val recording by vm.recordingChannelIds.collectAsStateWithLifecycle()
+        val reminderManager = koinInject<tv.own.owntv.core.reminder.ReminderManager>()
+        val reminders by remember(profile) { reminderManager.observe(profile) }.collectAsStateWithLifecycle(emptyList())
+        val leadMinutes by koinInject<tv.own.owntv.core.settings.SettingsRepository>().reminderLeadMinutes
+            .collectAsStateWithLifecycle(tv.own.owntv.core.reminder.ReminderSchedule.DEFAULT_LEAD_MINUTES)
+        val info = rowData[variant.rowKey()]?.at(at) ?: knownGuide[identity]?.at(at)
+        val ch = channel
+        val reminder = ch?.let { c -> info?.next?.let { n -> reminders.firstOrNull { it.channelId == c.id && it.startMs == n.startMs } } }
+        ChannelQuickMenu(QuickMenuState(group.label, info?.now, info?.next, ch != null, ch?.id in favorites, reminder != null, ch?.id in recording),
+            at, downTime, onAction = { action ->
+                quickMenu = null
+                when (action) {
+                    QuickAction.PLAY -> if (variant.name.collection == SwedishCollection.OTHER) play(variant) else sourceActions.play(identity, null)
+                    QuickAction.SOURCES -> sourceActions.open(identity, null)
+                    QuickAction.FAVORITE -> ch?.let(vm::toggleFavorite)
+                    QuickAction.REMIND -> if (ch != null) info?.next?.let { next -> scope.launch {
+                        if (reminder != null) reminderManager.dismiss(reminder.id)
+                        else reminderManager.add(profile, ch.id, ch.name, ch.epgChannelId, next.title, next.startMs, next.stopMs, leadMinutes)
+                    } }
+                    QuickAction.RECORD -> ch?.let { if (it.id in recording) vm.stopRecordingOn(it) else vm.recordNow(it) }
+                    QuickAction.HIDE -> { update(choices.copy(hidden = choices.hidden + identity)); focusId = null
+                        quickToast.show(quickRes.getString(R.string.mintv_quick_hidden)) }
+                }
+                // Play and Choose source leave for the player or the picker; a hidden channel is gone,
+                // and the grid moves focus on by itself. Everything else returns to the same card.
+                if (action in listOf(QuickAction.FAVORITE, QuickAction.REMIND, QuickAction.RECORD)) scope.launch { restoreChannel() }
+            }, onDismiss = { quickMenu = null; scope.launch { restoreChannel() } })
+        }
+    }
+    tv.own.owntv.ui.components.InAppToast(quickToast)
     // Back from a channel goes to the TV tab in one press, like every other page; the selector is ▲ away.
     // Without a header (an embedded grid) it still steps to the selector.
     androidx.activity.compose.BackHandler(enabled = gridHasFocus && !sourceActions.isOpen) {
@@ -345,7 +387,7 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         false
     }.onFocusChanged { if (it.hasFocus) onChildFocused() }, header = {
             TvText(stringResource(R.string.mintv_swedish_channels), Modifier.weight(1f), size = 34, bold = true)
-            TvText(stringResource(R.string.mintv_channel_keys_hint), size = TvType.Meta, color = MinTvMuted, lines = 1)
+            TvText(stringResource(R.string.mintv_channel_keys_hint_menu), size = TvType.Meta, color = MinTvMuted, lines = 1)
 
         }, categories = {
         LazyRow(Modifier.testTag("navigation-context").onFocusChanged { categoryHasFocus = it.hasFocus }
@@ -445,7 +487,7 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
                             }, onNavigation = { pendingSourcePress.cancel() }).logicalChannelKeys({
                             if (preferred.name.collection == SwedishCollection.OTHER) play(preferred)
                             else sourceActions.play(group.identity, null)
-                        }, { sourceActions.open(group.identity, it) }, pendingSourcePress).onFocusChanged { if (it.isFocused) {
+                        }, { quickMenu = group.identity to it }, pendingSourcePress).onFocusChanged { if (it.isFocused) {
                             focusId = group.identity
                             if (verticalTarget != group.identity) preferredColumn = groups.indexOf(group).coerceAtLeast(0) % CHANNEL_GRID_COLUMNS
                             verticalTarget = null
