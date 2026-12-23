@@ -391,7 +391,7 @@ _(Bockade punkter flyttas hit med PR-nummer och datum.)_
   spoltryck under 2,5 s isär räknas som ett hopp (`SeekBurst`). Buggfix: spelaren söker asynkront
   (mpv rapporterar gamla positionen en stund), så första provet efter appens eget hopp såg ut som att
   tittaren backat och serien glömdes direkt. Nu räknas ånger först när hoppet landat, och ett enda
-  steg bakåt (10 s) räcker (`SkipRegret`, `IntroRulesTest`). PR #PRNR, 2026-12-23.
+  steg bakåt (10 s) räcker (`SkipRegret`, `IntroRulesTest`). PR #237, 2026-12-23.
 - [x] **D11 del 1 (P2)** Cores XMLTV-läsare testas på välformade flöden i appens JVM-tester
   (`XmltvParserReadsTest`): logga, kanalfilter, titel, beskrivning och detaljraden. PR #178, 2026-12-21.
 - [x] **E1c del 2 (P2)** Matcha EPG-dialogen (Kanaler och Guiden): en sökning som inte hittar
