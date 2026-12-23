@@ -171,6 +171,8 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   Underlag: `docs/vision/katalogen-del2.md`. Kräver troligen Core (tabellerna).
 - [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
   nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
+  Raden NEW_SINCE finns (#114). Del 2: nya avsnitt i serier du följer leder raden, även när de kom
+  före senaste besöket (högst 7 dagar gamla, `PosterBadge.NewEpisodes`). Kvar: Hem-kortet.
 - [x] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
   med TMDB, och bevaka saknad säsong. Del 1: raden "Saknas hos leverantören"
   på seriesidan (`SeriesHealth`). C13b: knappen "Bevaka säsong N"
