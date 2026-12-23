@@ -1413,7 +1413,12 @@ class ProductionStartupTest {
             press(KeyEvent.KEYCODE_DPAD_CENTER)
             runCatching { compose.waitUntil(10_000) { focusedTag() == answer } }
             trace.append("senaste sökning → ${focusedTag()}\n")
-            if (focusedTag() != answer) fail("En vald senaste sökning landar inte på sitt första svar")
+            if (focusedTag() != answer) {
+                val drawn = compose.onAllNodesWithTag(answer).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                val rows = compose.onAllNodes(hasSetTextAction())
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).mapNotNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.EditableText)?.text }
+                fail("En vald senaste sökning landar inte på sitt första svar (svaret ritat: $drawn, sökfältet: $rows)")
+            }
             press(KeyEvent.KEYCODE_BACK)
             if (focusedTag() != "search-field") fail("Tillbaka från den senaste sökningens svar landar inte i sökfältet")
             var backs = 0
