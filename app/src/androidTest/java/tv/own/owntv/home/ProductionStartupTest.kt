@@ -1271,8 +1271,16 @@ class ProductionStartupTest {
             //    lands on its answer again, never on the top row (beta 3: focus fell to Hem, ▼ scrolled Home).
             press(KeyEvent.KEYCODE_BACK)
             if (focusedTag() != "search-field") fail("Tillbaka från svaren landar inte i sökfältet")
-            repeat(12) { if (focusedTag() != "search-recent") press(KeyEvent.KEYCODE_DPAD_DOWN) }
-            if (focusedTag() != "search-recent") fail("Senaste sökningar nås inte med ▼ från sökfältet")
+            // Earlier cases (the Bond search) leave recents of their own: go down to this wish's row.
+            val wishTerm = "bra filmer från 90-talet"
+            fun onWishRecent() = compose.onAllNodes(hasTestTag("search-recent") and isFocused() and hasText(wishTerm, substring = true, ignoreCase = true))
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            repeat(14) { if (!onWishRecent()) press(KeyEvent.KEYCODE_DPAD_DOWN) }
+            if (!onWishRecent()) {
+                val recents = compose.onAllNodesWithTag("search-recent").fetchSemanticsNodes(atLeastOneRootRequired = false)
+                    .map { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString() ?: "?" }
+                fail("Önskan står inte bland senaste sökningar, eller nås inte med ▼: $recents")
+            }
             press(KeyEvent.KEYCODE_DPAD_CENTER)
             runCatching { compose.waitUntil(10_000) { focusedTag() == answer } }
             trace.append("senaste sökning → ${focusedTag()}\n")
