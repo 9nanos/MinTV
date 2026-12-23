@@ -1883,6 +1883,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	You Only Live Twice
 1	technical	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+
+1	technical	app/src/main/java/tv/own/owntv/features/search/SearchCopies.kt	$sig:$y
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchFieldRow.kt	search-field
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	Search read failed: $what
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchReads.kt	SearchViewModel
@@ -1900,6 +1901,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	m${movie.id}
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	p${found.programme.id}-${found.channel.id}
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	s${series.id}
+1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	search-copies
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	search-recent
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	search-row-${e.key}
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	search-wish-${s.item.type}-${s.item.tmdbId}
@@ -3120,6 +3122,7 @@
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	/ $it
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	?
 1	log	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	PlayerHud
+1	log	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	PlayerHud.audio
 1	protocol	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	player-hud-controls
 1	technical	app/src/main/java/tv/own/owntv/player/PlayerHud.kt	position: $reportPosition${reportDuration?.let { " / $it" }.orEmpty()}
 3	empty	app/src/main/java/tv/own/owntv/player/PlayerHudChrome.kt	\0
@@ -3168,5 +3171,3 @@
 1	technical	app/src/main/java/tv/own/owntv/ui/theme/Glass.kt	glassPosition
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/OwnTVColors.kt	\0
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/Theme.kt	\0
-1	technical	app/src/main/java/tv/own/owntv/features/search/SearchCopies.kt	$sig:$y
-1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	search-copies
