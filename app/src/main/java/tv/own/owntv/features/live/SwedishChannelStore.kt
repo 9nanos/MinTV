@@ -68,6 +68,8 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
     private data class Projection(val access: Access, val revision: CatalogStamp,
         val variants: List<SwedishVariant>, val bounded: Boolean)
     private var projection: Projection? = null
+    private val diskCache = SwedishLibraryDiskCache(java.io.File(context.noBackupFilesDir, "mintv-swedish-library.json"))
+    private val firstLibraryRead = java.util.concurrent.atomic.AtomicBoolean(false)
     /** Room has one writer connection for this non-autoclosing database. Read both SQLite
      * counters there: total_changes covers its writes, data_version covers other connections.
      * A pooled READER's data_version alone is not comparable across different connections.
@@ -124,15 +126,23 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
     private class CatalogRow(val id: Long, val sourceId: Long, val remoteId: String?, val name: String,
         val number: Int?, val categoryId: Long?, val epg: String?)
 
+    /** One row's recognition, as cached on disk: the broadcaster name, or whether a PPV check is needed. */
+    private class RowRecognition(val id: Long, val broadcaster: SwedishName?, val ppvPossible: Boolean)
+
     private fun variantOf(row: CatalogRow, hiddenItems: Map<String, *>, forbidden: Set<Long>,
-        categoryNames: Map<Long, String>, now: Long): SwedishVariant? {
+        categoryNames: Map<Long, String>, now: Long, cached: SwedishLibraryDiskCache.Entry?): Pair<SwedishVariant?, RowRecognition?> {
         val raw = row.name
         val stable = "${row.sourceId}:${row.remoteId ?: raw}"
-        if (stable in hiddenItems || row.categoryId != null && row.categoryId in forbidden) return null
+        if (stable in hiddenItems || row.categoryId != null && row.categoryId in forbidden) return null to null
+        val broadcaster = if (cached != null) cached.names[row.id] else SwedishChannels.recognize(raw)
+        // Whether the name parses as a PPV event does not depend on the time, so it can be cached;
+        // whether the event is still on does, so SportPpvSlots always runs live.
+        val ppvPossible = broadcaster == null &&
+            (if (cached != null) row.id in cached.ppv else tv.own.owntv.features.sports.PpvEvents.parse(raw, 0L) != null)
+        val recognition = RowRecognition(row.id, broadcaster, ppvPossible)
         // A booked pay-per-view slot joins Hockey & sport by the match in its name (F4).
-        val broadcaster = SwedishChannels.recognize(raw)
-        val recognized = broadcaster ?: SportPpvSlots.recognize(raw,
-            row.categoryId?.let { categoryNames[it] }, stable, now) ?: return null
+        val recognized = broadcaster ?: (if (ppvPossible) SportPpvSlots.recognize(raw,
+            row.categoryId?.let { categoryNames[it] }, stable, now) else null) ?: return null to recognition
         val epg = if (broadcaster == null) null else row.epg
         // Only explicit regional/time-shift/audio EPG evidence refines a broadcaster.
         // Different arbitrary provider EPG namespaces do not prove distinct services.
@@ -140,7 +150,47 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
             broadcastVariantEpg.containsMatchIn(it)
         }
         val name = recognized.copy(identity = recognized.identity + distinct?.let { ":$it" }.orEmpty())
-        return SwedishVariant(row.id, row.sourceId, stable, raw, name, row.number)
+        return SwedishVariant(row.id, row.sourceId, stable, raw, name, row.number) to recognition
+    }
+
+    private class Scan(val candidates: List<SwedishVariant>, val ended: Boolean, val scanned: Int,
+        val fingerprint: Long, val recognitions: List<RowRecognition>)
+
+    /** The bounded catalog scan; with [cached], names come from disk instead of being recognized. */
+    private suspend fun scan(scopedSources: List<Long>, hiddenItems: Map<String, *>, forbidden: Set<Long>,
+        categoryNames: Map<Long, String>, now: Long, cached: SwedishLibraryDiskCache.Entry?): Scan {
+        val candidates = ArrayList<SwedishVariant>()
+        val recognitions = ArrayList<RowRecognition>()
+        var fingerprint = CatalogFingerprint.START
+        var last = 0L; var scanned = 0; var ended = false
+        val marks = scopedSources.joinToString(",") { "?" }
+        while (scanned < 100_000 && candidates.size < 4096) {
+            currentCoroutineContext().ensureActive()
+            val page = ArrayList<CatalogRow>(400)
+            db.readCatalog(
+                "SELECT id,sourceId,remoteId,name,number,categoryId,epgChannelId FROM channels WHERE sourceId IN ($marks) AND id > ? AND trim(streamUrl)!='' ORDER BY id LIMIT 400",
+                (scopedSources + last).toTypedArray()) { cursor ->
+                while (cursor.moveToNext()) page += CatalogRow(cursor.getLong(0), cursor.getLong(1),
+                    if (cursor.isNull(2)) null else cursor.getString(2), cursor.getString(3),
+                    if (cursor.isNull(4)) null else cursor.getInt(4), if (cursor.isNull(5)) null else cursor.getLong(5),
+                    if (cursor.isNull(6)) null else cursor.getString(6))
+            }
+            val count = page.size
+            scanned += count
+            if (count > 0) last = page.last().id
+            for (row in page) fingerprint = CatalogFingerprint.add(fingerprint, row.id, row.sourceId, row.remoteId,
+                row.name, row.number, row.categoryId, row.epg)
+            // Name recognition is the scan's cost (roadmap A2h), and each row is independent: split
+            // the page over the CPU cores, then keep the rows in id order exactly as before.
+            val results = if (cached != null) page.map { row -> variantOf(row, hiddenItems, forbidden, categoryNames, now, cached) }
+                else recognizeInParallel(page) { row -> variantOf(row, hiddenItems, forbidden, categoryNames, now, null) }
+            for ((variant, recognition) in results) {
+                if (recognition != null && (recognition.broadcaster != null || recognition.ppvPossible)) recognitions += recognition
+                if (variant != null && candidates.size < 4096) candidates += variant
+            }
+            if (count < 400) { ended = true; break }
+        }
+        return Scan(candidates, ended, scanned, fingerprint, recognitions)
     }
 
     suspend fun library(profile: Long, sources: List<Long>, choices: SwedishChoices): SwedishLibrary =
@@ -165,32 +215,25 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
         projection?.takeIf { revision != null && beforeAccess == revision && it.access == access && it.revision == revision }?.let {
             return@withContext SwedishLibrary(SwedishChannels.group(it.variants, choices.order, choices.hidden), it.bounded)
         }
-        val candidates = ArrayList<SwedishVariant>()
         val categoryNames = categories.associate { it.id to it.name }
         val now = System.currentTimeMillis()
-        var last = 0L; var scanned = 0; var ended = false
-        val marks = scopedSources.joinToString(",") { "?" }
-        while (scanned < 100_000 && candidates.size < 4096) {
-            currentCoroutineContext().ensureActive()
-            val page = ArrayList<CatalogRow>(400)
-            db.readCatalog(
-                "SELECT id,sourceId,remoteId,name,number,categoryId,epgChannelId FROM channels WHERE sourceId IN ($marks) AND id > ? AND trim(streamUrl)!='' ORDER BY id LIMIT 400",
-                (scopedSources + last).toTypedArray()) { cursor ->
-                while (cursor.moveToNext()) page += CatalogRow(cursor.getLong(0), cursor.getLong(1),
-                    if (cursor.isNull(2)) null else cursor.getString(2), cursor.getString(3),
-                    if (cursor.isNull(4)) null else cursor.getInt(4), if (cursor.isNull(5)) null else cursor.getLong(5),
-                    if (cursor.isNull(6)) null else cursor.getString(6))
-            }
-            val count = page.size
-            scanned += count
-            if (count > 0) last = page.last().id
-            // Name recognition is the scan's cost (roadmap A2h), and each row is independent: split
-            // the page over the CPU cores, then keep the rows in id order exactly as before.
-            for (variant in recognizeInParallel(page) { row -> variantOf(row, cust.hiddenItems, forbidden, categoryNames, now) }) {
-                if (variant != null && candidates.size < 4096) candidates += variant
-            }
-            if (count < 400) { ended = true; break }
+        // Roadmap A2h: a cold start reuses the last scan's recognized names from disk when the
+        // catalog rows, the access (profile, sources, hidden/locked categories) and the app version
+        // are unchanged. The rows are still read and fingerprinted; anything off means a full scan.
+        val diskKey = SwedishLibraryDiskCache.key(access.profile, access.owner, access.kids, access.sources,
+            access.forbidden, access.hidden)
+        val disk = diskCache.load(diskKey)
+        val fromDisk = disk?.let { scan(scopedSources, cust.hiddenItems, forbidden, categoryNames, now, it) }
+            ?.takeIf { it.fingerprint == disk.fingerprint && it.scanned == disk.scanned && it.ended == disk.ended }
+        val result = fromDisk ?: scan(scopedSources, cust.hiddenItems, forbidden, categoryNames, now, null).also { fresh ->
+            diskCache.save(diskKey, SwedishLibraryDiskCache.Entry(fresh.fingerprint, fresh.scanned, fresh.ended,
+                fresh.recognitions.mapNotNull { r -> r.broadcaster?.let { r.id to it } }.toMap(),
+                fresh.recognitions.filter { it.ppvPossible }.map { it.id }.toSet()))
         }
+        if (firstLibraryRead.compareAndSet(false, true)) tv.own.owntv.core.util.Perf.stamp(
+            if (fromDisk != null) "library-from-disk" else "library-scanned")
+        val candidates = result.candidates
+        val ended = result.ended
         // National and regional services are independently selectable. A region's presence or
         // source count is not evidence of stream health and must never hide the national service.
         if (revision != null && beforeAccess == revision && catalogStamp() == revision) projection = Projection(access, revision, candidates.toList(), !ended)
