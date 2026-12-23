@@ -7,6 +7,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import android.view.KeyEvent
+import tv.own.owntv.core.settings.PlayerDpadUpDownAction
+import tv.own.owntv.core.settings.PlayerRemoteOptions
 
 class EveningPlaybackTest {
     private val films = listOf(
@@ -113,6 +116,32 @@ class EveningPlaybackTest {
         assertEquals(EveningSchedule.at(nineties.films, nineties.seed, t)!!.current, down.session.slot)
         // And the decade channel's tablå carries on with its own films.
         assertTrue(EveningRules.following(down.session)!!.slot.film.id in 31L..38L)
+    }
+
+    @Test fun dpadUpDownZapsLikeLiveWhileTheControlsAreHidden() {
+        val options = PlayerRemoteOptions()
+        // Same direction as live and CH+/CH−: Up the next channel, Down the previous.
+        assertEquals(1, EveningRules.zapForKey(KeyEvent.KEYCODE_DPAD_UP, hudVisible = false, sessionActive = true, options))
+        assertEquals(-1, EveningRules.zapForKey(KeyEvent.KEYCODE_DPAD_DOWN, hudVisible = false, sessionActive = true, options))
+        // "Swap channel up/down" flips them, as it does for live.
+        val swapped = PlayerRemoteOptions(swapChannelKeys = true)
+        assertEquals(-1, EveningRules.zapForKey(KeyEvent.KEYCODE_DPAD_UP, hudVisible = false, sessionActive = true, swapped))
+        assertEquals(1, EveningRules.zapForKey(KeyEvent.KEYCODE_DPAD_DOWN, hudVisible = false, sessionActive = true, swapped))
+    }
+
+    @Test fun dpadUpDownIsLeftAloneOtherwise() {
+        val options = PlayerRemoteOptions()
+        // Controls showing: Up/Down move in them as before.
+        assertNull(EveningRules.zapForKey(KeyEvent.KEYCODE_DPAD_UP, hudVisible = true, sessionActive = true, options))
+        // No session (an ordinary film): unchanged.
+        assertNull(EveningRules.zapForKey(KeyEvent.KEYCODE_DPAD_DOWN, hudVisible = false, sessionActive = false, options))
+        // Other keys are not D-pad zaps (the CH and media keys have their own path).
+        assertNull(EveningRules.zapForKey(KeyEvent.KEYCODE_DPAD_LEFT, hudVisible = false, sessionActive = true, options))
+        assertNull(EveningRules.zapForKey(KeyEvent.KEYCODE_CHANNEL_UP, hudVisible = false, sessionActive = true, options))
+        // The player-button setting gives Up/Down another job: it does not zap here either.
+        for (action in listOf(PlayerDpadUpDownAction.CONTROLS_AND_HISTORY, PlayerDpadUpDownAction.DISABLED)) {
+            assertNull(EveningRules.zapForKey(KeyEvent.KEYCODE_DPAD_UP, false, true, PlayerRemoteOptions(dpadUpDown = action)))
+        }
     }
 
     @Test fun noZapWithoutOtherChannels() {

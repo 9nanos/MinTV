@@ -171,7 +171,9 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   nu/sedan och minuter kvar; OK startar filmen på beräknad position, "Se från början"
   från 0. Tablån är `EveningSchedule` (seedad blandning från fast epok), test:
   `EveningScheduleTest`, `EveningChannelsTest`. Del 2: rad på Hem (QA), sist på Hem,
-  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`).
+  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`). Raden är borttagen från Hem
+  2026-12-22: Hem ska rymmas på en skärm utan att man bläddrar (ägaren); kvällskanalerna finns i TV-fliken.
+  `ProductionStartupTest` fäller om Hem går att bläddra nedåt i 1080p (premiumfixturen).
   Del 3 (QA): spelaren vet att filmen kommer från en kvällskanal (`EveningPlayback`-session,
   sätts av kanalrutan i fliken och på Hem, rensas av varje annan filmstart); spelarens
   överlägg visar kanal, "Nu: … · X min kvar" och "Sedan: …" och har "Se från början";
@@ -196,8 +198,20 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   kvällsrad i guiden landar fokus på samma kvällsrad (via `EveningPlayback.lastPlayedKey`)
   och cellen som går nu; fokus på kvällsrad följer nyckeln, inte index, så en omladdning med
   annat antal kanaler flyttar inte fokus fel (`guideEveningRowIndex`, `guideFocusIndex`, test
-  `GuideEveningRowsTest`). Kvar: D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
-  (designtråden), och att slå på i standard.
+  `GuideEveningRowsTest`). Del 7 (QA): Ikväll för dig personlig: smakprofil av profilens
+  filmkategorier viktade efter favoriter (3), sedda till slut (2) och annan historik (1) ur
+  `favorites`, `watch_history` och `playback_progress` (tre frågor, LIMIT 200); osedda och
+  ej påbörjade filmer ur de starkaste kategorierna i andelar efter vikt, resten senast
+  tillagda. Färre än 3 sedda/favoriter: senast tillagda som förut. Urvalet fryses per profil
+  och kvällsdygn (brytpunkt kl 05) som stabila nycklar i SharedPreferences, så tablån står
+  still hela kvällen; filmer som försvunnit eller dolts tas bort vid läsning (flyttar då
+  tablån). Bara när kvällskanalerna läses, på IO, utan nätverk (`EveningTonight`, test
+  `EveningTonightTest`). Del 8 (QA): ▲/▼ zappar mellan kvällskanalerna i filmspelaren när
+  en kanalsession pågår och kontrollerna är dolda, precis som CH+/CH− (▲ nästa, ▼ föregående,
+  varv runt, samma kanalbyte-feedback; omvända kanalknappar och spelarknapparnas val för ▲/▼
+  gäller som för live). Med kontrollerna synliga, utan session eller utan annan
+  kanal: oförändrat (`EveningRules.zapForKey`, test `EveningPlaybackTest`). Kvar: utseendet
+  på Hem/TV/guide (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
 

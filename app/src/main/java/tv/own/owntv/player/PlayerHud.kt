@@ -149,6 +149,9 @@ fun PlayerHud(
     inert: Boolean = false,
     onChannelUp: (() -> Unit)? = null,
     onChannelDown: (() -> Unit)? = null,
+    // Kvällens kanal (QA only): the film on screen is an evening channel's and the CH keys zap between
+    // the channels, so D-pad Up/Down zap too while the controls are hidden. False everywhere else.
+    eveningZap: Boolean = false,
     // Live: open the channel-list overlay (Left while the controls are hidden). Null = not a live channel.
     onOpenChannelList: (() -> Unit)? = null,
     // Live: open the watch-history list (Right while the controls are hidden) — jump straight back to a
@@ -621,6 +624,9 @@ fun PlayerHud(
             }
             // ---- Existing key handling (unchanged, but skip for digit KeyUp already consumed above) ----
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            val eveningDelta = tv.own.owntv.features.eveningchannel.EveningRules.zapForKey(
+                e.nativeKeyEvent.keyCode, hudVisible = controlsVisible, sessionActive = eveningZap && canZap && !isLive, remoteOptions,
+            )
             when {
                 // Channel surfing: media prev/next always zap alongside the dedicated CH keys handled
                 // above. D-pad Up/Down zap ONLY on live streams while the HUD is hidden (when it's visible,
@@ -634,6 +640,8 @@ fun PlayerHud(
                 // intended: CH-/Down from the first channel lands on the last, and vice versa.
                 canZap && e.key == Key.MediaNext -> { zap(1); true }
                 canZap && e.key == Key.MediaPrevious -> { zap(-1); true }
+                // Kvällens kanal (QA only): an evening channel's film zaps on Up/Down like live does.
+                eveningDelta != null -> { zap(eveningDelta); true }
                 //
                 // Player buttons can give D-pad Up/Down another job instead: Down shows the controls and
                 // Up opens the recently watched channels (the controls when there is no such list), or
