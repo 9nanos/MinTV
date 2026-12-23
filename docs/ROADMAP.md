@@ -305,7 +305,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 - [ ] **F2 (P1)** En film, en bricka: visa samma verk (TMDB-id + år) som en
   bricka överallt, välj bästa versionen efter profilens språkval, övriga
   versioner på långtryck. Osäkra matchningar slås aldrig ihop. (Tvättade
-  titlar på affischerna är klart, F2 del 1.)
+  titlar på affischerna är klart, F2 del 1.) Del 2: Sök visar ett kort per verk
+  (`SearchCopies`, titelsignatur + år som rutnätets `GridCopies`; profilens bästa kopia, "3 versioner" på
+  raden, håll OK listar kopiorna). Film-landningen hade det redan (`DiscoveryCard.variants`). Kvar: filmsidan.
 - [x] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
   sökträffarna och i spelarens titelrad (`VodTitles.display`). Del 1:
   detaljsidorna (rubrik, menyer, listvy), Fortsätt titta, spelarens titel

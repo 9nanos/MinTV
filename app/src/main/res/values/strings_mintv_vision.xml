@@ -52,4 +52,8 @@
   <string name="mintv_details_series_place">Part %1$s of %2$s</string>
   <string name="mintv_details_series_next">Next: %1$s</string>
   <string name="search_query_corrected">Showing results for “%1$s”</string>
+    <plurals name="search_copies">
+        <item quantity="one">%1$d version</item>
+        <item quantity="other">%1$d versions</item>
+    </plurals>
 </resources>

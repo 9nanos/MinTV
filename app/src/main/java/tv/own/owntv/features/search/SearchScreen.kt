@@ -182,6 +182,9 @@ fun SearchScreen(
     val results = searchOutcome.results
     val curated = curatedOutcome.results
     val wishSuggestions by vm.wishSuggestions.collectAsStateWithLifecycle()
+    val copies by vm.copies.collectAsStateWithLifecycle()
+    // F2: the row whose other copies are listed (held OK), as its entries: the shown copy first.
+    var copiesOf by remember { mutableStateOf<List<Entry>?>(null) }
     val intent by vm.intent.collectAsStateWithLifecycle()
     val recent by vm.recentSearches.collectAsStateWithLifecycle()
     val popular by vm.popularChannels.collectAsStateWithLifecycle()
@@ -321,6 +324,7 @@ fun SearchScreen(
             else -> Unit
         }
     }
+    copiesOf?.let { list -> CopiesPicker(list, onSelect = { copiesOf = null; goTo(it) }, onDismiss = { copiesOf = null }) }
 
     BoxWithConstraints(modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) onChildFocused() }) {
         val screenW = maxWidth
@@ -508,17 +512,19 @@ fun SearchScreen(
                         }
                         is Entry.Movie -> SearchRow(
                             title = tv.own.owntv.features.metadata.VodTitles.display(e.movie.name),
-                            line = vodRowLine(e.movie.year, e.movie.rating, e.movie.categoryId?.let { categoryNames[it] }),
+                            line = vodRowLine(e.movie.year, e.movie.rating, e.movie.categoryId?.let { categoryNames[it] }, copies.movies[e.movie.id]?.size),
                             tags = emptyList(), mark = marks[e.movie.sourceId],
                             onClick = { goTo(e) },
+                            onLongClick = copies.movies[e.movie.id]?.let { others -> { copiesOf = listOf(e) + others.map { Entry.Movie(it) } } },
                             leading = { SmallPoster(e.movie.posterUrl, OwnTVIcon.MOVIES) },
                             modifier = rowModifier,
                         )
                         is Entry.Series -> SearchRow(
                             title = tv.own.owntv.features.metadata.VodTitles.display(e.series.name),
-                            line = vodRowLine(e.series.year, e.series.rating, e.series.categoryId?.let { categoryNames[it] }),
+                            line = vodRowLine(e.series.year, e.series.rating, e.series.categoryId?.let { categoryNames[it] }, copies.series[e.series.id]?.size),
                             tags = emptyList(), mark = marks[e.series.sourceId],
                             onClick = { goTo(e) },
+                            onLongClick = copies.series[e.series.id]?.let { others -> { copiesOf = listOf(e) + others.map { Entry.Series(it) } } },
                             leading = { SmallPoster(e.series.posterUrl, OwnTVIcon.SERIES) },
                             modifier = rowModifier,
                         )
@@ -662,9 +668,10 @@ internal fun searchEntryRows(results: SearchResults, grouped: Boolean, capChanne
 
 /** "2005 · ★ 6.2 · Disney+ Movies": only the parts the title has. */
 @Composable
-private fun vodRowLine(year: Int?, rating: Double?, category: String?): AnnotatedString {
+private fun vodRowLine(year: Int?, rating: Double?, category: String?, otherCopies: Int? = null): AnnotatedString {
     val sep = dotSeparator()
     val yearText = year?.let { localizedInteger(it, grouping = false) }
+    val copiesText = otherCopies?.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.search_copies, it + 1, it + 1) }
     return buildAnnotatedString {
         var first = true
         fun next() { if (!first) append(sep); first = false }
@@ -675,6 +682,7 @@ private fun vodRowLine(year: Int?, rating: Double?, category: String?): Annotate
             append(" " + vodRating(r))
         }
         category?.takeIf { it.isNotBlank() }?.let { next(); append(ProviderTags.parse(it).name) }
+        copiesText?.let { next(); append(it) }
     }
 }
 
@@ -697,9 +705,10 @@ private fun SearchRow(
     onClick: () -> Unit,
     leading: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
 ) {
-    // Hold OK does nothing here: the item's options live where OK takes you.
-    StageRow(onClick = onClick, onLongClick = {}, height = 84.mpx, horizontalPadding = 18.mpx, gap = 18.mpx, modifier = modifier.fillMaxWidth()) { focused ->
+    // Hold OK lists a title's other copies (F2); otherwise it does nothing: the item's options live where OK takes you.
+    StageRow(onClick = onClick, onLongClick = onLongClick ?: {}, height = 84.mpx, horizontalPadding = 18.mpx, gap = 18.mpx, modifier = modifier.fillMaxWidth()) { focused ->
         leading()
         Column(Modifier.weight(1f)) {
             Text(title, style = stageText(21, 700), color = if (focused) StageColors.FxText else StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -916,5 +925,25 @@ private fun NothingFound(title: String, modifier: Modifier = Modifier) {
             stringResource(R.string.search_nothing_found_body), style = stageText(19, 400).copy(lineHeight = (19 * 1.55f).mpxSp),
             color = StageColors.Muted, modifier = Modifier.padding(top = 10.mpx),
         )
+    }
+}
+
+/** F2: a title's copies (held OK on its row), the profile's best first; OK opens that copy. */
+@Composable
+private fun CopiesPicker(copies: List<Entry>, onSelect: (Entry) -> Unit, onDismiss: () -> Unit) {
+    val first = remember { FocusRequester() }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss) {
+        LaunchedEffect(Unit) { withFrameNanos { }; runCatching { first.requestFocus() } }
+        Column(
+            Modifier.width(700.mpx).background(tv.own.owntv.features.home.MinTvNavy, RoundedCornerShape(14.mpx)).padding(28.mpx).testTag("search-copies"),
+            verticalArrangement = Arrangement.spacedBy(16.mpx),
+        ) {
+            tv.own.owntv.features.home.TvText(stringResource(R.string.mintv_vod_choose_variant), size = 26, bold = true)
+            copies.forEachIndexed { index, e ->
+                val name = when (e) { is Entry.Movie -> e.movie.name; is Entry.Series -> e.series.name; else -> return@forEachIndexed }
+                tv.own.owntv.features.home.HomeButton(name, { onSelect(e) }, if (index == 0) Modifier.focusRequester(first) else Modifier)
+            }
+            tv.own.owntv.features.home.HomeButton(stringResource(R.string.mintv_close), onDismiss)
+        }
     }
 }

@@ -355,11 +355,22 @@ class SearchViewModel internal constructor(
         val lens = runCatching {
             tv.own.owntv.features.discovery.CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first())
         }.getOrDefault(tv.own.owntv.features.discovery.CopyLens.NONE)
-        return results.copy(
-            movies = lens.groupCopies(results.movies, { it.titleSignature.ifBlank { "#" + it.id } }, { it.name }),
-            series = lens.groupCopies(results.series, { it.titleSignature.ifBlank { "#" + it.id } }, { it.name }),
-        )
+        // F2 En film, en bricka: the best copy of each work is its row; the others are counted on it.
+        val movies = SearchCopies.fold(lens.groupCopies(results.movies, { it.titleSignature.ifBlank { "#" + it.id } }, { it.name }),
+            { it.id }, { it.titleSignature }, { it.parsedYear ?: it.year })
+        val series = SearchCopies.fold(lens.groupCopies(results.series, { it.titleSignature.ifBlank { "#" + it.id } }, { it.name }),
+            { it.id }, { it.titleSignature }, { it.parsedYear ?: it.year })
+        _copies.value = Copies(movies.others, series.others)
+        return results.copy(movies = movies.shown, series = series.shown)
     }
+
+    /** Other copies of a shown film or series, by the shown row's id: counted on the row, held OK lists them. */
+    data class Copies(
+        val movies: Map<Long, List<MovieEntity>> = emptyMap(),
+        val series: Map<Long, List<SeriesEntity>> = emptyMap(),
+    )
+    private val _copies = MutableStateFlow(Copies())
+    val copies: StateFlow<Copies> = _copies.asStateFlow()
 
     // --- Stage page ---
 
