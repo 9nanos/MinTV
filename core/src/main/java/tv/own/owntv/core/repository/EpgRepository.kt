@@ -121,8 +121,10 @@ class EpgRepository(
      * without an app restart. One value feeds the sync window and the prune, so the two can never
      * disagree about what should be on disk.
      */
-    private suspend fun guideAheadMs(): Long =
-        settings.guideDaysToKeep.first().toLong() * 24 * 60 * 60 * 1000
+    private suspend fun guideDays(): Int = settings.guideDaysToKeep.first()
+
+    /** The window and retention rule for a sync at [now], with the catch-up set read fresh. */
+    private suspend fun guideWindow(now: Long): GuideWindow = GuideWindow(now, guideDays(), catchupGuideIds())
 
     private suspend fun neededEpgIds(): Set<String>? {
         val ids = HashSet<String>()
@@ -209,28 +211,30 @@ class EpgRepository(
      * of ids, and SQLite rejects a statement with more than 999 bound parameters on older Android.
      */
     private suspend fun pruneFinishedProgrammes(now: Long) = withContext(Dispatchers.IO) {
-        val archiveCutoff = now - WINDOW_BACK_MS
-        val recentCutoff = now - RECENT_PAST_MS
+        val window = guideWindow(now)
+        val recentCutoff = window.recentFrom
         // Anything beyond the horizon the user asked for is dropped as well, so lowering "Guide days
         // to keep" actually frees the space rather than leaving orphaned rows the sync stops touching.
-        runCatching { epgDao.pruneFuture(now + guideAheadMs()) }
+        runCatching { epgDao.pruneFuture(window.to) }
             .onFailure { Log.w("EpgRepository", "Unable to prune beyond the guide horizon", it) }
         // Beyond the archive window nothing is replayable, whatever the channel is.
-        epgDao.prune(archiveCutoff)
+        epgDao.prune(window.from)
 
-        val keep = catchupGuideIds()
-        if (keep == null) {
-            // Could not work out which channels can replay their past. Deleting on a guess would take
-            // archives that cannot be re-downloaded, so this run keeps everything inside the archive
-            // window and tries again on the next sync. Costs disk; cannot cost data.
-            CorePerf.log { "epg_retention skipped=unknown-catchup archiveH=${WINDOW_BACK_MS / 3_600_000}" }
-            return@withContext
-        }
-        if (keep.isEmpty()) {
-            // No catch-up anywhere: nothing can replay anything, so keep only the recent past.
-            epgDao.prune(recentCutoff)
-            CorePerf.log { "epg_retention catchupIds=0 recentPastH=${RECENT_PAST_MS / 3_600_000}" }
-            return@withContext
+        val keep = when (val prune = window.prune) {
+            GuideWindow.Prune.KeepArchive -> {
+                // Could not work out which channels can replay their past. Deleting on a guess would take
+                // archives that cannot be re-downloaded, so this run keeps everything inside the archive
+                // window and tries again on the next sync. Costs disk; cannot cost data.
+                CorePerf.log { "epg_retention skipped=unknown-catchup archiveH=${WINDOW_BACK_MS / 3_600_000}" }
+                return@withContext
+            }
+            GuideWindow.Prune.RecentOnly -> {
+                // No catch-up anywhere: nothing can replay anything, so keep only the recent past.
+                epgDao.prune(recentCutoff)
+                CorePerf.log { "epg_retention catchupIds=0 recentPastH=${RECENT_PAST_MS / 3_600_000}" }
+                return@withContext
+            }
+            is GuideWindow.Prune.RecentExcept -> prune.catchupIds
         }
         db.useWriterConnection { connection ->
             connection.execSQL("CREATE TEMP TABLE IF NOT EXISTS `epg_keep_history` (`epgChannelId` TEXT PRIMARY KEY NOT NULL)")
@@ -258,16 +262,6 @@ class EpgRepository(
             connection.execSQL("DROP TABLE IF EXISTS `epg_keep_history`")
         }
         CorePerf.log { "epg_retention catchupIds=${keep.size} recentPastH=${RECENT_PAST_MS / 3_600_000} archiveH=${WINDOW_BACK_MS / 3_600_000}" }
-    }
-
-    /**
-     * Per guide id, the earliest stop time a sync accepts — [pruneFinishedProgrammes]' rule, applied
-     * before writing instead of after. Unknown catch-up set: the whole window, as retention does.
-     */
-    private suspend fun pastCutoff(now: Long, archiveFrom: Long): (String) -> Long {
-        val keep = catchupGuideIds() ?: return { archiveFrom }
-        val recent = now - RECENT_PAST_MS
-        return { key -> if (key in keep) archiveFrom else recent }
     }
 
     /** The guide URL for a source, or null if it has no EPG feed. A manual EPG URL always wins. */
@@ -324,9 +318,11 @@ class EpgRepository(
         }
         val now = System.currentTimeMillis()
         val startedAt = SystemClock.elapsedRealtime()
-        val from = now - WINDOW_BACK_MS
-        val aheadMs = guideAheadMs()
-        val to = now + aheadMs
+        // The past is accepted only where retention would keep it: the recent past everywhere, the
+        // whole archive window for catch-up channels. Accepting a week of history for every channel
+        // and deleting it after the sync meant re-inserting all of it on every sync.
+        val window = guideWindow(now)
+        val aheadMs = window.to - now
         val globallyEmpty = bulkInsertHelper.tableIsEmpty("epg_programmes")
         val sourceEmpty = epgDao.countForSources(listOf(storeId)) == 0
         val freshSource = sourceEmpty
@@ -385,10 +381,6 @@ class EpgRepository(
         }
         // One per sync: drops a feed's second copy of a programme before it is written (FeedDedupe).
         val feedDedupe = FeedDedupe()
-        // The past is accepted only where retention would keep it: the recent past everywhere, the
-        // whole archive window for catch-up channels. Accepting a week of history for every channel
-        // and deleting it after the sync meant re-inserting all of it on every sync.
-        val pastCutoffFor = pastCutoff(now, from)
         try {
             bulkInsertHelper.withOptimizedBulkInsert(
                 "epg_programmes",
@@ -420,7 +412,7 @@ class EpgRepository(
                             },
                             onProgramme = { channelId, startMs, stopMs, title, desc, details ->
                                 val key = channelId.trim().lowercase()
-                                if (stopMs > pastCutoffFor(key) && startMs < to && (needed == null || key in needed) &&
+                                if (window.accepts(key, startMs, stopMs) && (needed == null || key in needed) &&
                                     feedDedupe.accept(key, startMs, stopMs, title)
                                 ) {
                                     channelsWithProgrammes.add(key)
@@ -587,7 +579,7 @@ class EpgRepository(
             ?: throw PortalGuideSourceGoneException(portalSourceId)
         val now = System.currentTimeMillis()
         val from = now - WINDOW_BACK_MS
-        val to = now + guideAheadMs()
+        val to = now + GuideWindow.aheadMs(guideDays())
         var written = 0
         val channels = LinkedHashSet<String>()
         // The portal keys its guide by its OWN channel id, but a channel that came with an `xmltv_id`
@@ -768,8 +760,7 @@ class EpgRepository(
     internal suspend fun fillFromCache(keys: Set<String>): Set<String> = withContext(Dispatchers.IO) {
         if (keys.isEmpty()) return@withContext emptySet()
         val now = System.currentTimeMillis()
-        val from = now - WINDOW_BACK_MS; val to = now + guideAheadMs()
-        val pastCutoffFor = pastCutoff(now, from)
+        val window = guideWindow(now)
         // Only promoted (complete) caches are eligible — an in-flight or abandoned `.xmltv.tmp` is
         // excluded by name, so a truncated download can't be mistaken for the whole feed.
         val files = context.cacheDir.listFiles()
@@ -793,7 +784,7 @@ class EpgRepository(
                         onChannel = { _, _, _ -> },
                         onProgramme = { channelId, startMs, stopMs, title, desc, details ->
                             val key = channelId.trim().lowercase()
-                            if (key in keys && stopMs > pastCutoffFor(key) && startMs < to && feedDedupe.accept(key, startMs, stopMs, title)) {
+                            if (key in keys && window.accepts(key, startMs, stopMs) && feedDedupe.accept(key, startMs, stopMs, title)) {
                                 collected.getOrPut(key) { ArrayList() }
                                     .add(EpgProgrammeEntity(sourceId = storeId, epgChannelId = key, startMs = startMs, stopMs = stopMs, title = title, description = desc).withDetails(details))
                                 foundHere++
@@ -995,19 +986,11 @@ class EpgRepository(
         fun stalkerSourceIdOf(url: String): Long? =
             url.takeIf { it.startsWith(STALKER_GUIDE_SCHEME) }?.removePrefix(STALKER_GUIDE_SCHEME)?.trim()?.toLongOrNull()
 
-        // Keep up to ~7 days of just-aired programmes so the Guide can browse a long catch-up archive
-        // (still bounded, and ultimately limited by how much past data the EPG feed actually provides —
-        // many xmltv.php feeds only return 1–2 days of past programmes, so storage rarely reaches 7 days).
-        private const val WINDOW_BACK_MS = 7L * 24 * 60 * 60 * 1000
+        /** The archive window; see [GuideWindow.ARCHIVE_MS]. */
+        private const val WINDOW_BACK_MS = GuideWindow.ARCHIVE_MS
 
-        /**
-         * How much finished guide a channel that cannot replay it keeps.
-         *
-         * It exists for the player overlay's "Before" slot and for a programme that has only just
-         * ended, so it needs to cover a long film and nothing more. Everything past this is history
-         * no user of that channel has any way to watch.
-         */
-        private const val RECENT_PAST_MS = 6L * 60 * 60 * 1000
+        /** The recent past every channel keeps; see [GuideWindow.RECENT_PAST_MS]. */
+        private const val RECENT_PAST_MS = GuideWindow.RECENT_PAST_MS
         // WINDOW_AHEAD_MS used to be a hard-coded 48h here. It is now [SettingsRepository.guideDaysToKeep],
         // because two days was throwing away most of what providers actually send: the grid could only
         // scroll two days, and two days after a sync the guide was empty. See [guideAheadMs].
