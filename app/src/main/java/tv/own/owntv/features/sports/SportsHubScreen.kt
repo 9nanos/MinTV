@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -225,7 +226,7 @@ fun SportsHubScreen(
                                     m, featured = i == 0, config = config, now = now,
                                     reminded = false,
                                     onClick = { onOpenMatch(m) }, onPlay = { onOpenMatch(m) }, onHold = { menuFor = m },
-                                    modifier = (if (i == 0) Modifier.focusRequester(featuredFocus) else Modifier).focusRequester(focusOf(m.key)),
+                                    modifier = (if (i == 0) Modifier.focusRequester(featuredFocus) else Modifier).focusRequester(focusOf(m.key)).testTag("sport-match-${m.key}"),
                                 )
                             }
                         }
@@ -272,7 +273,7 @@ fun SportsHubScreen(
                                     m, featured = false, config = config, now = now,
                                     reminded = SportsViewModel.reminderKey(m.startMs, MatchNotifications.pair(context, m)) in state.reminders,
                                     onClick = { onOpenMatch(m) }, onPlay = { onOpenMatch(m) }, onHold = { menuFor = m },
-                                    modifier = Modifier.focusRequester(focusOf(m.key)),
+                                    modifier = Modifier.focusRequester(focusOf(m.key)).testTag("sport-match-${m.key}"),
                                 )
                             }
                         }

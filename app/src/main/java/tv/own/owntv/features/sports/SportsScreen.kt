@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.Dp
@@ -139,7 +140,7 @@ fun SportsScreen(
                 },
                 active = active,
                 contentStart = contentStart,
-                modifier = pageModifier,
+                modifier = pageModifier.testTag("sport-match-page"),
             )
             val state = vm.matchPage.collectAsStateWithLifecycle().value
             if (filters && state != null && state.hasPlaylist) {

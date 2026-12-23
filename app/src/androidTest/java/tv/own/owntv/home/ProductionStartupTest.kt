@@ -964,6 +964,72 @@ class ProductionStartupTest {
      * Back lands on the same cell: the same channel row, the same programme under the cursor, and live
      * remote focus. Premium fixture (two synthetic programmes per channel, +60 min offset), real shell.
      */
+    /**
+     * E8b part 2: Sport → a match → Back lands on the same match card, with live focus. The sports feed is
+     * a local stand-in (no network): one followed league with three matches tonight.
+     */
+    @Test fun sportMatchBackLandsOnTheSameCard(): Unit = runBlocking {
+        assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
+        val league = tv.own.owntv.core.sports.SportsCatalog.leagues.first()
+        val start = System.currentTimeMillis() + 3 * 60 * 60 * 1000L
+        fun match(n: Int) = tv.own.owntv.core.sports.model.Match(id = "e8b-$n", sport = league.sport, feed = league.slug,
+            leagueSlug = league.slug, leagueName = league.name, startMs = start + n * 60 * 60 * 1000L,
+            state = tv.own.owntv.core.sports.model.MatchState.PRE, statusText = "", title = "Lag $n – Lag ${n + 10}")
+        val matches = (1..3).map(::match)
+        val feed = object : tv.own.owntv.core.sports.SportsSource {
+            override suspend fun scoreboard(league: tv.own.owntv.core.sports.model.League, day: java.time.LocalDate?) =
+                matches.filter { it.leagueSlug == league.slug }
+            override suspend fun summary(match: tv.own.owntv.core.sports.model.Match) =
+                tv.own.owntv.core.sports.model.MatchSummary(match, emptyList(), emptyList(), emptyList())
+            override suspend fun standings(league: tv.own.owntv.core.sports.model.League) =
+                tv.own.owntv.core.sports.model.StandingsTable(league.key, emptyList())
+            override suspend fun teams(league: tv.own.owntv.core.sports.model.League) = emptyList<tv.own.owntv.core.sports.model.Team>()
+            override suspend fun month(league: tv.own.owntv.core.sports.model.League, month: java.time.YearMonth) =
+                tv.own.owntv.core.sports.MonthBoard(matches.filter { it.leagueSlug == league.slug }, null)
+            override suspend fun rankings(league: tv.own.owntv.core.sports.model.League) =
+                tv.own.owntv.core.sports.model.Ranking(league.key, emptyList())
+            override suspend fun teamSchedule(league: tv.own.owntv.core.sports.model.League, teamId: String, fixtures: Boolean) =
+                emptyList<tv.own.owntv.core.sports.model.Match>()
+        }
+        // Lazy in Core (nothing builds it before a sports screen asks), so the stand-in is in place in time.
+        GlobalContext.get().loadModules(listOf(org.koin.dsl.module { single<tv.own.owntv.core.sports.SportsSource> { feed } }), allowOverride = true)
+        GlobalContext.get().get<tv.own.owntv.core.settings.SettingsRepository>().updateSportsConfig(7) { it.copy(leagues = listOf(league.key), allSports = false) }
+        val intent = app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!
+        ActivityScenario.launch<MainActivity>(intent).use {
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            compose.waitUntil(30_000) { runCatching { compose.onNodeWithTag("top-HOME").assertIsFocused(); true }.getOrDefault(false) }
+            val tagKey = androidx.compose.ui.semantics.SemanticsProperties.TestTag
+            fun tagOf(node: androidx.compose.ui.semantics.SemanticsNode): String? =
+                generateSequence(node) { it.parent }.firstNotNullOfOrNull { it.config.getOrNull(tagKey) }
+            fun focusedTags(): List<String> = compose.onAllNodes(isFocused(), useUnmergedTree = true)
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).mapNotNull(::tagOf)
+            fun focusedCard(): String? = focusedTags().firstOrNull { it.startsWith("sport-match-") && it != "sport-match-page" }
+            fun press(code: Int) { compose.waitForIdle(); instrumentation.sendKeyDownUpSync(code); compose.waitForIdle() }
+            fun fail(message: String): Nothing = throw AssertionError(message)
+            fun page(): String = runCatching { compose.onNodeWithTag("sport-scores").printToString(maxDepth = 6) }.getOrDefault("").take(3_000)
+            compose.onNodeWithTag("top-SPORT").performClick()
+            compose.waitUntil(20_000) { compose.onAllNodes(hasTestTag("sport-match-${matches[0].key}") or hasTestTag("sport-match-${matches[1].key}"))
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() }
+            // Down into the page until a match card has focus (the Min TV rows and the tabs come first).
+            repeat(8) { if (focusedCard() == null) { press(KeyEvent.KEYCODE_DPAD_DOWN); compose.waitForIdle() } }
+            val first = focusedCard() ?: fail("No match card took focus\nFOCUS: ${focusedTags()}\nPAGE:\n${page()}")
+            // Another card than the one focus entered on, so landing back on the first would not pass.
+            press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.waitForIdle()
+            if (focusedCard() == first || focusedCard() == null) { press(KeyEvent.KEYCODE_DPAD_DOWN); compose.waitForIdle() }
+            val chosen = focusedCard()?.takeIf { it != first } ?: first
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("sport-match-page").fetchSemanticsNodes().isNotEmpty() }
+            press(KeyEvent.KEYCODE_BACK)
+            compose.waitUntil(10_000) { compose.onAllNodesWithTag("sport-match-page").fetchSemanticsNodes().isEmpty() }
+            runCatching { compose.waitUntil(5_000) { focusedCard() == chosen } }
+            assertEquals("Tillbaka från matchen landar på samma kort\nFOCUS: ${focusedTags()}\nPAGE:\n${page()}", chosen, focusedCard())
+            // Focus is alive: it moves, and comes back.
+            press(KeyEvent.KEYCODE_DPAD_UP); compose.waitForIdle()
+            assertTrue("▲ efter Tillbaka gör ingenting", focusedCard() != chosen)
+        }
+    }
+
     @Test fun guideProgrammeBackLandsOnTheSameCell(): Unit = runBlocking {
         assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
         val intent = app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!
