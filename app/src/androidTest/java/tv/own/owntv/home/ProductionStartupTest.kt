@@ -1713,6 +1713,69 @@ class ProductionStartupTest {
             }
         } finally { video.close(); store.save(7, choices); db.sourceDao().delete(source) }
     }
+
+    /**
+     * A PIN-locked profile with the remote alone: Back on the PIN box returns to the same profile, the
+     * number keys type the PIN and move on to OK, a wrong PIN leaves an empty box, and the right one enters.
+     */
+    @Test fun remoteOnlyProtectedProfileOpensWithNumberKeys(): Unit = runBlocking {
+        fun pressRemote(code: Int) {
+            compose.waitForIdle()
+            val down = android.os.SystemClock.uptimeMillis()
+            instrumentation.sendKeySync(KeyEvent(down, down, KeyEvent.ACTION_DOWN, code, 0))
+            instrumentation.sendKeySync(KeyEvent(down, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, code, 0))
+            compose.waitForIdle()
+        }
+        val locked = db.profileDao().getById(8)!!
+        db.profileDao().setPin(8, tv.own.owntv.core.util.Pin.hash("2580"))
+        settings.setActiveProfile(7)
+        try {
+            ActivityScenario.launch<MainActivity>(app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!).use { scenario ->
+                compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+                fun focusedTags(): List<String> = compose.onAllNodes(isFocused(), useUnmergedTree = true)
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).map { node ->
+                        generateSequence(node) { it.parent }
+                            .firstNotNullOfOrNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) } ?: "?"
+                    }
+                fun waitFor(what: String, millis: Long = 5_000, condition: () -> Boolean) {
+                    try { compose.waitUntil(millis) { condition() } }
+                    catch (failure: Throwable) { throw AssertionError("$what (fokus: ${focusedTags()})", failure) }
+                }
+                var askTitle = ""; var wrongTitle = ""
+                scenario.onActivity {
+                    askTitle = it.getString(R.string.profiles_enter_pin, locked.name)
+                    wrongTitle = it.getString(R.string.profiles_wrong_pin)
+                }
+                fun shown(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                waitFor("Första profilen har fokus") { "profile-tile-7" in focusedTags() }
+                pressRemote(KeyEvent.KEYCODE_DPAD_RIGHT)
+                waitFor("▶ når den låsta profilen") { "profile-tile-8" in focusedTags() }
+
+                // Back on the PIN box: back on the same profile.
+                pressRemote(KeyEvent.KEYCODE_DPAD_CENTER)
+                waitFor("OK på en låst profil frågar efter PIN") { shown(askTitle) }
+                pressRemote(KeyEvent.KEYCODE_BACK)
+                waitFor("Tillbaka stänger PIN-rutan") { !shown(askTitle) }
+                waitFor("Fokus är kvar på den låsta profilen") { "profile-tile-8" in focusedTags() }
+
+                // A wrong PIN from the number keys: OK takes the focus at four digits, the box asks again.
+                pressRemote(KeyEvent.KEYCODE_DPAD_CENTER)
+                waitFor("PIN-rutan öppnas igen") { shown(askTitle) }
+                repeat(4) { pressRemote(KeyEvent.KEYCODE_1) }
+                pressRemote(KeyEvent.KEYCODE_DPAD_CENTER)
+                waitFor("Fel PIN säger det") { shown(wrongTitle) }
+
+                // The right PIN, typed into the emptied box: one OK enters the profile.
+                listOf(KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_8, KeyEvent.KEYCODE_0).forEach { pressRemote(it) }
+                pressRemote(KeyEvent.KEYCODE_DPAD_CENTER)
+                waitFor("Rätt PIN öppnar profilen", 20_000) { compose.onAllNodesWithTag("top-HOME").fetchSemanticsNodes().isNotEmpty() }
+                assertEquals(8L, settings.activeProfileId.first())
+            }
+        } finally {
+            db.profileDao().setPin(8, locked.pinHash)
+            settings.setActiveProfile(7)
+        }
+    }
 }
 
 /** How long the live entry check waits for the full-screen surface's first coloured frame after PLAYING. */
