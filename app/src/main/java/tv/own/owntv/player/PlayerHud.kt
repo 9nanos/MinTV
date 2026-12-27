@@ -149,6 +149,9 @@ fun PlayerHud(
     inert: Boolean = false,
     onChannelUp: (() -> Unit)? = null,
     onChannelDown: (() -> Unit)? = null,
+    // Kvällens kanal (QA only): the film on screen is an evening channel's and the CH keys zap between
+    // the channels, so D-pad Up/Down zap too while the controls are hidden. False everywhere else.
+    eveningZap: Boolean = false,
     // Live: open the channel-list overlay (Left while the controls are hidden). Null = not a live channel.
     onOpenChannelList: (() -> Unit)? = null,
     // Live: open the watch-history list (Right while the controls are hidden) — jump straight back to a
@@ -201,6 +204,8 @@ fun PlayerHud(
     onToggleVodEngine: (() -> Unit)? = null,
     // Movie/episode only: open the OpenSubtitles search from the Subtitles dialog.
     // Null for Live TV and when there's no current-item context, which hides the ADD SUBTITLES row.
+    /** A live channel's audio (true) or subtitle language was picked here; null lang = subtitles off. */
+    onTrackPicked: ((audio: Boolean, lang: String?) -> Unit)? = null,
     onSearchSubtitles: (() -> Unit)? = null,
     // Movie/episode only: pick a local subtitle file — no account needed, same gating.
     onSelectLocalSubtitle: (() -> Unit)? = null,
@@ -621,6 +626,9 @@ fun PlayerHud(
             }
             // ---- Existing key handling (unchanged, but skip for digit KeyUp already consumed above) ----
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+            val eveningDelta = tv.own.owntv.features.eveningchannel.EveningRules.zapForKey(
+                e.nativeKeyEvent.keyCode, hudVisible = controlsVisible, sessionActive = eveningZap && canZap && !isLive, remoteOptions,
+            )
             when {
                 // Channel surfing: media prev/next always zap alongside the dedicated CH keys handled
                 // above. D-pad Up/Down zap ONLY on live streams while the HUD is hidden (when it's visible,
@@ -634,6 +642,8 @@ fun PlayerHud(
                 // intended: CH-/Down from the first channel lands on the last, and vice versa.
                 canZap && e.key == Key.MediaNext -> { zap(1); true }
                 canZap && e.key == Key.MediaPrevious -> { zap(-1); true }
+                // Kvällens kanal (QA only): an evening channel's film zaps on Up/Down like live does.
+                eveningDelta != null -> { zap(eveningDelta); true }
                 //
                 // Player buttons can give D-pad Up/Down another job instead: Down shows the controls and
                 // Up opens the recently watched channels (the controls when there is no such list), or
@@ -1006,13 +1016,13 @@ fun PlayerHud(
             val audioSettings: tv.own.owntv.core.settings.SettingsRepository = org.koin.compose.koinInject()
             val levelling by audioSettings.volumeLevelling.collectAsStateWithLifecycle(false)
             val passthrough by audioSettings.audioPassthrough.collectAsStateWithLifecycle(false)
-            val audioScope = tv.own.owntv.core.coroutines.rememberScreenScope("PlayerHud")
+            val audioScope = tv.own.owntv.core.coroutines.rememberScreenScope("PlayerHud.audio")
             TrackDialog(
                 stringResource(R.string.player_audio_track), audioTracks,
                 levelling = levelling,
                 onToggleLevelling = { audioScope.launch { audioSettings.setVolumeLevelling(!levelling) } },
                 levellingNote = if (passthrough) stringResource(R.string.mintv_levelling_passthrough_note) else null,
-                onSelect = { player.selectAudio(it.mpvId); dialog = HudDialog.NONE }, onOff = null,
+                onSelect = { player.selectAudio(it.mpvId); onTrackPicked?.invoke(true, it.lang); dialog = HudDialog.NONE }, onOff = null,
                 onDismiss = { dialog = HudDialog.NONE },
                 // A/V-sync nudge wherever the engine can actually shift audio: mpv, VOD *and* live (a live
                 // stream can arrive with the provider's own drift baked in), on mpv and ExoPlayer alike.
@@ -1034,8 +1044,8 @@ fun PlayerHud(
             val subDelay by player.subDelayMs.collectAsStateWithLifecycle()
             TrackDialog(
                 stringResource(R.string.player_subtitles), subTracks,
-                onSelect = { player.selectSubtitle(it.mpvId); dialog = HudDialog.NONE },
-                onOff = { player.disableSubtitles(); dialog = HudDialog.NONE },
+                onSelect = { player.selectSubtitle(it.mpvId); onTrackPicked?.invoke(false, it.lang); dialog = HudDialog.NONE },
+                onOff = { player.disableSubtitles(); onTrackPicked?.invoke(false, null); dialog = HudDialog.NONE },
                 onDismiss = { dialog = HudDialog.NONE },
                 onSearchSubtitles = onSearchSubtitles?.let { open -> { dialog = HudDialog.NONE; open() } },
                 onSelectLocalSubtitle = onSelectLocalSubtitle?.let { open -> { dialog = HudDialog.NONE; open() } },

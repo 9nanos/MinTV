@@ -95,7 +95,7 @@ class SwedishChannelsTest {
             val name = SwedishChannels.recognize(raw)!!
             assertEquals(label, name.label)
             assertEquals(SwedishCollection.SPORT, name.collection)
-            assertTrue(SwedishChannels.inSport(name))
+            assertEquals(label != "V Sport 1", SwedishChannels.inSport(name))
         }
         assertNotEquals(SwedishChannels.recognize("Viaplay Sport")!!.identity, SwedishChannels.recognize("Viaplay Sport 1")!!.identity)
         // The same Viaplay channel under its old and new names is one card with several sources.
@@ -118,5 +118,21 @@ class SwedishChannelsTest {
         assertEquals(ChannelQuality.HD, SwedishChannels.recognize("TSN 2 HD CA")!!.quality)
         for (raw in listOf("RDS HD CA", "CA: CBC HD", "Sportsnet One HD CA", "US: TSN 1", "TSN 6 HD CA")) assertNull(raw, SwedishChannels.recognize(raw))
         assertNotEquals(SwedishCollection.SPORT, SwedishChannels.recognize("SE: EXPRESSEN PPV 1")?.collection)
+    }
+    @Test fun hockeyAndSportListsOnlyTheOwnersSportsAndOtherSportChannelsMoveToOther() {
+        for (raw in listOf("TV4 Hockey FHD SE", "TV4 Sport Live 3 HD SE", "TV4 Sportkanalen HD SE", "V Sport Golf HD SE", "Viaplay Sport HD SE",
+            "V Sport Extra FHD SE", "V Sport Vinter HD SE", "Eurosport 2 HD SE", "Expressen TV HD SE", "TSN 4 HD CA")) {
+            val name = SwedishChannels.recognize(raw)!!
+            assertEquals(raw, SwedishCollection.SPORT, SwedishChannels.tab(name))
+        }
+        for (raw in listOf("TV4 Fotboll FHD SE", "TV4 Tennis HD SE", "V Sport 1 Sverige HD SE", "V Sport Premium FHD SE", "V Sport Motor HD SE",
+            "V Sport Fotboll HD SE", "Viaplay Sport 2", "Eurosport 1 HD SE", "SE: Hockeyettan")) {
+            val name = SwedishChannels.recognize(raw) ?: continue
+            assertEquals(raw, SwedishCollection.OTHER, SwedishChannels.tab(name))
+            assertFalse(raw, SwedishChannels.inSport(name))
+        }
+        // General channels keep their own tab and are also listed in Hockey & sport.
+        assertEquals(SwedishCollection.GENERAL, SwedishChannels.tab(SwedishChannels.recognize("TV4 HD SE")!!))
+        assertEquals(SwedishCollection.OTHER, SwedishChannels.tab(SwedishChannels.recognize("CNN")!!))
     }
 }

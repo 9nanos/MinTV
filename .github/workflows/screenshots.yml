@@ -1,0 +1,61 @@
+name: Min TV screenshots
+
+# D5 (docs/testing/screenshots.md): compares the Stage component previews with the committed reference
+# images. Advisory only: not a required check, and the job itself never fails the run. A difference
+# shows as a warning and the diffs are uploaded, so a reviewer can tell a regression from an intended
+# change (then re-record with :app:updateStandardDebugScreenshotTest and commit the new images).
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/src/main/java/tv/own/owntv/ui/**'
+      - 'app/src/main/res/font/**'
+      - 'app/src/screenshotTest/**'
+      - 'app/src/screenshotTestStandardDebug/**'
+      - 'gradle/libs.versions.toml'
+      - 'gradle/owntv-core.commit'
+      - '.github/workflows/screenshots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mintv-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stage-components:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Prepare pinned Core source
+        run: bash tools/prepare-core.sh
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+      - name: Compare with the reference images
+        id: validate
+        continue-on-error: true
+        run: ./gradlew :app:validateStandardDebugScreenshotTest
+      - name: Flag a difference
+        if: steps.validate.outcome == 'failure'
+        run: echo "::warning::Screenshots differ from the references. See the mintv-screenshot-diffs artifact."
+      - name: Upload report and diffs
+        if: steps.validate.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: mintv-screenshot-diffs
+          path: |
+            app/build/reports/screenshotTest/**
+            app/build/outputs/screenshotTest-results/**

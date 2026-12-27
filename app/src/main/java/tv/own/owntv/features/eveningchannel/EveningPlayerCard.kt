@@ -3,6 +3,10 @@ package tv.own.owntv.features.eveningchannel
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.derivedStateOf
@@ -24,6 +28,12 @@ internal class EveningHud(val card: @Composable () -> Unit, val onFromStart: () 
 /** The player's evening-channel pieces, or null when no evening film is on screen. */
 @Composable
 internal fun rememberEveningHud(movieVm: MovieViewModel, player: OwnTVPlayer): EveningHud? {
+    // Part 9: a film seen to the end on a channel is kept off that channel for a week.
+    val context = LocalContext.current
+    LaunchedEffect(movieVm) {
+        val store = EveningSeenStore(context)
+        movieVm.eveningSeen.collect { (profile, seen) -> withContext(Dispatchers.IO) { store.record(profile, seen, seen.atMs) } }
+    }
     val session by movieVm.eveningOnScreen.collectAsStateWithLifecycle()
     val on = session ?: return null
     return remember(on, movieVm, player) {
