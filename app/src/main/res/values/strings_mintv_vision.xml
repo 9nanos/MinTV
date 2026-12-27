@@ -32,6 +32,7 @@
     <item quantity="other">+%1$d more</item>
   </plurals>
   <string name="mintv_wish_found_row">Now in your library</string>
+  <string name="mintv_wish_arrived">Arrived</string>
   <string name="mintv_wish_missing_row">Not in your library</string>
   <string name="mintv_wish_missing_hint">Not in your library yet. Press OK to watch for it, and MinTV tells you when it arrives.</string>
   <string name="mintv_wish_watching">Watching</string>

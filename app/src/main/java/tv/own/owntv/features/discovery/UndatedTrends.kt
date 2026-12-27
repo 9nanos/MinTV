@@ -67,16 +67,21 @@ internal class UndatedTrends(
          * safe to search by, and exactly the title (local or original) of a trending title of its type.
          * [first] is [firstWords] of [candidates]: a 100k scan only parses names that share one. Only rows
          * the provider added since [addedSince]: what trends now is new, and an old undated copy is more
-         * likely the original a remake is named after.
+         * likely the original a remake is named after. [undatedWishes] are wished titles TMDB gives no year
+         * yet: a name match never pairs them (it needs the year), so a copy named like one is looked up even
+         * when it has a year, and its TMDB id decides.
          */
-        fun wanted(card: DiscoveryCard, candidates: List<TrendingCandidate>, first: Set<String>, addedSince: Long): Boolean {
-            if (card.tmdbId != null || card.year != null || card.external || first.isEmpty()) return false
+        fun wanted(card: DiscoveryCard, candidates: List<TrendingCandidate>, first: Set<String>, addedSince: Long,
+            undatedWishes: List<TrendingCandidate> = emptyList()): Boolean {
+            if (card.tmdbId != null || card.external || first.isEmpty()) return false
+            if (card.year != null && undatedWishes.isEmpty()) return false
             if (VisitWindow.millis(card.addedAt ?: return false) < addedSince) return false
             if (words(card.name).none { it in first }) return false
             if (!ConservativeTitles.safeForAutoMatch(card.name)) return false
             val name = TitleNormalizer.normalize(card.name)
-            if (name.year != null || name.query.isBlank()) return false
-            return candidates.any { c ->
+            if (name.query.isBlank()) return false
+            val pool = if (card.year != null || name.year != null) undatedWishes else candidates
+            return pool.any { c ->
                 c.type == card.type && listOfNotNull(c.localizedTitle, c.originalTitle).any { it.equals(name.query, ignoreCase = true) }
             }
         }
