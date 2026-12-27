@@ -219,6 +219,7 @@ fun EpgScreen(
     // Live TV's view model: its preview player (no second decoder), its category list and playlist marks.
     val liveVm: LiveViewModel = koinViewModel()
     val state by vm.state.collectAsStateWithLifecycle()
+    tv.own.owntv.perf.ReportWaitReady("guide", !state.loading && state.channels.isNotEmpty())
     var liveNow by remember { mutableStateOf(System.currentTimeMillis()) }
     var guideTime by remember {
         mutableStateOf(GuideTimeState(liveNow, lastInteractionElapsed = android.os.SystemClock.elapsedRealtime()))

@@ -200,6 +200,8 @@ fun SearchScreen(
     val searchOutcome by vm.searchOutcome.collectAsStateWithLifecycle()
     val curatedOutcome by vm.curatedOutcome.collectAsStateWithLifecycle()
     val results = searchOutcome.results
+    tv.own.owntv.perf.ReportWaitReady("search", query.trim().length >= 2 &&
+        (results.channels.isNotEmpty() || results.movies.isNotEmpty() || results.series.isNotEmpty()))
     val curated = curatedOutcome.results
     val wishSuggestions by vm.wishSuggestions.collectAsStateWithLifecycle()
     val copies by vm.copies.collectAsStateWithLifecycle()

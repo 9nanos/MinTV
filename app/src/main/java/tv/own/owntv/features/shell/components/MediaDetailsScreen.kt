@@ -121,6 +121,7 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
     onPlay: (() -> Unit)? = null, playLabel: String? = null,
     /** Opens another film of the series; its poster is focusable only when this is set and it has a movieId. */
     onOpenPart: ((MediaSeriesPart) -> Unit)? = null) {
+    tv.own.owntv.perf.ReportWaitReady("details", true)
     val scroll = rememberScrollState()
     val focus = remember { FocusRequester() }
     val playFocus = remember { FocusRequester() }

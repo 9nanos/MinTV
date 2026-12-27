@@ -104,6 +104,7 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { failed = true; loaded = true }
     }
+    tv.own.owntv.perf.ReportWaitReady("tv", loaded && !failed)
     val candidates = remember(library, collection, choices.preferred, choices.showUhd) {
         library.groups.filter { g ->
             val name = g.variants.first().name

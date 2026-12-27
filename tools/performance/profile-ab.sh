@@ -55,3 +55,20 @@ bash tools/performance/trace-start.sh || true
 # D-pad scrolling on TV, Movies and Series under Perfetto, B (installed now) then A (UI-thread time per frame).
 bash tools/performance/trace-scroll.sh B || true
 prep A >/dev/null 2>&1 && bash tools/performance/trace-scroll.sh A || true
+# Waits after the start (key press to content, first visit per process), B (installed now) then A.
+: > ab/waits.txt
+prep B >/dev/null 2>&1 && bash tools/performance/wait-ab.sh B 4 || true
+prep A >/dev/null 2>&1 && bash tools/performance/wait-ab.sh A 4 || true
+python3 - ab/waits.txt <<'PY' | tee ab/waits-summary.txt
+import collections, statistics, sys
+v = collections.defaultdict(list)
+for line in open(sys.argv[1]):
+    label, screen, ms = line.split()
+    if ms.isdigit(): v[(label, screen)].append(int(ms))
+print("Waits after the start, key press to content, median ms (n):")
+for screen in ("tv", "guide", "details", "search"):
+    a, b = v[("A", screen)], v[("B", screen)]
+    med = lambda xs: f"{statistics.median(xs):6.0f} (n {len(xs)})" if xs else "     - (n 0)"
+    diff = f"  B - A {statistics.median(b) - statistics.median(a):+.0f}" if a and b else ""
+    print(f"  wait-{screen:8s} A {med(a)}  B {med(b)}{diff}")
+PY
