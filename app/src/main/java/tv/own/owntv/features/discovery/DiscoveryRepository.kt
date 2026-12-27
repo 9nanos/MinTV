@@ -242,7 +242,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         if (seriesSeeds.isNotEmpty()) filmSeries?.learn(seriesSeeds.take(12)) { revision.value += 1 }
         // Undated films named exactly like a trending title: match them through TMDB so Trendar can pair them.
         if (undatedWanted.isNotEmpty()) undated?.verify(undatedWanted, type) { revision.value += 1 }
-        val rows = LivingShelf.arrange(onAirRow + personal + seriesRows + folderCollector.rows() + collector.rows() + themes.rows(), System.currentTimeMillis())
+        val rows = ShelfVariety.vary(LivingShelf.arrange(onAirRow + personal + seriesRows + folderCollector.rows() + collector.rows() + themes.rows(), System.currentTimeMillis()))
         val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING && it.kind != DiscoveryKind.ON_AIR && it.kind != DiscoveryKind.COLLECTION }).flatMap { it.cards }
             .filterNot { it.external }
             .distinctBy { it.stableKey }.take(6)
