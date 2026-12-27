@@ -286,10 +286,9 @@ internal fun GuideChannelLabel(channel: ChannelEntity, name: String, dot: Color?
     }
 }
 
-/** The 3 px accent now-line with its glow, over the rows. */
+/** The 3 px accent now-line, under the rows; no glow (Min TV: no shadows or glows). */
 internal fun Modifier.guideNowLine(accent: Color): Modifier = drawBehind {
     val w = 3.mpx.toPx()
-    drawBoxShadow(accent, 14.mpx.toPx(), w / 2f)
     drawRoundRect(accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2f))
 }
 
