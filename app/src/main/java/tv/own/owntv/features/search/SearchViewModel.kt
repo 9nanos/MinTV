@@ -142,11 +142,22 @@ class SearchViewModel internal constructor(
             // answer comes, so a slow network never holds the list back.
             else keptOutcome(kotlinx.coroutines.flow.flow {
                 _series.value = null
+                _corrected.value = null
                 var local: SearchResults? = null
                 emit(searchOutcome(::logReadFailure) { localSearch(q).also { local = it }.let { lensed(it) } })
-                val base = local ?: return@flow
+                var base = local ?: return@flow
                 val pid = currentProfileId() ?: return@flow
-                val enriched = withSeries(base, pid, q)
+                // Sök som tål stavfel: one word that found (almost) nothing is searched again as the word one key
+                // away that the catalog's names hold ("bnod" → "bond"); the title says what was searched.
+                var asked = q
+                if (base.movies.size + base.series.size < TYPO_BELOW) typoFix(q)?.let { fix ->
+                    val fixed = try { localSearch(fix) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+                    if (fixed != null && fixed.movies.size + fixed.series.size > base.movies.size + base.series.size) {
+                        _corrected.value = fix; base = fixed; asked = fix
+                        emit(searchOutcome(::logReadFailure) { lensed(fixed) })
+                    }
+                }
+                val enriched = withSeries(base, pid, asked)
                 if (enriched !== base) emit(searchOutcome(::logReadFailure) { lensed(enriched) })
             })
         }
@@ -155,19 +166,29 @@ class SearchViewModel internal constructor(
     // C15 Bevaka från sökningen: only when the catalog has no film or series for a typed query, one TMDB
     // search per settled query, never for kids profiles or with metadata off. Nothing is sent but the query.
     private val wishRevision = MutableStateFlow(0)
-    internal val wishSuggestions: StateFlow<List<tv.own.owntv.features.discovery.WishSuggestion>> = combine(searchOutcome, wishRevision) { o, rev -> o to rev }
-        .mapLatest { (o, _) ->
+    // The TMDB answers for the query, fetched once per settled search. OK on a suggestion only re-marks
+    // them (below): it used to fetch them all again, so on a slow or failing metadata service the button
+    // stayed unchanged for as long as the call took, or vanished when it failed (beta 6: "OK gör ingenting").
+    private val wishCandidates = searchOutcome
+        .mapLatest { o ->
             val q = _query.value.trim()
             val r = o.results
             // A failed read is not "nothing found": the error panel shows instead of wish suggestions.
             if (q.length < 3 || o.failed || r.movies.isNotEmpty() || r.series.isNotEmpty()) return@mapLatest emptyList()
             val pid = currentProfileId() ?: return@mapLatest emptyList()
             if (!settings.metadataConfig().enabled || profileDao.getById(pid)?.isKids != false) return@mapLatest emptyList()
-            runCatching {
-                val movies = metadataProvider.searchMovie(q).orEmpty()
-                val series = metadataProvider.searchTv(q).orEmpty()
-                tv.own.owntv.features.discovery.WishSuggestions.pick(movies, series, wishlist.read(pid), System.currentTimeMillis())
+            tv.own.owntv.core.coroutines.runCatchingCancellable {
+                // A title typed a little wrong still finds what was meant (WishLookup).
+                val movies = tv.own.owntv.features.discovery.WishLookup.find(q) { metadataProvider.searchMovie(it).orEmpty() }
+                val series = tv.own.owntv.features.discovery.WishLookup.find(q) { metadataProvider.searchTv(it).orEmpty() }
+                tv.own.owntv.features.discovery.WishSuggestions.pick(movies, series, emptyList(), System.currentTimeMillis())
             }.getOrDefault(emptyList())
+        }
+    internal val wishSuggestions: StateFlow<List<tv.own.owntv.features.discovery.WishSuggestion>> = combine(wishCandidates, wishRevision) { c, _ -> c }
+        .mapLatest { candidates ->
+            if (candidates.isEmpty()) return@mapLatest candidates
+            val pid = currentProfileId() ?: return@mapLatest candidates
+            tv.own.owntv.features.discovery.WishSuggestions.marked(candidates, wishlist.read(pid))
         }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -293,6 +314,18 @@ class SearchViewModel internal constructor(
         )
     }
 
+    /** The word searched instead of the typed one (Sök som tål stavfel); null when the typed one was used. */
+    private val _corrected = MutableStateFlow<String?>(null)
+    internal val corrected: StateFlow<String?> = _corrected.asStateFlow()
+
+    private suspend fun typoFix(q: String): String? {
+        val word = Typos.candidate(q) ?: return null
+        val names = try { filmSeries.spelledLike(ctx.value, Typos.patterns(word)) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { return null }
+        return Typos.correction(word, names)
+    }
+
     /** Filmserier: the film series a search names ("bond"), shown first under the series' own name. */
     private val _series = MutableStateFlow<SeriesHits?>(null)
     internal val series: StateFlow<SeriesHits?> = _series.asStateFlow()
@@ -350,11 +383,22 @@ class SearchViewModel internal constructor(
         val lens = tv.own.owntv.core.coroutines.runCatchingCancellable {
             tv.own.owntv.features.discovery.CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first())
         }.getOrDefault(tv.own.owntv.features.discovery.CopyLens.NONE)
-        return results.copy(
-            movies = lens.groupCopies(results.movies, { it.titleSignature.ifBlank { "#" + it.id } }, { it.name }),
-            series = lens.groupCopies(results.series, { it.titleSignature.ifBlank { "#" + it.id } }, { it.name }),
-        )
+        // F2 En film, en bricka: the best copy of each work is its row; the others are counted on it.
+        val movies = SearchCopies.fold(lens.groupCopies(results.movies, { it.titleSignature.ifBlank { "#" + it.id } }, { it.name }),
+            { it.id }, { it.titleSignature }, { it.parsedYear ?: it.year })
+        val series = SearchCopies.fold(lens.groupCopies(results.series, { it.titleSignature.ifBlank { "#" + it.id } }, { it.name }),
+            { it.id }, { it.titleSignature }, { it.parsedYear ?: it.year })
+        _copies.value = Copies(movies.others, series.others)
+        return results.copy(movies = movies.shown, series = series.shown)
     }
+
+    /** Other copies of a shown film or series, by the shown row's id: counted on the row, held OK lists them. */
+    data class Copies(
+        val movies: Map<Long, List<MovieEntity>> = emptyMap(),
+        val series: Map<Long, List<SeriesEntity>> = emptyMap(),
+    )
+    private val _copies = MutableStateFlow(Copies())
+    val copies: StateFlow<Copies> = _copies.asStateFlow()
 
     // --- Stage page ---
 
@@ -420,6 +464,7 @@ class SearchViewModel internal constructor(
         /** Extra rows read for the popular row, so a few hidden ones do not leave it short. */
         const val POPULAR_SLACK = 15
         /** Fewer film hits than this from the catalog's own names, and the films' other titles are tried. */
+        private const val TYPO_BELOW = 2
         const val OTHER_TITLES_BELOW = 3
     }
 

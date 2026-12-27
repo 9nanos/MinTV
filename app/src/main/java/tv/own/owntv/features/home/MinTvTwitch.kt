@@ -47,7 +47,7 @@ internal fun TwitchCompanionUi(
     settingsMode: Boolean = false, onOpenSettings: (() -> Unit)? = null, installPlayer: (String) -> Boolean = { false },
     openOfficialApp: () -> Boolean = { false }, installOfficialApp: () -> Boolean = { false },
 ) {
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("MinTvTwitch")
     var appUnavailable by remember { mutableStateOf(false) }
     var storeUnavailable by remember { mutableStateOf(false) }
     var preferredPackage by remember { mutableStateOf(prefs.getString("twitch-player-package", null)) }

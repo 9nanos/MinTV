@@ -35,4 +35,13 @@ class VisitWindowTest {
         assertEquals(listOf(DiscoveryKind.NEW_SINCE, DiscoveryKind.TOP),
             LivingShelf.arrange(listOf(DiscoveryRow(DiscoveryKind.TOP, listOf(card(1, 1))), DiscoveryRow(DiscoveryKind.NEW_SINCE, listOf(card(2, 1)))), 0).map { it.kind })
     }
+    @Test fun newEpisodesOfAFollowedSeriesLeadTheWeekEvenFromBeforeTheVisit() {
+        val base = 1_800_000_000_000L; val now = base + 200 * hour; val since = base + 190 * hour
+        val acc = DiscoveryAccumulator(emptyList(), emptySet(), now = now, since = since)
+        fun followed(id: Long, addedAt: Long) = card(id, addedAt).copy(type = MetadataType.TV, badge = PosterBadge.NewEpisodes(2))
+        acc.add(card(1, base + 195 * hour))          // new since the visit
+        acc.add(followed(2, base + 150 * hour))      // new episodes this week, before the visit
+        acc.add(followed(3, base - 10 * 24 * hour))  // new episodes, but long ago: not this week
+        assertEquals(listOf(2L, 1L), acc.rows().single { it.kind == DiscoveryKind.NEW_SINCE }.cards.map { it.id })
+    }
 }

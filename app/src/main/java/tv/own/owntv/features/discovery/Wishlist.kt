@@ -84,8 +84,10 @@ internal object WishSuggestions {
         fun take(rows: List<tv.own.owntv.core.metadata.MetadataSearchResult>, type: MetadataType) =
             rows.asSequence().filter { it.tmdbId > 0 && it.type == type && it.title.isNotBlank() }.distinctBy { it.tmdbId }.take(2)
                 .map { WishItem(type, it.tmdbId, it.title.take(200), it.originalTitle, it.year?.takeIf { y -> y in 1888..2100 }, it.posterPath, now) }.toList()
-        return (take(movies, MetadataType.MOVIE) + take(series, MetadataType.TV)).take(MAX).map { item ->
-            WishSuggestion(item, wished.any { it.type == item.type && it.tmdbId == item.tmdbId })
-        }
+        return marked((take(movies, MetadataType.MOVIE) + take(series, MetadataType.TV)).take(MAX).map { WishSuggestion(it, false) }, wished)
+    }
+    /** [suggestions] with each one marked by whether [wished] holds it, so OK shows Bevakar at once. */
+    fun marked(suggestions: List<WishSuggestion>, wished: List<WishItem>): List<WishSuggestion> = suggestions.map { s ->
+        s.copy(wished = wished.any { it.type == s.item.type && it.tmdbId == s.item.tmdbId })
     }
 }

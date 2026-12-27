@@ -8,7 +8,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -178,7 +177,7 @@ fun AddSourceScreen(
     // setup wizard may still be profile-less; the value defaults to off there).
     val settings: SettingsRepository = koinInject()
     val profileDao: ProfileDao = koinInject()
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("AddSourceScreen")
     var hideNewCatsProfile by remember { mutableStateOf(-1L) }
     LaunchedEffect(Unit) {
         val preferred = settings.activeProfileId.first()

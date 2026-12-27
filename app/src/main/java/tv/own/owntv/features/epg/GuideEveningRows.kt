@@ -6,7 +6,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
@@ -113,9 +112,10 @@ internal class GuideEvening(private val tune: (EveningChannel, List<EveningChann
 internal fun rememberGuideEvening(liveVm: LiveViewModel, ready: Boolean, onFullscreenMovie: () -> Unit): GuideEvening {
     val db: OwnTVDatabase = koinInject()
     val customize: CustomizationStore = koinInject()
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
     val movieVm: MovieViewModel = org.koin.androidx.compose.koinViewModel()
     val context by liveVm.homeLibraryContext.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("GuideEveningRows")
     val openPlayer by rememberUpdatedState(onFullscreenMovie)
     val state = remember(movieVm) {
         GuideEvening { channel, lineup ->
@@ -139,7 +139,7 @@ internal fun rememberGuideEvening(liveVm: LiveViewModel, ready: Boolean, onFulls
         if (!ready || readFor == context) return@LaunchedEffect
         val (profile, sources) = context
         state.channels = try {
-            EveningChannelStore(db, customize).channels(profile, sources)
+            EveningChannelStore(db, customize, appContext).channels(profile, sources)
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {

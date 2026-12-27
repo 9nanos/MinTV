@@ -80,7 +80,7 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
         .collectAsStateWithLifecycle(initialValue = null)
     // Clear immediately on ownership/visibility changes, before the bounded progress reread finishes.
     var resumes by remember(profile, type, access, visibility) { mutableStateOf<List<SmartResume>>(emptyList()) }
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("NativeVodHost")
     var variants by remember(profile, type) { mutableStateOf<DiscoveryCard?>(null) }
     val requestedMovie by movieVm.detailsRequest.collectAsStateWithLifecycle()
     val openedSeries by seriesVm.openedSeries.collectAsStateWithLifecycle()
