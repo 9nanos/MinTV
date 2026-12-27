@@ -404,7 +404,7 @@ private fun DisplaySizeStep(onNext: () -> Unit, onBack: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(18.mpx),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(R.string.settings_panel_width_preview).uppercase(), style = stageText(13, 800, androidx.compose.ui.unit.TextUnit(0.13f, androidx.compose.ui.unit.TextUnitType.Em)), color = StageColors.Dim)
+            Text(stringResource(R.string.settings_panel_width_preview).uppercase(), style = stageText(18, 800, androidx.compose.ui.unit.TextUnit(0.13f, androidx.compose.ui.unit.TextUnitType.Em)), color = StageColors.Dim)
             Text(stringResource(R.string.home_row_now_trending), style = stageText(21, 700), color = StageColors.Text, modifier = Modifier.weight(1f))
             Text(stringResource(R.string.common_on), style = stageText(18, 700), color = stageAccent.accent)
         }
@@ -463,7 +463,7 @@ private fun AppIconSwatches(icons: List<AppIcon>, chosen: AppIcon) {
             ) { BrandMark(icon, 30.mpx, followAccent = false) }
         }
         if (icons.size > shown.size) {
-            Text("+" + localizedInteger(icons.size - shown.size, grouping = false), style = stageText(17, 700), color = StageColors.Muted)
+            Text("+" + localizedInteger(icons.size - shown.size, grouping = false), style = stageText(18, 700), color = StageColors.Muted)
         }
     }
 }
@@ -549,7 +549,7 @@ private fun AvatarStrip(ids: List<Int>, chosen: Int) {
                 contentAlignment = Alignment.Center,
             ) { OwnTVAvatar(avatarId = id, modifier = Modifier.size(30.mpx)) }
         }
-        if (ids.size > shown.size) Text("+" + localizedInteger(ids.size - shown.size, grouping = false), style = stageText(17, 700), color = StageColors.Muted)
+        if (ids.size > shown.size) Text("+" + localizedInteger(ids.size - shown.size, grouping = false), style = stageText(18, 700), color = StageColors.Muted)
     }
 }
 
