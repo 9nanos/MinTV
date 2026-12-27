@@ -42,6 +42,7 @@ internal fun vodCardKey(row: DiscoveryRow, card: DiscoveryCard) = "vod-${row.key
 internal fun vodAllKey(row: DiscoveryRow) = "vod-${row.key}-all"
 internal const val VOD_SEARCH_KEY = "vod-search"
 internal const val VOD_HIDDEN_KEY = "vod-hidden-rows"
+internal const val VOD_END_KEY = "vod-end"
 
 /**
  * The scene before any poster has focus. With "My series" on the page focus starts on its first card,
@@ -166,7 +167,7 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                                 modifier = nav.item(key).testTag(key).onFocusChanged { if (it.isFocused) sceneCard = card to row }) {
                                 // A film of the series the provider lacks: the poster is dimmed (not its text), seen from across the room.
                                 androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().then(if (card.external && row.kind == DiscoveryKind.COLLECTION)
-                                    Modifier.alpha(tv.own.owntv.features.discovery.FilmSeriesShelf.MISSING_POSTER_ALPHA) else Modifier)) { VodPosterArt(card.poster, if (movie) OwnTVIcon.MOVIES else OwnTVIcon.SERIES) }
+                                    Modifier.alpha(tv.own.owntv.features.discovery.FilmSeriesShelf.MISSING_POSTER_ALPHA) else Modifier)) { VodPosterArt(card.poster, if (movie) OwnTVIcon.MOVIES else OwnTVIcon.SERIES, tv.own.owntv.features.metadata.VodTitles.display(card.name)) }
                                 // One badge at most: only watched titles outside the library carry it, still and in the accent.
                                 if (card.external && card.wished) TvText(stringResource(R.string.mintv_wish_watching), size = 18,
                                     color = tv.own.owntv.ui.theme.stageAccent.onAccent, lines = 1,
@@ -185,9 +186,26 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
             if (hiddenRows > 0) item(key = VOD_HIDDEN_KEY) {
                 HomeButton(stringResource(R.string.mintv_rows_show_hidden, hiddenRows), onShowHidden, nav.item(VOD_HIDDEN_KEY).testTag(VOD_HIDDEN_KEY))
             }
+            // Room after the last shelf, so the last rows can also reach the top and never leave the row above cut.
+            item(key = VOD_END_KEY, contentType = VOD_END_KEY) { VodEndRoom(nav.list) }
         }
         }
     }
+}
+
+/**
+ * Empty room below the last shelf: the list's height less the smallest shelf, so the last shelf can scroll to
+ * the top like every other one. Read from the list's own layout, so it follows the font size.
+ */
+@Composable
+private fun VodEndRoom(list: LazyListState) {
+    val spacing = with(androidx.compose.ui.platform.LocalDensity.current) { 26.mpx.roundToPx() }
+    val room by androidx.compose.runtime.remember(list) { androidx.compose.runtime.derivedStateOf {
+        val info = list.layoutInfo
+        val shelf = info.visibleItemsInfo.filter { it.contentType == "vod-row" }.minOfOrNull { it.size } ?: return@derivedStateOf 0
+        (info.viewportSize.height - info.beforeContentPadding - info.afterContentPadding - shelf - spacing).coerceAtLeast(0)
+    } }
+    Spacer(Modifier.height(with(androidx.compose.ui.platform.LocalDensity.current) { room.toDp() }))
 }
 
 /** A continue-watching title as a shelf poster: its own artwork, the accent progress bar, minutes left. */
@@ -202,7 +220,7 @@ private fun VodResumePoster(item: SmartResume, airing: SeriesAiring?, movie: Boo
     StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(item.seriesTitle ?: item.title), line = line,
         progress = (item.position.toDouble() / item.duration).toFloat().coerceIn(0f, 1f), width = 150.mpx, height = 225.mpx,
         onClick = onClick, onLongClick = onLongClick, modifier = modifier) {
-        VodPosterArt(item.poster, if (movie) OwnTVIcon.MOVIES else OwnTVIcon.SERIES)
+        VodPosterArt(item.poster, if (movie) OwnTVIcon.MOVIES else OwnTVIcon.SERIES, tv.own.owntv.features.metadata.VodTitles.display(item.seriesTitle ?: item.title))
     }
 }
 

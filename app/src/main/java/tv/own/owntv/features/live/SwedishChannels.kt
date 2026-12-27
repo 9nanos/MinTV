@@ -34,6 +34,11 @@ internal object SwedishChannels {
     // Immutable recognition tables: the bounded catalog scan visits thousands of rows.
     private val knownByCompact = known.associateBy { it.lowercase(Locale.ROOT).replace(" ", "") }
     private val whitespace = Regex("\\s+")
+    /**
+     * Subtitle and audio tags ("[Multi-sub]", "(Multi-Subs)", "[EN]"): the same channel, so one card.
+     * Beta 8 listed Animal Planet twice under Other, once as "FHD" and once as "[Multi-sub]".
+     */
+    private val streamTag = Regex("(?i)\\s*(?:\\[[^\\]]{1,24}]|\\((?:multi|sub|audio|eng?|sv|se)[^)]{0,20}\\))")
     private val sportLive = Regex("tv4sportlive[1-9][0-9]{0,2}")
     private val hockeyLive = Regex("(?:tv4|tv)hockeylive[1-9][0-9]{0,2}")
     // Viaplay's linear sport channels are listed both as "V Sport X" and "Viaplay (Sport) X": one channel, one card.
@@ -82,7 +87,7 @@ internal object SwedishChannels {
         // The quality labels are only read once the name is known to be recognized: most rows of a
         // big playlist are not, and the catalog scan runs this for every row (roadmap A2h).
         val labelled = value
-        value = quality.replace(value, " ").replace(whitespace, " ").trim().trim('|', ':', '-', ' ')
+        value = quality.replace(streamTag.replace(value, " "), " ").replace(whitespace, " ").trim().trim('|', ':', '-', ' ')
         // Remove a Swedish suffix that was separated by a quality label (TV4 HD SE).
         value = suffix.replace(value, "").trim()
         canadian = canadian || canadaSuffix.containsMatchIn(value)

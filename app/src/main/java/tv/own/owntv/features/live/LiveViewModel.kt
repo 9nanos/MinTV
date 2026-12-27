@@ -1318,6 +1318,22 @@ class LiveViewModel(
         }
     }
 
+    /** Channel ids among [keys] whose guide has something now or within a day (Other lists those first). */
+    internal suspend fun swedishGuidePresence(keys: List<SwedishRowKey>, expected: SwedishRowContext, at: Long,
+        db: tv.own.owntv.core.database.OwnTVDatabase): Set<Long> = withContext(Dispatchers.IO) {
+        kotlinx.coroutines.withTimeout(4_000) {
+            if (!swedishContextCurrent(expected)) return@withTimeout emptySet()
+            val snapshot = ctx.value
+            val rows = keys.distinct().mapNotNull { key ->
+                channelDao.getById(key.id)?.takeIf { it.sourceId == key.sourceId && CustomizeKeys.channel(it) == key.stableKey &&
+                    isVisibleInContext(it, snapshot) }
+            }
+            storedSwedishGuidePresence(db, rows, expected, at) {
+                swedishContextCurrent(expected) && rows.all { isVisibleInContext(it, snapshot) }
+            }
+        }
+    }
+
     /** Only the current pane is refreshed after sync/transition; list rows never ask the provider. */
     internal fun refreshSwedishGuide(channel: ChannelEntity?, profileId: Long): Int {
         if (channel != null && ctx.value.profileId == profileId && _previewChannel.value?.id == channel.id) {

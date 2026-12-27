@@ -135,4 +135,10 @@ class SwedishChannelsTest {
         assertEquals(SwedishCollection.GENERAL, SwedishChannels.tab(SwedishChannels.recognize("TV4 HD SE")!!))
         assertEquals(SwedishCollection.OTHER, SwedishChannels.tab(SwedishChannels.recognize("CNN")!!))
     }
+    @Test fun subtitleTagsAreTheSameChannel() {
+        val names = listOf("SE: Animal Planet FHD", "SE: Animal Planet [Multi-sub]", "SE: Animal Planet (Multi-Subs) HD")
+        assertEquals(setOf("animalplanet"), names.map { SwedishChannels.recognize(it)!!.identity }.toSet())
+        assertEquals("Animal Planet", SwedishChannels.recognize("SE: Animal Planet [Multi-sub]")!!.label)
+        assertEquals(1, SwedishChannels.group(names.mapIndexed { i, n -> variant(i.toLong(), n) }).size)
+    }
 }

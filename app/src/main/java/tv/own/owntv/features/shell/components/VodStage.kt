@@ -455,14 +455,30 @@ internal fun VodListRow(
 
 /** Poster art for a grid / row card: the artwork, or the section's glyph on a quiet plate. */
 @Composable
-internal fun VodPosterArt(url: String?, placeholder: OwnTVIcon) {
+internal fun VodPosterArt(url: String?, placeholder: OwnTVIcon,
+    /**
+     * Beta 8 on the owner's TV: a card whose poster is missing (or fails to load) was an empty plate with an
+     * icon, unreadable from the sofa. With a title the card says it instead, as a printed cover would.
+     */
+    title: String? = null) {
+    var failed by remember(url) { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().background(StageColors.Ink.copy(alpha = 0.06f)), contentAlignment = Alignment.Center) {
-        if (!url.isNullOrBlank()) {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        if (!url.isNullOrBlank() && !failed) {
+            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize(),
+                onError = if (title.isNullOrBlank()) null else { _ -> failed = true })
+        } else if (!title.isNullOrBlank()) {
+            VodPosterTitle(title)
         } else {
             OwnTVIcon(placeholder, StageColors.Dim, Modifier.size(48.mpx))
         }
     }
+}
+
+/** The title printed on a poster that has no artwork: Title size, centred, at most four lines. */
+@Composable
+internal fun VodPosterTitle(title: String) {
+    Text(title, style = stageText(22, 700), color = StageColors.Text, textAlign = TextAlign.Center, maxLines = 4,
+        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 14.mpx))
 }
 
 /** The four sort orders, in order, with the line each shows when it is not the current one. */
