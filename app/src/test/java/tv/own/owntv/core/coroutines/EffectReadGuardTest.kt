@@ -10,8 +10,9 @@ import org.junit.Test
  * DataStore file) must handle its failure: `readOrNull`, `runCatchingCancellable`, `loggingReadFailures`,
  * a `try`, or a `B36:` note saying why the call cannot throw.
  *
- * A source scan cannot see through a ViewModel method, so this covers direct reads only: a Dao, a store,
- * the settings repository, another repository, or a flow's `first()` after a call.
+ * Covers direct reads (a Dao, a store, the settings repository, another repository, a flow's `first()`
+ * after a call) and a value taken from a ViewModel call (`x = vm.read(…)`): a scan cannot see whether the
+ * ViewModel method catches, so one that does says so with a `B36:` note at the call.
  */
 class EffectReadGuardTest {
 
@@ -38,6 +39,8 @@ class EffectReadGuardTest {
         assertTrue(offendersIn("LaunchedEffect(p) { hidden = readOrNull { store.hidden(p) } }").isEmpty())
         assertTrue(offendersIn("LaunchedEffect(p) { focus.requestFocus(); v = list.first() }").isEmpty())
         assertTrue(offendersIn("LaunchedEffect(p) { settingsVm.setKeys(k) }").isEmpty())
+        assertTrue(offendersIn("produceState(false, s) { value = vm.isInHistory(s) }").isNotEmpty())
+        assertTrue(offendersIn("produceState(false, s) { value = readOrNull { vm.isInHistory(s) } ?: false }").isEmpty())
         assertTrue("a package path is not a read", offendersIn("LaunchedEffect(p) { x = tv.own.owntv.features.settings.ROWS }").isEmpty())
     }
 
@@ -55,7 +58,7 @@ class EffectReadGuardTest {
     private companion object {
         val EFFECT = Regex("""\b(LaunchedEffect|produceState)\b[^{\n]*\{""")
         val READ = Regex(
-            """(?<![.\w])\w*[Dd]ao\.\w+\(|(?<![.\w])(store|\w+Store)\.\w+\(|(?<![.\w])settings(Repo|Repository)?\.\w+|(?<![.\w])\w*Repository\.\w+\(|\)\.first\(\)""",
+            """(?<![.\w])\w*[Dd]ao\.\w+\(|(?<![.\w])(store|\w+Store)\.\w+\(|(?<![.\w])settings(Repo|Repository)?\.\w+|(?<![.\w])\w*Repository\.\w+\(|\)\.first\(\)|=\s*\w*(vm|Vm|ViewModel)\.\w+\(|=\s*\w*(vm|Vm|ViewModel)\.\w+\s*\{""",
         )
         val HANDLED = Regex("""readOrNull|runCatching|loggingReadFailures|try\s*\{|launchCatching|B36:""")
     }

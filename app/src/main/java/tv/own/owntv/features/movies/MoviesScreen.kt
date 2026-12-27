@@ -969,7 +969,7 @@ fun MoviesScreen(
         val cacheForM = selectedMovieMeta?.takeIf { it.movieId == m.id }?.cache
         val watched = selectedProgress?.takeIf { selectedMovie?.id == m.id }?.let { vm.isMovieCompleted(it) } ?: false
         val trailerKey = if (metadataMode.enrich) cacheForM?.trailerKey else null
-        val inHistory by androidx.compose.runtime.produceState(selectedKey == LiveKey.History, m.id) { value = vm.isInHistory(m) }
+        val inHistory by androidx.compose.runtime.produceState(selectedKey == LiveKey.History, m.id) { value = tv.own.owntv.core.coroutines.readOrNull { vm.isInHistory(m) } ?: value }
         val canMove = selectedKey is LiveKey.Folder || selectedKey is LiveKey.Custom || selectedKey == LiveKey.Favorites
         val actions = buildList {
             add(MenuAction("play_trailer", stringResource(R.string.content_play_trailer), OwnTVIcon.PLAY_CIRCLE, group = VodGroupWatch) {
@@ -1165,7 +1165,7 @@ fun MoviesScreen(
     }
     setTmdbNameMovie?.let { m ->
         var prefill by remember(m.id) { mutableStateOf<MovieViewModel.TmdbNamePrefill?>(null) }
-        LaunchedEffect(m.id) { prefill = vm.movieTmdbNamePrefill(m) }
+        LaunchedEffect(m.id) { prefill = tv.own.owntv.core.coroutines.readOrNull { vm.movieTmdbNamePrefill(m) } ?: MovieViewModel.TmdbNamePrefill(m.name, m.year, hasOverride = false) }
         prefill?.let { p ->
             SetTmdbNameDialog(
                 initialTitle = p.title,

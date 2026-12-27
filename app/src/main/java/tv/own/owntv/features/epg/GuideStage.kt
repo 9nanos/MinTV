@@ -361,7 +361,7 @@ internal fun guideProgrammeActions(
     val catchupPlayer by vm.catchupPlayer.collectAsStateWithLifecycle()
     val recording = remember(recordingRows, ch.id, p.startMs) { vm.recordingFor(ch, p) }
     val seriesRule by androidx.compose.runtime.produceState<tv.own.owntv.core.database.entity.RecordingRuleEntity?>(null, ch.id, p.title, recordingRows) {
-        value = vm.seriesRuleFor(ch, p)
+        value = tv.own.owntv.core.coroutines.runCatchingCancellable { vm.seriesRuleFor(ch, p) }.getOrNull()
     }
     val canCatchup = vm.canCatchup(ch, p, now)
     val upcoming = p.stopMs > now

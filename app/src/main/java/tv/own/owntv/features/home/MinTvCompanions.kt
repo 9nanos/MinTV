@@ -304,7 +304,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     val validBroadcast = gameToMatch?.let { assignmentFor(it, now) }
 
     LaunchedEffect(active, profileId, libraryContext, libraryCount) {
-        if (active && profileId != null) hasChannels = liveVm.homeHasChannels(profileId)
+        if (active && profileId != null) tv.own.owntv.core.coroutines.readOrNull { liveVm.homeHasChannels(profileId) }?.let { hasChannels = it }
     }
     LaunchedEffect(active, screen, picker, selectedId, query, profileId, libraryContext, libraryCount, favorites) {
         if (!active || !screen || !picker || selectedId != null || profileId == null) return@LaunchedEffect

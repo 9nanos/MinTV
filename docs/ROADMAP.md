@@ -126,7 +126,10 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`LaunchedEffect`/`produceState`) stängde appen när den kastade: djuplänkar från hemskärmen,
   menyredigeraren, Hem-inställningarna, TV-rutnätets kanalval och Lägg till källa. Nu hanterar varje
   effekt sitt fel (`readOrNull`, `runCatchingCancellable`, `loggingReadFailures`) och visar ett
-  rimligt standardläge. Vakt-test `EffectReadGuardTest`.
+  rimligt standardläge. Vakt-test `EffectReadGuardTest`. Del 2 (#259): samma sak för värden som
+  hämtas via en ViewModel (`x = vm.läs(…)`): Film/Serier "i historiken" och TMDB-namnet, Guidens
+  serieregel och rader, starta-om-knappen i spelaren, Hem-appens kanalkoll, TV-rutnätets redigering och
+  Sportens lagsök (nätverk). Vakten ser nu även dessa.
 
 ## Spår C – Funktioner
 

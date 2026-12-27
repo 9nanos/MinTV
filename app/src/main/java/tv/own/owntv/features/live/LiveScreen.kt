@@ -1063,7 +1063,7 @@ fun LiveScreen(
     // Long-press a channel → quick actions.
     contextChannel?.let { ch ->
         // Names the entry: Archive with a guide, the upstream "Catch-up" label without one.
-        val menuHasGuide by produceState(false, ch.id) { value = vm.hasGuideData(ch) }
+        val menuHasGuide by produceState(false, ch.id) { value = vm.hasGuideData(ch) /* B36: catches its own read failure */ }
         ChannelContextMenu(
             channel = ch,
             title = ch.name,

@@ -1766,7 +1766,7 @@ fun OwnTVShell(
                 val restartFrom by produceState<tv.own.owntv.core.live.CatchupProgrammeStart?>(null, previewChannel?.id, nowOnAir?.now?.startMs, isTunedLive, timeshifted) {
                     value = null
                     if (!isTunedLive || timeshifted || previewChannel?.catchup != true) return@produceState
-                    val start = liveVm.currentProgrammeStart() ?: return@produceState
+                    val start = tv.own.owntv.core.coroutines.runCatchingCancellable { liveVm.currentProgrammeStart() }.getOrNull() ?: return@produceState
                     restartWaitMs(start.startMs, System.currentTimeMillis())?.let { kotlinx.coroutines.delay(it) } ?: return@produceState
                     value = start
                 }

@@ -295,7 +295,7 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         resolved = null
         if (!edit) return@LaunchedEffect
         val variant = preferred ?: return@LaunchedEffect
-        val channel = vm.homeChannel(variant.id, profile)?.takeIf { tv.own.owntv.core.customize.CustomizeKeys.channel(it) == variant.stableKey && it.sourceId == variant.sourceId }
+        val channel = tv.own.owntv.core.coroutines.runCatchingCancellable { vm.homeChannel(variant.id, profile) }.getOrNull()?.takeIf { tv.own.owntv.core.customize.CustomizeKeys.channel(it) == variant.stableKey && it.sourceId == variant.sourceId }
         resolved = channel?.let { variant.rowKey() to it }
     }
     fun update(value: SwedishChoices) { scope.launch { store.save(profile, value); choices = value } }
