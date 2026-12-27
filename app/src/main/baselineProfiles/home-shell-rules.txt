@@ -24,3 +24,11 @@ HSPLtv/own/owntv/features/eveningchannel/EveningChannelsSectionKt**;->**(**)**
 HSPLtv/own/owntv/ui/components/OwnTVIcon**;->**(**)**
 HSPLtv/own/owntv/features/shell/NativeHeaderActionsKt**;->**(**)**
 HSPLtv/own/owntv/features/live/SwedishChannelCardKt**;->**(**)**
+# Väntetider efter starten (2026-12-27): flikarnas och filmsidans skärmar saknades helt i den
+# inspelade profilen (namnen byttes i omdesignen), så första besöket kördes okompilerat.
+HSPLtv/own/owntv/features/movies/MoviesScreenKt**;->**(**)**
+HSPLtv/own/owntv/features/series/SeriesScreenKt**;->**(**)**
+HSPLtv/own/owntv/features/shell/components/MediaDetailsScreenKt**;->**(**)**
+HSPLtv/own/owntv/features/shell/components/VodStageKt**;->**(**)**
+HSPLtv/own/owntv/features/epg/EpgScreenKt**;->**(**)**
+HSPLtv/own/owntv/features/search/SearchScreenKt**;->**(**)**
