@@ -196,3 +196,11 @@ internal object DiscoveryWorks {
     }
 }
 
+/** The "Bevakas" marks set by OK since the shelf was built, on the cards the provider lacks. */
+internal object ShelfWishMarks {
+    fun apply(shelf: DiscoveryShelf, marks: Map<String, Boolean>): DiscoveryShelf {
+        if (marks.isEmpty()) return shelf
+        fun DiscoveryCard.marked(): DiscoveryCard = marks[stableKey]?.takeIf { external && it != wished }?.let { copy(wished = it) } ?: this
+        return shelf.copy(rows = shelf.rows.map { row -> row.copy(cards = row.cards.map { it.marked() }) })
+    }
+}
