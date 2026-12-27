@@ -24,4 +24,8 @@
   <string name="state_playlist_guides_failed_body">Dina spellistor och guider finns kvar. Försök igen, eller starta om appen om det händer igen.</string>
   <string name="state_existing_playlists_failed_title">De andra profilernas spellistor kunde inte läsas</string>
   <string name="state_existing_playlists_failed_body">Spellistorna finns kvar. Försök igen, eller lägg till en spellista på ett annat sätt.</string>
+  <string name="state_history_failed_title">Senast sedda kunde inte läsas</string>
+  <string name="state_history_failed_body">Kanalen fortsätter att spela. Försök igen, eller starta om appen om det händer igen.</string>
+  <string name="state_history_empty_title">Inga sedda kanaler än</string>
+  <string name="state_history_empty_body">Kanaler du tittar på hamnar här, den senaste först.</string>
 </resources>
