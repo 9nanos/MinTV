@@ -68,8 +68,9 @@ internal class MinTvSportRows(
                 // Back from the player, the shell's way into the page can land on another card first (the
                 // live row restores its own last card). Once, hand focus to the card that started the player.
                 val target = played
-                played = null
-                if (target != null && target != key && runCatching { playedFocus.requestFocus() }.getOrDefault(false)) return@onFocusChanged
+                val back = away
+                played = null; away = false
+                if (back && target != null && target != key && runCatching { playedFocus.requestFocus() }.getOrDefault(false)) return@onFocusChanged
                 lastFocused = key; if (key.startsWith(LIVE)) lastLive = key else lastTeam = key
             }
 
@@ -157,12 +158,16 @@ internal class MinTvSportRows(
         /** Five compact channel cards across 1920 design px, as on Home. */
         const val SPORT_CARD_WIDTH = 340
         /** Tests that reuse channel IDs start from nothing. */
-        fun forgetFocus() { played = null; lastFocused = null; lastLive = null; lastTeam = null }
+        fun forgetFocus() { away = false; played = null; lastFocused = null; lastLive = null; lastTeam = null }
         /**
          * The card whose OK started the player, until it has focus again. Back from the player can focus the
          * page's first row before the entry runs, and that used to take the place of the game that played.
          */
         private var played by mutableStateOf<String?>(null)
+        /** The page went inactive (the player opened) after [played] was set: the next focus is the way back. */
+        private var away = false
+        /** Called when the page stops being shown. */
+        fun leftPage() { away = played != null }
         /** On the [played] card while there is one. */
         private val playedFocus = FocusRequester()
         /** Survives the Sport page leaving composition while a channel plays. */
@@ -298,6 +303,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
         while (active) { delay(CLOCK_TICK_MS); clock = System.currentTimeMillis() }
     }
     val shown = remember(games, clock) { gamesOnAt(games, clock) }
+    LaunchedEffect(active) { if (!active) MinTvSportRows.leftPage() }
     val currentPlay by rememberUpdatedState(onPlay)
     return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind) { c, list -> currentPlay(c, list) }
 }
