@@ -611,6 +611,8 @@ class PerformanceJourneyTest {
                 .put("code_kib", stats["summary.code"]?.toIntOrNull() ?: -1).put("private_other_kib", stats["summary.private-other"]?.toIntOrNull() ?: -1)
                 .put("system_kib", stats["summary.system"]?.toIntOrNull() ?: -1)
                 .put("java_used_kib", (runtime.totalMemory() - runtime.freeMemory()) / 1024).put("threads", threads)
+                // Decoded images live in the native heap; the cache's share tells a full cache from a leak.
+                .put("image_cache_kib", runCatching { coil3.SingletonImageLoader.get(app).memoryCache?.size?.div(1024) }.getOrNull() ?: -1)
             samples.put(row)
             instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream", "SOAK $row\n") })
         }

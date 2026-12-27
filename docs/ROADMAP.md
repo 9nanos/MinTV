@@ -159,7 +159,10 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   spelarmotorn avregistreras; förhandsvisningen sparar kanalen när appen göms och öppnar den igen vid
   uppvaknande, även en kanal motorn gett upp; nätet tillbaka väcker en kanal som gett upp. Minnestestet
   (Memory soak) gör nu i varje varv även viloläge → uppvaknande och 20 s flygplansläge medan en kanal
-  spelar, och fäller körningen om kanalen inte spelar igen inom 30/60 s. Kvar: läs körningens resultat.
+  spelar, och fäller körningen om kanalen inte spelar igen inom 30/60 s. Första körningen: kanalen
+  spelade igen 33/33 gånger efter båda. Men native heap växer 42 → 78 MB på 30 min, och main utan de nya
+  stegen växer lika (66 → 88 MB; 2026-12-21: 38 → 41). Alltså inte viloläget utan något nytt sedan dess.
+  Soak-raderna skriver nu bildcachens storlek, så nästa körning skiljer en full bildcache från en läcka.
 
 ## Spår C – Funktioner
 

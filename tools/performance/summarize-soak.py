@@ -103,6 +103,13 @@ def main(path, device=False):
             lines.append(f"After {label}: played again {ok} times, stuck {stuck} times")
         if stuck:
             problems.append(f"the channel stayed stopped after {label} ({stuck} times)")
+    # Native heap holds the decoded images, bounded by the image cache. Native minus that cache is what can
+    # leak; printed per cycle so a run's log shows whether it levels off.
+    nat = [r for r in browse if r.get("image_cache_kib", -1) >= 0]
+    if nat:
+        lines.append("Native heap minus image cache per browsing cycle (MB): " +
+                     " ".join(str((r["native_heap_kib"] - r["image_cache_kib"]) // 1024) for r in nat))
+        lines.append("Image cache per browsing cycle (MB): " + " ".join(str(r["image_cache_kib"] // 1024) for r in nat))
     if len(failures) >= 3:
         problems.append("the run stopped after three stuck cycles")
     for f in failures:
