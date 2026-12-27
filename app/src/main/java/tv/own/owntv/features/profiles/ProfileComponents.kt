@@ -26,6 +26,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.tv.material3.Text
@@ -65,20 +69,36 @@ private fun PinDialogBody(title: String, onSubmit: (String) -> Unit, onDismiss: 
     // the gate's profile tiles BEHIND the dialog before reaching OK.
     val cancelFocus = remember { FocusRequester() }
     val okFocus = remember { FocusRequester() }
+    // Once four digits are in, focus moves on to OK so one press enters; OK is enabled only from four,
+    // so the move waits for the recomposition that enables it.
+    var toOk by remember { mutableStateOf(false) }
+    LaunchedEffect(toOk, pin) { if (toOk && pinReady(pin)) { runCatching { okFocus.requestFocus() }; toOk = false } }
+    // The remote's number keys type the PIN wherever focus is in the dialog, no keyboard needed.
+    val digits = Modifier.onPreviewKeyEvent { e ->
+        val digit = tv.own.owntv.player.keyToDigit(e.key) ?: return@onPreviewKeyEvent false
+        if (e.type == KeyEventType.KeyDown) {
+            val before = pin
+            pin = pinWithDigit(pin, digit)
+            if (!pinReady(before) && pinReady(pin)) toOk = true
+        }
+        true
+    }
+    // A wrong PIN leaves an empty field for the next try (a right one closes the dialog anyway).
+    val submit = { val entered = pin; pin = ""; onSubmit(entered) }
     ProfileScrim(
         onDismiss, title = title, width = if (compact) 560.mpx else 700.mpx,
         buttons = {
             tv.own.owntv.ui.stage.StagePopupButton(
                 stringResource(R.string.common_cancel),
                 onClick = onDismiss,
-                modifier = Modifier.focusRequester(cancelFocus).focusProperties { end = okFocus },
+                modifier = digits.focusRequester(cancelFocus).focusProperties { end = okFocus },
                 primary = false,
             )
             tv.own.owntv.ui.stage.StagePopupButton(
                 stringResource(R.string.common_ok),
-                onClick = { onSubmit(pin) },
-                modifier = Modifier.focusRequester(okFocus).focusProperties { start = cancelFocus },
-                enabled = pin.length >= 4,
+                onClick = { submit() },
+                modifier = digits.focusRequester(okFocus).focusProperties { start = cancelFocus },
+                enabled = pinReady(pin),
             )
         },
     ) {
@@ -86,14 +106,25 @@ private fun PinDialogBody(title: String, onSubmit: (String) -> Unit, onDismiss: 
             icon = tv.own.owntv.ui.components.OwnTVIcon.PENCIL,
             label = stringResource(R.string.profiles_pin),
             value = pin,
-            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
-            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            onValueChange = { if (it.length <= PIN_MAX && it.all(Char::isDigit)) pin = it },
+            modifier = Modifier.fillMaxWidth().then(digits).focusRequester(focus),
             placeholder = stringResource(R.string.profiles_pin_placeholder),
             password = true,
             keyboardType = KeyboardType.NumberPassword,
+            // Done on the keyboard: straight on to OK when the PIN is long enough.
+            onDone = { if (pinReady(pin)) toOk = true },
         )
     }
 }
+
+private const val PIN_MIN = 4
+private const val PIN_MAX = 6
+
+/** Whether [pin] is long enough to submit. */
+internal fun pinReady(pin: String): Boolean = pin.length >= PIN_MIN
+
+/** [pin] with [digit] typed at the end, never past the longest PIN. */
+internal fun pinWithDigit(pin: String, digit: Char): String = if (pin.length < PIN_MAX) pin + digit else pin
 
 /**
  * Create / edit a profile: name, avatar, kids flag and an optional PIN. [initial] non-null = edit.

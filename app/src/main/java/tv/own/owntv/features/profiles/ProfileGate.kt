@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -104,7 +105,7 @@ private fun ProfileTile(profile: ProfileEntity, modifier: Modifier = Modifier, o
         tv.own.owntv.ui.stage.StageSurface(
             onClick = onClick,
             radius = 24.dp,
-            modifier = modifier.size(132.dp),
+            modifier = modifier.size(132.dp).testTag("profile-tile-${profile.id}"),
             focusStyle = tv.own.owntv.ui.stage.StageFocus.FX,
             contentAlignment = Alignment.Center,
         ) { _ ->
