@@ -61,10 +61,31 @@ class MinTvSportsTest {
             p(8, "tv4hockey.se", "Färjestad – Brynäs", now + 43 * hour),
             p(9, "tv4hockey.se", "Leksand – HV71", now - hour),
             p(10, "tv10.se", "DC League of Super-Pets", now + 16 * hour),
+            // The provider's own spelling, with a superscript Live mark; SHL counts on Sport Live too.
+            p(11, "tv4hockey.se", "SHL : Rögle - Färjestad ᴸᶦᵛᵉ", now + 19 * hour + 15 * 60_000L),
+            p(12, "live1.se", "SHL : Djurgården - HV71 SHL ᴸᶦᵛᵉ", now + 19 * hour + 15 * 60_000L),
         )
         val found = MinTvSports.upcoming(rows, byKey, now)
-        assertEquals(listOf("Dart: VM", "Skellefteå – Luleå"), found.map { it.title })
+        assertEquals(listOf("Dart: VM", "Skellefteå – Luleå", "SHL : Rögle - Färjestad ᴸᶦᵛᵉ", "SHL : Djurgården - HV71 SHL ᴸᶦᵛᵉ"),
+            found.map { it.title })
         assertEquals(listOf("V Sport Extra HD SE", "TV10 HD SE"), found[0].channels.map { it.name })
         assertEquals("sport:DARTS", found[0].teamId)
+    }
+    @Test fun theOwnersSportsComeBeforeOtherHockey() {
+        assertTrue(MinTvSports.isOwnersPick("Sport · 2027 IIHF World Junior Championship : Kanada – Lettland"))
+        assertTrue(MinTvSports.isOwnersPick("SHL: Skellefteå – Luleå"))
+        assertTrue(MinTvSports.isOwnersPick("Skellefteå – Luleå"))
+        assertTrue(MinTvSports.isOwnersPick("Golf · Tomorrows Golf Men : TGL – Match 1"))
+        assertTrue(MinTvSports.isOwnersPick("Dart: VM"))
+        assertFalse(MinTvSports.isOwnersPick("HockeyAllsvenskan : Nybro – Visby Roma"))
+        assertFalse(MinTvSports.isOwnersPick("Ishockey · NHL : Calgary Flames – Vancouver Canucks"))
+    }
+    @Test fun aGuideBlockToFiveInTheMorningIsNotLiveAllNight() {
+        val start = now - 4 * hour
+        assertFalse(MinTvSports.plausiblyLive(MinTvSport.HOCKEY, start, now + 4 * hour, now))
+        assertTrue(MinTvSports.plausiblyLive(MinTvSport.HOCKEY, now - 2 * hour, now + 6 * hour, now))
+        assertTrue(MinTvSports.plausiblyLive(MinTvSport.DARTS, start, now + hour, now))
+        assertFalse(MinTvSports.plausiblyLive(MinTvSport.GOLF, now + hour, now + 3 * hour, now))
+        assertFalse(MinTvSports.plausiblyLive(MinTvSport.GOLF, now - 3 * hour, now - hour, now))
     }
 }

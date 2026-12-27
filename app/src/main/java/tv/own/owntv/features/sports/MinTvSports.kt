@@ -103,5 +103,31 @@ internal object MinTvSports {
 
     const val MAX_UPCOMING = 12
 
+    private val juniors = Regex("(?i)\\bjvm\\b|\\bu20\\b|junior-?vm|world juniors?|junior championship|\\bwjc\\b")
+    private val shl = Regex("(?i)\\bshl\\b")
+    private val otherHockey = Regex("(?i)allsvenskan|hockeyettan|\\bnhl\\b|\\bkhl\\b|\\bdel\\b|\\bahl\\b|\\bchl\\b|liiga")
+
+    /**
+     * What the owner chose to follow: SHL, the junior world championship, golf, darts and cross-country
+     * skiing. HockeyAllsvenskan and NHL are hockey too, but come after these in the Sport tab.
+     */
+    fun isOwnersPick(title: String): Boolean = when {
+        darts.containsMatchIn(title) || golf.containsMatchIn(title) || crossCountry.containsMatchIn(title) -> true
+        juniors.containsMatchIn(title) || shl.containsMatchIn(title) -> true
+        otherHockey.containsMatchIn(title) -> false
+        else -> ShlTeams.identities(teamTokens(title)).size >= 2
+    }
+
+    /**
+     * Whether a guide programme can still be on: the provider's guide often files a game as one block to
+     * 05:00 ("HockeyAllsvenskan 20:30–05:00"), so a hockey game counts as live for at most 3.5 hours from
+     * its start, and other sports (a golf round, a darts session) for at most 8.
+     */
+    fun plausiblyLive(sport: MinTvSport, startMs: Long, stopMs: Long, now: Long): Boolean =
+        startMs <= now && now < stopMs && now - startMs < if (sport == MinTvSport.HOCKEY) HOCKEY_LIVE_MS else OTHER_LIVE_MS
+
+    const val HOCKEY_LIVE_MS = 210 * 60_000L
+    const val OTHER_LIVE_MS = 8 * 60 * 60_000L
+
     fun passes(sport: MinTvSport?, chosen: Set<MinTvSport>): Boolean = sport != null && (chosen.isEmpty() || sport in chosen)
 }

@@ -151,8 +151,13 @@ fun SportsHubScreen(
         .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { it.startMs })).take(12)
     // Min TV leaves out "Sport on your channels now": its guide programmes join Live now instead.
     val onNow = if (minTv) emptyList() else state.onNow.values.flatten().filter(filter::passes).take(6)
+    // Not what "Sport på TV nu" above already shows on its channels, not a guide block long after the game
+    // must have ended, and the owner's own sports (SHL, junior worlds, golf, darts, skiing) first.
+    val shownAbove = top?.channelIds.orEmpty()
     val guideLive = if (!minTv) emptyList() else state.onNow.values.flatten().mapNotNull(MinTvSports::onOwnChannels)
-        .filter { (sport, item) -> MinTvSports.passes(sport, minTvChosen) && item.startMs <= now }.map { it.second }.take(9)
+        .filter { (sport, item) -> MinTvSports.passes(sport, minTvChosen) && MinTvSports.plausiblyLive(sport, item.startMs, item.stopMs, now) &&
+            item.channels.any { it.id !in shownAbove } }
+        .map { it.second }.sortedWith(compareBy({ !MinTvSports.isOwnersPick(it.title) }, { it.startMs })).take(9)
 
     val featuredFocus = remember { FocusRequester() }
     val chipFocus = remember { FocusRequester() }
@@ -813,5 +818,7 @@ internal fun teamLabel(t: tv.own.owntv.core.sports.model.Team): String =
  */
 interface SportsTopRows {
     val hasRows: Boolean
+    /** The channels these rows already show with what is on: Live now leaves their programmes out. */
+    val channelIds: Set<Long> get() = emptySet()
     fun androidx.compose.foundation.lazy.LazyListScope.rows(contentStart: Dp, entry: FocusRequester)
 }

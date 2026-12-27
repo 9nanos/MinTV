@@ -51,6 +51,7 @@ class ShellViewModel(
     private val launcherIntegrationRepository: LauncherIntegrationRepository,
     private val epgMigration: tv.own.owntv.core.epg.EpgMigration,
     private val autoRefresh: tv.own.owntv.core.sync.AutoRefresh,
+    private val guideKeepFresh: tv.own.owntv.features.epg.GuideKeepFresh,
     private val weatherRepository: WeatherRepository,
     private val navVisibility: NavVisibility,
     private val profiles: tv.own.owntv.core.profile.ProfileManager,
@@ -127,7 +128,24 @@ class ShellViewModel(
     /** The Auto refresh settings — core's [tv.own.owntv.core.sync.AutoRefresh], shared with the phone. */
     fun checkAutoRefresh(includeStartup: Boolean) {
         scope.launchCatching(TAG) { autoRefresh.check(includeStartup) }
+        // Min TV: the provider's guide reaches about a day ahead, so keep it fresh while the app runs
+        // (GuideKeepFresh). Once per process after the first screens, then hourly; again on each return.
+        if (!includeStartup) scope.launchCatching(TAG) {
+            kotlinx.coroutines.delay(tv.own.owntv.features.epg.GuideKeepFresh.AFTER_RESUME_MS)
+            guideKeepFresh.check()
+        }
+        else if (!guideLoopStarted) {
+            guideLoopStarted = true
+            scope.launchCatching(TAG) {
+                kotlinx.coroutines.delay(tv.own.owntv.features.epg.GuideKeepFresh.AFTER_START_MS)
+                while (true) {
+                    guideKeepFresh.check()
+                    kotlinx.coroutines.delay(tv.own.owntv.features.epg.GuideKeepFresh.CHECK_EVERY_MS)
+                }
+            }
+        }
     }
+    private var guideLoopStarted = false
 
     /**
      * The playlist menu's "Resync now": the same sync as Settings › Sources › Resync now, for

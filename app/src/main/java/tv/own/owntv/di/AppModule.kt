@@ -67,6 +67,7 @@ import tv.own.owntv.features.subtitles.SubtitleSearchViewModel
  */
 val appModule = module {
     single { tv.own.owntv.features.update.MinTvUpdater(get(), get()) }
+    single { tv.own.owntv.features.epg.GuideKeepFresh(get(), get(), get(), get()) }
     viewModelOf(::ShellViewModel)
     // Home's rails are core's, shared with the phone app; the view model only decorates them.
     // LiveEpgReader is registered because GuideReader now needs one: a guide row whose stored data

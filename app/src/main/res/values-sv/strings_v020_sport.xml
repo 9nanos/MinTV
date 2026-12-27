@@ -23,4 +23,6 @@
     <string name="v028_sport_cross_country">Längdskidor</string>
     <string name="v029_sport_upcoming_title">Kommande på dina kanaler</string>
     <string name="v029_sport_upcoming_hint">Hockey, dart, golf och längdskidor i dag och i morgon, från din tv-guide. OK påminner dig.</string>
+    <string name="v029_sport_upcoming_none_until">Ingen av dina sporter i tv-guiden, som just nu räcker till %1$s.</string>
+    <string name="v029_sport_upcoming_guide_until">Tv-guiden räcker just nu till %1$s. Senare sändningar syns när den uppdateras.</string>
 </resources>

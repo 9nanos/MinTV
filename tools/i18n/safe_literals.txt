@@ -652,6 +652,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	$tag-reminder-$i
 1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	${b.teamId}:${b.startMs}:$i
 2	log	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	MinTvSportRows
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	channel:${ch.id}
 1	log	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	focus $key played=$target away=$back move=$move
 1	log	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	left played=$played
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	live:
@@ -665,6 +666,7 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	sport-teamtv
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	sport-teamtv-last
 1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	sport-upcoming
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	sport-upcoming-reach
 1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	team:
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	team:$it
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	team:0
@@ -2812,7 +2814,10 @@
 1	url	app/src/main/java/tv/own/owntv/features/sporthub/OpenLigaTransport.kt	https://sportsevents24.com/api/v1/events?tournament_id=${league.sourceSlug}&limit=100&from=${window.from}&to=${window.to}
 1	protocol	app/src/main/java/tv/own/owntv/features/sporthub/OpenLigaTransport.kt	pl
 1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)\\bdart|\\bpdc\\b
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)\\bjvm\\b|\\bu20\\b|junior-?vm|world juniors?|junior championship|\\bwjc\\b
 1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)\\brepris\\b|\\(r\\)|\\breplay\\b|\\bhöjdpunkter\\b|\\bhighlights\\b
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)\\bshl\\b
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)allsvenskan|hockeyettan|\\bnhl\\b|\\bkhl\\b|\\bdel\\b|\\bahl\\b|\\bchl\\b|liiga
 1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)golf|\\bpga\\b|\\blpga\\b|\\btgl\\b|dp world tour
 1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)hockey|\\bshl\\b|\\bjvm\\b|\\bu20\\b|junior-?vm|world juniors?
 1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)längd|langd|cross-country|tour de ski|ski classics|vasalopp|skiathlon|langlauf

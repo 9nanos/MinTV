@@ -57,10 +57,23 @@ internal class MinTvSportRows(
     // reaches). Without sports channels the whole block used to vanish, so a quiet week looked like a fault.
     override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty() || !teamNames.isNullOrEmpty() || upcoming.isNotEmpty()
 
+    override val channelIds: Set<Long> get() = channels.mapTo(HashSet()) { it.id }
+
+    /**
+     * The live row's cards: a channel showing the same programme as one before it (TV4 Hockey and TV4 Sport
+     * Live 1 both carrying Nybro – Visby) is one card, and channels showing the owner's own sports (SHL,
+     * junior worlds, golf, darts, skiing) come first, before HockeyAllsvenskan and NHL.
+     */
+    private val visible: List<ChannelEntity> by lazy {
+        fun title(ch: ChannelEntity) = guide.rows[ch.homeEpgKey()]?.at(guide.at)?.now?.title?.trim()
+        channels.distinctBy { ch -> title(ch)?.lowercase()?.takeIf { it.isNotEmpty() } ?: "channel:${ch.id}" }
+            .sortedBy { ch -> title(ch)?.let { !tv.own.owntv.features.sports.MinTvSports.isOwnersPick(it) } ?: true }
+    }
+
     /** The card the entry goes to: the one last focused (back from the player), else the first one. */
     private val entryKey: String get() = listOf(played, lastFocused).firstOrNull { k ->
-        k != null && (channels.any { LIVE + it.id == k } || games.indices.any { "team:$it" == k } || upcoming.indices.any { NEXT + it == k })
-    } ?: channels.firstOrNull()?.let { LIVE + it.id } ?: if (games.isEmpty() && upcoming.isNotEmpty()) NEXT + 0 else "team:0"
+        k != null && (visible.any { LIVE + it.id == k } || games.indices.any { "team:$it" == k } || upcoming.indices.any { NEXT + it == k })
+    } ?: visible.firstOrNull()?.let { LIVE + it.id } ?: if (games.isEmpty() && upcoming.isNotEmpty()) NEXT + 0 else "team:0"
 
     private fun Modifier.card(key: String, entry: FocusRequester): Modifier =
         (if (key == entryKey) focusRequester(entry) else this)
@@ -90,11 +103,11 @@ internal class MinTvSportRows(
                 // Coming back from below (▲ from the tabs) lands on the card last focused in this row, also
                 // after the row was scrolled out and disposed, and after a game card below was focused.
                 val restore = remember { FocusRequester() }
-                val liveKey = lastLive.takeIf { k -> channels.any { LIVE + it.id == k } }
+                val liveKey = lastLive.takeIf { k -> visible.any { LIVE + it.id == k } }
                 LazyRow(Modifier.focusProperties { onEnter = { if (liveKey != null) runCatching { restore.requestFocus() } } }
                     .focusRestorer().focusGroup(), contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
-                    itemsIndexed(channels, key = { _, c -> c.id }) { i, channel ->
+                    itemsIndexed(visible, key = { _, c -> c.id }) { i, channel ->
                         val info = guide.rows[channel.homeEpgKey()]
                         MoveFocusHere(LIVE + channel.id)
                         // Redesign: the TV tab's channel card (two-line title, "no guide" said honestly), five to a row.
@@ -131,7 +144,7 @@ internal class MinTvSportRows(
                 }
             }
         }
-        if (upcoming.isNotEmpty()) item(key = "mintv-upcoming") {
+        if (upcoming.isNotEmpty() || channels.isNotEmpty() && reach != null) item(key = "mintv-upcoming") {
             Column(verticalArrangement = Arrangement.spacedBy(10.mpx),
                 modifier = Modifier.padding(top = if (channels.isNotEmpty() || games.isNotEmpty() || !teamNames.isNullOrEmpty()) 24.mpx else 0.mpx)) {
                 Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
@@ -139,7 +152,15 @@ internal class MinTvSportRows(
                     TvText(stringResource(R.string.v029_sport_upcoming_title), size = 27, bold = true, lines = 1)
                     TvText(stringResource(R.string.v029_sport_upcoming_hint), size = TvType.Meta, color = MinTvMuted, lines = 1)
                 }
-                GameRow(upcoming, NEXT, "sport-upcoming", contentStart, entry)
+                if (upcoming.isNotEmpty()) GameRow(upcoming, NEXT, "sport-upcoming", contentStart, entry)
+                // Say how far the guide reaches when it stops before tomorrow ends: a game after that has no card
+                // yet, and the IPTV guide often covers only about a day.
+                val shortGuide = reach != null && reach < tv.own.owntv.features.sports.MinTvSports.upcomingUntil(now)
+                if (upcoming.isEmpty() || shortGuide) {
+                    val until = broadcastWhen(reach ?: now, now)
+                    TvText(stringResource(if (upcoming.isEmpty()) R.string.v029_sport_upcoming_none_until else R.string.v029_sport_upcoming_guide_until, until), size = TvType.Meta, color = MinTvMuted, lines = 2,
+                        modifier = Modifier.padding(start = contentStart).testTag("sport-upcoming-reach"))
+                }
             }
         }
     }

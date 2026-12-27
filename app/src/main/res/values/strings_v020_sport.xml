@@ -23,4 +23,6 @@
     <string name="v028_sport_cross_country">Cross-country skiing</string>
     <string name="v029_sport_upcoming_title">Coming up on your channels</string>
     <string name="v029_sport_upcoming_hint">Hockey, darts, golf and cross-country skiing today and tomorrow, from your TV guide. OK reminds you.</string>
+    <string name="v029_sport_upcoming_none_until">None of your sports in the TV guide, which right now reaches %1$s.</string>
+    <string name="v029_sport_upcoming_guide_until">The TV guide right now reaches %1$s. Later broadcasts show up when it is updated.</string>
 </resources>
