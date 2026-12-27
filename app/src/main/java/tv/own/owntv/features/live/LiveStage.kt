@@ -292,7 +292,7 @@ internal fun LiveStagePane(
                 ) {
                     LivePlate(channel.displayLogoUrl, 64.mpx, 46.mpx)
                     Column {
-                        channel.number?.let { Text(it.toString(), style = stageText(15, 600), color = Color(0xFFD0D7E2), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        channel.number?.let { Text(it.toString(), style = stageText(18, 600), color = Color(0xFFD0D7E2), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         Text(channelName.orEmpty(), style = stageText(22, 700), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -300,7 +300,7 @@ internal fun LiveStagePane(
             if (singleSessionBlocked && !playing) {
                 Text(
                     stringResource(R.string.content_preview_single_stream),
-                    style = stageText(15, 700), color = Color.White,
+                    style = stageText(18, 700), color = Color.White,
                     modifier = Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.mpx)).padding(horizontal = 12.mpx, vertical = 6.mpx),
                 )
             }
@@ -316,7 +316,7 @@ internal fun LiveStagePane(
                 )
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
                     StageProgress(progressOf(now), Modifier.weight(1f))
-                    Text(timeLeftText(minutesLeft(now)), style = stageText(17, 400).copy(fontFeatureSettings = Tabular), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(timeLeftText(minutesLeft(now)), style = stageText(18, 400).copy(fontFeatureSettings = Tabular), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 now.description?.takeIf { it.isNotBlank() }?.let {
                     Text(
@@ -518,7 +518,7 @@ internal fun LiveCategories(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(sheetTitle, style = stageText(26, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Text(sheetHint, style = stageText(17, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.mpx))
+                Text(sheetHint, style = stageText(18, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.mpx))
             }
         }
         // Edge-only scrolling, as the channel list (no double step on ▼).
@@ -642,7 +642,7 @@ private fun LiveColumnItem(
                 val tags = entry.name?.tags.orEmpty()
                 if (tags.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.mpx)) { tags.forEach { StageTag(it, onAccent = on) } }
             }
-            entry.count?.let { Text(tv.own.owntv.ui.components.formatCount(it), style = stageText(15, 700), color = on ?: StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            entry.count?.let { Text(tv.own.owntv.ui.components.formatCount(it), style = stageText(18, 700), color = on ?: StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             entry.mark?.let { m -> Box(Modifier.size(7.mpx).background(m.shownColor, RoundedCornerShape(50))) }
         }
     }

@@ -360,7 +360,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   guiden med designtråden; kolla fasta höjder skärm för skärm. Del 1 (2026-12-27): uppdateringsdialogen,
   uppdateringsrutan, synkchipet och installationsguiden (stegetiketten, valkortens text 16 → 18 med radavstånd
   26, fjärrinställningen, "+N" och förhandsvisningens etikett) har nu minst 18 px; inga fasta höjder var för
-  små. Kvar: Sport, guidens tider, delade Stage-komponenter, spelarens HUD och Live-scenen.
+  små. Del 2: Live-scenen (kanalnummer, enkelströmsrutan, tid kvar, tipsraden, kategoriräknare) och
+  inspelningsdialogen till 18 px; spelarens HUD hade redan inget under 18. Kvar: Sport, guidens tider och
+  delade Stage-komponenter (samordnas med designtråden, syns på Hem).
 - [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
   Del 1 (Guide): `ProductionStartupTest#guideProgrammeBackLandsOnTheSameCell` i riktiga appen med
