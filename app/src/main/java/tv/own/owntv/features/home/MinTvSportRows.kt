@@ -62,7 +62,7 @@ internal class MinTvSportRows(
 
     private fun Modifier.card(key: String, entry: FocusRequester): Modifier =
         (if (key == entryKey) focusRequester(entry) else this)
-            .then(if (key == played) Modifier.focusRequester(playedFocus) else Modifier)
+            .then(if (key == played || key == moveTo) Modifier.focusRequester(playedFocus) else Modifier)
             .onFocusChanged {
                 if (!it.isFocused) return@onFocusChanged
                 // Back from the player, the shell's way into the page can land on another card first (the
@@ -70,9 +70,10 @@ internal class MinTvSportRows(
                 val target = played
                 val back = away
                 played = null; away = false
-                val moved = back && target != null && target != key && runCatching { playedFocus.requestFocus() }.getOrDefault(false)
-                note("focus $key played=$target away=$back moved=$moved")
-                if (moved) return@onFocusChanged
+                // A focus request inside a focus change is refused, so the played card asks for it a frame later.
+                val move = back && target != null && target != key
+                note("focus $key played=$target away=$back move=$move")
+                if (move) { moveTo = target; return@onFocusChanged }
                 lastFocused = key; if (key.startsWith(LIVE)) lastLive = key else lastTeam = key
             }
 
@@ -93,6 +94,7 @@ internal class MinTvSportRows(
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                     itemsIndexed(channels, key = { _, c -> c.id }) { i, channel ->
                         val info = guide.rows[channel.homeEpgKey()]
+                        MoveFocusHere(LIVE + channel.id)
                         // Redesign: the TV tab's channel card (two-line title, "no guide" said honestly), five to a row.
                         tv.own.owntv.features.live.SwedishChannelCard(channel.name, tv.own.owntv.features.live.ChannelQuality.UNKNOWN,
                             info?.let { it.copy(logo = it.logo ?: channel.displayLogoUrl) } ?: tv.own.owntv.features.live.SwedishRowInfo(channel.displayLogoUrl, null, null), guide.at,
@@ -131,6 +133,7 @@ internal class MinTvSportRows(
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                     itemsIndexed(games, key = { i, b -> "${b.teamId}:${b.startMs}:$i" }) { i, b ->
                         val channel = b.channels.first()
+                        MoveFocusHere("team:$i")
                         // The click reads the clock itself: [now] is refreshed only every few minutes.
                         HomeSurface({ if (b.okReminds(clock())) onRemind(b) else { played = "team:$i"; note("play $played"); onPlay(channel, b.channels) } },
                             Modifier.card("team:$i", entry).then(if ("team:$i" == teamKey) Modifier.focusRequester(restore) else Modifier)
@@ -173,6 +176,24 @@ internal class MinTvSportRows(
         /** The last focus decisions, for the remote journey's failure report (no names or ids beyond row keys). */
         val trail = java.util.concurrent.ConcurrentLinkedDeque<String>()
         fun note(line: String) { trail.addLast(line); while (trail.size > 20) trail.pollFirst() }
+        /** The card to hand focus to on the next frames (see [MoveFocusHere]). */
+        private var moveTo by mutableStateOf<String?>(null)
+        /** Composed in each card: the one named by [moveTo] takes focus once it can. */
+        @androidx.compose.runtime.Composable
+        fun MoveFocusHere(key: String) {
+            if (moveTo != key) return
+            LaunchedEffect(key) {
+                var done = false
+                repeat(30) {
+                    if (!done) {
+                        done = runCatching { playedFocus.requestFocus() }.getOrDefault(false)
+                        if (!done) androidx.compose.runtime.withFrameNanos { }
+                    }
+                }
+                note("moved $key=$done")
+                moveTo = null
+            }
+        }
         /** On the [played] card while there is one. */
         private val playedFocus = FocusRequester()
         /** Survives the Sport page leaving composition while a channel plays. */
