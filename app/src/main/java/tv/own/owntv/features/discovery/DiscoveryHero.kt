@@ -64,7 +64,7 @@ internal fun DiscoveryFeaturedHero(hero: DiscoveryHero, primaryLabel: String, on
             val meta = listOfNotNull(card.year?.toString(), card.genres.take(3).takeIf { it.isNotEmpty() }
                 ?.joinToString(stringResource(R.string.mintv_team_separator)), hero.rating?.let { vodRating(it) })
             if (meta.isNotEmpty()) TvText(meta.joinToString(stringResource(R.string.mintv_team_separator)), size = 21, color = MinTvMuted, lines = 1)
-            hero.rating?.let { TvText(stringResource(if (hero.ratingFromTmdb) R.string.mintv_tmdb_rating else R.string.mintv_provider_rating), size = 18, color = MinTvMuted, lines = 1) }
+            // The rating's source is told on the film page; here, as on the posters, only the rating.
             if (hero.overview != null) TvText(hero.overview, Modifier.weight(1f), size = 22, lines = 3)
             else Spacer(Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(20.mpx)) {
