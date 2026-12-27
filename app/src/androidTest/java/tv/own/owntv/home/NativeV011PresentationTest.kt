@@ -94,6 +94,7 @@ class NativeV011PresentationTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("disposableEmulator") == "true" && shell("getprop ro.kernel.qemu").trim() == "1")
         instrumentation.setInTouchMode(false)
         tv.own.owntv.features.home.SportLiveRowMemory.clear()
+        tv.own.owntv.features.home.SportTeamRowMemory.clear()
         MinTvSportRows.forgetFocus()
         compose.runOnUiThread {
             WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false)

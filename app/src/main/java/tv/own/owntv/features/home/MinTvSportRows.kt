@@ -56,14 +56,26 @@ internal class MinTvSportRows(
     override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty() || !teamNames.isNullOrEmpty()
 
     /** The card the entry goes to: the one last focused (back from the player), else the first one. */
-    private val entryKey: String get() = lastFocused.takeIf { k ->
+    private val entryKey: String get() = listOf(played, lastFocused).firstOrNull { k ->
         k != null && (channels.any { LIVE + it.id == k } || games.indices.any { "team:$it" == k })
     } ?: channels.firstOrNull()?.let { LIVE + it.id } ?: "team:0"
 
     private fun Modifier.card(key: String, entry: FocusRequester): Modifier =
-        (if (key == entryKey) focusRequester(entry) else this).onFocusChanged {
-            if (it.isFocused) { lastFocused = key; if (key.startsWith(LIVE)) lastLive = key else lastTeam = key }
-        }
+        (if (key == entryKey) focusRequester(entry) else this)
+            .then(if (key == played || key == moveTo) Modifier.focusRequester(playedFocus) else Modifier)
+            .onFocusChanged {
+                if (!it.isFocused) return@onFocusChanged
+                // Back from the player, the shell's way into the page can land on another card first (the
+                // live row restores its own last card). Once, hand focus to the card that started the player.
+                val target = played
+                val back = away
+                played = null; away = false
+                // A focus request inside a focus change is refused, so the played card asks for it a frame later.
+                val move = back && target != null && target != key
+                note("focus $key played=$target away=$back move=$move")
+                if (move) { moveTo = target; return@onFocusChanged }
+                lastFocused = key; if (key.startsWith(LIVE)) lastLive = key else lastTeam = key
+            }
 
     override fun LazyListScope.rows(contentStart: Dp, entry: FocusRequester) {
         if (channels.isNotEmpty()) item(key = "mintv-live") {
@@ -82,10 +94,11 @@ internal class MinTvSportRows(
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                     itemsIndexed(channels, key = { _, c -> c.id }) { i, channel ->
                         val info = guide.rows[channel.homeEpgKey()]
+                        MoveFocusHere(LIVE + channel.id)
                         // Redesign: the TV tab's channel card (two-line title, "no guide" said honestly), five to a row.
                         tv.own.owntv.features.live.SwedishChannelCard(channel.name, tv.own.owntv.features.live.ChannelQuality.UNKNOWN,
                             info?.let { it.copy(logo = it.logo ?: channel.displayLogoUrl) } ?: tv.own.owntv.features.live.SwedishRowInfo(channel.displayLogoUrl, null, null), guide.at,
-                            { onPlay(channel, channels) },
+                            { played = LIVE + channel.id; note("play $played"); onPlay(channel, channels) },
                             Modifier.card(LIVE + channel.id, entry).then(if (LIVE + channel.id == liveKey) Modifier.focusRequester(restore) else Modifier)
                                 .width(SPORT_CARD_WIDTH.mpx).testTag("sport-live-${channel.id}"))
                     }
@@ -120,8 +133,9 @@ internal class MinTvSportRows(
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                     itemsIndexed(games, key = { i, b -> "${b.teamId}:${b.startMs}:$i" }) { i, b ->
                         val channel = b.channels.first()
+                        MoveFocusHere("team:$i")
                         // The click reads the clock itself: [now] is refreshed only every few minutes.
-                        HomeSurface({ if (b.okReminds(clock())) onRemind(b) else onPlay(channel, b.channels) },
+                        HomeSurface({ if (b.okReminds(clock())) onRemind(b) else { played = "team:$i"; note("play $played"); onPlay(channel, b.channels) } },
                             Modifier.card("team:$i", entry).then(if ("team:$i" == teamKey) Modifier.focusRequester(restore) else Modifier)
                                 .width(440.mpx).heightIn(min = 150.mpx).testTag("sport-teamtv-$i")) {
                             val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
@@ -149,7 +163,39 @@ internal class MinTvSportRows(
         /** Five compact channel cards across 1920 design px, as on Home. */
         const val SPORT_CARD_WIDTH = 340
         /** Tests that reuse channel IDs start from nothing. */
-        fun forgetFocus() { lastFocused = null; lastLive = null; lastTeam = null }
+        fun forgetFocus() { away = false; played = null; lastFocused = null; lastLive = null; lastTeam = null }
+        /**
+         * The card whose OK started the player, until it has focus again. Back from the player can focus the
+         * page's first row before the entry runs, and that used to take the place of the game that played.
+         */
+        private var played by mutableStateOf<String?>(null)
+        /** The page went inactive (the player opened) after [played] was set: the next focus is the way back. */
+        private var away = false
+        /** Called when the page stops being shown. */
+        fun leftPage() { away = played != null; note("left played=$played") }
+        /** The last focus decisions, for the remote journey's failure report (no names or ids beyond row keys). */
+        val trail = java.util.concurrent.ConcurrentLinkedDeque<String>()
+        fun note(line: String) { trail.addLast(line); while (trail.size > 20) trail.pollFirst() }
+        /** The card to hand focus to on the next frames (see [MoveFocusHere]). */
+        private var moveTo by mutableStateOf<String?>(null)
+        /** Composed in each card: the one named by [moveTo] takes focus once it can. */
+        @androidx.compose.runtime.Composable
+        fun MoveFocusHere(key: String) {
+            if (moveTo != key) return
+            LaunchedEffect(key) {
+                var done = false
+                repeat(30) {
+                    if (!done) {
+                        done = runCatching { playedFocus.requestFocus() }.getOrDefault(false)
+                        if (!done) androidx.compose.runtime.withFrameNanos { }
+                    }
+                }
+                note("moved $key=$done")
+                moveTo = null
+            }
+        }
+        /** On the [played] card while there is one. */
+        private val playedFocus = FocusRequester()
         /** Survives the Sport page leaving composition while a channel plays. */
         private var lastFocused by mutableStateOf<String?>(null)
         /** The live card last focused, for ▲ back into that row from below. */
@@ -206,9 +252,11 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             },
             sportsGuide = { from, to -> sportsProgrammes(epgDao, liveChannels, from, to) { guideKeyOf(it, currentCustom) } })
     }
-    var games by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
+    // From the last read: back from the player the page is new, and an empty row until the guide is read
+    // again sent the entry to the first channel card instead of the game that played.
+    var games by remember(profileId) { mutableStateOf(SportTeamRowMemory.games(profileId)) }
     var lastGame by remember(profileId) { mutableStateOf<tv.own.owntv.core.database.entity.EpgProgrammeEntity?>(null) }
-    var teamNames by remember(profileId) { mutableStateOf<List<String>?>(null) }
+    var teamNames by remember(profileId) { mutableStateOf(SportTeamRowMemory.names(profileId)) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     // Also keyed on the live channels: the description search reads their guide, and on a first visit
     // they load after this starts. Without the key that search had no channels until the next refresh.
@@ -226,6 +274,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             } } catch (c: CancellationException) { throw c }
                 catch (e: Exception) { games }
             teamNames = teams.map { it.name }
+            SportTeamRowMemory.put(profileId, games, teamNames)
             now = System.currentTimeMillis()
             delay(TeamOnChannels.REFRESH_MS)
         }
@@ -280,6 +329,9 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
         while (active) { delay(CLOCK_TICK_MS); clock = System.currentTimeMillis() }
     }
     val shown = remember(games, clock) { gamesOnAt(games, clock) }
+    // The player either keeps the page composed but inactive, or takes its place: both count as leaving.
+    LaunchedEffect(active) { if (!active) MinTvSportRows.leftPage() }
+    DisposableEffect(Unit) { onDispose { MinTvSportRows.leftPage() } }
     val currentPlay by rememberUpdatedState(onPlay)
     return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind) { c, list -> currentPlay(c, list) }
 }
@@ -313,6 +365,17 @@ internal object SportLiveRowMemory {
     fun put(profile: Long?, channels: List<ChannelEntity>) { if (profile != null) lists[profile] = channels }
     /** Tests that reuse profile IDs start from nothing. */
     fun clear() = lists.clear()
+}
+
+/** The followed teams' games and names last read for each profile, kept while a channel plays. */
+internal object SportTeamRowMemory {
+    private class Row(val games: List<TeamBroadcast>, val names: List<String>?)
+    private val rows = java.util.concurrent.ConcurrentHashMap<Long, Row>()
+    fun games(profile: Long?): List<TeamBroadcast> = profile?.let { rows[it] }?.games.orEmpty()
+    fun names(profile: Long?): List<String>? = profile?.let { rows[it] }?.names
+    fun put(profile: Long?, games: List<TeamBroadcast>, names: List<String>?) { if (profile != null) rows[profile] = Row(games, names) }
+    /** Tests that reuse profile IDs start from nothing. */
+    fun clear() = rows.clear()
 }
 
 /** "Today 19:00", "Tomorrow 19:00", "Tue 2 Dec 19:00" in Stockholm time, as the fixture cards say it. */
