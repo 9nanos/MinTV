@@ -94,6 +94,23 @@ def main(path, device=False):
     grown = [f"{n} {d:+d}" for d, n in grown if d > 0 and not n.startswith("binder:")]
     if grown:
         lines.append("Thread groups that grew since cycle 2: " + ", ".join(grown[:10]))
+    # B38: a channel that does not play again after the set woke or the network came back is a state the
+    # viewer cannot leave by waiting; any one of them fails the run.
+    for step, label in (("woke", "sleep and wake"), ("network-back", "network drop")):
+        ok = sum(1 for r in samples if r["phase"] == step)
+        stuck = sum(1 for f in failures if f.get("step") == step)
+        if ok or stuck:
+            lines.append(f"After {label}: played again {ok} times, stuck {stuck} times")
+        if stuck:
+            problems.append(f"the channel stayed stopped after {label} ({stuck} times)")
+    # Native heap holds the decoded images, bounded by the image cache. Native minus that cache is what can
+    # leak; printed per cycle so a run's log shows whether it levels off.
+    nat = [r for r in browse if r.get("image_cache_kib", -1) >= 0]
+    if nat:
+        lines.append("Native heap minus image cache per browsing cycle (MB): " +
+                     " ".join(str((r["native_heap_kib"] - r["image_cache_kib"]) // 1024) for r in nat))
+        lines.append("mpv loaded per browsing cycle: " + "".join("M" if r.get("mpv_loaded") else "." for r in nat))
+        lines.append("Image cache per browsing cycle (MB): " + " ".join(str(r["image_cache_kib"] // 1024) for r in nat))
     if len(failures) >= 3:
         problems.append("the run stopped after three stuck cycles")
     for f in failures:

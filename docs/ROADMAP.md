@@ -155,6 +155,17 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`remember { vm.läs(k) }.collectAsState…`, B28) fick `loggingReadFailures`: Hem-kanalvalen, källornas
   antal och synk, EPG-källornas synk, Film/Serier-anpassningar, sportpåminnelser, matchställning, lagsidan
   och målnotiserna i spelaren. Ny vakt `rememberedFlowsHandleTheirOwnReadFailures`.
+- [ ] **B38 (P1)** En lång tittarkväll. Kodgranskning: lyssnare, mottagare och timers i appen och
+  spelarmotorn avregistreras; förhandsvisningen sparar kanalen när appen göms och öppnar den igen vid
+  uppvaknande, även en kanal motorn gett upp; nätet tillbaka väcker en kanal som gett upp. Minnestestet
+  (Memory soak) gör nu i varje varv även viloläge → uppvaknande och 20 s flygplansläge medan en kanal
+  spelar, och fäller körningen om kanalen inte spelar igen inom 30/60 s. Första körningen: kanalen
+  spelade igen 33/33 gånger efter båda. Men native heap växer 42 → 78 MB på 30 min, och main utan de nya
+  stegen växer lika (66 → 88 MB; 2026-12-21: 38 → 41). Alltså inte viloläget utan något nytt sedan dess.
+  Bildcachen var bara 2–4 MB, så det är inte den: native heap minus cache ligger
+  på ~42 MB i sex varv, hoppar till ~90 MB i varv 7 och kryper sedan till ~100 MB. Ett engångshopp passar
+  med att mpv startar (dess demuxer-cache ligger i native heap) när SteadyBuffer lärt sig att ExoPlayer
+  inte hinner med på emulatorn. Soak-raderna skriver nu om libmpv är laddad, så nästa körning visar det.
 
 ## Spår C – Funktioner
 
