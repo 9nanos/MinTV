@@ -1,9 +1,11 @@
 package tv.own.owntv.features.series
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +48,9 @@ internal fun SeriesOnAirButton(airing: ProgrammeSearchResult, onClick: () -> Uni
     val channel = ProviderTags.parse(airing.channel.name).name
     val text = if (airing.programme.startMs <= System.currentTimeMillis()) stringResource(R.string.mintv_onair_now, channel)
     else stringResource(R.string.mintv_onair_at, formatTime(airing.programme.startMs), channel)
-    StageButton(text = text, onClick = onClick, icon = OwnTVIcon.LIVE_TV, height = 60.mpx, textSize = 20)
+    // Tagged for the remote-only journey test, which finds the button by role and not by position.
+    StageButton(text = text, onClick = onClick, icon = OwnTVIcon.LIVE_TV, height = 60.mpx, textSize = 20,
+        modifier = androidx.compose.ui.Modifier.testTag("series-onair"))
 }
 
 /**
@@ -60,7 +64,7 @@ internal fun SeriesOnAirRemindButton(airing: ProgrammeSearchResult) {
     val settings: tv.own.owntv.core.settings.SettingsRepository = koinInject()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val profileId by settings.activeProfileId.collectAsState(initial = -1L)
-    val reminders by androidx.compose.runtime.remember(profileId) { manager.observe(profileId) }
+    val reminders by androidx.compose.runtime.remember(profileId) { manager.observe(profileId).loggingReadFailures(ON_AIR_TAG) }
         .collectAsState(initial = emptyList())
     val existing = tv.own.owntv.features.epg.GuideReminders.find(reminders, airing.channel, airing.programme)
     StageButton(
@@ -77,5 +81,9 @@ internal fun SeriesOnAirRemindButton(airing: ProgrammeSearchResult) {
             }
         },
         icon = OwnTVIcon.BELL, iconFilled = existing != null, height = 60.mpx, textSize = 20,
+        modifier = androidx.compose.ui.Modifier.testTag("series-onair-remind"),
     )
 }
+
+/** Log tag for the reminders read behind the button (B28). */
+private const val ON_AIR_TAG = "SeriesOnAirButton"

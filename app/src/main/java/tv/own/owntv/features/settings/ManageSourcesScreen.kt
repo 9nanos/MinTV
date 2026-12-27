@@ -473,7 +473,7 @@ private fun SourceRow(
                 if (isDeleting) {
                     Text(
                         stringResource(R.string.settings_sources_removing_detail),
-                        style = tv.own.owntv.ui.theme.stageText(16, 500), color = tv.own.owntv.ui.theme.StageColors.Muted,
+                        style = tv.own.owntv.ui.theme.stageText(18, 500), color = tv.own.owntv.ui.theme.StageColors.Muted,
                         modifier = Modifier.padding(top = 14.mpx),
                     )
                 } else {
@@ -640,7 +640,7 @@ internal fun SourceTestDialog(
             is SourceTestUi.Done -> Column(verticalArrangement = Arrangement.spacedBy(8.mpx)) {
                 SourceTestReport(state.result, state.limit)
                 if (ignoreLimit == true) {
-                    Text(stringResource(R.string.settings_sources_ignore_limit_on), style = tv.own.owntv.ui.theme.stageText(17, 500), color = tv.own.owntv.ui.theme.StageColors.Muted)
+                    Text(stringResource(R.string.settings_sources_ignore_limit_on), style = tv.own.owntv.ui.theme.stageText(18, 500), color = tv.own.owntv.ui.theme.StageColors.Muted)
                 }
             }
         }
@@ -656,7 +656,7 @@ private fun SourceTestReport(result: SourceTestResult, limit: tv.own.owntv.core.
             color = if (result is SourceTestResult.Ok) tv.own.owntv.ui.theme.StageColors.Ok else tv.own.owntv.ui.theme.StageColors.Danger,
         )
         result.detailLines(res, limit).forEach {
-            Text(it, style = tv.own.owntv.ui.theme.stageText(17, 500), color = tv.own.owntv.ui.theme.StageColors.Muted)
+            Text(it, style = tv.own.owntv.ui.theme.stageText(18, 500), color = tv.own.owntv.ui.theme.StageColors.Muted)
         }
     }
 }

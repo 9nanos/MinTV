@@ -2,6 +2,7 @@
 
 package tv.own.owntv.features.movies
 
+import tv.own.owntv.features.metadata.titleOf
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.PaddingValues
@@ -226,6 +227,14 @@ fun MoviesScreen(
             vm.consumeDetailsRequest()
         }
     }
+    // OK on a film in Search opens its page (plot, series), not only the list it is in.
+    val searchOpened by vm.searchOpened.collectAsStateWithLifecycle()
+    LaunchedEffect(searchOpened) {
+        searchOpened?.let { id ->
+            requestedCatalog.getById(id)?.let { movie -> vm.onMovieFocused(movie); contextMovieId = movie.id; detailsMovie = movie }
+            vm.consumeOpenFromSearch()
+        }
+    }
     var contextMovieIndex by remember { mutableStateOf(-1) }
     val contextFocus = remember { FocusRequester() }
     val selectedProgress by vm.selectedProgress.collectAsStateWithLifecycle()
@@ -273,8 +282,11 @@ fun MoviesScreen(
     // Cinematic is the browse section's; More → Favourites / History pin the plain Separate list.
     var completeLibrary by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val discoveryReveal by vm.reveal.collectAsStateWithLifecycle()
-    LaunchedEffect(discoveryReveal) { if (discoveryReveal != null) completeLibrary = true }
-    androidx.activity.compose.BackHandler(enabled = completeLibrary && lockedKey == null) { completeLibrary = false }
+    // Search's "Go to movie" opens the complete library; Back from there is the shell's (back to Search),
+    // not this page's own "back to the landing page".
+    var libraryFromSearch by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(discoveryReveal) { if (discoveryReveal != null) { completeLibrary = true; libraryFromSearch = true } }
+    androidx.activity.compose.BackHandler(enabled = completeLibrary && lockedKey == null && !libraryFromSearch) { completeLibrary = false }
     val cinematic = vodLayout == SettingsRepository.VodLayout.CINEMATIC && lockedKey == null
     val cinematicDetailsPct by settingsVm.cinematicDetailsHeight(PanelSection.MOVIES).collectAsStateWithLifecycle()
     // Cinematic is grid-only: the List rows have nowhere to put a full-bleed backdrop. The stored
@@ -320,6 +332,15 @@ fun MoviesScreen(
     // focus, so the placeholder is only shown when nothing at all is known. peek() reads the loaded
     // page without triggering a fetch.
     val cachedPosters by vm.cachedPosters.collectAsStateWithLifecycle()
+    val fixedTitles by vm.fixedTitles.collectAsStateWithLifecycle()
+    LaunchedEffect(effectiveGridState, effectiveListState, viewMode, movies) {
+        val grid = !usesList
+        snapshotFlow {
+            val info = if (grid) effectiveGridState.layoutInfo.visibleItemsInfo.map { it.index }
+            else effectiveListState.layoutInfo.visibleItemsInfo.map { it.index }
+            info.filter { it < movies.itemCount }.mapNotNull { movies.peek(it) }
+        }.distinctUntilChanged().collect { vm.onTitlesVisible(it) }
+    }
     LaunchedEffect(effectiveGridState, effectiveListState, viewMode, movies) {
         val grid = !usesList
         snapshotFlow {
@@ -353,11 +374,15 @@ fun MoviesScreen(
         if (selectedKey != r.key) return@LaunchedEffect
         if (rememberMovies) perCategoryMovieIds[selectedKey] = r.id
         var found = false
+        var placeholder = false
         for (attempt in 0 until 50) {
+            // The page that opened this went away under focus: hold it on the list's first title while the
+            // movie itself is looked for, so Back still means "back to Search" and not the top row.
+            if (!placeholder && !gridPaneFocused && movies.itemCount > 0) placeholder = runCatching { firstItemFocus.requestFocus() }.getOrDefault(false)
             if (movies.itemCount > 0) {
                 val idx = movies.itemSnapshotList.indexOfFirst { it?.id == r.id }
                 if (idx >= 0) {
-                    if (!gridPaneFocused) scrollToIndex(idx)
+                    if (!gridPaneFocused || placeholder) scrollToIndex(idx)
                     withFrameNanos { }
                     if (runCatching { selFocus.requestFocus() }.getOrDefault(false)) found = true
                     if (found && attempt >= 8) break
@@ -605,8 +630,8 @@ fun MoviesScreen(
                 onContinue = { item -> scope.launch { if (vm.playByIdAsync(item.sourceItemId, item.positionMs)) goFullscreen() } },
                 onSelect = { card -> scope.launch { catalog.getById(card.id)?.let { movie ->
                     vm.onMovieFocused(movie); contextMovieId = movie.id; detailsMovie = movie
-                } } }, onLibrary = { vm.select(LiveKey.All); completeLibrary = true }, restoreFocus = restoreFocus || (detailsMovie == null && contextMovieId != null),
-                onRestored = onRestored, onEntryHook = onEntryHook, modifier = Modifier, onFolder = { folder -> vm.select(LiveKey.Folder(folder.id)); completeLibrary = true },
+                } } }, onLibrary = { vm.select(LiveKey.All); completeLibrary = true; libraryFromSearch = false }, restoreFocus = restoreFocus || (detailsMovie == null && contextMovieId != null),
+                onRestored = onRestored, onEntryHook = onEntryHook, modifier = Modifier, onFolder = { folder -> vm.select(LiveKey.Folder(folder.id)); completeLibrary = true; libraryFromSearch = false },
                 onPlay = { card -> scope.launch { if (vm.playByIdAsync(card.id)) goFullscreen() } })
         } else if (cinematic) {
             val requestedHero = if (panelShares != null) maxHeight * (cinematicDetailsPct / 100f) else 240.mpx
@@ -670,7 +695,7 @@ fun MoviesScreen(
                                     val prog = movieProgress[movie.id]
                                     val done = prog?.let { vm.isMovieCompleted(it) } == true
                                     StagePoster(
-                                        title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
+                                        title = fixedTitles.titleOf(movie.id, movie.name) ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                         rating = movie.rating?.takeIf { it > 0 }?.let(::vodRating),
                                         line = listOfNotNull(movie.year?.toString(), movie.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
 
@@ -794,7 +819,7 @@ fun MoviesScreen(
                                 val prog = movieProgress[movie.id]
                                 val done = prog?.let { vm.isMovieCompleted(it) } == true
                                 VodListRow(
-                                    title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
+                                    title = fixedTitles.titleOf(movie.id, movie.name) ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                     line = vodLine(movie.year, movie.rating, movie.durationSecs),
                                     posterUrl = posterOf(movie),
                                     placeholder = OwnTVIcon.MOVIES,
@@ -847,7 +872,7 @@ fun MoviesScreen(
                                 val prog = movieProgress[movie.id]
                                 val done = prog?.let { vm.isMovieCompleted(it) } == true
                                 StagePoster(
-                                    title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
+                                    title = fixedTitles.titleOf(movie.id, movie.name) ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                     rating = movie.rating?.takeIf { it > 0 }?.let(::vodRating),
                                     line = listOfNotNull(movie.year?.toString(), movie.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
 
@@ -1007,7 +1032,7 @@ fun MoviesScreen(
             })
         }
         VodOptionsMenu(
-            title = tv.own.owntv.features.metadata.VodTitles.display(m.name),
+            title = fixedTitles.titleOf(m.id, m.name) ?: tv.own.owntv.features.metadata.VodTitles.display(m.name),
             subtitle = listOfNotNull(
                 m.year?.toString(),
                 m.categoryId?.let { id -> categoryEntries.firstOrNull { it.item.key == LiveKey.Folder(id) }?.label },
@@ -1085,14 +1110,52 @@ fun MoviesScreen(
     }
 
     // Windowed TMDB details popup — read-only, Back exits.
-    detailsMovie?.let { m ->
+    // Keyed on the film: opening another film of the series starts a fresh page (Play focused, scrolled
+    // to the top) instead of keeping the old one, whose focused series poster would vanish under the focus.
+    detailsMovie?.let { m -> androidx.compose.runtime.key(m.id) {
         val cache = selectedMovieMeta?.takeIf { it.movieId == m.id }?.cache
+        // Filmserier: the rest of the series, read once the page is open (cached after the first time).
+        val filmSeries: tv.own.owntv.features.search.FilmSeriesReader = koinInject()
+        val seriesCatalog: tv.own.owntv.core.database.dao.MovieDao = koinInject()
+        val series by androidx.compose.runtime.produceState<tv.own.owntv.features.shell.components.MediaSeriesUi?>(null, cache?.tmdbId, m.id) {
+            value = try {
+                // No TMDB match ("James Bond Octopussy" names no film to TMDB's search): the cached series by title and year.
+                cache?.tmdbId?.let { filmSeries.forFilm(it) } ?: if (cache?.tmdbId == null) filmSeries.forCatalogFilm(m) else null
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+        }
+        val similar by androidx.compose.runtime.produceState(emptyList<tv.own.owntv.features.shell.components.MediaSeriesPart>(), cache?.tmdbId) {
+            value = cache?.tmdbId?.let { id ->
+                try { filmSeries.similar(id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+            }.orEmpty()
+        }
+        // "1 h 52 min · slutar 22:47": counted from where this profile stopped, read once per opened film.
+        val endSettings: tv.own.owntv.core.settings.SettingsRepository = koinInject()
+        val endProgress: tv.own.owntv.core.database.dao.ProgressDao = koinInject()
+        val remaining by androidx.compose.runtime.produceState<Long?>(FilmEnds.remainingSecs(m.durationSecs, null, null), m.id) {
+            val saved = try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    endProgress.get(endSettings.activeProfileIdNow(), tv.own.owntv.core.model.MediaType.MOVIE, m.id)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+            value = FilmEnds.remainingSecs(m.durationSecs, saved?.positionMs, saved?.durationMs)
+        }
         MediaDetailsScreen(
-            details = buildMovieDetails(m, cache, metadataMode.tmdbWins),
+            details = buildMovieDetails(m, cache, metadataMode.tmdbWins).copy(series = series, remainingSecs = remaining,
+                // The series grid already lists its own films; "more like this" shows the rest.
+                similar = similar.filterNot { s -> series?.parts?.any { it.title == s.title && it.year == s.year } == true }),
             onExit = { detailsMovie = null; onDetailsClosed?.invoke() },
             onPlay = { detailsMovie = null; startMovie(m) },
+            // Filmserier: OK on another film of the series opens that film's own details.
+            onOpenPart = { part ->
+                part.movieId?.let { id ->
+                    scope.launch {
+                        val next = seriesCatalog.getById(id) ?: return@launch
+                        vm.onMovieFocused(next); contextMovieId = next.id; detailsMovie = next
+                    }
+                }
+            },
         )
-    }
+    } }
 
     // "Set TMDB name" override dialog. Prefill once per target (saved override, else cleaned title).
     LaunchedEffect(setTmdbNameMovie) {
@@ -1246,7 +1309,7 @@ private fun buildMovieDetails(
         ?: movie.backdropUrl?.takeIf { it.isNotBlank() }
     val plot = if (tmdbWins) meta?.overview ?: movie.plot else movie.plot?.takeIf { it.isNotBlank() } ?: meta?.overview
     return tv.own.owntv.features.shell.components.MediaDetailsUi(
-        title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
+        title = tv.own.owntv.features.metadata.VodTitles.display(tv.own.owntv.features.metadata.VodTitles.withAccents(movie.name, meta?.title)),
         backdropUrl = backdrop,
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         posterUrl = poster,
@@ -1270,7 +1333,7 @@ internal fun movieTitleInfo(
     val providerPoster = movie.posterUrl?.takeIf { it.isNotBlank() }
     val tmdbPoster = tv.own.owntv.core.metadata.MetadataImages.poster(meta?.posterPath)
     return VodTitleInfo(
-        title = tv.own.owntv.features.metadata.VodTitles.display(movie.name),
+        title = tv.own.owntv.features.metadata.VodTitles.display(tv.own.owntv.features.metadata.VodTitles.withAccents(movie.name, meta?.title)),
         logoUrl = tv.own.owntv.core.metadata.MetadataImages.logo(meta?.logoPath),
         backdropUrl = tv.own.owntv.core.metadata.MetadataImages.backdrop(meta?.backdropPath, size = "w1280")
             ?: movie.backdropUrl?.takeIf { it.isNotBlank() },

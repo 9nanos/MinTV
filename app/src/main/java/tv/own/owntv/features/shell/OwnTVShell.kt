@@ -1401,13 +1401,13 @@ fun OwnTVShell(
                             },
                             onGoToChannel = { ch ->
                                 restoreFocus = false
-                                liveVm.revealChannel(ch)
+                                liveVm.revealInGrid(ch)
                                 searchReturn = MainSection.LIVE_TV
                                 onSelectSection(MainSection.LIVE_TV)
                             },
                             onGoToMovie = { movie ->
                                 restoreFocus = false
-                                movieVm.revealMovie(movie)
+                                movieVm.openFromSearch(movie)
                                 searchReturn = MainSection.MOVIES
                                 onSelectSection(MainSection.MOVIES)
                             },
@@ -1445,7 +1445,12 @@ fun OwnTVShell(
                             tv.own.owntv.features.home.NativeVodHost(activeProfileId, selectedSection, playerMode == PlayerMode.NONE,
                                 movieVm, seriesVm, { onSelectSection(it) }, { openFullscreen(it) },
                                 { focusedLayer = ShellLayer.CONTENT }, { runCatching { sidebarFocus.requestFocus() } },
-                                { vodEntry = it }, { selectFromNav(MainSection.SEARCH) }, Modifier.fillMaxSize())
+                                { vodEntry = it }, { selectFromNav(MainSection.SEARCH) }, Modifier.fillMaxSize(),
+                                onGoToChannel = { ch ->
+                                    restoreFocus = false
+                                    liveVm.revealInGrid(ch)
+                                    onSelectSection(MainSection.LIVE_TV)
+                                })
 
                         selectedSection == MainSection.MOVIES -> MoviesScreen(
                             onFullscreen = { openFullscreen() },
@@ -1464,7 +1469,7 @@ fun OwnTVShell(
                             onEntryHook = { vodEntry = it },
                             onGoToChannel = { ch ->
                                 restoreFocus = false
-                                liveVm.revealChannel(ch)
+                                liveVm.revealInGrid(ch)
                                 onSelectSection(MainSection.LIVE_TV)
                             },
                             modifier = Modifier.fillMaxSize(),
@@ -1483,6 +1488,7 @@ fun OwnTVShell(
 
                         nativeTvSurface(selectedSection) == NativeTvSurface.PROGRAMME_GUIDE -> EpgScreen(
                             onFullscreen = { openFullscreen() },
+                            onFullscreenMovie = { openFullscreen(MainSection.MOVIES) },
                             onPlayChannel = guidePlayChannel,
                             onPlayCatchup = guidePlayCatchup,
                             previewEnabled = playerMode == PlayerMode.NONE,
@@ -1745,6 +1751,18 @@ fun OwnTVShell(
                 val archiveHasGuide by produceState(false, previewChannel?.id, catchupActive) {
                     value = catchupActive || previewChannel?.takeIf { it.catchup }?.let { liveVm.hasGuideData(it) } == true
                 }
+                // "Watch from the start" on every channel with an archive, once the programme on air has run
+                // [RESTART_AFTER_MS]: a press rewinds this channel to the programme's start (the same stream
+                // swap as "Go back to…", never a second stream) and "Live" returns. Nothing while the start is
+                // unknown or older than the archive, and nothing once rewound.
+                val nowOnAir by liveVm.nowNext.collectAsStateWithLifecycle()
+                val restartFrom by produceState<tv.own.owntv.core.live.CatchupProgrammeStart?>(null, previewChannel?.id, nowOnAir?.now?.startMs, isTunedLive, timeshifted) {
+                    value = null
+                    if (!isTunedLive || timeshifted || previewChannel?.catchup != true) return@produceState
+                    val start = liveVm.currentProgrammeStart() ?: return@produceState
+                    restartWaitMs(start.startMs, System.currentTimeMillis())?.let { kotlinx.coroutines.delay(it) } ?: return@produceState
+                    value = start
+                }
                 var archiveFor by remember { mutableStateOf<tv.own.owntv.core.database.entity.ChannelEntity?>(null) }
                 // The programme on screen when the page was opened from an archive replay; null opens on yesterday.
                 var archiveFocusMs by remember { mutableStateOf<Long?>(null) }
@@ -1911,7 +1929,9 @@ fun OwnTVShell(
                         )
                     },
                     vodInfoCard = eveningHud?.card,
-                    onWatchFromStart = eveningHud?.onFromStart,
+                    onWatchFromStart = eveningHud?.onFromStart ?: restartFrom?.let { start ->
+                        { liveVm.jumpBackTo(start.offsetSec(System.currentTimeMillis())) }
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
                 goalToast?.let { a ->
@@ -1924,7 +1944,8 @@ fun OwnTVShell(
                 )
                 // Osynlig reservström (prototype, QA build): a failed stream moves to the channel's twin.
                 tv.own.owntv.features.live.ReserveStreamSwitcher(
-                    player = player, channel = previewChannel, tunedLive = isTunedLive,
+                    // The engine on screen: live plays on ExoPlayer by default, and mpv's flows say nothing then.
+                    player = if (liveOnExo) liveVm.previewEngine else mpvEngine, channel = previewChannel, tunedLive = isTunedLive,
                     versions = { ch -> channelVersions.of(ch).map { it.channel } }, tune = liveVm::ensurePlaying,
                     frozen = liveVm.previewEngine.frozenPictures,
                     modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(top = 45.mpx, start = 60.mpx),
@@ -2253,3 +2274,10 @@ private const val RAIL_KEY_WINDOW_MS = 400L
 /** Screens drawn for Stage own the whole canvas (Min TV keeps this upstream 5.1 list; Sports too). */
 private val StageSections = setOf(MainSection.SEARCH, MainSection.HOME, MainSection.LIVE_TV, MainSection.EPG, MainSection.MOVIES, MainSection.SERIES, MainSection.DOWNLOADS, MainSection.MORE, MainSection.SETTINGS, MainSection.SPORTS)
 
+/** How long a live programme runs before "Watch from the start" is offered on it. */
+internal const val RESTART_AFTER_MS = 2 * 60_000L
+
+/** Milliseconds until "Watch from the start" is offered for a programme that began at [startMs]; 0 when it
+ *  already is, null for a start that is unknown. */
+internal fun restartWaitMs(startMs: Long, nowMs: Long): Long? =
+    if (startMs <= 0L) null else (startMs + RESTART_AFTER_MS - nowMs).coerceAtLeast(0L)

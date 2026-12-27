@@ -79,7 +79,7 @@ class ShellViewModel(
     var startupUpdateCheckDone = false
 
     /** Relocks the categories the PIN opened when the app leaves the screen or the profile changes. */
-    private val relock = CategoryRelock(viewModelScope, settings, customize, categoryUnlocks)
+    private val relock = CategoryRelock(scope, settings, customize, categoryUnlocks)
 
     init {
         // One-time: move any existing playlist EPG into the new standalone EPG sources (v2.2.0).
@@ -122,7 +122,7 @@ class ShellViewModel(
 
     /** Whether the device currently has internet (drives the offline banner). */
     val isOnline: StateFlow<Boolean> = connectivity.isOnline
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), connectivity.isOnlineNow())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), connectivity.isOnlineNow())
 
     /** The Auto refresh settings — core's [tv.own.owntv.core.sync.AutoRefresh], shared with the phone. */
     fun checkAutoRefresh(includeStartup: Boolean) {
@@ -150,48 +150,48 @@ class ShellViewModel(
     }
 
     val themeMode: StateFlow<ThemeMode> = settings.themeMode
-        .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.DARK)
+        .stateIn(scope, SharingStarted.Eagerly, ThemeMode.DARK)
 
     val uiZoomPercent: StateFlow<Int> = settings.uiZoomPercent
-        .stateIn(viewModelScope, SharingStarted.Eagerly, UiZoom.DEFAULT)
+        .stateIn(scope, SharingStarted.Eagerly, UiZoom.DEFAULT)
 
     val fontCustomization: StateFlow<FontCustomization> = settings.fontCustomization
-        .stateIn(viewModelScope, SharingStarted.Eagerly, FontCustomization())
+        .stateIn(scope, SharingStarted.Eagerly, FontCustomization())
 
     val animationLevel: StateFlow<tv.own.owntv.core.theme.AnimationLevel> = settings.animationLevel
-        .stateIn(viewModelScope, SharingStarted.Eagerly, tv.own.owntv.core.theme.AnimationLevel.FULL)
+        .stateIn(scope, SharingStarted.Eagerly, tv.own.owntv.core.theme.AnimationLevel.FULL)
 
     val accent: StateFlow<AccentColor> = settings.accent
-        .stateIn(viewModelScope, SharingStarted.Eagerly, AccentColor.TEAL)
+        .stateIn(scope, SharingStarted.Eagerly, AccentColor.TEAL)
 
     /** Custom accent hex ("#52DBC8"); blank = the preset above is in effect. */
     val customAccent: StateFlow<String> = settings.customAccent
-        .stateIn(viewModelScope, SharingStarted.Eagerly, "")
+        .stateIn(scope, SharingStarted.Eagerly, "")
 
     /** Focus ring color hex; blank = follow the accent. */
     val focusHighlight: StateFlow<String> = settings.focusHighlight
-        .stateIn(viewModelScope, SharingStarted.Eagerly, "")
+        .stateIn(scope, SharingStarted.Eagerly, "")
 
     /** Focus ring width in dp. */
     val focusHighlightWidth: StateFlow<Int> = settings.focusHighlightWidth
-        .stateIn(viewModelScope, SharingStarted.Eagerly, 2)
+        .stateIn(scope, SharingStarted.Eagerly, 2)
 
     /** Background picture path (app-private); blank = no background (panels solid). */
     val bgImagePath: StateFlow<String> = settings.bgImagePath
-        .stateIn(viewModelScope, SharingStarted.Eagerly, "")
+        .stateIn(scope, SharingStarted.Eagerly, "")
 
     /** Resolved glass config (which surfaces + alpha). Empty scope = feature off. */
     val glassConfig: StateFlow<tv.own.owntv.core.theme.GlassConfig> = settings.glassConfig
-        .stateIn(viewModelScope, SharingStarted.Eagerly, tv.own.owntv.core.theme.GlassConfig())
+        .stateIn(scope, SharingStarted.Eagerly, tv.own.owntv.core.theme.GlassConfig())
 
     /** Glass & background: what sits behind every screen. */
     val backgroundConfig: StateFlow<tv.own.owntv.core.theme.BackgroundConfig> = settings.backgroundConfig
-        .stateIn(viewModelScope, SharingStarted.Eagerly, tv.own.owntv.core.theme.BackgroundConfig())
+        .stateIn(scope, SharingStarted.Eagerly, tv.own.owntv.core.theme.BackgroundConfig())
 
     /** The active profile's avatar (so the sidebar reflects profile edits, not a separate setting). */
     val avatarId: StateFlow<Int> = settings.activeProfileId
         .flatMapLatest { pid -> if (pid < 0) flowOf(0) else profileDao.observeById(pid).map { it?.avatarId ?: 0 } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /**
      * The active profile's own picture, when it has one — blank means the drawn tile named by
@@ -201,12 +201,12 @@ class ShellViewModel(
      */
     val avatarPath: StateFlow<String> = settings.activeProfileId
         .flatMapLatest { pid -> if (pid < 0) flowOf("") else profileDao.observeById(pid).map { it?.avatarPath.orEmpty() } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
 
     /** The active profile's name, shown in the sidebar profile card. */
     val profileName: StateFlow<String> = settings.activeProfileId
         .flatMapLatest { pid -> if (pid < 0) flowOf("") else profileDao.observeById(pid).map { it?.name ?: "" } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), "")
 
     /** The active (default) source's name for the sidebar; null means the profile has none. */
     val sourceSummary: StateFlow<String?> = settings.activeProfileId
@@ -217,16 +217,16 @@ class ShellViewModel(
                 else -> (sources.firstOrNull { it.id == defaultId } ?: sources.first()).name
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The active profile's playlists, for the top-bar quick switcher (empty when the profile has none). */
     val playlists: StateFlow<List<tv.own.owntv.core.database.entity.SourceEntity>> = settings.activeProfileId
         .flatMapLatest { pid -> if (pid < 0) flowOf(emptyList()) else sourceRepository.observeSources(pid) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** The chosen active-playlist filter: -1 = All playlists (merged view), else a single playlist id. */
     val activePlaylistId: StateFlow<Long> = settings.defaultSourceId
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), -1L)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), -1L)
 
     /** Switch the active-playlist filter from the top-bar picker. Persists (survives restart). */
     fun setActivePlaylist(id: Long) {
@@ -244,17 +244,17 @@ class ShellViewModel(
         }.flatMapLatest { (online, enabled, loc) ->
             if (!online || !enabled) flowOf(null as WeatherInfo?)
             else flow { emit(weatherRepository.get(loc)) }
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null as WeatherInfo?)
+        }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null as WeatherInfo?)
 
     /** °F display for the weather chip (default °C). */
     val weatherFahrenheit: StateFlow<Boolean> = settings.weatherFahrenheit
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** null = still loading; < 0 = first run (show setup wizard); >= 0 = active profile (show shell). */
     val activeProfileId: StateFlow<Long?> = settings.activeProfileId
         .map<Long, Long?> { it }
         .stateIn(
-            viewModelScope,
+            scope,
             SharingStarted.Eagerly,
             tv.own.owntv.features.profiles.StartupProfilePrefetch.activeProfileId.take(),
         )
@@ -288,13 +288,13 @@ class ShellViewModel(
      *  The rule itself lives in core's [NavVisibility], shared with the mobile app's bottom bar. */
     val visibleSections: StateFlow<Set<MainSection>> = navVisibility.visibleSections()
         .map { it + MainSection.HOME } // Min TV's normal app entry must always have its Home destination.
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainSection.allBrowse)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), MainSection.allBrowse)
 
     init {
         // Every change of tab (including the redirects below) is written to the saved state.
         _selectedSection
             .onEach { savedState[ShellRestore.SECTION_KEY] = it.name }
-            .launchIn(viewModelScope)
+            .launchIn(scope)
         // v4.3.0 — if the section the user is viewing becomes hidden (in either mode), jump to the first
         // still-visible browse item; if every browse item is hidden, fall back to Settings (always pinned).
         // SEARCH and SETTINGS are never auto-redirected away from.
@@ -314,7 +314,7 @@ class ShellViewModel(
                 }
                 _selectedSection.value = MainSection.browseOrder.firstOrNull { it in visible } ?: MainSection.SETTINGS
             }
-            .launchIn(viewModelScope)
+            .launchIn(scope)
     }
 
     fun setThemeMode(mode: ThemeMode) {

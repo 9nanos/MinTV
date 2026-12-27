@@ -44,8 +44,10 @@ internal fun guideRowIndex(
     channels: List<tv.own.owntv.core.database.entity.ChannelEntity>,
     focusedChannelId: Long?,
     fallbackIndex: Int,
+    /** Rows after the channels with no channel id (the evening channels, QA): reached by index only. */
+    extraRows: Int = 0,
 ): Int = channels.indexOfFirst { it.id == focusedChannelId }.takeIf { it >= 0 }
-    ?: fallbackIndex.coerceIn(0, (channels.size - 1).coerceAtLeast(0))
+    ?: fallbackIndex.coerceIn(0, (channels.size + extraRows - 1).coerceAtLeast(0))
 
 /** Full descriptions come from stored time; keep the row's already-offset display interval. */
 internal fun guideProgrammeDetails(

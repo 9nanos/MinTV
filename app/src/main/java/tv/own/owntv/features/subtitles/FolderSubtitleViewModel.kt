@@ -41,13 +41,13 @@ class FolderSubtitleViewModel(
     /** [files] narrowed by [query]; null while loading. */
     val shown: StateFlow<List<LocalSubtitleFolder.SubtitleFile>?> = combine(files, _query) { all, q ->
         all?.let { SubtitleFolderMatch.filter(it, q) { file -> file.name } }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     val hasFiles: StateFlow<Boolean> = files.map { !it.isNullOrEmpty() }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
-    val folder: StateFlow<String?> = settings.subtitleFolder.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-    val autoLoad: StateFlow<Boolean> = settings.subtitleFolderAutoLoad.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val folder: StateFlow<String?> = settings.subtitleFolder.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
+    val autoLoad: StateFlow<Boolean> = settings.subtitleFolderAutoLoad.stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Non-null while a picked file is being read and attached. */
     private val _applying = MutableStateFlow<String?>(null)

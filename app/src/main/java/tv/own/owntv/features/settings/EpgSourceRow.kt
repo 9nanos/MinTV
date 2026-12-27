@@ -94,8 +94,8 @@ internal fun EpgRow(
                 stringResource(R.string.common_back) to stringResource(R.string.common_nav_settings),
             ),
             extra = {
-                Text(status, style = tv.own.owntv.ui.theme.stageText(17, 500), color = if (failed) tv.own.owntv.ui.theme.StageColors.Danger else tv.own.owntv.ui.theme.StageColors.Muted)
-                priority?.let { Text(it, style = tv.own.owntv.ui.theme.stageText(17, 500), color = tv.own.owntv.ui.theme.StageColors.Muted) }
+                Text(status, style = tv.own.owntv.ui.theme.stageText(18, 500), color = if (failed) tv.own.owntv.ui.theme.StageColors.Danger else tv.own.owntv.ui.theme.StageColors.Muted)
+                priority?.let { Text(it, style = tv.own.owntv.ui.theme.stageText(18, 500), color = tv.own.owntv.ui.theme.StageColors.Muted) }
                 if (actions.isNotEmpty()) StageActionColumn(actions, back, actionsFocus)
             },
         ),

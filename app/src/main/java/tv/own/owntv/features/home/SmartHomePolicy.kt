@@ -41,7 +41,7 @@ internal fun selectSmartHome(profile: Long, hasSources: Boolean, channels: List<
     val eligible = smartResumeOrder(progress)
     val promoted = smartHeroResume(eligible, watchedAt, at)
     return SmartHomeSnapshot(profile, true, channels, watched ?: if (promoted == null) channels.firstOrNull()?.channel else null,
-        watchedAt, promoted, eligible.filter { it.key != promoted?.key }.take(3))
+        watchedAt, promoted, eligible.filter { it.key != promoted?.key }.take(HOME_RESUME_CARDS))
 }
 
 /** Stable logical sections; absent rows have no focus target. */
@@ -61,7 +61,7 @@ internal fun homeMatchdayEligible(game: SportFixture?, preferences: SportPrefere
 
 /** A match hero must not hide the episode/movie previously promoted out of Continue Watching. */
 internal fun smartHomeResumeRows(promoted: SmartResume?, rows: List<SmartResume>, matchday: Boolean): List<SmartResume> =
-    if (matchday) smartResumeOrder(listOfNotNull(promoted) + rows).take(3) else rows
+    if (matchday) smartResumeOrder(listOfNotNull(promoted) + rows).take(HOME_RESUME_CARDS) else rows
 
 /** Keep the exact fixture while browsing; refresh its labels, never redirect a reused/rescheduled ID. */
 internal fun frozenHomeFixture(original: SportFixture?, current: List<SportFixture>): SportFixture? = original?.let { saved ->

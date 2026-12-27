@@ -1,5 +1,6 @@
 package tv.own.owntv.features.home
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,15 +58,15 @@ internal fun MinTvContentHome(
     val sourceAccess by remember(settings, db) {
         activeProfileSources(settings, db.sourceDao()).map {
             SmartSourceAccess(it.profileId, it.liveSourceIds, it.movieSourceIds, it.seriesSourceIds)
-        }.distinctUntilChanged()
+        }.distinctUntilChanged().loggingReadFailures(HOME_TAG)
     }.collectAsStateWithLifecycle(initialValue = null)
     val context by liveVm.homeLibraryContext.collectAsStateWithLifecycle()
     val metadata by liveVm.swedishRowContext.collectAsStateWithLifecycle()
-    val movieVisibility by remember(activeProfileId) { custom.observe(activeProfileId ?: -1, MediaType.MOVIE) }
+    val movieVisibility by remember(activeProfileId) { custom.observe(activeProfileId ?: -1, MediaType.MOVIE).loggingReadFailures(HOME_TAG) }
         .collectAsStateWithLifecycle(initialValue = null)
-    val seriesVisibility by remember(activeProfileId) { custom.observe(activeProfileId ?: -1, MediaType.SERIES) }
+    val seriesVisibility by remember(activeProfileId) { custom.observe(activeProfileId ?: -1, MediaType.SERIES).loggingReadFailures(HOME_TAG) }
         .collectAsStateWithLifecycle(initialValue = null)
-    val profileSettings by remember(activeProfileId) { db.profileDao().observeById(activeProfileId ?: -1) }
+    val profileSettings by remember(activeProfileId) { db.profileDao().observeById(activeProfileId ?: -1).loggingReadFailures(HOME_TAG) }
         .collectAsStateWithLifecycle(initialValue = null)
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     val active = previewEnabled && lifecycle == Lifecycle.State.RESUMED
@@ -98,17 +99,23 @@ internal fun MinTvContentHome(
     var readRetry by remember(activeProfileId) { mutableIntStateOf(0) }
     LaunchedEffect(activeProfileId, context, metadata, movieVisibility, seriesVisibility, profileSettings, sourceAccess, active, favoriteIds, readRetry) {
         if (!active) return@LaunchedEffect
+        HomeStartupStamps.once(HomeStartupStamps.ACTIVE)
         val profile = activeProfileId ?: return@LaunchedEffect
         if (profileSettings == null || movieVisibility == null || seriesVisibility == null || sourceAccess?.profile != profile) return@LaunchedEffect
+        HomeStartupStamps.once(HomeStartupStamps.INPUTS)
         val expected = metadata?.takeIf { it.profileId == profile && context.first == profile && it.sourceIds == context.second }
             ?: return@LaunchedEffect
+        HomeStartupStamps.once(HomeStartupStamps.CONTEXT)
         try {
             val choices = store.choices(profile)
+            HomeStartupStamps.once(HomeStartupStamps.CHOICES)
             val allGroups = store.library(profile, expected.sourceIds, choices.copy(hidden = emptySet())).groups
+            HomeStartupStamps.once(HomeStartupStamps.LIBRARY)
             logicalBySource = allGroups.flatMap { g -> g.variants.map { it.stableKey to g.identity } }.toMap()
             // One card per channel on Home: regional and EPG variants (SVT1 Värmland) stay on the TV page.
             val groups = allGroups.filterNot { it.identity in choices.hidden }.distinctBy { homeChannelFamily(it.identity) }.take(48)
             val recent = db.channelDao().recentlyWatchedWithTimestampFiltered(profile, expected.sourceIds, 20).first()
+            HomeStartupStamps.once(HomeStartupStamps.RECENT)
             val selectedIds = (groups + recent.mapNotNull { row -> allGroups.firstOrNull { g -> g.variants.any { it.id == row.channel.id } } })
                 .mapNotNull { it.preferred(choices.preferred[it.identity], choices.showUhd)?.id }
             val authorized = liveVm.homeChannels(selectedIds + recent.map { it.channel.id } + favoriteIds.take(16), profile)
@@ -129,6 +136,7 @@ internal fun MinTvContentHome(
                 watchedAt = row.watchedAt
                 break
             }
+            HomeStartupStamps.once(HomeStartupStamps.CHANNELS)
             val resumes = readSmartResumes(db, settings, custom, profile)
             val access = sourceAccess ?: return@LaunchedEffect
             val hasSources = access.live.isNotEmpty() || access.movies.isNotEmpty() || access.series.isNotEmpty()
@@ -140,6 +148,7 @@ internal fun MinTvContentHome(
                         SwedishChannels.recognize(channel.name)?.identity !in choices.hidden
                     }?.let { smartHomeFavorite(it, logicalBySource) }
                 })
+                HomeStartupStamps.once(HomeStartupStamps.SNAPSHOT)
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) {
@@ -259,3 +268,26 @@ internal fun homeSectionLabel(section: HomeSection) = when (section) {
     HomeSection.NOW -> R.string.mintv_v08_now
     HomeSection.APPS -> R.string.mintv_home_label_external_apps
 }
+
+/**
+ * Startup timeline only: the first time Home's snapshot read gets past each of its waits, so the gap
+ * between the first frame and fully-drawn can be split into "inputs still arriving" and "the read itself".
+ * Once per process; a later profile switch or key change does not stamp again.
+ */
+private object HomeStartupStamps {
+    const val ACTIVE = 0
+    const val INPUTS = 1
+    const val CONTEXT = 2
+    const val CHANNELS = 3
+    const val SNAPSHOT = 4
+    const val CHOICES = 5
+    const val LIBRARY = 6
+    const val RECENT = 7
+    private val labels = arrayOf("home-read-active", "home-read-inputs", "home-read-context", "home-read-channels", "home-snapshot",
+        "home-read-choices", "home-read-library", "home-read-recent")
+    private val done = java.util.concurrent.atomic.AtomicIntegerArray(labels.size)
+    fun once(step: Int) { if (done.compareAndSet(step, 0, 1)) tv.own.owntv.core.util.Perf.stamp(labels[step]) }
+}
+
+/** Log tag for Home's own database reads (B28). */
+private const val HOME_TAG = "MinTvContentHome"

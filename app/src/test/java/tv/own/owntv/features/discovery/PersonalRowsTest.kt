@@ -16,6 +16,15 @@ class PersonalRowsTest {
             shape(PersonalRows.tidy(rows, resumed = setOf(1L))))
     }
 
+    @Test fun aCutOffListKeepsShowAllOnTheMergedRow() {
+        val full = DiscoveryRow(DiscoveryKind.FAVORITES, (1L..tv.own.owntv.features.home.PERSONAL_ROW_LIMIT.toLong()).map(::card))
+        val mine = PersonalRows.tidy(listOf(full, row(DiscoveryKind.HISTORY, 40)), resumed = emptySet()).single()
+        assertEquals(DiscoveryKind.FAVORITES, mine.showAllAs)
+        val history = DiscoveryRow(DiscoveryKind.HISTORY, (1L..tv.own.owntv.features.home.PERSONAL_ROW_LIMIT.toLong()).map(::card))
+        assertEquals(DiscoveryKind.HISTORY, PersonalRows.tidy(listOf(row(DiscoveryKind.FAVORITES, 40), history), emptySet()).single().showAllAs)
+        assertEquals(null, PersonalRows.tidy(listOf(row(DiscoveryKind.FAVORITES, 1, 2)), emptySet()).single().showAllAs)
+    }
+
     @Test fun theOneShowAlreadyInContinueLeavesNoRow() {
         val rows = listOf(row(DiscoveryKind.FAVORITES, 1), row(DiscoveryKind.HISTORY, 1), row(DiscoveryKind.RECENT, 5))
         assertEquals(listOf(DiscoveryKind.RECENT to listOf(5L)), shape(PersonalRows.tidy(rows, resumed = setOf(1L))))

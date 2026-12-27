@@ -6,6 +6,8 @@ import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 
@@ -67,3 +69,16 @@ fun CoroutineScope.loggingFailures(
 ): CoroutineScope = this + loggingExceptionHandler(tag, UNCAUGHT_FAILURE, log)
 
 private const val UNCAUGHT_FAILURE = "Uncaught failure in screen work"
+
+/**
+ * A flow a screen collects straight from the database or settings (`collectAsStateWithLifecycle` in a
+ * composable): a read that throws is logged under [tag] and the flow ends, so the screen keeps its
+ * last or initial value. Without it the exception reaches the composition's effect and closes the
+ * app (B28). Cancellation is not caught.
+ */
+fun <T> Flow<T>.loggingReadFailures(
+    tag: String,
+    log: (String, Throwable) -> Unit = { message, error -> Log.e(tag, message, error) },
+): Flow<T> = catch { error -> log(READ_FAILURE, error) }
+
+private const val READ_FAILURE = "Read failed; the screen keeps what it showed"

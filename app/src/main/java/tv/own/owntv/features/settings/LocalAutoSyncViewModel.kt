@@ -42,24 +42,24 @@ class LocalAutoSyncViewModel(
 
     /** The profile in use: the one an auto-sync set up now pairs with the other device's. */
     val activeProfileId: StateFlow<Long> = settings.activeProfileId
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), -1L)
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), -1L)
 
 
     val agreements: StateFlow<Map<String, AutoSyncAgreement>> = store.agreements
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
 
     /** Devices whose own side turned it off, by when. */
     val turnedOff: StateFlow<Map<String, Long>> = store.turnedOffByThem
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyMap())
 
     /** The last pass per device, this session. */
     val events: StateFlow<Map<String, AutoSyncEvent>> = runner.events
 
     val profiles: StateFlow<List<ProfileEntity>> = profileDao.observeAll()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
 
     val listenAlways: StateFlow<Boolean> = store.listenAlways
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), false)
 
     /** Whether the listener is up right now. */
     val listening: StateFlow<Boolean> = server.listening

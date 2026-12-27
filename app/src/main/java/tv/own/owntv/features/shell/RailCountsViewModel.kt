@@ -2,6 +2,7 @@ package tv.own.owntv.features.shell
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import tv.own.owntv.core.coroutines.loggingFailures
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -66,6 +67,9 @@ class RailCountsViewModel(
     customize: CustomizationStore,
 ) : ViewModel() {
 
+    // A failing count read is logged, not a crash: the counts keep their last value (B27).
+    private val scope = viewModelScope.loggingFailures("RailCountsViewModel")
+
     val counts: StateFlow<Map<MainSection, Int>> = activeProfileSources(settings, sourceDao)
         .flatMapLatest { c ->
             if (c.profileId < 0) return@flatMapLatest flowOf(emptyMap())
@@ -87,7 +91,7 @@ class RailCountsViewModel(
                 )
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val details: StateFlow<RailDetails> = settings.activeProfileId
         .flatMapLatest { pid ->
@@ -125,7 +129,7 @@ class RailCountsViewModel(
                 )
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RailDetails())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), RailDetails())
 }
 
 /**

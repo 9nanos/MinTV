@@ -283,7 +283,7 @@ fun StageSettingsPage(
                     }
                     // The path before the title shortens first (it is measured last); the tools and the search never move.
                     Text(group, style = stageText(if (categories == null) 42 else 40, 800, (-1f / 46f).em), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(count, style = stageText(17, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.mpx))
+                    Text(count, style = stageText(18, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.mpx))
                 }
                 if (tools != null) Row(horizontalArrangement = Arrangement.spacedBy(8.mpx), verticalAlignment = Alignment.CenterVertically, content = tools)
                 if (showSearch) StageSearchField(
@@ -354,13 +354,13 @@ fun StageSettingsPage(
 /** `.helpc h5`: 13/800 caps, +0.13em, dim. */
 @Composable
 fun SettingPanelHeading(text: String, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), style = stageText(13, 800, 0.13.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.padding(bottom = 8.mpx))
+    Text(text.uppercase(), style = stageText(18, 800, 0.13.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier.padding(bottom = 8.mpx))
 }
 
 @Composable
 private fun SettingPanelBody(help: SettingHelp) {
     if (help.title.isNotEmpty()) SettingPanelHeading(help.title)
-    Text(help.text, style = stageText(17, 500).copy(lineHeight = 27.mpxSpLine()), color = PanelText)
+    Text(help.text, style = stageText(20, 500).copy(lineHeight = 30.mpxSpLine()), color = PanelText)
     help.extra?.invoke()
     if (help.choices.isNotEmpty()) {
         Box(Modifier.padding(top = 22.mpx, bottom = 16.mpx).fillMaxWidth().height(1.mpx).background(StageColors.Ink.copy(alpha = 0.1f)))
@@ -406,7 +406,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.SettingPanelEditor(ed
     androidx.compose.runtime.DisposableEffect(editor.owner) { onDispose { view.post { onClosed() } } }
     androidx.activity.compose.BackHandler { editor.onDismiss() }
     if (help != null && help.title.isNotEmpty()) SettingPanelHeading(help.title)
-    if (help != null) Text(help.text, style = stageText(17, 500).copy(lineHeight = 27.mpxSpLine()), color = PanelText, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    if (help != null) Text(help.text, style = stageText(20, 500).copy(lineHeight = 30.mpxSpLine()), color = PanelText, maxLines = 3, overflow = TextOverflow.Ellipsis)
     Box(Modifier.padding(top = 22.mpx, bottom = 16.mpx).fillMaxWidth().height(1.mpx).background(StageColors.Ink.copy(alpha = 0.1f)))
     editor.content(this, help)
 }
@@ -459,7 +459,7 @@ fun androidx.compose.foundation.layout.ColumnScope.PanelChoices(picker: PanelPic
                         StageRadio(on)
                         Column(Modifier.weight(1f, fill = false)) {
                             Text(label, style = stageText(18, 600), color = if (on || focused) StageColors.Text else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            picker.descriptions[value]?.let { Text(it, style = stageText(14.5f, 500), color = StageColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                            picker.descriptions[value]?.let { Text(it, style = stageText(18, 500), color = StageColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                             picker.preview?.let { Box(Modifier.padding(top = 8.mpx)) { it(value) } }
                         }
                         if (label == recommended) StageTag(stringResource(R.string.settings_panel_recommended).uppercase())
@@ -582,8 +582,8 @@ private val PanelText: Color @Composable get() = stageTone(Color(0xFFD3DCD8), St
 @Composable
 fun SettingPanelLine(label: String, value: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(10.mpx)) {
-        Text(label, style = stageText(16, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, style = stageText(16, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = stageText(18, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, style = stageText(18, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -614,9 +614,9 @@ fun StageSettingsHeading(text: String, count: Int?, first: Boolean = false) {
         Modifier.padding(start = 22.mpx, top = if (first) 2.mpx else 18.mpx, bottom = 8.mpx),
         horizontalArrangement = Arrangement.spacedBy(10.mpx),
     ) {
-        Text(text.uppercase(), style = stageText(13, 800, 0.13.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text.uppercase(), style = stageText(18, 800, 0.13.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
         // A heading over a single setting carries no count (Home's NOW TRENDING).
-        if (count != null) Text(count.toString(), style = stageText(13, 800, 0.13.em), color = HeadingCount, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (count != null) Text(count.toString(), style = stageText(18, 800, 0.13.em), color = HeadingCount, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -701,7 +701,7 @@ fun StageSettingRow(
                 }
                 if (!desc.isNullOrBlank()) {
                     Text(
-                        desc, style = stageText(15.5f, 500),
+                        desc, style = stageText(18, 500),
                         color = if (focused) FocusedDesc else StageColors.Muted,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 3.mpx),
@@ -764,7 +764,7 @@ private fun SegmentedDisplay(options: List<String>, selected: Int) {
                     .padding(horizontal = 14.mpx),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = stageText(17, 700), color = if (on) StageColors.Text else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(label, style = stageText(18, 700), color = if (on) StageColors.Text else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -799,7 +799,7 @@ fun AccentSwatches(presets: List<Color>, current: Color) {
 fun StageSettingsNote(title: String, body: String?) {
     Column(Modifier.padding(horizontal = 22.mpx, vertical = 16.mpx)) {
         Text(title, style = stageText(21, 700), color = StageColors.Text)
-        if (body != null) Text(body, style = stageText(17, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
+        if (body != null) Text(body, style = stageText(20, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
     }
 }
 
@@ -822,7 +822,7 @@ fun StageSearchResultRow(icon: OwnTVIcon, path: String, title: String, value: St
         ) {
             OwnTVIcon(icon, StageColors.Muted, Modifier.size(24.mpx))
             Column(Modifier.weight(1f)) {
-                Text(path, style = stageText(15.5f, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 3.mpx))
+                Text(path, style = stageText(18, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 3.mpx))
                 Text(title, style = stageText(21, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalAlignment = Alignment.CenterVertically) {
@@ -844,7 +844,7 @@ fun PlaylistSyncList(sources: List<tv.own.owntv.core.database.entity.SourceEntit
                 src.lastSyncAt?.let {
                     Text(
                         stringResource(R.string.settings_synced_at, tv.own.owntv.features.downloads.recordingWhen(it)),
-                        style = stageText(15, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = stageText(18, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -997,7 +997,7 @@ fun StageFieldRow(
                 Text(label, style = stageText(21, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Box(Modifier.padding(top = 3.mpx)) {
                     if (value.isEmpty() && !editing) {
-                        Text(placeholder, style = stageText(15.5f, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(placeholder, style = stageText(18, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     androidx.compose.foundation.text.BasicTextField(
                         value = value,
@@ -1014,7 +1014,7 @@ fun StageFieldRow(
                                     true
                                 } else false
                             },
-                        textStyle = stageText(15.5f, 500).copy(color = if (focused || editing) FocusedDesc else StageColors.Text),
+                        textStyle = stageText(18, 500).copy(color = if (focused || editing) FocusedDesc else StageColors.Text),
                         singleLine = true,
                         cursorBrush = androidx.compose.ui.graphics.SolidColor(a.accent),
                         // A password row gets the password keyboard: the text one auto-corrects and
@@ -1098,8 +1098,8 @@ fun StageActionColumn(actions: List<StageAction>, back: FocusRequester?, first: 
 fun SpanHelpBlock() {
     Box(Modifier.padding(top = 18.mpx, bottom = 14.mpx).fillMaxWidth().height(1.mpx).background(StageColors.Ink.copy(alpha = 0.1f)))
     SettingPanelHeading(stringResource(R.string.settings_span_heading))
-    Text(stringResource(R.string.settings_span_help), style = stageText(15, 500), color = StageColors.Muted)
-    Text(stringResource(R.string.settings_span_ch_help), style = stageText(15, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
+    Text(stringResource(R.string.settings_span_help), style = stageText(20, 500), color = StageColors.Muted)
+    Text(stringResource(R.string.settings_span_ch_help), style = stageText(20, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
 }
 
 /** " · " between two parts of a line (the eyebrow format with both parts empty, so it is localised). */

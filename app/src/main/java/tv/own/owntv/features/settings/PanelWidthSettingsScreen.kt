@@ -273,7 +273,7 @@ private fun PanelWidthDialog(
             onDismiss()
         }
     }
-    val hint = tv.own.owntv.ui.theme.stageText(15, 500)
+    val hint = tv.own.owntv.ui.theme.stageText(18, 500)
     val muted = tv.own.owntv.ui.theme.StageColors.Muted
     tv.own.owntv.ui.stage.StagePopup(
         onDismiss = onDismiss,

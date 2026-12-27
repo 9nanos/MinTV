@@ -93,7 +93,7 @@ fun ChNavSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             onClick = { vm.setChNavEnabled(!enabled) },
             help = settingHelp(null, onTitle, stringResource(R.string.settings_remote_shortcuts_enabled_description), onValue, pinnable = false).copy(
                 extra = {
-                    Text(howItWorks, style = stageText(15, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 14.mpx))
+                    Text(howItWorks, style = stageText(18, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 14.mpx))
                 },
             ),
         )

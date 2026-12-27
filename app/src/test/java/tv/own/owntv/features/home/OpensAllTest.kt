@@ -1,5 +1,6 @@
 package tv.own.owntv.features.home
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,6 +19,12 @@ class OpensAllTest {
     @Test fun fullFavouritesOpenAll() = assertTrue(DiscoveryRow(DiscoveryKind.FAVORITES, cards(PERSONAL_ROW_LIMIT)).opensAll())
 
     @Test fun shortHistoryHasNoShowAll() = assertFalse(DiscoveryRow(DiscoveryKind.HISTORY, cards(3)).opensAll())
+
+    @Test fun myRowOpensAllOnlyWhenAListWasCutOff() {
+        assertFalse(DiscoveryRow(DiscoveryKind.MINE, cards(30)).opensAll())
+        assertTrue(DiscoveryRow(DiscoveryKind.MINE, cards(3), showAllAs = DiscoveryKind.FAVORITES).opensAll())
+        assertEquals(tv.own.owntv.core.live.LiveKey.Favorites, vodShowAllKey(DiscoveryRow(DiscoveryKind.MINE, cards(3), showAllAs = DiscoveryKind.FAVORITES)))
+    }
 
     @Test fun previewsNeverOpenAll() = assertFalse(DiscoveryRow(DiscoveryKind.RECENT, cards(30)).opensAll())
 }

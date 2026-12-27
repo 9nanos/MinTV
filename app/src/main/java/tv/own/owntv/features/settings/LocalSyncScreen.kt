@@ -189,7 +189,7 @@ fun LocalSyncScreen(
                 if (paired.isNotEmpty()) {
                     Text(
                         stringResource(R.string.local_sync_paired_devices).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
-                        style = stageText(13, 800, 0.13.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = stageText(18, 800, 0.13.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 30.mpx, bottom = 12.mpx),
                     )
                     // Only the devices whose names collide get a code, so a normal household never sees one.
@@ -224,7 +224,7 @@ fun LocalSyncScreen(
                 }
                 if (vm.busy) BusyRow()
                 vm.error?.let { failure ->
-                    Text(stringResource(failure.messageRes()), style = stageText(17, 500), color = StageColors.Danger, modifier = Modifier.padding(top = 16.mpx))
+                    Text(stringResource(failure.messageRes()), style = stageText(18, 500), color = StageColors.Danger, modifier = Modifier.padding(top = 16.mpx))
                     tv.own.owntv.ui.stage.StageButton(stringResource(R.string.settings_close), onClick = vm::dismissError, modifier = Modifier.padding(top = 8.mpx))
                 }
             }
@@ -277,7 +277,7 @@ private fun SyncTile(
             OwnTVIcon(icon, if (focused) StageColors.Text else StageColors.Muted, Modifier.size(30.mpx))
             Column(Modifier.weight(1f)) {
                 Text(title, style = stageText(21, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(body, style = stageText(16, 500), color = if (focused) StageColors.Text.copy(alpha = 0.8f) else StageColors.Muted, modifier = Modifier.padding(top = 2.mpx))
+                Text(body, style = stageText(18, 500), color = if (focused) StageColors.Text.copy(alpha = 0.8f) else StageColors.Muted, modifier = Modifier.padding(top = 2.mpx))
             }
             trailing()
         }

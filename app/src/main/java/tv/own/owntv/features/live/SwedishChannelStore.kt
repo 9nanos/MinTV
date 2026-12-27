@@ -7,6 +7,8 @@ import tv.own.owntv.features.catalog.NativeReadKind
 import tv.own.owntv.features.catalog.NativeReadWork
 import tv.own.owntv.features.catalog.readCatalog
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -119,6 +121,28 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
         if (!saved) runCatching { prefs.edit().putString(key, previous).commit() }
         check(saved)
     }
+    private class CatalogRow(val id: Long, val sourceId: Long, val remoteId: String?, val name: String,
+        val number: Int?, val categoryId: Long?, val epg: String?)
+
+    private fun variantOf(row: CatalogRow, hiddenItems: Map<String, *>, forbidden: Set<Long>,
+        categoryNames: Map<Long, String>, now: Long): SwedishVariant? {
+        val raw = row.name
+        val stable = "${row.sourceId}:${row.remoteId ?: raw}"
+        if (stable in hiddenItems || row.categoryId != null && row.categoryId in forbidden) return null
+        // A booked pay-per-view slot joins Hockey & sport by the match in its name (F4).
+        val broadcaster = SwedishChannels.recognize(raw)
+        val recognized = broadcaster ?: SportPpvSlots.recognize(raw,
+            row.categoryId?.let { categoryNames[it] }, stable, now) ?: return null
+        val epg = if (broadcaster == null) null else row.epg
+        // Only explicit regional/time-shift/audio EPG evidence refines a broadcaster.
+        // Different arbitrary provider EPG namespaces do not prove distinct services.
+        val distinct = epg?.lowercase(java.util.Locale.ROOT)?.takeIf {
+            broadcastVariantEpg.containsMatchIn(it)
+        }
+        val name = recognized.copy(identity = recognized.identity + distinct?.let { ":$it" }.orEmpty())
+        return SwedishVariant(row.id, row.sourceId, stable, raw, name, row.number)
+    }
+
     suspend fun library(profile: Long, sources: List<Long>, choices: SwedishChoices): SwedishLibrary =
         catalogReads.withLock { readLibrary(profile, sources, choices) }
 
@@ -148,30 +172,22 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
         val marks = scopedSources.joinToString(",") { "?" }
         while (scanned < 100_000 && candidates.size < 4096) {
             currentCoroutineContext().ensureActive()
-            var count = 0
+            val page = ArrayList<CatalogRow>(400)
             db.readCatalog(
                 "SELECT id,sourceId,remoteId,name,number,categoryId,epgChannelId FROM channels WHERE sourceId IN ($marks) AND id > ? AND trim(streamUrl)!='' ORDER BY id LIMIT 400",
                 (scopedSources + last).toTypedArray()) { cursor ->
-                while (cursor.moveToNext()) {
-                    last = cursor.getLong(0); count++; scanned++
-                    val raw = cursor.getString(3)
-                    val stable = "${cursor.getLong(1)}:${if (cursor.isNull(2)) raw else cursor.getString(2)}"
-                    if (stable in cust.hiddenItems || !cursor.isNull(5) && cursor.getLong(5) in forbidden) continue
-                    // A booked pay-per-view slot joins Hockey & sport by the match in its name (F4).
-                    val broadcaster = SwedishChannels.recognize(raw)
-                    val recognized = broadcaster ?: SportPpvSlots.recognize(raw,
-                        if (cursor.isNull(5)) null else categoryNames[cursor.getLong(5)], stable, now) ?: continue
-                    val epg = if (broadcaster == null || cursor.isNull(6)) null else cursor.getString(6)
-                    // Only explicit regional/time-shift/audio EPG evidence refines a broadcaster.
-                    // Different arbitrary provider EPG namespaces do not prove distinct services.
-                    val distinct = epg?.lowercase(java.util.Locale.ROOT)?.takeIf {
-                        broadcastVariantEpg.containsMatchIn(it)
-                    }
-                    val name = recognized.copy(identity = recognized.identity + distinct?.let { ":$it" }.orEmpty())
-                    if (candidates.size < 4096) candidates += SwedishVariant(last, cursor.getLong(1),
-                        "${cursor.getLong(1)}:${if (cursor.isNull(2)) raw else cursor.getString(2)}", raw, name,
-                        if (cursor.isNull(4)) null else cursor.getInt(4))
-                }
+                while (cursor.moveToNext()) page += CatalogRow(cursor.getLong(0), cursor.getLong(1),
+                    if (cursor.isNull(2)) null else cursor.getString(2), cursor.getString(3),
+                    if (cursor.isNull(4)) null else cursor.getInt(4), if (cursor.isNull(5)) null else cursor.getLong(5),
+                    if (cursor.isNull(6)) null else cursor.getString(6))
+            }
+            val count = page.size
+            scanned += count
+            if (count > 0) last = page.last().id
+            // Name recognition is the scan's cost (roadmap A2h), and each row is independent: split
+            // the page over the CPU cores, then keep the rows in id order exactly as before.
+            for (variant in recognizeInParallel(page) { row -> variantOf(row, cust.hiddenItems, forbidden, categoryNames, now) }) {
+                if (variant != null && candidates.size < 4096) candidates += variant
             }
             if (count < 400) { ended = true; break }
         }
@@ -180,5 +196,16 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
         if (revision != null && beforeAccess == revision && catalogStamp() == revision) projection = Projection(access, revision, candidates.toList(), !ended)
         else projection = null // A concurrent import/revocation must never seed a reusable snapshot.
         SwedishLibrary(SwedishChannels.group(candidates, choices.order, choices.hidden), !ended)
+    }
+}
+
+private val recognitionThreads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
+
+/** [transform] on every row, spread over up to four cores; the result keeps [rows]' order. */
+internal suspend fun <T, R> recognizeInParallel(rows: List<T>, transform: (T) -> R): List<R> {
+    if (rows.size < 64 || recognitionThreads == 1) return rows.map(transform)
+    val size = (rows.size + recognitionThreads - 1) / recognitionThreads
+    return kotlinx.coroutines.coroutineScope {
+        rows.chunked(size).map { chunk -> async(Dispatchers.Default) { chunk.map(transform) } }.awaitAll().flatten()
     }
 }

@@ -53,7 +53,7 @@ fun MiniPlayerSettingsDialog(onDismiss: () -> Unit) {
     val form: @Composable () -> Unit = {
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { kotlinx.coroutines.delay(80); runCatching { first.requestFocus() } }
-        val label = tv.own.owntv.ui.theme.stageText(14, 800, androidx.compose.ui.unit.TextUnit(0.12f, androidx.compose.ui.unit.TextUnitType.Em))
+        val label = tv.own.owntv.ui.theme.stageText(18, 800, androidx.compose.ui.unit.TextUnit(0.12f, androidx.compose.ui.unit.TextUnitType.Em))
         Column(Modifier.trapAllFocusExit().focusGroup()) {
             Text(stringResource(R.string.settings_size).uppercase(), style = label, color = tv.own.owntv.ui.theme.StageColors.Dim, modifier = Modifier.padding(start = 8.mpx, bottom = 6.mpx))
             // ◀ ▶ step the size, clamped at the ends.

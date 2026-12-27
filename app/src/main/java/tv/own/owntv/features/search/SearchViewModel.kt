@@ -87,7 +87,7 @@ class SearchViewModel internal constructor(
     // Per-section Off flags split the id sets so an Off section never surfaces in results.
     private val ctx: StateFlow<ActiveProfileSources> = activeProfileSources(settings, sourceDao)
         .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, ActiveProfileSources(-1L, emptyList()))
+        .stateIn(scope, SharingStarted.Eagerly, ActiveProfileSources(-1L, emptyList()))
 
     /**
      * The category ids this profile may not see, per section — one set, rebuilt only when the profile,
@@ -108,7 +108,7 @@ class SearchViewModel internal constructor(
         }
         .distinctUntilChanged()
         .flowOn(Dispatchers.IO)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** One section's categories (from the profile's playlists) with its visible customizations. */
     private fun sectionOf(profileId: Long, sourceIds: List<Long>, type: MediaType): Flow<Pair<List<CategoryEntity>, SectionCustomizations>> =
@@ -138,9 +138,19 @@ class SearchViewModel internal constructor(
         .combine(retryTick) { q, _ -> q }
         .flatMapLatest { q ->
             if (q.length < 2) flowOf(SearchOutcome())
-            else keptOutcome(flowOf(searchOutcome(::logReadFailure) { search(q) }))
+            // The catalog's own hits show at once; a film series or person found at TMDB is added when the
+            // answer comes, so a slow network never holds the list back.
+            else keptOutcome(kotlinx.coroutines.flow.flow {
+                _series.value = null
+                var local: SearchResults? = null
+                emit(searchOutcome(::logReadFailure) { localSearch(q).also { local = it }.let { lensed(it) } })
+                val base = local ?: return@flow
+                val pid = currentProfileId() ?: return@flow
+                val enriched = withSeries(base, pid, q)
+                if (enriched !== base) emit(searchOutcome(::logReadFailure) { lensed(enriched) })
+            })
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchOutcome())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SearchOutcome())
 
     // C15 Bevaka från sökningen: only when the catalog has no film or series for a typed query, one TMDB
     // search per settled query, never for kids profiles or with metadata off. Nothing is sent but the query.
@@ -159,7 +169,7 @@ class SearchViewModel internal constructor(
                 tv.own.owntv.features.discovery.WishSuggestions.pick(movies, series, wishlist.read(pid), System.currentTimeMillis())
             }.getOrDefault(emptyList())
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     internal fun toggleWish(suggestion: tv.own.owntv.features.discovery.WishSuggestion) {
         scope.launch {
@@ -188,7 +198,7 @@ class SearchViewModel internal constructor(
         hiddenRecent,
     ) { stored, hidden -> RecentSearchHistory.shown(stored, hidden) }
         .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Channels for the empty page: recently watched, then favourites, from the profile's playlists and
      *  never from a hidden, locked or (kids) adult category. Loaded only while Search is on screen. */
@@ -206,7 +216,7 @@ class SearchViewModel internal constructor(
             }
         }
         .flowOn(Dispatchers.IO)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Empties the active profile's recents (core removes that profile's key). */
     fun clearRecentSearches() {
@@ -235,7 +245,7 @@ class SearchViewModel internal constructor(
             if (i == null) flowOf(SearchOutcome())
             else keptOutcome(flowOf(searchOutcome(::logReadFailure) { searchReader.curated(c.profileId, c, i) }))
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchOutcome())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), SearchOutcome())
 
     private fun logReadFailure(e: Exception) {
         Log.w("SearchViewModel", "Search could not read the library", e)
@@ -249,13 +259,31 @@ class SearchViewModel internal constructor(
     /** F7b: which results answer a wish of two or more parts, so Search can head them "Fråga MinTV". */
     internal val asked: StateFlow<AskedIds?> = _asked.asStateFlow()
 
+    /**
+     * F7d: how the wish was read, as buttons above the answers. OK on one turns that part off (and on
+     * again), and the answers are read again without it. A new query starts with every part on.
+     */
+    private val _wish = MutableStateFlow<AskQuery?>(null)
+    internal val wish: StateFlow<AskQuery?> = _wish.asStateFlow()
+    private val _wishOff = MutableStateFlow<Set<AskPart>>(emptySet())
+    internal val wishOff: StateFlow<Set<AskPart>> = _wishOff.asStateFlow()
+    @Volatile private var wishFor: String? = null
+    internal fun toggleWishPart(part: AskPart) {
+        _wishOff.update { if (part in it) it - part else it + part }
+        retrySearch()
+    }
+
     private suspend fun withAsked(found: SearchResults, pid: Long, q: String): SearchResults {
         _asked.value = null
-        val ask = AskMinTv.parse(q) ?: return found
+        if (q != wishFor) { wishFor = q; _wishOff.value = emptySet() }
+        val parsed = AskMinTv.parse(q)
+        // Buttons only for a real wish: two parts or more, so "komedi" alone stays a plain search.
+        _wish.value = parsed?.takeIf { it.parts().size >= 2 }
+        val ask = parsed?.without(_wishOff.value)?.takeIf { it.signals >= 1 } ?: return found
         val answer = try { askReader.ask(pid, ctx.value, ask) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (_: Exception) { return found }
-        val lead = ask.signals >= 2
+        val lead = parsed.signals >= 2
         if (lead && (answer.movies.isNotEmpty() || answer.series.isNotEmpty())) {
             _asked.value = AskedIds(answer.movies.mapTo(HashSet()) { it.id }, answer.series.mapTo(HashSet()) { it.id })
         }
@@ -270,20 +298,56 @@ class SearchViewModel internal constructor(
     internal val series: StateFlow<SeriesHits?> = _series.asStateFlow()
 
     private suspend fun withSeries(found: SearchResults, pid: Long, q: String): SearchResults {
-        _series.value = null
         val hit = try { filmSeries.find(pid, ctx.value, q) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
-        catch (_: Exception) { null } ?: return found
-        _series.value = SeriesHits(hit.name, hit.movies.map { it.id }, hit.missing)
+        catch (_: Exception) { null } ?: return withOtherTitles(found, pid, q)
+        _series.value = SeriesHits(FilmSeriesMatch.shortName(hit.name), hit.movies.map { it.id }, hit.missing)
         return found.copy(movies = (hit.movies + found.movies).distinctBy { it.id })
     }
 
-    private suspend fun search(q: String): SearchResults {
+    /**
+     * "Snöstormen" also finds the provider's broken spellings: "Sn?stormen", "SnÃ¶stormen" and
+     * "Snstormen" (the search index already finds "Snostormen"). Only for a query with å, ä, ö or
+     * another accented letter: the word is searched split at those letters and without them, and a hit
+     * is kept only when its name is the query with nothing but those letters lost.
+     */
+    private suspend fun withBrokenSpellings(found: SearchResults, pid: Long, q: String): SearchResults {
+        val query = q.trim()
+        if (query.none { it.code in 0xC0..0x24F && it.isLetter() }) return found
+        val variants = listOf(
+            String(query.map { if (it.code in 0xC0..0x24F && it.isLetter()) ' ' else it }.toCharArray()),
+            query.filterNot { it.code in 0xC0..0x24F && it.isLetter() },
+        ).map { it.trim() }.filter { it.length >= 2 }.distinct()
+        var movies = found.movies
+        var series = found.series
+        for (variant in variants) {
+            val extra = try { searchReader.search(pid, ctx.value, variant) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { continue }
+            movies = movies + extra.movies.filter { tv.own.owntv.features.metadata.VodTitles.brokenSpellingOf(it.name, query, prefix = true) }
+            series = series + extra.series.filter { tv.own.owntv.features.metadata.VodTitles.brokenSpellingOf(it.name, query, prefix = true) }
+        }
+        return found.copy(movies = movies.distinctBy { it.id }, series = series.distinctBy { it.id })
+    }
+
+    /** Samma film, annan titel: when the catalog's own names find little, the film's other titles are tried. */
+    private suspend fun withOtherTitles(found: SearchResults, pid: Long, q: String): SearchResults {
+        if (found.movies.size >= OTHER_TITLES_BELOW) return found
+        val others = try { filmSeries.otherTitles(pid, ctx.value, q) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { emptyList() }
+        return if (others.isEmpty()) found else found.copy(movies = (found.movies + others).distinctBy { it.id })
+    }
+
+    /** The catalog's own hits (and Fråga MinTV's), before any TMDB lookup. */
+    private suspend fun localSearch(q: String): SearchResults {
         val pid = currentProfileId() ?: return SearchResults()
-        val found = searchReader.search(pid, ctx.value, q)
-        val results = withSeries(withAsked(found, pid, q), pid, q)
+        return withAsked(withBrokenSpellings(searchReader.search(pid, ctx.value, q), pid, q), pid, q)
+    }
+
+    private suspend fun lensed(results: SearchResults): SearchResults {
         // C14b Profilens lins: each title's copy in the profile's languages comes first.
-        val lens = runCatching {
+        val lens = tv.own.owntv.core.coroutines.runCatchingCancellable {
             tv.own.owntv.features.discovery.CopyLens.of(settings.preferredAudioLang.first(), settings.preferredSubLang.first())
         }.getOrDefault(tv.own.owntv.features.discovery.CopyLens.NONE)
         return results.copy(
@@ -307,7 +371,7 @@ class SearchViewModel internal constructor(
     /** Which playlist a row comes from, as on the browse screens; empty with one playlist. */
     val playlistMarks: StateFlow<Map<Long, PlaylistMark>> = ctx
         .map { aps -> if (aps.sources.size < 2) emptyMap() else aps.sources.withIndex().associate { (i, s) -> s.id to PlaylistMark.of(s.name, i) } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Category names for the movie and series rows ("2005 · ★ 6.2 · Disney+ Movies"). */
     val categoryNames: StateFlow<Map<Long, String>> = combine(searchOutcome, curatedOutcome) { found, picked ->
@@ -328,10 +392,10 @@ class SearchViewModel internal constructor(
                 emptyMap()
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val metadataMode: StateFlow<tv.own.owntv.core.metadata.MetadataMode> = settings.metadataMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
 
     /** The focused movie or series, for the poster panel's TMDB details (backdrop, genres, cast). */
     private val _focusedVod = MutableStateFlow<Any?>(null)
@@ -349,12 +413,14 @@ class SearchViewModel internal constructor(
             }.getOrNull()
             emit(key to cache)
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     private companion object {
         const val POPULAR_CHANNELS = 5
         /** Extra rows read for the popular row, so a few hidden ones do not leave it short. */
         const val POPULAR_SLACK = 15
+        /** Fewer film hits than this from the catalog's own names, and the films' other titles are tried. */
+        const val OTHER_TITLES_BELOW = 3
     }
 
     private suspend fun currentProfileId(): Long? {

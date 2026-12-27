@@ -65,10 +65,10 @@ class SmartHomePolicyTest {
     }
     @Test fun promotedExactEpisodeIsRemovedButOtherRealProgressSurvivesAndRowIsBounded() {
         val episode = item()
-        val older = (1..5).map { item("movie:$it", now - it, kind = SmartResumeKind.MOVIE) }
+        val older = (1..7).map { item("movie:$it", now - it, kind = SmartResumeKind.MOVIE) }
         val chosen = selectSmartHome(7, true, emptyList(), null, now - 20, listOf(episode) + older, now)
         assertEquals(episode, chosen.heroResume)
-        assertEquals(older.take(3), chosen.resumes)
+        assertEquals(older.take(HOME_RESUME_CARDS), chosen.resumes)
         assertFalse(chosen.resumes.any { it.key == episode.key })
     }
 }

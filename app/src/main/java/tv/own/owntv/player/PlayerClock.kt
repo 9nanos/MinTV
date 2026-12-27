@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,13 +49,21 @@ import tv.own.owntv.ui.format.rememberSystemTimeFormatter
  * "13:00" from being read as a broken device clock, and it costs one small line.
  */
 @Composable
-internal fun PlayerClock(watchingMs: Long?, modifier: Modifier = Modifier) {
+internal fun PlayerClock(watchingMs: Long?, modifier: Modifier = Modifier, endsAtMs: (() -> Long?)? = null) {
     val formatTime = rememberSystemTimeFormatter()
     val formatDate = rememberBestDateFormatter("EEEdMMM")
     // Minute precision is all that is displayed, so a 10 s tick keeps it honest without waking the
     // frame loop pointlessly. The HUD is only on screen in bursts anyway.
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { delay(10_000); nowMs = System.currentTimeMillis() } }
+    // A film's or episode's end, on the same tick: read outside composition, so the position's own
+    // ticks never recompose the clock. It moves on while paused, which is when it is true.
+    var endsMs by remember { mutableStateOf(endsAtMs?.invoke()) }
+    LaunchedEffect(endsAtMs) {
+        while (true) {
+            nowMs = System.currentTimeMillis(); endsMs = endsAtMs?.invoke()
+            delay(10_000)
+        }
+    }
 
     Row(
         modifier
@@ -75,6 +84,17 @@ internal fun PlayerClock(watchingMs: Long?, modifier: Modifier = Modifier) {
                 dateColor = tv.own.owntv.ui.theme.stageAccent.accent.copy(alpha = 0.7f),
             )
             // Hairline between the two, exactly like the guide card's own divider.
+            Box(Modifier.height(38.dp).width(1.dp).background(hudInk.copy(alpha = 0.18f)))
+        }
+        endsMs?.let { ends ->
+            ClockColumn(
+                label = stringResource(R.string.mintv_clock_ends),
+                time = formatTime(ends),
+                date = formatDate(ends),
+                labelColor = tv.own.owntv.ui.theme.stageAccent.accent,
+                timeColor = tv.own.owntv.ui.theme.stageAccent.accent,
+                dateColor = tv.own.owntv.ui.theme.stageAccent.accent.copy(alpha = 0.7f),
+            )
             Box(Modifier.height(38.dp).width(1.dp).background(hudInk.copy(alpha = 0.18f)))
         }
         ClockColumn(
@@ -116,4 +136,13 @@ private fun ClockColumn(
             color = dateColor,
         )
     }
+}
+
+/**
+ * When a film or episode ends if it plays on from [positionMs] at [speed]: null without a known length,
+ * at the end, or at a speed that is not playing forward.
+ */
+internal fun vodEndsAt(positionMs: Long, durationMs: Long, speed: Double, nowMs: Long): Long? {
+    if (durationMs <= 0 || positionMs >= durationMs || speed <= 0.0) return null
+    return nowMs + ((durationMs - positionMs.coerceAtLeast(0)) / speed).toLong()
 }

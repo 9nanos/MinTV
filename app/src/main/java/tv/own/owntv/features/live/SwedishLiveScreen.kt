@@ -155,6 +155,26 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         categoryFocus.requestSafely()
         return false
     }
+    // A channel opened from elsewhere ("21:00 on SVT2" on a series page, Search): show its collection
+    // and focus its card. Without this the page that held focus went away and focus fell to the top
+    // row's first tab, so Back then left TV for Home. A channel the grid does not list opens in the full
+    // library instead.
+    val gridReveal by vm.gridReveal.collectAsStateWithLifecycle()
+    LaunchedEffect(gridReveal, loaded, groups) {
+        val wanted = gridReveal ?: return@LaunchedEffect
+        if (!loaded || edit) return@LaunchedEffect
+        val group = library.groups.firstOrNull { g -> g.variants.any { it.id == wanted.id } }
+        if (group == null) { vm.gridRevealDone(); vm.revealChannel(wanted); return@LaunchedEffect }
+        if (groups.none { it.identity == group.identity }) {
+            val home = revealCollection(group.variants.first().name.collection)
+            if (collection != home || showEvening) { collection = home; evening = false; variants = false; return@LaunchedEffect }
+            // Its tab does not list it (hidden): the grid's own first channel rather than the top row.
+            vm.gridRevealDone(); restoreChannel(); return@LaunchedEffect
+        }
+        focusId = group.identity
+        restoreChannel()
+        vm.gridRevealDone()
+    }
     // Down may arrive before the database reader/grid is ready. Keep the intent profile/category
     // scoped; a subsequent navigation key cancels it instead of stealing focus on data arrival.
     LaunchedEffect(categoryEntryRequest, loaded, groups, showEvening) {
@@ -473,4 +493,10 @@ internal fun channelsPanel(failed: Boolean, hasChannels: Boolean): StateKind? = 
     hasChannels -> null
     failed -> StateKind.ERROR
     else -> StateKind.EMPTY
+}
+
+/** The tab a channel is listed under: news and children's channels sit under Other. */
+internal fun revealCollection(own: SwedishCollection): SwedishCollection = when (own) {
+    SwedishCollection.NEWS, SwedishCollection.CHILDREN -> SwedishCollection.OTHER
+    else -> own
 }

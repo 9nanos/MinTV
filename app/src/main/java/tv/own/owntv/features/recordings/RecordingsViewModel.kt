@@ -69,7 +69,7 @@ class RecordingsViewModel(
                 ::channelCategory,
             )
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** The programmes set to record every showing, kept out of view like recordings while their channel is locked. */
     val seriesRules: StateFlow<List<SeriesRecording>> = settings.activeProfileId
@@ -81,7 +81,7 @@ class RecordingsViewModel(
                 ::channelCategory,
             )
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Stops recording every showing, and cancels the showings it had scheduled; what was recorded stays. */
     fun stopSeries(rule: RecordingRuleEntity) {
@@ -97,7 +97,7 @@ class RecordingsViewModel(
     val missingFiles: StateFlow<Set<String>> = rows
         .map { list -> list.filter { it.status == RecordingStatus.COMPLETED }.map { it.filePath } }
         .missingFiles(appContext)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     val timersAreExact: Boolean = recordings.timersAreExact()
 
@@ -136,7 +136,7 @@ class RecordingsViewModel(
 
     /** True when playback should be handed to another app, so the shell does not mount its player. */
     val externalPlayerOn: StateFlow<Boolean> = settings.externalPlayerFor(MediaType.LIVE)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Ends a running recording and keeps what it captured — a short recording, not a failure. */
     fun stop(recording: RecordingEntity) = recordings.stop(recording)

@@ -65,6 +65,7 @@ import tv.own.owntv.ui.theme.StageColors
 import tv.own.owntv.ui.theme.mpx
 import tv.own.owntv.ui.theme.stageAccent
 import tv.own.owntv.ui.theme.stageText
+import tv.own.owntv.ui.theme.stageTone
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.TextStyle
@@ -244,7 +245,7 @@ private fun InfoBox(title: String, content: @Composable () -> Unit) {
     val r = 24.mpx
     Column(
         Modifier.fillMaxWidth()
-            .background(Color(0xFF12181B).copy(alpha = 0.72f), RoundedCornerShape(r))
+            .background(tv.own.owntv.features.home.MinTvCard, RoundedCornerShape(r))
             .drawBehind { drawInnerRing(Color.White.copy(alpha = 0.06f), 1.mpx.toPx(), r.toPx()) }
             .padding(horizontal = 24.mpx, vertical = 22.mpx),
     ) {
@@ -277,9 +278,9 @@ private fun NextMatch(m: Match, locale: Locale) {
 @Composable
 private fun OutcomeBadge(o: Outcome) {
     val (bg, fg, label) = when (o) {
-        Outcome.W -> Triple(Color(0xFF5FB83D).copy(alpha = 0.22f), Color(0xFF9EE07C), R.string.sports_table_won)
-        Outcome.D -> Triple(Color(0xFFA0AAA6).copy(alpha = 0.2f), Color(0xFFD3DAD7), R.string.sports_table_drawn)
-        Outcome.L -> Triple(Color(0xFFE0574A).copy(alpha = 0.2f), Color(0xFFFF9A8F), R.string.sports_table_lost)
+        Outcome.W -> Triple(Color(0xFF5FB83D).copy(alpha = 0.22f), stageTone(Color(0xFF9EE07C), Color(0xFF2B6E14)), R.string.sports_table_won)
+        Outcome.D -> Triple(Color(0xFFA0AAA6).copy(alpha = 0.2f), stageTone(Color(0xFFD3DAD7), Color(0xFF3D4B45)), R.string.sports_table_drawn)
+        Outcome.L -> Triple(Color(0xFFE0574A).copy(alpha = 0.2f), stageTone(Color(0xFFFF9A8F), Color(0xFFB3261E)), R.string.sports_table_lost)
     }
     Box(Modifier.size(34.mpx).background(bg, RoundedCornerShape(8.mpx)), contentAlignment = Alignment.Center) {
         Text(stringResource(label), style = stageText(18, 800), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)

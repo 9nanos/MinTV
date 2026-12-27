@@ -35,7 +35,7 @@ internal fun HockeyQuickCard(game: SportFixture?, now: Long, channel: String?, w
     }
     if (hero) {
         Column(Modifier.fillMaxWidth().heightIn(min = 252.mpx)
-            .background(Brush.horizontalGradient(listOf(Color(0xFF17352E), Color(0xFF15282C))), RoundedCornerShape(20.mpx)).padding(24.mpx),
+            .background(MinTvCard, RoundedCornerShape(20.mpx)).padding(24.mpx),
             verticalArrangement = Arrangement.spacedBy(6.mpx)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 TvText(game?.competition?.name ?: stringResource(R.string.mintv_my_hockey), size = TvType.Meta, color = MinTvTeal, bold = true)
@@ -85,7 +85,7 @@ internal fun HockeyQuickCard(game: SportFixture?, now: Long, channel: String?, w
 @Composable
 internal fun TwitchQuickCard(state: TwitchState, onOpen: () -> Unit, modifier: Modifier = Modifier, authenticated: Boolean = true) {
     // One compact tile in Home's apps row: two lines, so the resume row stays above the fold.
-    HomeSurface(onOpen, modifier.testTag("twitch-app-entry").fillMaxWidth(), surfaceColor = Color(0xFF221D32)) {
+    HomeSurface(onOpen, modifier.testTag("twitch-app-entry").fillMaxWidth(), surfaceColor = MinTvCard) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalAlignment = Alignment.CenterVertically) {
             tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.HEADPHONES, Color(0xFFC1A8EE), Modifier.size(30.mpx))
             Column(Modifier.weight(1f)) {

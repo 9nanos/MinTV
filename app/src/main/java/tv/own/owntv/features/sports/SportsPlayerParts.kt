@@ -105,7 +105,7 @@ fun OtherChannelsPanel(session: SportsSession, playingId: Long?, onSwitch: (Spor
             ) {
                 Text(
                     stringResource(R.string.sports_other_channels_title).uppercase(locale),
-                    style = stageText(16.5f, 700, 0.12.em), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = stageText(18, 700, 0.12.em), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 Text(MatchNotifications.pair(context, session.match), style = stageText(28.5f, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.mpx))
                 val langs = session.options.mapNotNull { it.facets.language }.distinct().take(3).map { languageName(it) }

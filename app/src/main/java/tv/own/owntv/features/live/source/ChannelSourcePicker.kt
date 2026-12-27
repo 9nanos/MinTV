@@ -74,7 +74,7 @@ internal fun ChannelSourcePicker(data: SourcePickerData?, openingDownTime: Long?
         Box(Modifier.fillMaxSize().padding(24.mpx), contentAlignment = Alignment.Center) {
             Column(Modifier.widthIn(max = 1050.mpx).fillMaxWidth().heightIn(max = 900.mpx)
                 .sourcePickerOpeningGuard(openingDownTime)
-                .background(Color(0xFF192E38), RoundedCornerShape(26.mpx)).padding(38.mpx)
+                .background(tv.own.owntv.features.home.MinTvCard, RoundedCornerShape(26.mpx)).padding(38.mpx)
                 .testTag("source-picker"), verticalArrangement = Arrangement.spacedBy(16.mpx)) {
                 TvText(stringResource(R.string.mintv_source_title), size = 22, color = MinTvMuted, bold = true, lines = 1)
                 if (data != null || error == null) TvText(data?.group?.label ?: stringResource(R.string.mintv_source_loading), size = 38, bold = true, lines = 2)
@@ -107,7 +107,7 @@ internal fun ChannelSourcePicker(data: SourcePickerData?, openingDownTime: Long?
                                 },
                             contentPadding = PaddingValues(horizontal = 22.mpx, vertical = 12.mpx),
                             shape = ButtonDefaults.shape(RoundedCornerShape(16.mpx)),
-                            colors = ButtonDefaults.colors(containerColor = Color(0xFF203944), focusedContainerColor = Color(0xFF29454D)),
+                            colors = ButtonDefaults.colors(containerColor = tv.own.owntv.features.home.MinTvLogoWell, focusedContainerColor = tv.own.owntv.features.home.MinTvCardFocused),
                             border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
                             scale = ButtonDefaults.scale(focusedScale = 1f)) {
                             Column(Modifier.weight(1f)) {
@@ -126,7 +126,7 @@ internal fun ChannelSourcePicker(data: SourcePickerData?, openingDownTime: Long?
                                 true
                             } else false
                         }, shape = ButtonDefaults.shape(RoundedCornerShape(14.mpx)),
-                    colors = ButtonDefaults.colors(containerColor = Color(0xFF29404A), focusedContainerColor = Color(0xFF365661)),
+                    colors = ButtonDefaults.colors(containerColor = tv.own.owntv.features.home.MinTvLogoWell, focusedContainerColor = tv.own.owntv.features.home.MinTvCardFocused),
                     border = ButtonDefaults.border(focusedBorder = Border(BorderStroke(tvFocusWidth, tvFocusColor))),
                     scale = ButtonDefaults.scale(focusedScale = 1f)) {
                     TvText(stringResource(R.string.mintv_source_save_only), size = 21, lines = 2)

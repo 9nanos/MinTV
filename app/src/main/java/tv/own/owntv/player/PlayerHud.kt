@@ -40,6 +40,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -286,6 +288,12 @@ fun PlayerHud(
     // The timeline, and whether the next reveal of the controls lands on it rather than Play.
     val seekFocus = remember { FocusRequester() }
     var focusSeekOnShow by remember { mutableStateOf(false) }
+    // OK on the zap banner's "watch from the start" hint opens the controls on that button.
+    val fromStartFocus = remember { FocusRequester() }
+    var focusFromStartOnShow by remember { mutableStateOf(false) }
+    // A menu (its own window) closing hands focus back to the button that opened it, not to Play.
+    var menuWasOpen by remember { mutableStateOf(false) }
+    var hudHasFocus by remember { mutableStateOf(false) }
 
     // Next-episode countdown card (VOD queues only): appears in the last ~30s before the automatic
     // advance (which fires at duration − 8s), counts down to it, and offers Play now / Cancel.
@@ -305,6 +313,19 @@ fun PlayerHud(
     val reportResources = androidx.compose.ui.platform.LocalResources.current
     var wakeTick by remember { mutableIntStateOf(0) }
     val forceShow = error != null || dialog != HudDialog.NONE
+    // B30 "Kanalen ger aldrig upp": the latest key press, for the retry schedule only. A plain array, not
+    // state: a key press must not recompose the HUD.
+    val lastKeyAt = remember { longArrayOf(android.os.SystemClock.elapsedRealtime()) }
+    // B31 "Varför hackar det?": on a repeated stall, the cause in plain words when measurements back one.
+    val stallCause = rememberStallCause(player, isLive, stalledSinceMs, directTuneContextKey)
+    val patient = rememberPatientWait(
+        failure = error,
+        isLive = isLive,
+        isPlaying = isPlaying,
+        channelKey = directTuneContextKey,
+        lastKeyAtMs = { lastKeyAt[0] },
+        retry = { player.retry() },
+    )
     // First Back hides the controls (instead of leaving the channel); with the controls already hidden
     // this handler is disabled, so Back falls through to the shell, which exits the player. Also disabled
     // while an error/dialog is up (a dialog handles its own Back; an error should exit).
@@ -314,6 +335,9 @@ fun PlayerHud(
     var channelFlash by remember { mutableIntStateOf(0) }
     var showFlash by remember { mutableStateOf(false) }
     LaunchedEffect(channelFlash) { if (channelFlash > 0) { showFlash = true; delay(3000); showFlash = false } }
+    // A zap onto a programme that can be watched from the start says so on the banner; OK goes to the button.
+    val restartHint = isLive && showFlash && onWatchFromStart != null
+    val bannerGuide: (@Composable () -> Unit)? = if (!restartHint) zapGuide else { { zapGuide?.invoke(); RestartHint() } }
 
     // Engine-switch confirmation toast: a brief "Switched to MPV/ExoPlayer" at the bottom-center when the
     // user flips the engine via the HUD toggle. Mirrors the channel-flash pattern above.
@@ -456,14 +480,24 @@ fun PlayerHud(
     LaunchedEffect(controlsVisible, error, dialog, inert, showNextCard) {
         // Never steal focus while a dialog is open (its rows own it) or while a shell overlay is up
         // (inert — the overlay owns the D-pad); when either closes this re-runs and hands focus back.
-        if (dialog != HudDialog.NONE || inert) return@LaunchedEffect
+        if (dialog != HudDialog.NONE || inert) { if (dialog != HudDialog.NONE) menuWasOpen = true; return@LaunchedEffect }
+        val afterMenu = menuWasOpen
+        menuWasOpen = false
         // The next-episode countdown card owns focus while it's up so Play now / Cancel are reachable.
         if (showNextCard) { runCatching { nextFocus.requestFocus() }; return@LaunchedEffect }
         if (controlsVisible) {
             val toSeek = focusSeekOnShow
+            val toFromStart = focusFromStartOnShow
             focusSeekOnShow = false
+            focusFromStartOnShow = false
+            if (keepsFocusAfterMenu(afterMenu, error != null, toSeek || toFromStart)) {
+                // The window refocuses the HUD a frame after the menu's own window goes.
+                withFrameNanos { }
+                if (hudHasFocus) return@LaunchedEffect
+            }
             when {
                 error != null -> runCatching { retryFocus.requestFocus() }
+                toFromStart -> runCatching { fromStartFocus.requestFocus() }.onFailure { runCatching { playFocus.requestFocus() } }
                 // Falls back to Play when no timeline is drawn after all (no duration yet, say).
                 toSeek -> runCatching { seekFocus.requestFocus() }.onFailure { runCatching { playFocus.requestFocus() } }
                 else -> runCatching { playFocus.requestFocus() }
@@ -488,7 +522,9 @@ fun PlayerHud(
     }
     Box(
         modifier = modifier.fillMaxSize()
+            .onFocusChanged { hudHasFocus = it.hasFocus }
             .onPreviewKeyEvent { e ->
+            lastKeyAt[0] = android.os.SystemClock.elapsedRealtime()
             // ---- Direct-tune digit capture (before the existing KeyDown guard) ----
             // Number keys are consumed globally here, HUD visible or not: on a TV remote a digit press
             // during live playback can only mean "tune to this channel", and swallowing both KeyDown and
@@ -640,6 +676,11 @@ fun PlayerHud(
                     e.key.horizontalDirection(layoutDirection) == HorizontalDirection.END -> { onOpenHistoryList(); true }
                 onToastOk != null && !controlsVisible &&
                     (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter) -> { onToastOk(); true }
+                // The zap banner says the programme can be watched from the start: OK lands on that button.
+                restartHint && !controlsVisible &&
+                    (e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter) -> {
+                    focusFromStartOnShow = true; controlsVisible = true; true
+                }
                 controlsVisible -> { wakeTick++; false }
                 else -> false
             }
@@ -675,9 +716,9 @@ fun PlayerHud(
                 // mpv paths publish their metadata after an async resolve, which would show the old channel.
                 val named = tuned ?: zapChannel
                 if (named != null) {
-                    ChannelOsdCard(title = named.name, subtitle = named.number?.let { stringResource(R.string.player_channel_number, it) }, logoUrl = named.logoUrl, guide = zapGuide)
+                    ChannelOsdCard(title = named.name, subtitle = named.number?.let { stringResource(R.string.player_channel_number, it) }, logoUrl = named.logoUrl, guide = bannerGuide)
                 } else {
-                    ChannelCard(player, guide = zapGuide)
+                    ChannelCard(player, guide = bannerGuide)
                 }
             }
             when (val osd = tuneOsd) {
@@ -728,7 +769,14 @@ fun PlayerHud(
                 // Hidden behind an error overlay along with the rest of the chrome: a clock ticking
                 // over a failure message just draws the eye to the wrong thing.
                 centre = if (error == null) {
-                    { PlayerClock(watchingMs = watchingWallMs?.invoke()) }
+                    {
+                        // Films and episodes: "Ends 22:47" beside the time (not on live, not on an archive).
+                        val endsAt = remember(isLive, duration, speed, watchingWallMs) {
+                            if (isLive || watchingWallMs != null || duration <= 0) null
+                            else ({ vodEndsAt(position.value, duration, speed, System.currentTimeMillis()) })
+                        }
+                        PlayerClock(watchingMs = watchingWallMs?.invoke(), endsAtMs = endsAt)
+                    }
                 } else null,
             )
 
@@ -753,6 +801,7 @@ fun PlayerHud(
                     onPreviousChannel = onPreviousChannel,
                     onOtherChannels = onOtherChannels, otherChannelsCount = otherChannelsCount,
                     onWatchFromStart = onWatchFromStart,
+                    fromStartFocus = fromStartFocus,
                     hasSources = sources != null,
                     compatMode = compatMode, onToggleCompatMode = toggleCompat,
                     vodOnExo = vodOnExo, onToggleVodEngine = toggleVod,
@@ -823,6 +872,15 @@ fun PlayerHud(
 
         // Status overlay (always shown).
         when {
+            // B30: a channel down at the provider gets a calm sign and MinTV keeps trying by itself, instead
+            // of an error that waits for Retry (see PatientRetry).
+            patient.wait != null && !isPlaying && (error == null || PatientRetry.keepsTrying(error, isLive)) ->
+                PatientSign(
+                    wait = patient.wait,
+                    onRetryNow = patient.retryNow,
+                    retryFocus = retryFocus,
+                    modifier = Modifier.align(Alignment.Center),
+                )
             error != null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(stringResource(R.string.player_playback_error), style = tv.own.owntv.ui.theme.stageText(40, 600), color = Color.White)
                 Spacer(Modifier.height(8.dp))
@@ -902,6 +960,10 @@ fun PlayerHud(
                         )
                     }
                 }
+                if (providerBackOff == null) stallCause?.let { cause ->
+                    Spacer(Modifier.height(10.dp))
+                    StallCauseLine(cause, Modifier.fillMaxWidth(0.6f))
+                }
                 providerBackOff?.let { wait ->
                     Spacer(Modifier.height(14.dp))
                     Text(
@@ -939,8 +1001,17 @@ fun PlayerHud(
                     audioTracks = player.audioTracks()
                 }
             }
+            // Settings → Volume levelling, the same stored switch. It stops passthrough while on (a processor
+            // cannot touch an encoded stream), so with passthrough set the row says so.
+            val audioSettings: tv.own.owntv.core.settings.SettingsRepository = org.koin.compose.koinInject()
+            val levelling by audioSettings.volumeLevelling.collectAsStateWithLifecycle(false)
+            val passthrough by audioSettings.audioPassthrough.collectAsStateWithLifecycle(false)
+            val audioScope = androidx.compose.runtime.rememberCoroutineScope()
             TrackDialog(
                 stringResource(R.string.player_audio_track), audioTracks,
+                levelling = levelling,
+                onToggleLevelling = { audioScope.launch { audioSettings.setVolumeLevelling(!levelling) } },
+                levellingNote = if (passthrough) stringResource(R.string.mintv_levelling_passthrough_note) else null,
                 onSelect = { player.selectAudio(it.mpvId); dialog = HudDialog.NONE }, onOff = null,
                 onDismiss = { dialog = HudDialog.NONE },
                 // A/V-sync nudge wherever the engine can actually shift audio: mpv, VOD *and* live (a live
@@ -1020,3 +1091,11 @@ fun PlayerHud(
         HudDialog.NONE -> Unit
     }
 }
+
+/**
+ * Whether the HUD leaves focus where it is when it comes back from a menu: the button that opened the
+ * menu still has it, so it is not moved to Play. Not when an error asks for Retry, or when a key asked
+ * for a particular control.
+ */
+internal fun keepsFocusAfterMenu(afterMenu: Boolean, error: Boolean, targeted: Boolean): Boolean =
+    afterMenu && !error && !targeted

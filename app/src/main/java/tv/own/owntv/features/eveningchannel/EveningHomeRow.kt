@@ -74,7 +74,7 @@ internal fun eveningHomeTiles(channels: List<EveningChannel>, atMs: Long): List<
 internal fun eveningHomeSectionIndex(otherSections: List<Int>, shown: Boolean): Int =
     if (shown) (otherSections.maxOrNull() ?: 0) + 1 else -1
 
-private const val HOME_TILE_HEIGHT = 150
+private const val HOME_TILE_HEIGHT = 112 // Home fits on one screen (owner, 2026-12-22)
 
 /**
  * The row itself. [entry] goes on the tile Home's D-pad navigation enters (the last focused, else the
