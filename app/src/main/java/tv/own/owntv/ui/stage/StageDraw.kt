@@ -125,6 +125,9 @@ fun Modifier.stageBackground(accent: Color): Modifier {
         bg.showsPicture -> if (bg.accentLight) drawBehindLights { w, h ->
             light(accent, 0.22f, Offset(w * 0.08f, h * 0.04f), 900.mpx.toPx(), 620.mpx.toPx(), 0.62f)
         } else this
+        // One flat navy page (owner's choice, 2026-12-21): no soft lights, which on a TV read as a blue haze.
+        tv.own.owntv.ui.theme.SolidPage.ENABLED && !isLight -> this
+            .drawBehind { drawRect(tv.own.owntv.ui.theme.StageSurfaces.Background) }
         bg.style == BackgroundStyle.PLAIN -> this
             .drawBehind { drawRect(if (isLight) Color(0xFFF4F7F5) else Color(0xFF070B0A)) }
             .then(if (bg.accentLight) Modifier.drawBehindLights { _, _ ->

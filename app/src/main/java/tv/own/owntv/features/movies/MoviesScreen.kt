@@ -227,6 +227,14 @@ fun MoviesScreen(
             vm.consumeDetailsRequest()
         }
     }
+    // OK on a film in Search opens its page (plot, series), not only the list it is in.
+    val searchOpened by vm.searchOpened.collectAsStateWithLifecycle()
+    LaunchedEffect(searchOpened) {
+        searchOpened?.let { id ->
+            requestedCatalog.getById(id)?.let { movie -> vm.onMovieFocused(movie); contextMovieId = movie.id; detailsMovie = movie }
+            vm.consumeOpenFromSearch()
+        }
+    }
     var contextMovieIndex by remember { mutableStateOf(-1) }
     val contextFocus = remember { FocusRequester() }
     val selectedProgress by vm.selectedProgress.collectAsStateWithLifecycle()
@@ -274,8 +282,11 @@ fun MoviesScreen(
     // Cinematic is the browse section's; More → Favourites / History pin the plain Separate list.
     var completeLibrary by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val discoveryReveal by vm.reveal.collectAsStateWithLifecycle()
-    LaunchedEffect(discoveryReveal) { if (discoveryReveal != null) completeLibrary = true }
-    androidx.activity.compose.BackHandler(enabled = completeLibrary && lockedKey == null) { completeLibrary = false }
+    // Search's "Go to movie" opens the complete library; Back from there is the shell's (back to Search),
+    // not this page's own "back to the landing page".
+    var libraryFromSearch by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(discoveryReveal) { if (discoveryReveal != null) { completeLibrary = true; libraryFromSearch = true } }
+    androidx.activity.compose.BackHandler(enabled = completeLibrary && lockedKey == null && !libraryFromSearch) { completeLibrary = false }
     val cinematic = vodLayout == SettingsRepository.VodLayout.CINEMATIC && lockedKey == null
     val cinematicDetailsPct by settingsVm.cinematicDetailsHeight(PanelSection.MOVIES).collectAsStateWithLifecycle()
     // Cinematic is grid-only: the List rows have nowhere to put a full-bleed backdrop. The stored
@@ -363,11 +374,15 @@ fun MoviesScreen(
         if (selectedKey != r.key) return@LaunchedEffect
         if (rememberMovies) perCategoryMovieIds[selectedKey] = r.id
         var found = false
+        var placeholder = false
         for (attempt in 0 until 50) {
+            // The page that opened this went away under focus: hold it on the list's first title while the
+            // movie itself is looked for, so Back still means "back to Search" and not the top row.
+            if (!placeholder && !gridPaneFocused && movies.itemCount > 0) placeholder = runCatching { firstItemFocus.requestFocus() }.getOrDefault(false)
             if (movies.itemCount > 0) {
                 val idx = movies.itemSnapshotList.indexOfFirst { it?.id == r.id }
                 if (idx >= 0) {
-                    if (!gridPaneFocused) scrollToIndex(idx)
+                    if (!gridPaneFocused || placeholder) scrollToIndex(idx)
                     withFrameNanos { }
                     if (runCatching { selFocus.requestFocus() }.getOrDefault(false)) found = true
                     if (found && attempt >= 8) break
@@ -615,8 +630,8 @@ fun MoviesScreen(
                 onContinue = { item -> scope.launch { if (vm.playByIdAsync(item.sourceItemId, item.positionMs)) goFullscreen() } },
                 onSelect = { card -> scope.launch { catalog.getById(card.id)?.let { movie ->
                     vm.onMovieFocused(movie); contextMovieId = movie.id; detailsMovie = movie
-                } } }, onLibrary = { vm.select(LiveKey.All); completeLibrary = true }, restoreFocus = restoreFocus || (detailsMovie == null && contextMovieId != null),
-                onRestored = onRestored, onEntryHook = onEntryHook, modifier = Modifier, onFolder = { folder -> vm.select(LiveKey.Folder(folder.id)); completeLibrary = true },
+                } } }, onLibrary = { vm.select(LiveKey.All); completeLibrary = true; libraryFromSearch = false }, restoreFocus = restoreFocus || (detailsMovie == null && contextMovieId != null),
+                onRestored = onRestored, onEntryHook = onEntryHook, modifier = Modifier, onFolder = { folder -> vm.select(LiveKey.Folder(folder.id)); completeLibrary = true; libraryFromSearch = false },
                 onPlay = { card -> scope.launch { if (vm.playByIdAsync(card.id)) goFullscreen() } })
         } else if (cinematic) {
             val requestedHero = if (panelShares != null) maxHeight * (cinematicDetailsPct / 100f) else 240.mpx

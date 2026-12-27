@@ -92,6 +92,28 @@ internal object ReserveStream {
 
     fun advance(session: Session, to: Long) = session.copy(tried = session.tried + to, hops = session.hops + 1)
 
+    /** A switch [step] decided on: the session after it, and the version to tune. */
+    data class Step(val session: Session, val target: Long)
+
+    /**
+     * One switch away from [playingId], as [ReserveStreamSwitcher] does it: the running session when it
+     * owns the channel playing (else a new one from it), the next untried version of [versions] (ids in the
+     * order to try, [held] first), and the session advanced past it. Null when nothing is left to try.
+     */
+    fun step(current: Session?, playingId: Long, versions: List<Long>, held: (originId: Long) -> Long?): Step? {
+        val run = ongoing(current, playingId) ?: start(playingId)
+        val target = next(run, versions, held(run.originId), playingId) ?: return null
+        return Step(advance(run, target), target)
+    }
+
+    /** The session still running for [playingId], or null when the user picked a channel it did not switch to. */
+    fun ongoing(current: Session?, playingId: Long?): Session? =
+        current?.takeIf { playingId != null && it.owns(playingId) }
+
+    /** The reserve to remember for next time once [playingId] has played [HELD_MS] without error, if it is one. */
+    fun heldReserve(current: Session?, playingId: Long?, failed: Boolean): Long? =
+        playingId?.takeIf { current != null && !failed && it != current.originId }
+
     private const val QA_FLAVOR = "qa"
 }
 

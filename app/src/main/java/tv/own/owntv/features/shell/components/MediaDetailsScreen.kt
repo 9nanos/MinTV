@@ -114,6 +114,7 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
     val scope = rememberCoroutineScope()
     val partFocus = remember { FocusRequester() }
     var pageFocused by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var playFocused by remember { androidx.compose.runtime.mutableStateOf(false) }
     val openable = onOpenPart != null && details.series?.parts?.any { it.movieId != null } == true
     // Filmserier: where the series grid sits on screen; once it is in view, ▼ steps into its posters.
     var gridTop by remember { androidx.compose.runtime.mutableStateOf(Float.MAX_VALUE) }
@@ -143,12 +144,22 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
         }
     }
     val page = stageTone(tv.own.owntv.ui.theme.StageSurfaces.Background, LocalStagePalette.current.page) // Min TV dark + upstream light theme
+    // No film data (no backdrop, plot, series, similar or cast): Play sits right under the title,
+    // not at the foot of an empty page.
+    val sparse = mediaDetailsSparse(details)
     tv.own.owntv.ui.components.OwnTVPopup(onDismissRequest = onExit, stageLayout = true, stageScaled = false) {
         // Keyed on the title: opening another film of the series in this same window starts it over —
         // back at the top with Play focused — instead of leaving focus on a poster that just went away.
         LaunchedEffect(details.title) {
             scroll.scrollTo(0)
-            kotlinx.coroutines.delay(60); runCatching { (if (onPlay != null) playFocus else focus).requestFocus() }
+            // The window may not take focus on its first frames, and the default then lands on Back (seen
+            // on a TV, beta 5): ask again until Play (or the page) really holds it, for at most a second.
+            val target = if (onPlay != null) playFocus else focus
+            for (attempt in 0 until 20) {
+                kotlinx.coroutines.delay(if (attempt == 0) 60L else 50L)
+                runCatching { target.requestFocus() }
+                if (if (onPlay != null) playFocused else pageFocused) break
+            }
         }
         Box(modifier.fillMaxSize().background(page).trapAllFocusExit()) {
             if (!details.backdropUrl.isNullOrBlank()) {
@@ -162,14 +173,18 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).gradientWash(vertical = true, 0.2f to Color.Transparent, 0.8f to page))
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).gradientWash(vertical = false, 0f to page.copy(alpha = 0.85f), 0.6f to Color.Transparent))
             Column(
-                Modifier.fillMaxSize().focusRequester(focus).onFocusChanged { pageFocused = it.isFocused }.onKeyEvent(onKey).focusable().verticalScroll(scroll)
+                // A sparse page with Play has nothing to scroll: Play and Back are the only focus targets (not
+                // nested in a focusable page, which kept Play from taking the first focus).
+                (if (sparse && onPlay != null) Modifier.fillMaxSize()
+                else Modifier.fillMaxSize().focusRequester(focus).onFocusChanged { pageFocused = it.isFocused }.onKeyEvent(onKey).focusable().verticalScroll(scroll))
                     .padding(start = 120.mpx, end = 120.mpx, top = if (details.backdropUrl.isNullOrBlank()) 64.mpx else 200.mpx, bottom = if (onPlay != null) 160.mpx else 80.mpx),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(36.mpx), verticalAlignment = Alignment.Bottom) {
                     if (!details.posterUrl.isNullOrBlank()) {
                         AsyncImage(
                             model = details.posterUrl, contentDescription = null, contentScale = ContentScale.Crop,
-                            modifier = Modifier.width(220.mpx).aspectRatio(2f / 3f).clip(RoundedCornerShape(20.mpx)),
+                            // Without a backdrop the poster is the page's picture: larger, so the page is not empty.
+                            modifier = Modifier.width(if (details.backdropUrl.isNullOrBlank()) 300.mpx else 220.mpx).aspectRatio(2f / 3f).clip(RoundedCornerShape(20.mpx)),
                         )
                     }
                     Column(Modifier.weight(1f)) {
@@ -186,6 +201,11 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                                 details.genres.forEach { tv.own.owntv.ui.stage.StageTag(it) }
                             }
                         }
+                    }
+                }
+                if (sparse) onPlay?.let { play ->
+                    Row(Modifier.padding(top = 48.mpx).onKeyEvent(onKey), horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
+                        DetailsActions(playLabel, play, playFocus, onExit) { playFocused = it }
                     }
                 }
                 if (!details.plot.isNullOrBlank()) {
@@ -209,19 +229,31 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                     DetailsLabel(stringResource(R.string.content_media_cast))
                     CastGrid(details.cast)
                 }
-                Text(stringResource(R.string.content_media_press_back), style = stageText(16, 600), color = StageColors.Dim, modifier = Modifier.padding(top = 40.mpx))
+                // The Back button says it already; the hint is only for the read-only page.
+                if (onPlay == null) Text(stringResource(R.string.content_media_press_back), style = stageText(18, 600), color = StageColors.Dim, modifier = Modifier.padding(top = 40.mpx))
             }
-            onPlay?.let { play ->
+            if (!sparse) onPlay?.let { play ->
                 Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(page)
                     .padding(start = 120.mpx, end = 120.mpx, top = 18.mpx, bottom = 28.mpx)
                     .onKeyEvent(onKey), horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
-                    tv.own.owntv.ui.stage.StageTool(playLabel ?: stringResource(R.string.content_play),
-                        boxed = true, modifier = Modifier.focusRequester(playFocus).testTag("details-play"), onClick = play)
-                    tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_back), boxed = true, onClick = onExit)
+                    DetailsActions(playLabel, play, playFocus, onExit) { playFocused = it }
                 }
             }
         }
     }
+}
+
+/** True when the page has nothing below the title: no backdrop, plot, film series, similar films or cast. */
+internal fun mediaDetailsSparse(details: MediaDetailsUi): Boolean =
+    details.backdropUrl.isNullOrBlank() && details.plot.isNullOrBlank() && (details.series?.parts?.size ?: 0) < 2 &&
+        details.similar.size < 2 && details.cast.isEmpty()
+
+/** Play and Back, boxed; Play takes [playFocus]. */
+@Composable
+private fun DetailsActions(playLabel: String?, onPlay: () -> Unit, playFocus: FocusRequester, onExit: () -> Unit, onPlayFocus: (Boolean) -> Unit) {
+    tv.own.owntv.ui.stage.StageTool(playLabel ?: stringResource(R.string.content_play),
+        boxed = true, modifier = Modifier.focusRequester(playFocus).onFocusChanged { onPlayFocus(it.isFocused) }.testTag("details-play"), onClick = onPlay)
+    tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_back), boxed = true, onClick = onExit)
 }
 
 /** A section label on the details page ("OVERVIEW", "CAST"): 15/800 caps, dim. */
