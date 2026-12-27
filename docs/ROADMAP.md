@@ -294,7 +294,7 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   förhandsvisningen `SettingsLivePreview`), `MorePages.kt` och `DownloadsScreen.kt` lyfts till minst 18
   (etiketter, rubriker, statusrader) och hjälptexter till 20 (radavstånd 27 → 30). Listetikettens höjd 26 → 30
   (används även i Inspelningar). Rör inte Hem, Film/Serier, Sport eller guiden (designtrådens kommande PR).
-- [ ] **E12c (P2)** Resten av texten under 18 px: Sport (ligor, kalender, tabell, match), guidens tider
+- [x] **E12c (P2)** Resten av texten under 18 px: Sport (ligor, kalender, tabell, match), guidens tider
   (`GuideStage`, `GuideCore`), delade Stage-komponenter (`StageComponents`, `StagePopup`, `StageControls`),
   spelarens HUD, uppdateringsdialogen, synkchipet, Live-scenen och installationsguiden. Samordna Sport och
   guiden med designtråden; kolla fasta höjder skärm för skärm. Del 1 (2026-12-27): uppdateringsdialogen,
