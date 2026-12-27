@@ -70,7 +70,9 @@ internal class MinTvSportRows(
                 val target = played
                 val back = away
                 played = null; away = false
-                if (back && target != null && target != key && runCatching { playedFocus.requestFocus() }.getOrDefault(false)) return@onFocusChanged
+                val moved = back && target != null && target != key && runCatching { playedFocus.requestFocus() }.getOrDefault(false)
+                note("focus $key played=$target away=$back moved=$moved")
+                if (moved) return@onFocusChanged
                 lastFocused = key; if (key.startsWith(LIVE)) lastLive = key else lastTeam = key
             }
 
@@ -94,7 +96,7 @@ internal class MinTvSportRows(
                         // Redesign: the TV tab's channel card (two-line title, "no guide" said honestly), five to a row.
                         tv.own.owntv.features.live.SwedishChannelCard(channel.name, tv.own.owntv.features.live.ChannelQuality.UNKNOWN,
                             info?.let { it.copy(logo = it.logo ?: channel.displayLogoUrl) } ?: tv.own.owntv.features.live.SwedishRowInfo(channel.displayLogoUrl, null, null), guide.at,
-                            { played = LIVE + channel.id; onPlay(channel, channels) },
+                            { played = LIVE + channel.id; note("play $played"); onPlay(channel, channels) },
                             Modifier.card(LIVE + channel.id, entry).then(if (LIVE + channel.id == liveKey) Modifier.focusRequester(restore) else Modifier)
                                 .width(SPORT_CARD_WIDTH.mpx).testTag("sport-live-${channel.id}"))
                     }
@@ -130,7 +132,7 @@ internal class MinTvSportRows(
                     itemsIndexed(games, key = { i, b -> "${b.teamId}:${b.startMs}:$i" }) { i, b ->
                         val channel = b.channels.first()
                         // The click reads the clock itself: [now] is refreshed only every few minutes.
-                        HomeSurface({ if (b.okReminds(clock())) onRemind(b) else { played = "team:$i"; onPlay(channel, b.channels) } },
+                        HomeSurface({ if (b.okReminds(clock())) onRemind(b) else { played = "team:$i"; note("play $played"); onPlay(channel, b.channels) } },
                             Modifier.card("team:$i", entry).then(if ("team:$i" == teamKey) Modifier.focusRequester(restore) else Modifier)
                                 .width(440.mpx).heightIn(min = 150.mpx).testTag("sport-teamtv-$i")) {
                             val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
@@ -167,7 +169,10 @@ internal class MinTvSportRows(
         /** The page went inactive (the player opened) after [played] was set: the next focus is the way back. */
         private var away = false
         /** Called when the page stops being shown. */
-        fun leftPage() { away = played != null }
+        fun leftPage() { away = played != null; note("left played=$played") }
+        /** The last focus decisions, for the remote journey's failure report (no names or ids beyond row keys). */
+        val trail = java.util.concurrent.ConcurrentLinkedDeque<String>()
+        fun note(line: String) { trail.addLast(line); while (trail.size > 20) trail.pollFirst() }
         /** On the [played] card while there is one. */
         private val playedFocus = FocusRequester()
         /** Survives the Sport page leaving composition while a channel plays. */

@@ -1932,7 +1932,8 @@ class ProductionStartupTest {
                 }
                 runCatching { compose.waitUntil(5_000) { focusedTag() == game } }
             }
-            if (focusedTag() != game) fail("Tillbaka från spelaren landar inte på matchkortet")
+            if (focusedTag() != game) fail("Tillbaka från spelaren landar inte på matchkortet\nRADERNAS FOKUS:\n" +
+                tv.own.owntv.features.home.MinTvSportRows.trail.joinToString("\n"))
 
             // 3. ▲ to the sports channel row and ▼ back onto the game; Back reaches the tab.
             press(KeyEvent.KEYCODE_DPAD_UP)
