@@ -208,7 +208,7 @@ fun AudioNowPlayingBar(
                 Box(Modifier.size(22.mpx), contentAlignment = Alignment.Center) {
                     Equalizer(playing = isPlaying, color = accent.accent, modifier = Modifier.size(18.mpx, 15.mpx))
                 }
-                Text(stringResource(R.string.shell_now_playing), style = stageText(15, 700), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.shell_now_playing), style = stageText(18, 700), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(meta.title ?: "", style = stageText(18, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         } else {
@@ -261,7 +261,7 @@ fun AudioNowPlayingBar(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.mpx)) {
                         if (isLive) {
                             meta.localizedSubtitle()?.let { station ->
-                                Text(station, style = stageText(15, 600), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                Text(station, style = stageText(18, 600), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                                 StationDot(StageColors.Muted.copy(alpha = 0.5f))
                             }
                             LiveRow()
@@ -333,7 +333,7 @@ fun AudioNowPlayingBar(
 private fun TimeLabel(position: () -> Long, duration: Long) {
     Text(
         stringResource(R.string.player_time_progress, fmtTime(position()), fmtTime(duration)),
-        style = stageText(15, 600).copy(fontFeatureSettings = "tnum"),
+        style = stageText(18, 600).copy(fontFeatureSettings = "tnum"),
         color = StageColors.Muted,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -359,7 +359,7 @@ private fun LiveRow() {
                 drawCircle(red)
             },
         )
-        Text(stringResource(R.string.player_live), style = stageText(15, 800), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.player_live), style = stageText(18, 800), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

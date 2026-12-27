@@ -1144,6 +1144,23 @@ class LiveViewModel(
 
     fun revealDone() { _reveal.value = null }
 
+    private val _gridReveal = MutableStateFlow<ChannelEntity?>(null)
+    /** A channel the TV tab's channel grid shows and focuses ("21:00 on SVT2", Search's "Go to channel"). */
+    val gridReveal: StateFlow<ChannelEntity?> = _gridReveal.asStateFlow()
+
+    /**
+     * Open [channel] on the TV tab's channel grid: it becomes the preview and the grid focuses its card.
+     * A channel the grid does not list goes on to [revealChannel], the full library's list.
+     */
+    fun revealInGrid(channel: ChannelEntity) {
+        _search.value = ""
+        _previewArmed.value = true
+        browseTo(channel)
+        _gridReveal.value = channel
+    }
+
+    fun gridRevealDone() { _gridReveal.value = null }
+
     /** The rail entry [channel] lives in: its own category, or the landing list when that category is
      *  not in the rail — never a hidden All, which would only be moved off again a moment later. */
     suspend fun railKeyOf(channel: ChannelEntity): LiveKey {
@@ -2156,7 +2173,7 @@ class LiveViewModel(
             if (ctx.value != owner || settings.activeProfileIdNow() != owner.profileId || homeChannel(channel.id, owner.profileId) == null) return@launch
             val pid = owner.profileId
             // Entry diagnostics deliberately omit profile and provider identifiers.
-            runCatching {
+            tv.own.owntv.core.coroutines.runCatchingCancellable {
                 historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.LIVE, itemId = channel.id))
             }.onFailure { t ->
                 Log.w(TAG, "Live history write failed")
@@ -2236,7 +2253,7 @@ class LiveViewModel(
         val key = (custom.value.epgMatchResolver.epgIdFor(ch) ?: ch.epgChannelId)
             ?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return false
         val span = tv.own.owntv.features.epg.archivePageSpan(ch, System.currentTimeMillis())
-        return runCatching { epgDao.hasProgrammesBetween(key, span.first, span.last) }.getOrDefault(false)
+        return tv.own.owntv.core.coroutines.runCatchingCancellable { epgDao.hasProgrammesBetween(key, span.first, span.last) }.getOrDefault(false)
     }
 
     /** Start of the archive programme on screen, so the Archive page can open on it; null while live. */

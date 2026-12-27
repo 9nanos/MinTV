@@ -1,5 +1,7 @@
 package tv.own.owntv.home
 
+import androidx.room.execSQL
+import androidx.room.useWriterConnection
 import android.content.Context
 import android.content.Intent
 import android.view.KeyEvent
@@ -147,6 +149,133 @@ class ProductionStartupTest {
                 positionMs = (18 + index) * 60_000L, durationMs = 48 * 60_000L, updatedAt = now - 3_600_000 - index))
         // Keep the fixture's recent-TV baseline even when refreshed hours after initial seeding.
         db.historyDao().record(WatchHistoryEntity(profileId = 7, mediaType = MediaType.LIVE, itemId = 101001))
+    }
+
+    /**
+     * Filmserier with TMDB refusing every call (beta 5: HTTP 403), by remote only. A local stand-in answers
+     * 403 to all metadata calls. "bond" must still find the series: the films named "James Bond <title>"
+     * and the films whose names never say Bond, by title and year. OK on a film opens its page with Play
+     * focused and the series row listing the other films. Each step leaves a screenshot (bond-N-*.png).
+     */
+    @Test fun remoteOnlyBondSearchWithoutTmdbOpensFilmAndSeries(): Unit = runBlocking {
+        assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
+        val films = listOf(
+            MovieEntity(id = 5101, sourceId = 101, name = "James Bond A View To A Kill [Multi-Subs] [1985]", year = 1985, rating = 6.2, streamUrl = "http://127.0.0.1:9/movie/5101"),
+            MovieEntity(id = 5102, sourceId = 101, name = "James Bond Octopussy [Multi-Subs]", rating = 6.3, streamUrl = "http://127.0.0.1:9/movie/5102"),
+            MovieEntity(id = 5103, sourceId = 101, name = "James Bond Diamonds Are Forever [Multi-Subs] [1971]", year = 1971, streamUrl = "http://127.0.0.1:9/movie/5103"),
+            MovieEntity(id = 5104, sourceId = 101, name = "James Bond The Spy Who Loved Me [Multi-Subs] [1977]", year = 1977, streamUrl = "http://127.0.0.1:9/movie/5104"),
+            MovieEntity(id = 5105, sourceId = 101, name = "Tomorrow Never Dies [1997]", year = 1997, streamUrl = "http://127.0.0.1:9/movie/5105"),
+            MovieEntity(id = 5106, sourceId = 101, name = "Skyfall [EN]", year = 2012, streamUrl = "http://127.0.0.1:9/movie/5106"),
+            MovieEntity(id = 5107, sourceId = 101, name = "Skyfall Kitchen [2019]", year = 2019, streamUrl = "http://127.0.0.1:9/movie/5107"))
+        db.movieDao().insertAll(films)
+        // Every metadata call is refused, as the signed beta's service refuses it.
+        val refused = java.util.concurrent.atomic.AtomicInteger()
+        val server = java.net.ServerSocket(0, 16, java.net.InetAddress.getByName("127.0.0.1"))
+        val serving = Thread {
+            while (!server.isClosed) {
+                val socket = runCatching { server.accept() }.getOrNull() ?: break
+                runCatching {
+                    socket.use { s ->
+                        val reader = s.getInputStream().bufferedReader()
+                        while (reader.readLine()?.isNotEmpty() == true) Unit
+                        val body = """{"error":"forbidden"}"""
+                        s.getOutputStream().write(("HTTP/1.1 403 Forbidden\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\n" +
+                            "Connection: close\r\n\r\n$body").toByteArray())
+                        refused.incrementAndGet()
+                    }
+                }
+            }
+        }.apply { isDaemon = true; start() }
+        settings.setMetadataMode(tv.own.owntv.core.metadata.MetadataMode.PROVIDER_PLUS_TMDB)
+        settings.setMetadataServerUrl("http://127.0.0.1:${server.localPort}")
+        val shots = File(app.getExternalFilesDir(null), "startup-screenshots").apply { mkdirs() }
+        fun shot(name: String) {
+            compose.waitForIdle()
+            val bitmap = instrumentation.uiAutomation.takeScreenshot() ?: return
+            File(shots, "bond-$name.png").outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            bitmap.recycle()
+        }
+        try {
+            val intent = app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!
+            ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+                compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+                compose.waitUntil(30_000) { runCatching { compose.onNodeWithTag("top-HOME").assertIsFocused(); true }.getOrDefault(false) }
+                val trace = StringBuilder()
+                fun focused() = compose.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false)
+                // The film page is a window of its own: every focused node's tags, nearest first.
+                fun focusedTags(): List<String> = focused().flatMap { n ->
+                    generateSequence(n) { it.parent }.mapNotNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) }.toList()
+                }
+                fun focusedTag(): String = focusedTags().firstOrNull() ?: "?"
+                fun has(text: String) = compose.onAllNodes(hasText(text, substring = true, ignoreCase = true))
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                fun fail(message: String): Nothing {
+                    shot("failed")
+                    throw AssertionError("$message\nFOKUS NU: ${focusedTags().take(4)}\nNEKADE ANROP: ${refused.get()}\nSPÅR:\n$trace")
+                }
+                fun press(code: Int) {
+                    compose.waitForIdle()
+                    instrumentation.sendKeyDownUpSync(code)
+                    compose.waitForIdle()
+                    runCatching { compose.waitUntil(3_000) { focused().isNotEmpty() } }
+                    trace.append("${KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")} → ${focusedTag()}\n")
+                    if (focused().isEmpty()) fail("Fokus tappades")
+                }
+
+                // 1. Search from the top row, "bond" typed as on the TV keyboard.
+                repeat(10) { if (focusedTag() != "header-search") press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+                if (focusedTag() != "header-search") fail("Sökknappen i toppraden nås inte med ▶")
+                press(KeyEvent.KEYCODE_DPAD_CENTER)
+                press(KeyEvent.KEYCODE_DPAD_DOWN)
+                if (focusedTag() != "search-field") fail("▼ från Sök når inte sökfältet")
+                val field = compose.onNode(hasSetTextAction() and (hasTestTag("search-field") or hasAnyAncestor(hasTestTag("search-field"))))
+                field.performTextInput("bond")
+
+                // 2. The series: the four "James Bond …" films and the two that never say Bond, not the namesake.
+                runCatching { compose.waitUntil(15_000) { exists("search-row-m5105") && exists("search-row-m5106") } }
+                    .onFailure { fail("Sök på \"bond\" visar inte filmerna utan Bond i namnet (Tomorrow Never Dies, Skyfall)") }
+                for (id in listOf(5101, 5102, 5103, 5104)) if (!exists("search-row-m$id")) fail("Sök på \"bond\" saknar film $id")
+                if (exists("search-row-m5107")) fail("Sök på \"bond\" tog med en annan film som heter nästan likadant (Skyfall Kitchen 2019)")
+                if (!has("James Bond")) fail("Sök visar inte filmseriens namn")
+                shot("1-sok")
+                field.performImeAction()
+                runCatching { compose.waitUntil(3_000) { focusedTag().startsWith("search-row-m") } }
+                if (!focusedTag().startsWith("search-row-m")) fail("Sök på tangentbordet flyttar inte fokus till svaren")
+                repeat(12) { if (focusedTag() != "search-row-m5101") press(KeyEvent.KEYCODE_DPAD_DOWN) }
+                if (focusedTag() != "search-row-m5101") fail("A View To A Kill nås inte med ▼ bland svaren")
+                shot("2-vald-film")
+
+                // 3. OK opens the film's page, Play focused, the series row with the other films.
+                press(KeyEvent.KEYCODE_DPAD_CENTER)
+                runCatching { compose.waitUntil(15_000) { exists("details-play") } }.onFailure { fail("OK på filmen i Sök öppnade inte filmsidan") }
+                runCatching { compose.waitUntil(5_000) { "details-play" in focusedTags() } }
+                if ("details-play" !in focusedTags()) fail("Filmsidan öppnar inte med Spela upp markerad")
+                var seriesLabel = ""
+                scenario.onActivity { seriesLabel = it.getString(R.string.mintv_details_series, "James Bond") }
+                runCatching { compose.waitUntil(15_000) { has(seriesLabel) } }.onFailure { fail("Filmsidan visar ingen rad \"$seriesLabel\"") }
+                for (title in listOf("Octopussy", "Tomorrow Never Dies", "Skyfall", "Diamonds Are Forever"))
+                    if (!has(title)) fail("Serieraden saknar $title")
+                shot("3-filmsida")
+                press(KeyEvent.KEYCODE_DPAD_DOWN)
+                shot("4-serierad")
+
+                // 4. Back closes the page; the film is still where Search put it.
+                var backs = 0
+                while (exists("details-play") && backs < 2) { press(KeyEvent.KEYCODE_BACK); backs++ }
+                if (exists("details-play")) fail("Tillbaka stänger inte filmsidan")
+                shot("5-tillbaka")
+                instrumentation.sendStatus(0, android.os.Bundle().apply {
+                    putString("stream", "\nFJÄRRKONTROLLSPÅR (Bond utan TMDB, ${refused.get()} nekade anrop)\n$trace")
+                })
+            }
+        } finally {
+            settings.setMetadataServerUrl("")
+            server.close()
+            serving.join(2_000)
+            db.useWriterConnection { it.execSQL("DELETE FROM movies WHERE id IN (${films.joinToString(",") { film -> film.id.toString() }})") }
+        }
     }
 
     @Test fun liveEntryMatrixKeepsRealDecoderAliveAcrossFullscreenDisposal(): Unit = runBlocking {
@@ -1064,6 +1193,238 @@ class ProductionStartupTest {
                 await("▼ tillbaka till $row") { focusedRow() == row }
             }
             val status = android.os.Bundle().apply { putString("stream", "\nGUIDE TILLBAKA\n$trace") }
+            instrumentation.sendStatus(0, status)
+        }
+    }
+
+    /**
+     * F10 by remote only: a followed show that is in tonight's guide gets "21:00 på SVT2" and "Påminn mig" on
+     * its page. Both are reached with ◀▶ from wherever the page puts focus, OK on the reminder keeps focus
+     * there, Back returns to the card that opened the page, and the airing button leads to the TV tab.
+     * Buttons are found by their tags and focus by stepping, never by position, so a new layout keeps the test.
+     * Runs last in the production script: it adds a favourite and a guide row the other cases do not expect.
+     */
+    @Test fun remoteOnlySeriesPageReachesTonightsAiring(): Unit = runBlocking {
+        assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
+        val now = System.currentTimeMillis()
+        db.favoriteDao().add(FavoriteEntity(profileId = 7, mediaType = MediaType.SERIES, itemId = 6001))
+        // Only a favourite: a started show is left out of "On TV tonight" and Mine, so its only card would be
+        // Continue watching.
+        db.progressDao().clear(7, MediaType.EPISODE, 6002)
+        // After "Syntetiskt nästa program 2" on the same channel; the fixture's +60 min offset makes it later still.
+        db.epgDao().upsertProgrammes(listOf(EpgProgrammeEntity(sourceId = 101, epgChannelId = "missing-guide-2",
+            startMs = now + 45 * 60_000, stopMs = now + 105 * 60_000, title = "Syntetisk serie")))
+        val intent = app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!
+        ActivityScenario.launch<MainActivity>(intent).use { _ ->
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            compose.waitUntil(30_000) { runCatching { compose.onNodeWithTag("top-HOME").assertIsFocused(); true }.getOrDefault(false) }
+            val trace = StringBuilder()
+            val tabs = listOf("HOME", "TV", "SPORT", "MOVIES", "SERIES", "PROFILE")
+            fun focused() = compose.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false)
+            fun focusedTag(): String {
+                var node = focused().singleOrNull()
+                while (node != null) {
+                    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.let { return it }
+                    node = node.parent
+                }
+                return "?"
+            }
+            fun focusedText(): String = compose.onAllNodes(isFocused()).fetchSemanticsNodes(atLeastOneRootRequired = false)
+                .joinToString { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString().orEmpty() }
+            fun selectedTab(): String? = tabs.firstOrNull { tab ->
+                compose.onAllNodes(hasTestTag("top-$tab") and isSelected()).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            }
+            fun fail(message: String): Nothing =
+                throw AssertionError("$message\nFOKUS NU: ${focusedTag()} '${focusedText().take(40)}'\nSPÅR:\n$trace")
+            fun press(code: Int) {
+                compose.waitForIdle()
+                instrumentation.sendKeyDownUpSync(code)
+                compose.waitForIdle()
+                runCatching { compose.waitUntil(3_000) { focused().size == 1 } }
+                val name = KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")
+                trace.append("$name → ${focusedTag()} '${focusedText().take(40)}' [vald: ${selectedTab()}]\n")
+                if (focused().size != 1) fail("Fokus tappades efter $name")
+            }
+            fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            fun showCard() = focusedTag().startsWith("vod-") && !focusedTag().startsWith("vod-resume") && "Syntetisk serie" in focusedText()
+            /**
+             * Steps ▶ and then ◀ along the focused row until [tag] has focus; if it is not there, ▲ to the row
+             * above and again. The page may open on an episode, under its buttons.
+             */
+            fun stepTo(tag: String) {
+                repeat(4) {
+                    repeat(6) { if (focusedTag() == tag) return; press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+                    repeat(10) { if (focusedTag() == tag) return; press(KeyEvent.KEYCODE_DPAD_LEFT) }
+                    if (focusedTag() == tag) return
+                    press(KeyEvent.KEYCODE_DPAD_UP)
+                    if (selectedTab() != "SERIES" || focusedTag().startsWith("top-")) fail("▲ lämnade seriesidan innan $tag nåddes")
+                }
+                if (focusedTag() != tag) fail("$tag går inte att nå med ◀▶▲ från sidans första fokus")
+            }
+            fun openShow() {
+                press(KeyEvent.KEYCODE_DPAD_CENTER)
+                runCatching { compose.waitUntil(10_000) { exists("series-onair") } }
+                    .onFailure { fail("Seriesidan visar ingen tablåknapp fast serien går ikväll") }
+                compose.waitForIdle()
+                trace.append("seriesidan: ${focusedTag()} '${focusedText().take(40)}'\n")
+            }
+
+            // 1. Header to Serier, ▼ in, and ▼ until the show's own card (not Continue watching) has focus.
+            repeat(tabs.indexOf("SERIES")) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            if (focusedTag() != "top-SERIES") fail("Toppraden nådde inte Serier")
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            if (selectedTab() != "SERIES") fail("▼ öppnade inte Serier")
+            runCatching { compose.waitUntil(15_000) { compose.onAllNodes(hasText("Syntetisk serie", substring = true))
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).size >= 2 } }
+            repeat(5) { if (!showCard()) press(KeyEvent.KEYCODE_DPAD_DOWN) }
+            if (!showCard()) fail("Seriens kort i Serier nås inte med ▼")
+            val card = focusedTag()
+
+            // 2. The airing and its reminder are buttons on the page; OK on the reminder toggles it in place.
+            openShow()
+            stepTo("series-onair")
+            press(KeyEvent.KEYCODE_DPAD_RIGHT)
+            if (focusedTag() != "series-onair-remind") fail("▶ från tablåknappen når inte Påminn mig")
+            val before = focusedText()
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(5_000) { focusedText() != before } }
+            if (focusedTag() != "series-onair-remind" || focusedText() == before) fail("OK på Påminn mig ändrade inget eller tappade fokus")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(5_000) { focusedText() == before } }
+            if (focusedTag() != "series-onair-remind") fail("Andra OK på Påminn mig tappade fokus")
+
+            // 3. Back closes the page in one press, onto the card that opened it.
+            press(KeyEvent.KEYCODE_BACK)
+            runCatching { compose.waitUntil(3_000) { focusedTag() == card } }
+            if (focusedTag() != card || selectedTab() != "SERIES") fail("Tillbaka från seriesidan landar inte på kortet $card")
+
+            // 4. The airing button goes to the TV tab; Back from there reaches the tab row.
+            openShow()
+            stepTo("series-onair")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(5_000) { selectedTab() == "TV" && focused().size == 1 } }
+            trace.append("efter tablåknappen: ${focusedTag()} '${focusedText().take(40)}' [vald: ${selectedTab()}]\n")
+            if (selectedTab() != "TV") fail("Tablåknappen öppnade inte TV-fliken")
+            runCatching { compose.waitUntil(5_000) { focusedTag().startsWith("swedish-channel-") } }
+            if (!focusedTag().startsWith("swedish-channel-")) fail("Tablåknappen lämnade inte fokus på kanalen i TV-fliken")
+            var backs = 0
+            while (focusedTag() != "top-TV" && backs < 2) { press(KeyEvent.KEYCODE_BACK); backs++ }
+            if (focusedTag() != "top-TV") fail("Tillbaka från kanalen når inte TV-fliken")
+            val status = android.os.Bundle().apply { putString("stream", "\nFJÄRRKONTROLLSPÅR (serie i tablån)\n$trace") }
+            instrumentation.sendStatus(0, status)
+        }
+    }
+
+    /**
+     * Fråga MinTV (F7b) by remote: a wish typed in Search ("bra filmer från 90-talet") puts its answer first,
+     * under its own heading. Keyboard Search moves focus onto that answer, OK opens it in Film, and Back
+     * returns to the same row in Search, then to the field, then out to the top row. Only the query itself is
+     * typed (as on the TV keyboard); every other step is a key. Runs last: it adds a title to the catalogue.
+     */
+    @Test fun remoteOnlyAskMinTvAnswerOpensAndReturns(): Unit = runBlocking {
+        assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
+        // No TMDB: the year and rating on the playlist row are enough for "good films from the 90s".
+        db.movieDao().insertAll(listOf(MovieEntity(id = 5003, sourceId = 101, name = "Syntetisk nittiotalsfilm",
+            streamUrl = "http://127.0.0.1:9/movie/3", year = 1994, rating = 8.2)))
+        val answer = "search-row-m5003"
+        val intent = app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER)
+            compose.waitUntil(30_000) { runCatching { compose.onNodeWithTag("top-HOME").assertIsFocused(); true }.getOrDefault(false) }
+            val trace = StringBuilder()
+            fun focused() = compose.onAllNodes(isFocused(), useUnmergedTree = true).fetchSemanticsNodes(atLeastOneRootRequired = false)
+            // The film page is a dialog, its own window: the list behind it keeps its focused node, so two are
+            // focused then. The dialog's comes last.
+            fun focusedTag(): String {
+                var node = focused().lastOrNull()
+                while (node != null) {
+                    node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.let { return it }
+                    node = node.parent
+                }
+                return "?"
+            }
+            fun selected(tab: String) = compose.onAllNodes(hasTestTag("top-$tab") and isSelected())
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            fun fail(message: String): Nothing = throw AssertionError("$message\nFOKUS NU: ${focusedTag()}\nSPÅR:\n$trace")
+            fun press(code: Int) {
+                compose.waitForIdle()
+                instrumentation.sendKeyDownUpSync(code)
+                compose.waitForIdle()
+                runCatching { compose.waitUntil(3_000) { focused().isNotEmpty() } }
+                trace.append("${KeyEvent.keyCodeToString(code).removePrefix("KEYCODE_")} → ${focusedTag()}\n")
+                if (focused().isEmpty()) fail("Fokus tappades")
+            }
+
+            // 1. The top row's Search button, then ▼ to the field.
+            repeat(10) { if (focusedTag() != "header-search") press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            if (focusedTag() != "header-search") fail("Sökknappen i toppraden nås inte med ▶")
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            if (focusedTag() != "search-field") fail("▼ från Sök når inte sökfältet")
+
+            // 2. The wish is typed; its answer leads under the Fråga MinTV heading.
+            val field = compose.onNode(hasSetTextAction() and (hasTestTag("search-field") or hasAnyAncestor(hasTestTag("search-field"))))
+            field.performTextInput("bra filmer från 90-talet")
+            runCatching { compose.waitUntil(10_000) { compose.onAllNodesWithTag(answer).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty() } }
+                .onFailure { fail("Fråga MinTV gav inget svar på \"bra filmer från 90-talet\"") }
+            var heading = ""
+            scenario.onActivity { heading = it.getString(R.string.mintv_ask_heading) }
+            // Drawn as "FRÅGA MINTV · 1": the group headings are capitals with their count.
+            if (compose.onAllNodesWithText(heading, substring = true, ignoreCase = true).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty())
+                fail("Svaret står inte under rubriken $heading")
+            field.performImeAction()
+            runCatching { compose.waitUntil(3_000) { focusedTag() == answer } }
+            trace.append("Sök på tangentbordet → ${focusedTag()}\n")
+            if (focusedTag() != answer) fail("Sök på tangentbordet flyttar inte fokus till första svaret")
+
+            // 3. OK opens the film in Film; Back comes back to the same answer.
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(5_000) { selected("MOVIES") } }
+            if (!selected("MOVIES")) fail("OK på svaret öppnade inte Film")
+            // The film's list takes focus (on the film, or its first title while it is looked for), never the top row.
+            runCatching { compose.waitUntil(10_000) { focusedTag().let { it != "?" && !it.startsWith("top-") && !it.startsWith("header-") } || focused().singleOrNull()?.let { n -> generateSequence(n) { it.parent }.none { p -> p.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.startsWith("top-") == true } } == true } }
+            trace.append("Film öppnad → ${focusedTag()}\n")
+            if (focusedTag().startsWith("top-") || focusedTag().startsWith("header-")) fail("Svaret öppnade Film men fokus ligger i toppraden")
+            // The film may open on its page over the list (Back closes the page onto the film, then Back to
+            // Search) or straight in the list: at most two presses either way.
+            var filmBacks = 0
+            while (focusedTag() != answer && filmBacks < 2) {
+                press(KeyEvent.KEYCODE_BACK); filmBacks++
+                runCatching { compose.waitUntil(5_000) { focusedTag() == answer } }
+            }
+            if (focusedTag() != answer) fail("Tillbaka från filmen landar inte på svaret i Sök")
+
+            // 4. Back clears the wish onto the field. The wish is now a recent search: picking it with ▼ and OK
+            //    lands on its answer again, never on the top row (beta 3: focus fell to Hem, ▼ scrolled Home).
+            press(KeyEvent.KEYCODE_BACK)
+            if (focusedTag() != "search-field") fail("Tillbaka från svaren landar inte i sökfältet")
+            // Earlier cases (the Bond search) leave recents of their own: go down to this wish's row.
+            val wishTerm = "bra filmer från 90-talet"
+            fun onWishRecent() = compose.onAllNodes(hasTestTag("search-recent") and isFocused() and hasText(wishTerm, substring = true, ignoreCase = true))
+                .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+            repeat(14) { if (!onWishRecent()) press(KeyEvent.KEYCODE_DPAD_DOWN) }
+            if (!onWishRecent()) {
+                val recents = compose.onAllNodesWithTag("search-recent").fetchSemanticsNodes(atLeastOneRootRequired = false)
+                    .map { n -> n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString() ?: "?" }
+                fail("Önskan står inte bland senaste sökningar, eller nås inte med ▼: $recents")
+            }
+            press(KeyEvent.KEYCODE_DPAD_CENTER)
+            runCatching { compose.waitUntil(10_000) { focusedTag() == answer } }
+            trace.append("senaste sökning → ${focusedTag()}\n")
+            if (focusedTag() != answer) {
+                val drawn = compose.onAllNodesWithTag(answer).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                val rows = compose.onAllNodes(hasSetTextAction())
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).mapNotNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.EditableText)?.text }
+                fail("En vald senaste sökning landar inte på sitt första svar (svaret ritat: $drawn, sökfältet: $rows)")
+            }
+            press(KeyEvent.KEYCODE_BACK)
+            if (focusedTag() != "search-field") fail("Tillbaka från den senaste sökningens svar landar inte i sökfältet")
+            var backs = 0
+            while (!focusedTag().startsWith("top-") && !focusedTag().startsWith("header-") && backs < 2) { press(KeyEvent.KEYCODE_BACK); backs++ }
+            if (!focusedTag().startsWith("top-") && !focusedTag().startsWith("header-")) fail("Tillbaka från sökfältet når inte toppraden")
+            val status = android.os.Bundle().apply { putString("stream", "\nFJÄRRKONTROLLSPÅR (Fråga MinTV)\n$trace") }
             instrumentation.sendStatus(0, status)
         }
     }

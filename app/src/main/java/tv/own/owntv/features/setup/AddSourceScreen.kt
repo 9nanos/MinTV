@@ -364,7 +364,7 @@ fun AddSourceScreen(
                     }
                 }
                 onRemotePayloadConsumed()
-                runCatching { kotlinx.coroutines.delay(150); startImportFocus.requestFocus() }
+                tv.own.owntv.core.coroutines.runCatchingCancellable { kotlinx.coroutines.delay(150); startImportFocus.requestFocus() }
                 return@collect
             }
             name = payload.name
@@ -405,7 +405,7 @@ fun AddSourceScreen(
                 }
             }
             onRemotePayloadConsumed() // one-shot: don't re-fill a later, unrelated Manual add
-            runCatching { kotlinx.coroutines.delay(150); startImportFocus.requestFocus() }
+            tv.own.owntv.core.coroutines.runCatchingCancellable { kotlinx.coroutines.delay(150); startImportFocus.requestFocus() }
         }
     }
 
