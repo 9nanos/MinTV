@@ -421,6 +421,7 @@ fun EpgScreen(
     // The playing channel's category is opened once; if the channel is still not listed, the old target is used.
     var categoryOpenedFor by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(restoreFocus, state.loading, state.channels, evening?.loaded) {
+        // B36: railKeyOf only waits on an in-memory StateFlow (with a timeout) and cannot throw.
         if (!restoreFocus || state.loading) return@LaunchedEffect
         // Nothing to focus in an empty grid: drop the mark rather than carry it into the next mount,
         // where it would open a category for a channel this screen never showed.
@@ -796,6 +797,23 @@ fun EpgScreen(
                         rowListState, 58.mpx, 40.mpx, { guideChannels.size }, { i -> guideChannels.getOrNull(i)?.displayLogoUrl },
                         rowsAhead = 6, scale = coil3.size.Scale.FIT, allowHardware = false,
                     )
+                    // The now-line, drawn under the rows: the programme tiles cover it, so it never runs through a
+                    // title (beta photos), and it shows in the gaps and the ruler.
+                    if (liveNow in state.windowStart..state.windowEnd) {
+                        val timelinePxWidth = with(density) { timelineW.toPx() }
+                        Box(
+                            Modifier
+                                .padding(start = gx - 1.5.mpx, top = 38.mpx)
+                                .offset { IntOffset((pxAt(liveNow) - scrollPx).roundToInt(), 0) }
+                                .graphicsLayer {
+                                    val x = pxAt(liveNow) - scrollPx
+                                    alpha = if (x >= 0f && x <= timelinePxWidth) 1f else 0f
+                                }
+                                .width(3.mpx)
+                                .fillMaxHeight()
+                                .guideNowLine(stageAccent.accent),
+                        )
+                    }
                     CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides edgeScrollSpec) {
                         LazyColumn(
                             state = rowListState,
@@ -826,7 +844,7 @@ fun EpgScreen(
                                     vm = vm,
                                     channel = channel,
                                     name = rowName(channel),
-                                    dot = playlistMarks[channel.sourceId]?.shownColor,
+                                    dot = playlistMarks.takeIf { it.size > 1 }?.get(channel.sourceId)?.shownColor, // one playlist: no dot to tell apart
                                     labelWidth = labelW,
                                     numberWidth = numberWidth,
                                     windowStart = state.windowStart,
@@ -885,22 +903,6 @@ fun EpgScreen(
                                 }
                             }
                         }
-                    }
-                    // The now-line, 3 px with its glow, over every row.
-                    if (liveNow in state.windowStart..state.windowEnd) {
-                        val timelinePxWidth = with(density) { timelineW.toPx() }
-                        Box(
-                            Modifier
-                                .padding(start = gx - 1.5.mpx, top = 38.mpx)
-                                .offset { IntOffset((pxAt(liveNow) - scrollPx).roundToInt(), 0) }
-                                .graphicsLayer {
-                                    val x = pxAt(liveNow) - scrollPx
-                                    alpha = if (x >= 0f && x <= timelinePxWidth) 1f else 0f
-                                }
-                                .width(3.mpx)
-                                .fillMaxHeight()
-                                .guideNowLine(stageAccent.accent),
-                        )
                     }
                 }
             }
@@ -1101,7 +1103,7 @@ private fun GuideRow(
     // Cache peek first, so a row scrolled back into view draws at once; a miss reads this one channel.
     val cacheRevision by vm.cacheRevision.collectAsStateWithLifecycle()
     val programmes by produceState(initialValue = vm.cachedProgrammes(channel), channel.id, windowStart, cacheRevision) {
-        value = vm.cachedProgrammes(channel) ?: vm.programmesFor(channel)
+        value = vm.cachedProgrammes(channel) ?: tv.own.owntv.core.coroutines.readOrNull { vm.programmesFor(channel) }
         // Still empty: ask again a little later, twice, before the row settles on "No program".
         repeat(2) {
             if (value?.isNotEmpty() == true) return@produceState

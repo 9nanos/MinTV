@@ -969,7 +969,7 @@ fun MoviesScreen(
         val cacheForM = selectedMovieMeta?.takeIf { it.movieId == m.id }?.cache
         val watched = selectedProgress?.takeIf { selectedMovie?.id == m.id }?.let { vm.isMovieCompleted(it) } ?: false
         val trailerKey = if (metadataMode.enrich) cacheForM?.trailerKey else null
-        val inHistory by androidx.compose.runtime.produceState(selectedKey == LiveKey.History, m.id) { value = vm.isInHistory(m) }
+        val inHistory by androidx.compose.runtime.produceState(selectedKey == LiveKey.History, m.id) { value = tv.own.owntv.core.coroutines.readOrNull { vm.isInHistory(m) } ?: value }
         val canMove = selectedKey is LiveKey.Folder || selectedKey is LiveKey.Custom || selectedKey == LiveKey.Favorites
         val actions = buildList {
             add(MenuAction("play_trailer", stringResource(R.string.content_play_trailer), OwnTVIcon.PLAY_CIRCLE, group = VodGroupWatch) {
@@ -1127,6 +1127,11 @@ fun MoviesScreen(
                 try { filmSeries.similar(id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
             }.orEmpty()
         }
+        // F2: the film's other copies (language, 4K), behind one button instead of one card each.
+        val versions by androidx.compose.runtime.produceState(emptyList<tv.own.owntv.features.shell.components.MediaVersion>(), m.id) {
+            value = try { filmSeries.copies(m).map { tv.own.owntv.features.shell.components.MediaVersion(it.name, it.id) } }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { emptyList() }
+        }
         // "1 h 52 min · slutar 22:47": counted from where this profile stopped, read once per opened film.
         val endSettings: tv.own.owntv.core.settings.SettingsRepository = koinInject()
         val endProgress: tv.own.owntv.core.database.dao.ProgressDao = koinInject()
@@ -1139,11 +1144,17 @@ fun MoviesScreen(
             value = FilmEnds.remainingSecs(m.durationSecs, saved?.positionMs, saved?.durationMs)
         }
         MediaDetailsScreen(
-            details = buildMovieDetails(m, cache, metadataMode.tmdbWins).copy(series = series, remainingSecs = remaining,
+            details = buildMovieDetails(m, cache, metadataMode.tmdbWins).copy(series = series, remainingSecs = remaining, versions = versions,
                 // The series grid already lists its own films; "more like this" shows the rest.
                 similar = similar.filterNot { s -> series?.parts?.any { it.title == s.title && it.year == s.year } == true }),
             onExit = { detailsMovie = null; onDetailsClosed?.invoke() },
             onPlay = { detailsMovie = null; startMovie(m) },
+            onPlayVersion = { v ->
+                scope.launch {
+                    val copy = if (v.movieId == m.id) m else seriesCatalog.getById(v.movieId) ?: return@launch
+                    detailsMovie = null; startMovie(copy)
+                }
+            },
             // Filmserier: OK on another film of the series opens that film's own details.
             onOpenPart = { part ->
                 part.movieId?.let { id ->
@@ -1165,7 +1176,7 @@ fun MoviesScreen(
     }
     setTmdbNameMovie?.let { m ->
         var prefill by remember(m.id) { mutableStateOf<MovieViewModel.TmdbNamePrefill?>(null) }
-        LaunchedEffect(m.id) { prefill = vm.movieTmdbNamePrefill(m) }
+        LaunchedEffect(m.id) { prefill = tv.own.owntv.core.coroutines.readOrNull { vm.movieTmdbNamePrefill(m) } ?: MovieViewModel.TmdbNamePrefill(m.name, m.year, hasOverride = false) }
         prefill?.let { p ->
             SetTmdbNameDialog(
                 initialTitle = p.title,

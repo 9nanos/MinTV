@@ -1,5 +1,6 @@
 package tv.own.owntv.features.shell
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.tv.material3.Text
 import tv.own.owntv.ui.theme.OwnTVTheme
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,6 +25,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.produceState
@@ -367,7 +369,7 @@ fun OwnTVShell(
     // the HUD applies below); otherwise its query would re-run on every channel-list focus step.
     val wantTimeline = playerMode == PlayerMode.FULLSCREEN && zapSource == MainSection.LIVE_TV && !catchupActive && canRewindLive
     val timelineProgrammes by remember(liveVm, wantTimeline) {
-        if (wantTimeline) liveVm.timelineProgrammes else flowOf(emptyList())
+        if (wantTimeline) liveVm.timelineProgrammes else flowOf(emptyList()) // B36: a ViewModel StateFlow, which cannot throw
     }.collectAsStateWithLifecycle(emptyList())
     // In-player channel-list overlay (Left while controls hidden, live only).
     var showChannelList by remember { mutableStateOf(false) }
@@ -503,9 +505,15 @@ fun OwnTVShell(
     }
     // Recently-watched channels for the right-hand history overlay — re-read each time it opens (and
     // after a zap, since tuning writes a new history row) so the newest channel is always on top.
-    val historyEntries by produceState(emptyList<tv.own.owntv.core.database.dao.ChannelWithWatchedAt>(), showHistoryList, previewChannel?.id) {
-        if (!showHistoryList) { value = emptyList(); return@produceState }
-        value = runCatching { liveVm.historyChannels() }.getOrDefault(emptyList())
+    // E1d: null while the first read runs, the count found, or -1 when the read failed. An empty or
+    // failed read used to open nothing while the controls still went inert for the invisible list.
+    var historyRead by remember { mutableStateOf<Int?>(null) }
+    var historyAttempt by remember { mutableIntStateOf(0) }
+    val historyEntries by produceState(emptyList<tv.own.owntv.core.database.dao.ChannelWithWatchedAt>(), showHistoryList, previewChannel?.id, historyAttempt) {
+        if (!showHistoryList) { value = emptyList(); historyRead = null; return@produceState }
+        val read = tv.own.owntv.core.coroutines.readOrNull { liveVm.historyChannels() }
+        value = read.orEmpty()
+        historyRead = read?.size ?: -1
     }
     val historyChannels = remember(historyEntries) { historyEntries.map { it.channel } }
     val historyWatchedAt = remember(historyEntries) { historyEntries.associate { it.channel.id to it.watchedAt } }
@@ -841,7 +849,8 @@ fun OwnTVShell(
                 onSelectSection(MainSection.LIVE_TV)
                 onDeepLinkConsumed()
             }
-            else -> when (val launch = launcherIntegrationRepository.resolveLaunch(pid, deepLink)) {
+            // B36: a read that fails consumes the link like one that finds nothing, instead of closing the app.
+            else -> when (val launch = tv.own.owntv.core.coroutines.runCatchingCancellable { launcherIntegrationRepository.resolveLaunch(pid, deepLink) }.getOrNull()) {
                 is LauncherLaunch.Movie -> {
                     onSelectSection(MainSection.MOVIES)
                     movieVm.play(launch.movie, launch.startPositionMs)
@@ -1758,7 +1767,7 @@ fun OwnTVShell(
                 val restartFrom by produceState<tv.own.owntv.core.live.CatchupProgrammeStart?>(null, previewChannel?.id, nowOnAir?.now?.startMs, isTunedLive, timeshifted) {
                     value = null
                     if (!isTunedLive || timeshifted || previewChannel?.catchup != true) return@produceState
-                    val start = liveVm.currentProgrammeStart() ?: return@produceState
+                    val start = tv.own.owntv.core.coroutines.runCatchingCancellable { liveVm.currentProgrammeStart() }.getOrNull() ?: return@produceState
                     restartWaitMs(start.startMs, System.currentTimeMillis())?.let { kotlinx.coroutines.delay(it) } ?: return@produceState
                     value = start
                 }
@@ -1766,7 +1775,7 @@ fun OwnTVShell(
                 // The programme on screen when the page was opened from an archive replay; null opens on yesterday.
                 var archiveFocusMs by remember { mutableStateOf<Long?>(null) }
                 var goalToast by remember { mutableStateOf<tv.own.owntv.core.sports.MatchAlert?>(null) }
-                LaunchedEffect(isTunedLive) { if (isTunedLive) sportsPlayback.goals().collect { goalToast = it } }
+                LaunchedEffect(isTunedLive) { if (isTunedLive) sportsPlayback.goals().loggingReadFailures("SportsGoals").collect { goalToast = it } }
                 LaunchedEffect(goalToast) { if (goalToast != null) { kotlinx.coroutines.delay(GOAL_TOAST_MS); goalToast = null } }
                 // A goal elsewhere: play that match's best channel if Find channels already found one,
                 // else open its match page, where they can be found.
@@ -2119,7 +2128,15 @@ fun OwnTVShell(
                     }
                 }
                 // Right — recently watched, to hop straight back to the previous channel.
-                if (showHistoryList && isLiveChannel && historyChannels.isNotEmpty()) {
+                val historyShown = historyOverlay(showHistoryList && isLiveChannel, historyRead?.let { if (it < 0) it else historyChannels.size })
+                if (historyShown == HistoryOverlay.EMPTY || historyShown == HistoryOverlay.READ_FAILED) {
+                    HistoryStatePopup(
+                        failed = historyShown == HistoryOverlay.READ_FAILED,
+                        onRetry = { historyAttempt++ },
+                        onDismiss = { showHistoryList = false },
+                    )
+                }
+                if (historyShown == HistoryOverlay.LIST) {
                     tv.own.owntv.features.shell.components.ChannelListOverlay(
                         channels = historyChannels,
                         currentId = previewChannel?.id,

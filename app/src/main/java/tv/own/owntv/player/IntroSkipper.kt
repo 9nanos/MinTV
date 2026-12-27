@@ -34,6 +34,7 @@ internal fun IntroSkipper(
 
     LaunchedEffect(series, episode) {
         if (series == null || episode == null) return@LaunchedEffect
+        // B36: IntroSkip.jumps catches its own read failures (an unreadable file is no learned jumps).
         var window = IntroRules.learned(store.jumps(series))
         var autoTarget: Long? = null
         var regret: SkipRegret? = null

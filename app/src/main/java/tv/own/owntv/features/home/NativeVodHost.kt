@@ -1,5 +1,6 @@
 package tv.own.owntv.features.home
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import tv.own.owntv.core.coroutines.launchCatching
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -76,7 +77,7 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
     }
     val foreground = active && lifecycle == Lifecycle.State.RESUMED && profile != null && access?.profileId == profile
     val shelf = rememberDiscovery(type, mode == NativeVodMode.LANDING, foreground && mode == NativeVodMode.LANDING, profile ?: -1L)
-    val visibility by remember(profile, type) { custom.observe(profile ?: -1, if (type == MetadataType.MOVIE) MediaType.MOVIE else MediaType.SERIES) }
+    val visibility by remember(profile, type) { custom.observe(profile ?: -1, if (type == MetadataType.MOVIE) MediaType.MOVIE else MediaType.SERIES).loggingReadFailures("NativeVodHost") }
         .collectAsStateWithLifecycle(initialValue = null)
     // Clear immediately on ownership/visibility changes, before the bounded progress reread finishes.
     var resumes by remember(profile, type, access, visibility) { mutableStateOf<List<SmartResume>>(emptyList()) }

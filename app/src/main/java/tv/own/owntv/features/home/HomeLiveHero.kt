@@ -74,7 +74,10 @@ internal fun HomeLiveHero(channelName: String?, logo: String?, programme: XtEpgE
                 current?.let {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                         TvText(homeProgrammeTime(it.startMs, it.stopMs), size = TvType.Meta, color = MinTvMuted, lines = 1)
-                        val progress = ((now.toDouble() - it.startMs) / (it.stopMs.toDouble() - it.startMs)).toFloat().coerceIn(0f, 1f)
+                        // A programme without length (start == stop, seen in provider guides) gave 0/0 = NaN,
+                        // which coerceIn lets through and progressSemantics rejects by throwing.
+                        val progress = if (it.stopMs <= it.startMs) 0f
+                            else ((now.toDouble() - it.startMs) / (it.stopMs.toDouble() - it.startMs)).toFloat().coerceIn(0f, 1f)
                         ProgrammeProgress(progress, Modifier.weight(1f, fill = false).widthIn(max = 360.mpx).progressSemantics(progress))
                     }
                 }

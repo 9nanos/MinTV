@@ -106,6 +106,9 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`ReserveStream.switchesWhenOnline`). `PatientRetry`, `PatientSign`, test
   `PatientRetryTest`. Säger leverantören att kanalen saknas i 30 minuter säger skylten att kanalen
   verkar vara borta, men provar ändå en gång i minuten (`PatientRetry.seemsGone`).
+  B30b: förhandsvisningen på TV och i Guiden visade bara kanallogon på svart när motorn gett upp, och
+  försökte aldrig igen. Nu kör den samma schema på samma ström och säger det i två rader
+  (`PreviewPatience`). Bara när förhandsvisningen äger motorn, så helskärmen och rutan aldrig provar samtidigt.
 - [x] **B31 (P1)** Varför hackar det? Vid andra avbrottet inom 5 minuter säger spelaren under
   snurran om orsaken är leverantören ("skickar för långsamt just nu, 2 av 8 Mbit/s", när
   anslutningen är kabel eller starkt wifi), wifi:t (svag signal och strömmen kommer för långsamt) eller
@@ -141,6 +144,17 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   `rememberScreenScope(tag)`: varje start övervakas och loggas, appen stannar uppe och nästa tryck
   fungerar. Vakt-test `ScreenScopeTest`. Samma PR: E1d del 1 (Fyll från spellista visar läsfel med
   "Försök igen" i stället för "ingen spellista har en guide").
+- [x] **B36 (P1)** En läsning av databasen eller inställningarna direkt i en skärmeffekt
+  (`LaunchedEffect`/`produceState`) stängde appen när den kastade: djuplänkar från hemskärmen,
+  menyredigeraren, Hem-inställningarna, TV-rutnätets kanalval och Lägg till källa. Nu hanterar varje
+  effekt sitt fel (`readOrNull`, `runCatchingCancellable`, `loggingReadFailures`) och visar ett
+  rimligt standardläge. Vakt-test `EffectReadGuardTest`. Del 2 (#259): samma sak för värden som
+  hämtas via en ViewModel (`x = vm.läs(…)`): Film/Serier "i historiken" och TMDB-namnet, Guidens
+  serieregel och rader, starta-om-knappen i spelaren, Hem-appens kanalkoll, TV-rutnätets redigering och
+  Sportens lagsök (nätverk). Vakten ser nu även dessa. Del 3: flöden som byggs för en skärm och samlas direkt
+  (`remember { vm.läs(k) }.collectAsState…`, B28) fick `loggingReadFailures`: Hem-kanalvalen, källornas
+  antal och synk, EPG-källornas synk, Film/Serier-anpassningar, sportpåminnelser, matchställning, lagsidan
+  och målnotiserna i spelaren. Ny vakt `rememberedFlowsHandleTheirOwnReadFailures`.
 
 ## Spår C – Funktioner
 
@@ -284,13 +298,14 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   Lagsidan-resan (`lagsidan-remote-1080p`) lyftes ut ur #223 eftersom det först var oklart
   om felet låg i testet eller appen. Orsaken visade sig vara testdatan (kanalens id krockade
   med fixturens kanaler); rättningen läggs i en egen PR efter pausen.
-- [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
+- [x] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
   Del 1 klar 2026-12-21: `XmltvParserReadsTest` (14 tester) kör Cores riktiga XMLTV-läsare på
   välformade flöden: kanalnamn och logga (bara http/https), kanalfiltret (skiftläge och mellanslag),
   titel/beskrivning och detaljraden (kategorier, år, längd, åldersgräns, avsnitt). Källval/reservström
   hade redan tester (`ReserveStreamTest`, `ChannelReliabilityTest`). Del 2 klar 2026-12-23 (se Klart).
-  Kvar: tablåsynkens fönster/rensning i Core.
+  Del 3 klar 2026-12-27: tablåsynkens fönster och rensningsregel i Cores `GuideWindow` med
+  `GuideWindowTest` (10 fall, Core #252, oförändrat beteende); appens Core-pinne → 6f397eb.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
   sommartidsbytet visas morgondagen som "Idag" (`guideDayOffset`, test med
   `@Ignore` i `GuideDaysTest`).
@@ -311,10 +326,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   till tre knappar: designfråga) och kategoritomläget i Film & serier (bara efter ägarens ord).
   Kanalsökningen (del 1), EPG-matchningen (del 2) och arkivet (del 3) är klara.
 - [ ] **E1d (P2)** Fler dialoger som läser med `runCatching { … }.getOrDefault(emptyList())` visar
-  ett läsfel som en tom lista (och slukar avbrott). Del 1 och 2 klara. Kvar: undertextvalet i
-  snabbmenyerna för Film och Serier (bara efter ägarens ord). Kanalhistoriken i spelaren
-  (`OwnTVShell.historyEntries`) lämnas: den öppnas bara när det finns kanaler, så ett läsfel ser ut som
-  tom historik utan att visa något fel. Övriga träffar är bakgrundsläsningar utan dialog.
+  ett läsfel som en tom lista (och slukar avbrott). Del 1–3 klara. Kvar: undertextvalet i
+  snabbmenyerna för Film och Serier (bara efter ägarens ord). Övriga träffar är bakgrundsläsningar
+  utan dialog.
 - [x] **E1d del 1 (P2)** Inställningar › EPG-källor › "Fyll i från spellista": ett läsfel visar ett
   felläge med "Försök igen" i stället för "Ingen av dina spellistor tillhandahåller en EPG-webbadress",
   och att stänga väljaren avbryter läsningen. PR #240 (samma ändring som schemalagda #239).
@@ -322,6 +336,10 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   "Befintliga". Nu står kortet kvar och steget visar felläget med "Försök igen". Gemensam
   `readOrNull` (fel → null, avbrott kastas vidare), test `ReadOrNullTest`. Core-pinnen till 2f622a2
   (smarta bufferten på mpv, #241).
+- [x] **E1d del 3 (P2)** Spelarens "Senast sedda": en tom lista eller ett läsfel öppnade ingenting, men
+  kontrollerna blev ändå döda för den osynliga listan och Tillbaka lämnade spelaren. Nu visas en ruta
+  med "Inga sedda kanaler än" eller läsfel med "Försök igen" (`historyOverlay`, `HistoryOverlayTest`). Samma PR: Hem-hjältens
+  förloppsrad kraschade på ett program utan längd (start = slut gav 0/0 = NaN, som `progressSemantics` kastar på).
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
@@ -365,25 +383,29 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   förhandsvisningen `SettingsLivePreview`), `MorePages.kt` och `DownloadsScreen.kt` lyfts till minst 18
   (etiketter, rubriker, statusrader) och hjälptexter till 20 (radavstånd 27 → 30). Listetikettens höjd 26 → 30
   (används även i Inspelningar). Rör inte Hem, Film/Serier, Sport eller guiden (designtrådens kommande PR).
-- [ ] **E12c (P2)** Resten av texten under 18 px: Sport (ligor, kalender, tabell, match), guidens tider
+- [x] **E12c (P2)** Resten av texten under 18 px: Sport (ligor, kalender, tabell, match), guidens tider
   (`GuideStage`, `GuideCore`), delade Stage-komponenter (`StageComponents`, `StagePopup`, `StageControls`),
   spelarens HUD, uppdateringsdialogen, synkchipet, Live-scenen och installationsguiden. Samordna Sport och
   guiden med designtråden; kolla fasta höjder skärm för skärm. Del 1 (2026-12-27): uppdateringsdialogen,
   uppdateringsrutan, synkchipet och installationsguiden (stegetiketten, valkortens text 16 → 18 med radavstånd
   26, fjärrinställningen, "+N" och förhandsvisningens etikett) har nu minst 18 px; inga fasta höjder var för
   små. Del 2: Live-scenen (kanalnummer, enkelströmsrutan, tid kvar, tipsraden, kategoriräknare) och
-  inspelningsdialogen till 18 px; spelarens HUD hade redan inget under 18. Kvar: Sport, guidens tider och
-  delade Stage-komponenter (samordnas med designtråden, syns på Hem).
-- [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
+  inspelningsdialogen till 18 px; spelarens HUD hade redan inget under 18. Sport och guiden gjordes i #228.
+  Del 3: delade Stage-komponenter (`StageComponents`, `StageControls`, `StagePopup` compact) till minst 18 px,
+  märken och räknare som Label 18/700 (taggens luft 3 → 1 px, spellistmärket 22 → 28 px, spec-chippet 5 → 3 px),
+  gruppetiketter 18/800. Avstämt med designtråden; Hem-testet i 1080p fäller om Hem börjar skrolla.
+- [x] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
   Del 1 (Guide): `ProductionStartupTest#guideProgrammeBackLandsOnTheSameCell` i riktiga appen med
   premiumfixturen: Guide-knappen → ▼ till en kanalrad som inte är först → ▶ till en annan programcell än
   den guiden öppnade på → Info öppnar programsidan → Tillbaka landar på samma kanalrad och samma program,
   och ▼/▲ visar att fokus är levande. Körs i production-startup-regressions (`guide-back-1080p`, krävs).
+  Del 2 (Sport): `ProductionStartupTest#sportMatchBackLandsOnTheSameCard` med ett lokalt sportflöde
+  (SportsSource byts i Koin, en följd liga, tre matcher i kväll): Sport → ▼ till ett matchkort → ett annat
+  kort → OK öppnar matchsidan → Tillbaka landar på samma kort, och ▲ visar att fokus lever
+  (`sport-back-1080p`, krävs). Matchkorten har taggen `sport-match-<nyckel>`, matchsidan `sport-match-page`.
   Nya testTags: `guide-row-<kanal-id>`, `guide-programme`, `guide-programme-page`. Sportnavets
   återställning efter en match försöker nu igen när `requestFocus()` svarar false (som Kalendern).
-  Kvar (Sport): ingen seedad matchdata för Sport-navet (`SportsViewModel` läser Cores sportkälla över
-  nätet); kräver en syntetisk källa eller seedad cache innan Sport → match → Tillbaka kan testas.
 
 ## Spår F – Vision 2027
 
@@ -400,7 +422,8 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   versioner på långtryck. Osäkra matchningar slås aldrig ihop. (Tvättade
   titlar på affischerna är klart, F2 del 1.) Del 2: Sök visar ett kort per verk
   (`SearchCopies`, titelsignatur + år som rutnätets `GridCopies`; profilens bästa kopia, "3 versioner" på
-  raden, håll OK listar kopiorna). Film-landningen hade det redan (`DiscoveryCard.variants`). Kvar: filmsidan.
+  raden, håll OK listar kopiorna). Film-landningen hade det redan (`DiscoveryCard.variants`). Del 3: filmsidan har
+  knappen "3 versioner" bredvid Spela upp (`FilmSeriesReader.copies`, en indexerad läsning, profilens bästa först).
 - [x] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
   sökträffarna och i spelarens titelrad (`VodTitles.display`). Del 1:
   detaljsidorna (rubrik, menyer, listvy), Fortsätt titta, spelarens titel

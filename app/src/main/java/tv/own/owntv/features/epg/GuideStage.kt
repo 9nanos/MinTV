@@ -1,5 +1,6 @@
 package tv.own.owntv.features.epg
 
+import tv.own.owntv.player.PreviewPatience
 import tv.own.owntv.ui.theme.stageTone
 import tv.own.owntv.ui.theme.stageShadow
 import tv.own.owntv.ui.theme.LocalStagePalette
@@ -136,6 +137,8 @@ internal fun GuideVideo(
         if (showVideo && previewState == tv.own.owntv.player.LivePreviewEngine.State.LOADING) OwnTVSpinner(sizeDp = 24)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.58f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.72f))))
         Box(Modifier.fillMaxSize().drawBehind { drawInnerRing(Color.White.copy(alpha = 0.08f), 1.mpx.toPx(), r.toPx()) })
+        // B30 for the pane: a channel the engine gave up on is retried on the patient schedule, and says so.
+        PreviewPatience(previewEngine, channel?.id, active = showVideo && channel != null)
         if (channel != null) {
             Box(Modifier.align(Alignment.TopStart).padding(start = 20.mpx, top = 18.mpx)) { StageLiveBadge(stringResource(R.string.player_live)) }
             Text(
@@ -283,10 +286,9 @@ internal fun GuideChannelLabel(channel: ChannelEntity, name: String, dot: Color?
     }
 }
 
-/** The 3 px accent now-line with its glow, over the rows. */
+/** The 3 px accent now-line, under the rows; no glow (Min TV: no shadows or glows). */
 internal fun Modifier.guideNowLine(accent: Color): Modifier = drawBehind {
     val w = 3.mpx.toPx()
-    drawBoxShadow(accent, 14.mpx.toPx(), w / 2f)
     drawRoundRect(accent, cornerRadius = androidx.compose.ui.geometry.CornerRadius(w / 2f))
 }
 
@@ -361,7 +363,7 @@ internal fun guideProgrammeActions(
     val catchupPlayer by vm.catchupPlayer.collectAsStateWithLifecycle()
     val recording = remember(recordingRows, ch.id, p.startMs) { vm.recordingFor(ch, p) }
     val seriesRule by androidx.compose.runtime.produceState<tv.own.owntv.core.database.entity.RecordingRuleEntity?>(null, ch.id, p.title, recordingRows) {
-        value = vm.seriesRuleFor(ch, p)
+        value = tv.own.owntv.core.coroutines.runCatchingCancellable { vm.seriesRuleFor(ch, p) }.getOrNull()
     }
     val canCatchup = vm.canCatchup(ch, p, now)
     val upcoming = p.stopMs > now
