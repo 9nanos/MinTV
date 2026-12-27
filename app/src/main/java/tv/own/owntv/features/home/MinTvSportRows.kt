@@ -61,9 +61,17 @@ internal class MinTvSportRows(
     } ?: channels.firstOrNull()?.let { LIVE + it.id } ?: "team:0"
 
     private fun Modifier.card(key: String, entry: FocusRequester): Modifier =
-        (if (key == entryKey) focusRequester(entry) else this).onFocusChanged {
-            if (it.isFocused) { if (key == played) played = null; lastFocused = key; if (key.startsWith(LIVE)) lastLive = key else lastTeam = key }
-        }
+        (if (key == entryKey) focusRequester(entry) else this)
+            .then(if (key == played) focusRequester(playedFocus) else Modifier)
+            .onFocusChanged {
+                if (!it.isFocused) return@onFocusChanged
+                // Back from the player, the shell's way into the page can land on another card first (the
+                // live row restores its own last card). Once, hand focus to the card that started the player.
+                val target = played
+                played = null
+                if (target != null && target != key && runCatching { playedFocus.requestFocus() }.getOrDefault(false)) return@onFocusChanged
+                lastFocused = key; if (key.startsWith(LIVE)) lastLive = key else lastTeam = key
+            }
 
     override fun LazyListScope.rows(contentStart: Dp, entry: FocusRequester) {
         if (channels.isNotEmpty()) item(key = "mintv-live") {
@@ -155,6 +163,8 @@ internal class MinTvSportRows(
          * page's first row before the entry runs, and that used to take the place of the game that played.
          */
         private var played by mutableStateOf<String?>(null)
+        /** On the [played] card while there is one. */
+        private val playedFocus = FocusRequester()
         /** Survives the Sport page leaving composition while a channel plays. */
         private var lastFocused by mutableStateOf<String?>(null)
         /** The live card last focused, for ▲ back into that row from below. */
