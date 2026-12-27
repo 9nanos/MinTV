@@ -157,7 +157,12 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         val since = visits.visit(profile, type, System.currentTimeMillis()).since
         val undatedWanted = mutableListOf<DiscoveryCard>()
         val undatedSince = System.currentTimeMillis() - UndatedTrends.RECENT_MS
-        val undatedFirst = if (undated != null && metadataEnabled) UndatedTrends.firstWords(candidates) else emptySet()
+        // Wished titles are looked up like trending ones: a copy without a year (or a wish without one) is
+        // caught by its TMDB id, never by its name alone.
+        val lookupWishes = wishes.map { it.asCandidate(0) }
+        val lookupTitles = candidates + lookupWishes
+        val undatedWishes = lookupWishes.filter { it.year == null }
+        val undatedFirst = if (undated != null && metadataEnabled) UndatedTrends.firstWords(lookupTitles) else emptySet()
         val collector = DiscoveryAccumulator(candidates, seedGenres.take(8).toSet(), wishes, showMissing = metadataEnabled && !owner.isKids,
             seen = historyRank.keys, since = since, lens = lens,
             arrivals = if (type == MetadataType.TV && !owner.isKids)
@@ -202,7 +207,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                     }
                     if (!seriesWanted.isEmpty && seriesWanted.keeps(card)) seriesCards += card
                     collector.add(card)
-                    if (undated != null && undatedWanted.size < 24 && UndatedTrends.wanted(card, candidates, undatedFirst, undatedSince)) undatedWanted += card
+                    if (undated != null && undatedWanted.size < 24 && UndatedTrends.wanted(card, lookupTitles, undatedFirst, undatedSince, undatedWishes)) undatedWanted += card
                     themes.add(card, folders[card.categoryId]?.name)
                     if (card.id in favoriteRank) favoriteCards += card
                     if (card.id in historyRank) historyCards += card
