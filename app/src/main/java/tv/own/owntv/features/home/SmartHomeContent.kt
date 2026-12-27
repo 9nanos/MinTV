@@ -356,9 +356,12 @@ private fun SmartHomeHero(snapshot: SmartHomeSnapshot?, guide: HomeGuideState,
                 info?.now?.let { ProgrammeProgress(it.progress(guide.at), Modifier.widthIn(max = 640.mpx)) }
             }
             // What comes next stands in the side panel; here only the honest "nothing in the guide".
-            if (resume == null && live != null && info?.next == null) TvText(
-                stringResource(if (info?.now == null) R.string.mintv_live_no_programme else R.string.mintv_next_not_available),
-                size = TvType.Meta, color = MinTvMuted, lines = 1)
+            // The line keeps its place when the guide arrives late, so the rows below never jump.
+            if (resume == null && live != null) Box(Modifier.heightIn(min = 26.mpx * scale)) {
+                if (info?.next == null) TvText(
+                    stringResource(if (info?.now == null) R.string.mintv_live_no_programme else R.string.mintv_next_not_available),
+                    size = TvType.Meta, color = MinTvMuted, lines = 1)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(14.mpx)) {
                 val action = smartHeroAction(snapshot)
                 SmartAction(stringResource(smartHeroActionLabel(action)),

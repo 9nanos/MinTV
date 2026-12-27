@@ -49,9 +49,9 @@ internal fun tableColumns(sport: Sport?, leagueKey: String?): List<StandingsColu
 @Composable
 internal fun StandingsHeader(sport: Sport?, leagueKey: String? = null) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.mpx, vertical = 6.mpx), verticalAlignment = Alignment.CenterVertically) {
-        Text("#", style = stageText(16.5f, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(42.mpx))
-        Text(stringResource(R.string.sports_table_team), style = stageText(16.5f, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        tableColumns(sport, leagueKey).forEach { Text(stringResource(it.label), style = stageText(16.5f, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.width(NumberColumn)) }
+        Text("#", style = stageText(18, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(42.mpx))
+        Text(stringResource(R.string.sports_table_team), style = stageText(18, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        tableColumns(sport, leagueKey).forEach { Text(stringResource(it.label), style = stageText(18, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.width(NumberColumn)) }
     }
 }
 
@@ -82,7 +82,7 @@ private fun StandingsCells(row: StandingsRow, sport: Sport?, highlight: Boolean,
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalAlignment = Alignment.CenterVertically) {
             Crest(row.team, 30)
             Text(row.team.shortName, style = stageText(19, if (highlight) 800 else 600), color = on ?: StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (star) Text("★", style = stageText(17, 700), color = on ?: Color(0xFFFFD166), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (star) Text("★", style = stageText(18, 700), color = on ?: Color(0xFFFFD166), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         val main = StandingsColumn.main(sport)
         tableColumns(sport, leagueKey).forEach { c ->
@@ -96,9 +96,9 @@ private fun StandingsCells(row: StandingsRow, sport: Sport?, highlight: Boolean,
 @Composable
 internal fun RankingHeader(name: String) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.mpx, vertical = 6.mpx), verticalAlignment = Alignment.CenterVertically) {
-        Text("#", style = stageText(16.5f, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(42.mpx))
-        Text(name, style = stageText(16.5f, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text(stringResource(R.string.sports_table_points), style = stageText(16.5f, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.width(RankColumn))
+        Text("#", style = stageText(18, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(42.mpx))
+        Text(name, style = stageText(18, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.sports_table_points), style = stageText(18, 700), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.width(RankColumn))
     }
 }
 
@@ -121,7 +121,7 @@ internal fun RankingLine(row: RankingRow, leaderPoints: Int, highlight: Boolean 
                 // No crest: a driver by initials, a constructor by its first letters ("MER"); ESPN's own abbreviation for constructors is not theirs.
                 Crest(row.team.copy(abbreviation = if (row.team.isAthlete) "" else row.team.shortName.take(3).uppercase(java.util.Locale.ROOT)), 30)
                 Text(row.team.name, style = stageText(19, 700), color = on ?: StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                row.team.country?.let { Text(it, style = stageText(16, 600), color = on ?: StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                row.team.country?.let { Text(it, style = stageText(18, 600), color = on ?: StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
             val gap = row.points - leaderPoints
             Text(if (gap == 0) "—" else "−${-gap}", style = stageText(18, 500), color = on ?: StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.width(RankColumn))

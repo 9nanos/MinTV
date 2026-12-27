@@ -159,7 +159,7 @@ private fun toggled(current: Set<String>, all: Set<String>, code: String): Set<S
 @Composable
 private fun Label(text: String, locale: java.util.Locale) {
     Text(
-        text.uppercase(locale), style = stageText(16.5f, 700, androidx.compose.ui.unit.TextUnit(0.12f, androidx.compose.ui.unit.TextUnitType.Em)),
+        text.uppercase(locale), style = stageText(18, 700, androidx.compose.ui.unit.TextUnit(0.12f, androidx.compose.ui.unit.TextUnitType.Em)),
         color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(top = 24.mpx, bottom = 12.mpx),
     )

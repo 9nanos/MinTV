@@ -91,12 +91,12 @@ data class StagePalette(
     companion object {
         val Dark = StagePalette(
             isLight = false,
-            text = Color(0xFFF1F5F3),
+            text = Color(0xFFF1F4F8),
             muted = Color(0xFFA6B5CA), // Min TV
-            dim = Color(0xFF6D7A75),
-            itemText = Color(0xFFD5DFDB),
-            menuItemText = Color(0xFFDBE4E0),
-            tagText = Color(0xFFC8D3CE),
+            dim = Color(0xFF6E7A8C),
+            itemText = Color(0xFFD6DDE8),
+            menuItemText = Color(0xFFDCE3EC),
+            tagText = Color(0xFFC9D2DE),
             ink = Color.White,
             page = Color(0xFF090F1C), // Min TV navy (StageSurfaces.Background)
             glassTint = Color(0xFF142237), // Min TV (StageSurfaces.Panel)
@@ -104,16 +104,16 @@ data class StagePalette(
             ok = Color(0xFF7BE3A4),
             warn = Color(0xFFFFB86B),
             danger = Color(0xFFFF8A7A),
-            body = Color(0xFFC9D3CF),
-            navText = Color(0xFFC4CFCA),
+            body = Color(0xFFCAD3DF),
+            navText = Color(0xFFC5CEDB),
             fxText = Color.White,
-            fxLine = Color(0xFFD9E6E1),
+            fxLine = Color(0xFFDAE3EE),
             scrim = Color(2, 5, 6).copy(alpha = 0.55f),
             wash = Color(5, 8, 10),
             shadowTint = Color.Black,
             shadowScale = 1f,
             segmentOn = Color.White.copy(alpha = 0.13f),
-            knobOff = Color(0xFFCFD8D4),
+            knobOff = Color(0xFFD0D7E2),
             keycap = Color.White.copy(alpha = 0.08f),
             chipWarnText = Color(0xFFFFD27A),
             chipWarnFill = Color(255, 200, 80).copy(alpha = 0.14f),

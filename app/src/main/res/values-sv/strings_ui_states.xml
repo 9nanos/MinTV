@@ -17,4 +17,7 @@
   <string name="state_guide_channels_failed_title">Guidekanalerna kunde inte läsas</string>
   <string name="state_guide_channels_failed_body">Dina guider finns kvar. Försök igen, eller starta om appen om det händer igen.</string>
   <string name="state_guide_channel_search_empty_body">Sökningen letar i alla guider du har lagt till. Rensa den för att se alla guidekanaler.</string>
+  <string name="state_archive_failed_title">Arkivet kunde inte läsas</string>
+  <string name="state_archive_failed_body">Kanalen och dess arkiv finns kvar. Försök igen, eller starta om appen om det händer igen.</string>
+  <string name="state_archive_empty_title">Inget i arkivet att visa</string>
 </resources>

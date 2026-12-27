@@ -202,7 +202,7 @@ internal fun SportsCalendarScreen(
                     repeat(7) { i ->
                         Text(
                             firstDay.plus(i.toLong()).getDisplayName(TextStyle.SHORT, locale).uppercase(locale),
-                            style = stageText(14, 700, 0.1.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = stageText(18, 700, 0.1.em), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).padding(start = 12.mpx),
                         )
                     }
@@ -314,7 +314,7 @@ private fun MonthHead(
         val sum = if (cal == null || cal.status == CalendarStatus.Loading) {
             stringResource(R.string.sports_loading_month, month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale))
         } else pluralStringResource(R.plurals.sports_hub_matches, total, total)
-        Text(sum, style = stageText(16, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(sum, style = stageText(18, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -399,7 +399,7 @@ private fun DayCell(d: LocalDate, inMonth: Boolean, past: Boolean, today: Boolea
             }
             Spacer(Modifier.weight(1f))
             if (matches.any { it.isLive }) Box(Modifier.size(9.mpx).background(SportsLive, CircleShape))
-            if (matches.any(filter::isMine)) Text("★", style = stageText(16, 700), color = StarYellow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.mpx))
+            if (matches.any(filter::isMine)) Text("★", style = stageText(18, 700), color = StarYellow, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.mpx))
         }
         if (matches.isEmpty()) return@Column
         val dim = Modifier.alpha(if (past) 0.6f else 1f)
@@ -407,16 +407,16 @@ private fun DayCell(d: LocalDate, inMonth: Boolean, past: Boolean, today: Boolea
             matches.take(2).forEach { m ->
                 Text(
                     listOfNotNull(m.home, m.away).joinToString(" – ") { code(it.team) },
-                    style = stageText(15, 700, 0.02.em), color = StageColors.Body, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = stageText(18, 700, 0.02.em), color = StageColors.Body, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = dim.padding(top = 6.mpx),
                 )
             }
-            if (matches.size > 2) Text("+${matches.size - 2}", style = stageText(12, 700), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.mpx))
+            if (matches.size > 2) Text("+${matches.size - 2}", style = stageText(18, 700), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.mpx))
         } else {
             val bySport = matches.groupBy { it.sport }
             FlowRow(dim.padding(top = 8.mpx), horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalArrangement = Arrangement.spacedBy(5.mpx)) {
                 filter.config.orderSports(bySport.keys.toList()).forEach { s ->
-                    Text("${sportEmoji(s)} ${bySport[s].orEmpty().size}", style = stageText(16, 700), color = StageColors.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${sportEmoji(s)} ${bySport[s].orEmpty().size}", style = stageText(18, 700), color = StageColors.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -463,7 +463,7 @@ private fun DayPanel(
         }
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.mpx)) {
             Text(DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale).format(day), style = stageText(26, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (matches.isNotEmpty()) Text(pluralStringResource(R.plurals.sports_hub_matches, matches.size, matches.size), style = stageText(16, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (matches.isNotEmpty()) Text(pluralStringResource(R.plurals.sports_hub_matches, matches.size, matches.size), style = stageText(18, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         val loading = cal == null || cal.status == CalendarStatus.Loading
         when {
@@ -531,8 +531,8 @@ private fun GroupHeading(feed: String, list: List<Match>, onOpenLeague: (String)
     ) { focused ->
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.mpx, vertical = 6.mpx), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.mpx)) {
             val color = if (focused) stageAccent.onAccent else StageColors.Dim
-            Text("${sportEmoji(sport)} ${name.uppercase(locale)}", style = stageText(13.5f, 800, 0.11.em), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(list.size.toString(), style = stageText(14, 700), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${sportEmoji(sport)} ${name.uppercase(locale)}", style = stageText(18, 800, 0.11.em), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(list.size.toString(), style = stageText(18, 700), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -553,7 +553,7 @@ private fun CalendarRow(m: Match, filter: ChipFilter, reminders: Set<String>, hi
             Box(Modifier.width(86.mpx)) {
                 when {
                     m.isLive -> LiveMark(clockText(m), 15f)
-                    m.state == MatchState.PRE -> Text(timeText(m.startMs), style = stageText(17, 700), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    m.state == MatchState.PRE -> Text(timeText(m.startMs), style = stageText(18, 700), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.mpx)) {
@@ -574,8 +574,8 @@ private fun CalendarRow(m: Match, filter: ChipFilter, reminders: Set<String>, hi
                 val score = if (hidden) "• – •" else "${scoreText(m.sport, m.home?.score)} – ${scoreText(m.sport, m.away?.score)}"
                 Text(score, style = stageText(18, 800), color = if (hidden) muted else text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (m.state == MatchState.POST || m.off) Text(m.statusText, style = stageText(13, 800, 0.05.em), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.mpx))
-            if (filter.isMine(m)) Text("★", style = stageText(16, 700), color = StarYellow, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (m.state == MatchState.POST || m.off) Text(m.statusText, style = stageText(18, 800, 0.05.em), color = muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.mpx))
+            if (filter.isMine(m)) Text("★", style = stageText(18, 700), color = StarYellow, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (SportsViewModel.reminderKey(m.startMs, MatchNotifications.pair(context, m)) in reminders) {
                 tv.own.owntv.ui.components.OwnTVIcon(OwnTVIcon.BELL, if (focused) stageAccent.onAccent else stageAccent.accent, Modifier.size(18.mpx))
             }

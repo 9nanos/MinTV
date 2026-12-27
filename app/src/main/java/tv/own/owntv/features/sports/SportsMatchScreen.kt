@@ -277,7 +277,7 @@ fun SportsMatchScreen(
                             Text(
                                 pluralStringResource(R.plurals.sports_hidden, state.list.hidden, state.list.hidden) +
                                     (if (names.isEmpty()) "" else " (${names.joinToString(", ")})"),
-                                style = stageText(17, 400), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = stageText(18, 400), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(start = 18.mpx, top = 9.mpx),
                             )
                         }
@@ -374,7 +374,7 @@ private fun Form(m: Match, summary: MatchSummary?) {
                             else -> stringResource(R.string.sports_table_drawn) to StageColors.Muted
                         }
                         Box(Modifier.size(30.mpx).background(color.copy(alpha = 0.22f), RoundedCornerShape(8.mpx)), contentAlignment = Alignment.Center) {
-                            Text(letter, style = stageText(16, 800), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(letter, style = stageText(18, 800), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (g.home) OwnTVIcon(OwnTVIcon.HOME, StageColors.Muted, Modifier.size(18.mpx)) else Spacer(Modifier.size(18.mpx))
                         Text(g.opponent, style = stageText(18, 600), color = StageColors.Body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -443,7 +443,7 @@ private fun ScoreHeader(
                         // Spoiler-free: "Final/OT" or "FT (pens)" would tell how the game went; the plain full time instead.
                         if (m.state == MatchState.PRE) dayOf(m.startMs, LocalConfiguration.current.locales[0]) ?: stringResource(R.string.content_epg_today)
                         else if (hidden && m.state == MatchState.POST) stringResource(R.string.sports_event_full_time) else m.statusText,
-                        style = stageText(17, 700), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        style = stageText(18, 700), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
                 Side(m, away?.team, !hidden, onOpenTeam, onSideFocus, Modifier.weight(1f).onPreviewKeyEvent { e -> e.key == Key.DirectionUp && e.type == KeyEventType.KeyDown && runCatching { up.requestFocus() }.getOrDefault(false) })
@@ -456,7 +456,7 @@ private fun ScoreHeader(
                 m.subtitle,
                 m.venue,
             ).joinToString(stringResource(R.string.content_epg_bits_separator))
-            Text(info, style = stageText(17, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 14.mpx))
+            Text(info, style = stageText(18, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 14.mpx))
             if (!hidden && m.competitors.size == 2) {
                 val goals = (summary?.timeline ?: m.events).filter { it.kind == MatchEvent.Kind.GOAL || it.kind == MatchEvent.Kind.PENALTY_GOAL || it.kind == MatchEvent.Kind.OWN_GOAL }
                 fun line(teamId: String?) = goals.filter { it.teamId == teamId }.joinToString(" · ") { "${sportEmoji(m.sport)} ${it.players.firstOrNull().orEmpty().substringAfterLast(' ')} ${it.minute}" }
@@ -644,7 +644,7 @@ internal fun ChannelRow(o: WatchOption, m: Match, onClick: () -> Unit, onHold: (
             }
             Row(horizontalArrangement = Arrangement.spacedBy(7.mpx), verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) OwnTVIcon(icon, color, Modifier.size(17.mpx))
-                Text(text, style = stageText(17, 600), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(text, style = stageText(18, 600), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (playing) OwnTVIcon(OwnTVIcon.CHECK, stageAccent.accent, Modifier.size(22.mpx))
