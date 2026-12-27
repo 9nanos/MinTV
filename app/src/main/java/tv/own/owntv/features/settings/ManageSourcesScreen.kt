@@ -1,5 +1,6 @@
 package tv.own.owntv.features.settings
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.compose.foundation.layout.widthIn
 import tv.own.owntv.ui.stage.stageGlass
 import tv.own.owntv.ui.theme.stageAccent
@@ -316,8 +317,8 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 if (sources.isEmpty()) StageSettingsNote(stringResource(R.string.settings_sources_empty), null)
                 sources.forEachIndexed { index, source ->
                     val isDefault = source.id == defaultId
-                    val counts by remember(source.id) { vm.contentCounts(source.id) }.collectAsStateWithLifecycle(null)
-                    val syncState by remember(source.id) { vm.syncState(source.id) }.collectAsStateWithLifecycle(CatalogSyncState.Idle)
+                    val counts by remember(source.id) { vm.contentCounts(source.id).loggingReadFailures("ManageSourcesScreen") }.collectAsStateWithLifecycle(null)
+                    val syncState by remember(source.id) { vm.syncState(source.id).loggingReadFailures("ManageSourcesScreen") }.collectAsStateWithLifecycle(CatalogSyncState.Idle)
                     val rowFocus = when {
                         source.id == contextId -> contextFocus
                         index == 0 -> firstRowFocus

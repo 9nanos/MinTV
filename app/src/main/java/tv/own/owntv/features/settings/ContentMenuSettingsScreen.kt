@@ -88,7 +88,7 @@ fun ContentMenuSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier)
         scroll = scrollState,
     ) {
         ContentMenu.entries.forEach { menu ->
-            val layout by remember(menu) { vm.menuLayout(menu) }.collectAsStateWithLifecycle(MenuLayout())
+            val layout by remember(menu) { vm.menuLayout(menu) /* B36: settings flows catch their own read failures (B28b) */ }.collectAsStateWithLifecycle(MenuLayout())
             val refs = catalogue(menu)
             val order = applyMenuOrder(refs.map { it.key }, layout.order) { it }
             val rows = order.mapNotNull { k -> refs.firstOrNull { it.key == k }?.let { it.labelRes to (k in layout.hidden) } }
@@ -163,9 +163,10 @@ private fun ArrangeMenuOverlay(
     var keys by remember(menu) { mutableStateOf(emptyList<String>()) }
     var hidden by remember(menu) { mutableStateOf(emptySet<String>()) }
     LaunchedEffect(menu) {
-        val saved = vm.menuLayout(menu).first()
-        keys = applyMenuOrder(shipped, saved.order) { it }
-        hidden = saved.hidden
+        // B36: a failed read opens the editor on the shipped order instead of closing the app.
+        val saved = tv.own.owntv.core.coroutines.readOrNull { vm.menuLayout(menu).first() }
+        keys = if (saved == null) shipped else applyMenuOrder(shipped, saved.order) { it }
+        hidden = saved?.hidden ?: emptySet()
     }
     // -1 = nothing picked up; otherwise the index Up/Down carries.
     var picked by remember(menu) { mutableIntStateOf(-1) }

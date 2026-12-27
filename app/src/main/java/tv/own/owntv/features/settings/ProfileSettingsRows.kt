@@ -157,7 +157,7 @@ internal fun ProfileSettingsRows() {
         )
     }
     editing?.let { p ->
-        val allowDownloads by remember(p.id) { vm.downloadsAllowed(p.id) }.collectAsStateWithLifecycle(null)
+        val allowDownloads by remember(p.id) { vm.downloadsAllowed(p.id) /* B36: settings flows catch their own read failures (B28b) */ }.collectAsStateWithLifecycle(null)
         ProfileEditorDialog(
             initial = p,
             onConfirm = { name, avatarId, isKids, pin, _ -> vm.edit(p, name, avatarId, isKids, pin); editing = null },

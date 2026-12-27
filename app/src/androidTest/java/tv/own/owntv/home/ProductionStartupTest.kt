@@ -1688,6 +1688,165 @@ class ProductionStartupTest {
             instrumentation.sendStatus(0, status)
         }
     }
+
+    /**
+     * The player with the remote alone: Back right after a channel starts leaves the player, Back after the
+     * viewer touched the controls hides them first, and the channel list (◀) and the history list (▶) hand
+     * focus back to the picture when Back closes them.
+     */
+    @Test fun remoteOnlyPlayerBackAndListsReturnFocus(): Unit = runBlocking {
+        fun pressRemote(code: Int) {
+            compose.waitForIdle()
+            // One downTime for both events, as a physical press (the player's OK controller checks it).
+            val down = android.os.SystemClock.uptimeMillis()
+            instrumentation.sendKeySync(KeyEvent(down, down, KeyEvent.ACTION_DOWN, code, 0))
+            instrumentation.sendKeySync(KeyEvent(down, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, code, 0))
+            compose.waitForIdle()
+        }
+        val store = GlobalContext.get().get<tv.own.owntv.features.live.SwedishChannelStore>()
+        val choices = store.choices(7)
+        val video = LoopbackVideoFixture(instrumentation.context.assets.open("live-entry-bars.mp4").use { it.readBytes() })
+        val source = SourceEntity(id = 99023, name = "Synthetic player-back fixture", type = SourceType.M3U,
+            url = "http://127.0.0.1:9/unavailable.m3u", lastSyncAt = System.currentTimeMillis(),
+            syncMovies = false, syncSeries = false, liveEnginePreference = "EXO_FIRST")
+        db.sourceDao().insert(source); db.sourceDao().link(ProfileSourceCrossRef(7, source.id))
+        settings.setPlaylistAutoRefresh(source.id, PlaylistRefresh(PlaylistAutoRefresh.OFF))
+        // Ids outside the fixture's 101001–102300, which insertAll would silently keep.
+        val channels = listOf("SVT1 HD", "SVT2 HD", "TV4 HD").mapIndexed { index, name ->
+            ChannelEntity(id = 9902301L + index, sourceId = source.id, remoteId = "back-$index", name = name, streamUrl = video.url(index))
+        }
+        db.channelDao().insertAll(channels)
+        store.save(7, choices.copy(preferred = choices.preferred + mapOf(
+            "svt1" to tv.own.owntv.core.customize.CustomizeKeys.channel(channels[0]),
+            "svt2" to tv.own.owntv.core.customize.CustomizeKeys.channel(channels[1]))))
+        settings.setActiveProfile(7)
+        try {
+            ActivityScenario.launch<MainActivity>(app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!).use {
+                compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+                pressRemote(KeyEvent.KEYCODE_DPAD_CENTER)
+                compose.waitUntil(30_000) { compose.onAllNodesWithTag("top-TV").fetchSemanticsNodes().isNotEmpty() }
+                fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
+                fun inPlayer() = !exists("navigation-global")
+                fun focusedTag(): String {
+                    var node = compose.onAllNodes(isFocused(), useUnmergedTree = true)
+                        .fetchSemanticsNodes(atLeastOneRootRequired = false).singleOrNull()
+                    while (node != null) {
+                        node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)?.let { return it }
+                        node = node.parent
+                    }
+                    return "?"
+                }
+                fun waitFor(what: String, millis: Long = 5_000, condition: () -> Boolean) {
+                    try { compose.waitUntil(millis) { condition() } }
+                    catch (failure: Throwable) { throw AssertionError("$what (fokus: ${focusedTag()}, i spelaren: ${inPlayer()})", failure) }
+                }
+                fun startSvt1() {
+                    if (!exists("swedish-channel-svt1")) compose.onNodeWithTag("top-TV").performClick()
+                    waitFor("SVT1 syns i TV-rutnätet", 15_000) { exists("swedish-channel-svt1") }
+                    compose.onNodeWithTag("swedish-channel-svt1").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.RequestFocus)
+                    pressRemote(KeyEvent.KEYCODE_DPAD_CENTER)
+                    waitFor("OK på SVT1 öppnar spelaren", 15_000) { inPlayer() && exists("player-hud-controls") }
+                }
+
+                // 1. The controls came up by themselves: the first Back leaves.
+                startSvt1()
+                pressRemote(KeyEvent.KEYCODE_BACK)
+                waitFor("Första Tillbaka direkt efter start lämnar spelaren") { !inPlayer() }
+
+                // 2. The viewer touched the controls: Back hides them first and stays in the player.
+                startSvt1()
+                pressRemote(KeyEvent.KEYCODE_DPAD_RIGHT)
+                assertTrue("▶ med kontrollerna uppe stannar i spelaren", inPlayer())
+                pressRemote(KeyEvent.KEYCODE_BACK)
+                waitFor("Tillbaka efter ett tryck döljer kontrollerna först") { !exists("player-hud-controls") }
+                assertTrue("Tillbaka efter ett tryck stannar i spelaren", inPlayer())
+                waitFor("Bilden tar fokus när kontrollerna döljs") { focusedTag() == "player-picture" }
+
+                // 3. ◀ opens the channel list; Back closes it and focus is back on the picture.
+                pressRemote(KeyEvent.KEYCODE_DPAD_LEFT)
+                waitFor("◀ öppnar kanallistan") { exists("player-channel-list") }
+                pressRemote(KeyEvent.KEYCODE_BACK)
+                waitFor("Tillbaka stänger kanallistan") { !exists("player-channel-list") }
+                assertTrue("Kanallistan stängs utan att lämna spelaren", inPlayer())
+                waitFor("Bilden får fokus efter kanallistan") { focusedTag() == "player-picture" }
+
+                // 4. ▶ opens the recently watched list; the same goes for it.
+                pressRemote(KeyEvent.KEYCODE_DPAD_RIGHT)
+                waitFor("▶ öppnar historiklistan") { exists("player-history-list") }
+                pressRemote(KeyEvent.KEYCODE_BACK)
+                waitFor("Tillbaka stänger historiklistan") { !exists("player-history-list") }
+                assertTrue("Historiklistan stängs utan att lämna spelaren", inPlayer())
+                waitFor("Bilden får fokus efter historiklistan") { focusedTag() == "player-picture" }
+
+                // With the controls hidden, Back leaves.
+                pressRemote(KeyEvent.KEYCODE_BACK)
+                waitFor("Tillbaka med dolda kontroller lämnar spelaren") { !inPlayer() }
+            }
+        } finally { video.close(); store.save(7, choices); db.sourceDao().delete(source) }
+    }
+
+    /**
+     * A PIN-locked profile with the remote alone: Back on the PIN box returns to the same profile, the
+     * number keys type the PIN and move on to OK, a wrong PIN leaves an empty box, and the right one enters.
+     */
+    @Test fun remoteOnlyProtectedProfileOpensWithNumberKeys(): Unit = runBlocking {
+        fun pressRemote(code: Int) {
+            compose.waitForIdle()
+            val down = android.os.SystemClock.uptimeMillis()
+            instrumentation.sendKeySync(KeyEvent(down, down, KeyEvent.ACTION_DOWN, code, 0))
+            instrumentation.sendKeySync(KeyEvent(down, android.os.SystemClock.uptimeMillis(), KeyEvent.ACTION_UP, code, 0))
+            compose.waitForIdle()
+        }
+        val locked = db.profileDao().getById(8)!!
+        db.profileDao().setPin(8, tv.own.owntv.core.util.Pin.hash("2580"))
+        settings.setActiveProfile(7)
+        try {
+            ActivityScenario.launch<MainActivity>(app.packageManager.getLeanbackLaunchIntentForPackage(app.packageName)!!).use { scenario ->
+                compose.waitUntil(20_000) { compose.onAllNodesWithText(profileName).fetchSemanticsNodes().isNotEmpty() }
+                fun focusedTags(): List<String> = compose.onAllNodes(isFocused(), useUnmergedTree = true)
+                    .fetchSemanticsNodes(atLeastOneRootRequired = false).map { node ->
+                        generateSequence(node) { it.parent }
+                            .firstNotNullOfOrNull { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag) } ?: "?"
+                    }
+                fun waitFor(what: String, millis: Long = 5_000, condition: () -> Boolean) {
+                    try { compose.waitUntil(millis) { condition() } }
+                    catch (failure: Throwable) { throw AssertionError("$what (fokus: ${focusedTags()})", failure) }
+                }
+                var askTitle = ""; var wrongTitle = ""
+                scenario.onActivity {
+                    askTitle = it.getString(R.string.profiles_enter_pin, locked.name)
+                    wrongTitle = it.getString(R.string.profiles_wrong_pin)
+                }
+                fun shown(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                waitFor("Första profilen har fokus") { "profile-tile-7" in focusedTags() }
+                pressRemote(KeyEvent.KEYCODE_DPAD_RIGHT)
+                waitFor("▶ når den låsta profilen") { "profile-tile-8" in focusedTags() }
+
+                // Back on the PIN box: back on the same profile.
+                pressRemote(KeyEvent.KEYCODE_DPAD_CENTER)
+                waitFor("OK på en låst profil frågar efter PIN") { shown(askTitle) }
+                pressRemote(KeyEvent.KEYCODE_BACK)
+                waitFor("Tillbaka stänger PIN-rutan") { !shown(askTitle) }
+                waitFor("Fokus är kvar på den låsta profilen") { "profile-tile-8" in focusedTags() }
+
+                // A wrong PIN from the number keys: OK takes the focus at four digits, the box asks again.
+                pressRemote(KeyEvent.KEYCODE_DPAD_CENTER)
+                waitFor("PIN-rutan öppnas igen") { shown(askTitle) }
+                repeat(4) { pressRemote(KeyEvent.KEYCODE_1) }
+                pressRemote(KeyEvent.KEYCODE_DPAD_CENTER)
+                waitFor("Fel PIN säger det") { shown(wrongTitle) }
+
+                // The right PIN, typed into the emptied box: one OK enters the profile.
+                listOf(KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_5, KeyEvent.KEYCODE_8, KeyEvent.KEYCODE_0).forEach { pressRemote(it) }
+                pressRemote(KeyEvent.KEYCODE_DPAD_CENTER)
+                waitFor("Rätt PIN öppnar profilen", 20_000) { compose.onAllNodesWithTag("top-HOME").fetchSemanticsNodes().isNotEmpty() }
+                assertEquals(8L, settings.activeProfileId.first())
+            }
+        } finally {
+            db.profileDao().setPin(8, locked.pinHash)
+            settings.setActiveProfile(7)
+        }
+    }
 }
 
 /** How long the live entry check waits for the full-screen surface's first coloured frame after PLAYING. */

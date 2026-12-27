@@ -995,7 +995,7 @@ private fun SeriesGrid(
     contextSeries?.let { s ->
         val cacheForS = selectedSeriesMeta?.takeIf { it.seriesId == s.id }?.cache
         val trailerKey = if (metadataMode.enrich) cacheForS?.trailerKey else null
-        val inHistory by androidx.compose.runtime.produceState(selectedKey == LiveKey.History, s.id) { value = vm.isInHistory(s) }
+        val inHistory by androidx.compose.runtime.produceState(selectedKey == LiveKey.History, s.id) { value = tv.own.owntv.core.coroutines.readOrNull { vm.isInHistory(s) } ?: value }
         val canMove = selectedKey is LiveKey.Folder || selectedKey is LiveKey.Custom || selectedKey == LiveKey.Favorites
         val actions = buildList {
             add(MenuAction("play_trailer", stringResource(R.string.content_play_trailer), OwnTVIcon.PLAY_CIRCLE, group = VodGroupWatch) {
@@ -1115,7 +1115,7 @@ private fun SeriesGrid(
     }
     setTmdbNameSeries?.let { s ->
         var prefill by remember(s.id) { mutableStateOf<SeriesViewModel.TmdbNamePrefill?>(null) }
-        LaunchedEffect(s.id) { prefill = vm.seriesTmdbNamePrefill(s) }
+        LaunchedEffect(s.id) { prefill = tv.own.owntv.core.coroutines.readOrNull { vm.seriesTmdbNamePrefill(s) } ?: SeriesViewModel.TmdbNamePrefill(s.name, s.year, hasOverride = false) }
         prefill?.let { p ->
             SetTmdbNameDialog(
                 initialTitle = p.title,
@@ -1903,7 +1903,7 @@ private fun EpisodeView(
     // ⋯ Series options (without ORGANISE: this page has no category to move or hide within).
     if (seriesMenuOpen) {
         val trailerKey = if (metadataMode.enrich) seriesMeta?.trailerKey else null
-        val inHistory by androidx.compose.runtime.produceState(false, series.id) { value = vm.isInHistory(series) }
+        val inHistory by androidx.compose.runtime.produceState(false, series.id) { value = tv.own.owntv.core.coroutines.readOrNull { vm.isInHistory(series) } ?: false }
         val close: () -> Unit = { seriesMenuOpen = false }
         val openWindow: () -> Unit = { seriesMenuOpen = false }
         val actions = buildList {
@@ -1962,7 +1962,7 @@ private fun EpisodeView(
     }
     if (setTmdbName) {
         var prefill by remember(series.id) { mutableStateOf<SeriesViewModel.TmdbNamePrefill?>(null) }
-        LaunchedEffect(series.id) { prefill = vm.seriesTmdbNamePrefill(series) }
+        LaunchedEffect(series.id) { prefill = tv.own.owntv.core.coroutines.readOrNull { vm.seriesTmdbNamePrefill(series) } ?: SeriesViewModel.TmdbNamePrefill(series.name, series.year, hasOverride = false) }
         prefill?.let { p ->
             SetTmdbNameDialog(
                 initialTitle = p.title,

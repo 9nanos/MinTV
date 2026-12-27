@@ -312,6 +312,9 @@ fun PlayerHud(
         nextCardDue && !autoNextDismissed
 
     var controlsVisible by remember { mutableStateOf(true) }
+    // Whether the controls are still the ones that appeared by themselves at start (see ControlsOrigin).
+    val controlsOrigin = remember { ControlsOrigin() }
+    LaunchedEffect(controlsVisible) { if (!controlsVisible) controlsOrigin.onHidden() }
     var showInfo by remember { mutableStateOf(false) } // stream technical-info overlay
     // Used only by "Report this stream", which writes the current readout into the playback log.
     val reportContext = androidx.compose.ui.platform.LocalContext.current
@@ -334,7 +337,10 @@ fun PlayerHud(
     // First Back hides the controls (instead of leaving the channel); with the controls already hidden
     // this handler is disabled, so Back falls through to the shell, which exits the player. Also disabled
     // while an error/dialog is up (a dialog handles its own Back; an error should exit).
-    BackHandler(enabled = controlsVisible && !forceShow) { controlsVisible = false }
+    // Controls that came up on their own when playback started do not stand between Back and leaving:
+    // the first Back then exits. Once the viewer has pressed a key, or the controls have been hidden
+    // and brought back, Back hides them first as before.
+    BackHandler(enabled = controlsOrigin.backHides(controlsVisible, forceShow)) { controlsVisible = false }
     // Channel zap (live only): a brief "now watching" card on up/down without revealing the full HUD.
     val canZap = onChannelUp != null && onChannelDown != null
     var channelFlash by remember { mutableIntStateOf(0) }
@@ -530,6 +536,7 @@ fun PlayerHud(
             .onFocusChanged { hudHasFocus = it.hasFocus }
             .onPreviewKeyEvent { e ->
             lastKeyAt[0] = android.os.SystemClock.elapsedRealtime()
+            if (e.type == KeyEventType.KeyDown) controlsOrigin.onKey(isBack = e.key == Key.Back)
             // ---- Direct-tune digit capture (before the existing KeyDown guard) ----
             // Number keys are consumed globally here, HUD visible or not: on a TV remote a digit press
             // during live playback can only mean "tune to this channel", and swallowing both KeyDown and
@@ -698,7 +705,7 @@ fun PlayerHud(
     ) {
         if (!controlsVisible && !showNextCard) {
             Box(
-                Modifier.fillMaxSize().focusRequester(catchFocus).focusable()
+                Modifier.fillMaxSize().testTag("player-picture").focusRequester(catchFocus).focusable()
                     .onKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key != Key.Back) { controlsVisible = true; true } else false },
             )
         }
@@ -1107,5 +1114,22 @@ fun PlayerHud(
  * menu still has it, so it is not moved to Play. Not when an error asks for Retry, or when a key asked
  * for a particular control.
  */
+/**
+ * Decides whether Back hides the player controls or leaves the player. Controls that appeared by
+ * themselves when playback started, and that the viewer has not touched, let the first Back leave.
+ * After any other key, or once the controls have been hidden and brought back, Back hides them first.
+ * A dialog or an error handles Back itself.
+ */
+internal class ControlsOrigin {
+    var shownByItself by mutableStateOf(true)
+        private set
+
+    fun onKey(isBack: Boolean) { if (!isBack) shownByItself = false }
+
+    fun onHidden() { shownByItself = false }
+
+    fun backHides(visible: Boolean, forceShow: Boolean): Boolean = visible && !forceShow && !shownByItself
+}
+
 internal fun keepsFocusAfterMenu(afterMenu: Boolean, error: Boolean, targeted: Boolean): Boolean =
     afterMenu && !error && !targeted

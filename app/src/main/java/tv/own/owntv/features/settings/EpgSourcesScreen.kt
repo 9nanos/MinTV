@@ -1,5 +1,6 @@
 package tv.own.owntv.features.settings
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -117,7 +118,7 @@ fun EpgSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, startOnA
         sources.forEachIndexed { index, source ->
             // Keyed: Move up / Move down reorder the rows, and the moved guide keeps its panel.
             key(source.id) {
-                val syncState by remember(source.id) { vm.observeSync(source.id) }
+                val syncState by remember(source.id) { vm.observeSync(source.id).loggingReadFailures("EpgSourcesScreen") }
                     .collectAsStateWithLifecycle(EpgSyncState.Idle)
                 EpgRow(
                     source = source,

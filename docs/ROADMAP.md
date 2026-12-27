@@ -47,6 +47,8 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   12 000 kanaler på CI-emulatorn). Lat kvalitetsetikett (#179, fully-drawn −147 ms),
   igenkänning på flera kärnor (#212, −224 ms) och igenkända namn sparade mellan starter i
   `noBackupFilesDir` med fingeravtryck av raderna, appversion och åtkomst (A2h-b, −360 ms).
+  A2h-c: Hems första bild ritas från det senast verifierade biblioteket på disk, och den
+  radkontrollerade läsningen byter bild bara om en kanalgrupp skiljer sig (fully-drawn −148 ms).
   Prövat utan vinst: förvärmning under första bilden, Hems indata vid processstart.
 - [ ] **A2g (P2)** Första bildrutans ~600 ms på RenderThread är nästan bara
   shaderkompilering (`shader_compile`/`cache_miss` för ~9 program: FillRect,
@@ -104,6 +106,9 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`ReserveStream.switchesWhenOnline`). `PatientRetry`, `PatientSign`, test
   `PatientRetryTest`. Säger leverantören att kanalen saknas i 30 minuter säger skylten att kanalen
   verkar vara borta, men provar ändå en gång i minuten (`PatientRetry.seemsGone`).
+  B30b: förhandsvisningen på TV och i Guiden visade bara kanallogon på svart när motorn gett upp, och
+  försökte aldrig igen. Nu kör den samma schema på samma ström och säger det i två rader
+  (`PreviewPatience`). Bara när förhandsvisningen äger motorn, så helskärmen och rutan aldrig provar samtidigt.
 - [x] **B31 (P1)** Varför hackar det? Vid andra avbrottet inom 5 minuter säger spelaren under
   snurran om orsaken är leverantören ("skickar för långsamt just nu, 2 av 8 Mbit/s", när
   anslutningen är kabel eller starkt wifi), wifi:t (svag signal och strömmen kommer för långsamt) eller
@@ -139,6 +144,17 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   `rememberScreenScope(tag)`: varje start övervakas och loggas, appen stannar uppe och nästa tryck
   fungerar. Vakt-test `ScreenScopeTest`. Samma PR: E1d del 1 (Fyll från spellista visar läsfel med
   "Försök igen" i stället för "ingen spellista har en guide").
+- [x] **B36 (P1)** En läsning av databasen eller inställningarna direkt i en skärmeffekt
+  (`LaunchedEffect`/`produceState`) stängde appen när den kastade: djuplänkar från hemskärmen,
+  menyredigeraren, Hem-inställningarna, TV-rutnätets kanalval och Lägg till källa. Nu hanterar varje
+  effekt sitt fel (`readOrNull`, `runCatchingCancellable`, `loggingReadFailures`) och visar ett
+  rimligt standardläge. Vakt-test `EffectReadGuardTest`. Del 2 (#259): samma sak för värden som
+  hämtas via en ViewModel (`x = vm.läs(…)`): Film/Serier "i historiken" och TMDB-namnet, Guidens
+  serieregel och rader, starta-om-knappen i spelaren, Hem-appens kanalkoll, TV-rutnätets redigering och
+  Sportens lagsök (nätverk). Vakten ser nu även dessa. Del 3: flöden som byggs för en skärm och samlas direkt
+  (`remember { vm.läs(k) }.collectAsState…`, B28) fick `loggingReadFailures`: Hem-kanalvalen, källornas
+  antal och synk, EPG-källornas synk, Film/Serier-anpassningar, sportpåminnelser, matchställning, lagsidan
+  och målnotiserna i spelaren. Ny vakt `rememberedFlowsHandleTheirOwnReadFailures`.
 
 ## Spår C – Funktioner
 
@@ -309,10 +325,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   till tre knappar: designfråga) och kategoritomläget i Film & serier (bara efter ägarens ord).
   Kanalsökningen (del 1), EPG-matchningen (del 2) och arkivet (del 3) är klara.
 - [ ] **E1d (P2)** Fler dialoger som läser med `runCatching { … }.getOrDefault(emptyList())` visar
-  ett läsfel som en tom lista (och slukar avbrott). Del 1 och 2 klara. Kvar: undertextvalet i
-  snabbmenyerna för Film och Serier (bara efter ägarens ord). Kanalhistoriken i spelaren
-  (`OwnTVShell.historyEntries`) lämnas: den öppnas bara när det finns kanaler, så ett läsfel ser ut som
-  tom historik utan att visa något fel. Övriga träffar är bakgrundsläsningar utan dialog.
+  ett läsfel som en tom lista (och slukar avbrott). Del 1–3 klara. Kvar: undertextvalet i
+  snabbmenyerna för Film och Serier (bara efter ägarens ord). Övriga träffar är bakgrundsläsningar
+  utan dialog.
 - [x] **E1d del 1 (P2)** Inställningar › EPG-källor › "Fyll i från spellista": ett läsfel visar ett
   felläge med "Försök igen" i stället för "Ingen av dina spellistor tillhandahåller en EPG-webbadress",
   och att stänga väljaren avbryter läsningen. PR #240 (samma ändring som schemalagda #239).
@@ -320,6 +335,10 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   "Befintliga". Nu står kortet kvar och steget visar felläget med "Försök igen". Gemensam
   `readOrNull` (fel → null, avbrott kastas vidare), test `ReadOrNullTest`. Core-pinnen till 2f622a2
   (smarta bufferten på mpv, #241).
+- [x] **E1d del 3 (P2)** Spelarens "Senast sedda": en tom lista eller ett läsfel öppnade ingenting, men
+  kontrollerna blev ändå döda för den osynliga listan och Tillbaka lämnade spelaren. Nu visas en ruta
+  med "Inga sedda kanaler än" eller läsfel med "Försök igen" (`historyOverlay`, `HistoryOverlayTest`). Samma PR: Hem-hjältens
+  förloppsrad kraschade på ett program utan längd (start = slut gav 0/0 = NaN, som `progressSemantics` kastar på).
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
@@ -363,15 +382,17 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   förhandsvisningen `SettingsLivePreview`), `MorePages.kt` och `DownloadsScreen.kt` lyfts till minst 18
   (etiketter, rubriker, statusrader) och hjälptexter till 20 (radavstånd 27 → 30). Listetikettens höjd 26 → 30
   (används även i Inspelningar). Rör inte Hem, Film/Serier, Sport eller guiden (designtrådens kommande PR).
-- [ ] **E12c (P2)** Resten av texten under 18 px: Sport (ligor, kalender, tabell, match), guidens tider
+- [x] **E12c (P2)** Resten av texten under 18 px: Sport (ligor, kalender, tabell, match), guidens tider
   (`GuideStage`, `GuideCore`), delade Stage-komponenter (`StageComponents`, `StagePopup`, `StageControls`),
   spelarens HUD, uppdateringsdialogen, synkchipet, Live-scenen och installationsguiden. Samordna Sport och
   guiden med designtråden; kolla fasta höjder skärm för skärm. Del 1 (2026-12-27): uppdateringsdialogen,
   uppdateringsrutan, synkchipet och installationsguiden (stegetiketten, valkortens text 16 → 18 med radavstånd
   26, fjärrinställningen, "+N" och förhandsvisningens etikett) har nu minst 18 px; inga fasta höjder var för
   små. Del 2: Live-scenen (kanalnummer, enkelströmsrutan, tid kvar, tipsraden, kategoriräknare) och
-  inspelningsdialogen till 18 px; spelarens HUD hade redan inget under 18. Kvar: Sport, guidens tider och
-  delade Stage-komponenter (samordnas med designtråden, syns på Hem).
+  inspelningsdialogen till 18 px; spelarens HUD hade redan inget under 18. Sport och guiden gjordes i #228.
+  Del 3: delade Stage-komponenter (`StageComponents`, `StageControls`, `StagePopup` compact) till minst 18 px,
+  märken och räknare som Label 18/700 (taggens luft 3 → 1 px, spellistmärket 22 → 28 px, spec-chippet 5 → 3 px),
+  gruppetiketter 18/800. Avstämt med designtråden; Hem-testet i 1080p fäller om Hem börjar skrolla.
 - [x] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
   Del 1 (Guide): `ProductionStartupTest#guideProgrammeBackLandsOnTheSameCell` i riktiga appen med

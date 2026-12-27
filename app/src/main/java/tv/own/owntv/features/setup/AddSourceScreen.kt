@@ -180,8 +180,10 @@ fun AddSourceScreen(
     val scope = tv.own.owntv.core.coroutines.rememberScreenScope("AddSourceScreen")
     var hideNewCatsProfile by remember { mutableStateOf(-1L) }
     LaunchedEffect(Unit) {
-        val preferred = settings.activeProfileId.first()
-        hideNewCatsProfile = profileDao.resolveExistingProfileId(preferred) ?: -1L
+        // B36: a failed read leaves the switch on its default (off) instead of closing the app.
+        hideNewCatsProfile = tv.own.owntv.core.coroutines.runCatchingCancellable {
+            profileDao.resolveExistingProfileId(settings.activeProfileId.first())
+        }.getOrNull() ?: -1L
     }
     val hideNewCats by settings.hideNewCategoriesDefault(hideNewCatsProfile)
         .collectAsStateWithLifecycle(initialValue = false)
