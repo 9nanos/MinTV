@@ -125,7 +125,9 @@ internal fun rememberDiscovery(type: MetadataType, visible: Boolean = true, enab
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { }
     }
-    return if (expectedProfile != null && context.profileId != expectedProfile) DiscoveryShelf() else shelf
+    val wishMarks by repository.wishMarks.collectAsStateWithLifecycle()
+    val marked = remember(shelf, wishMarks) { ShelfWishMarks.apply(shelf, wishMarks) }
+    return if (expectedProfile != null && context.profileId != expectedProfile) DiscoveryShelf() else marked
 }
 
 @Composable

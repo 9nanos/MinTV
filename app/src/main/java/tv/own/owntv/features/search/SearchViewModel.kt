@@ -166,19 +166,29 @@ class SearchViewModel internal constructor(
     // C15 Bevaka från sökningen: only when the catalog has no film or series for a typed query, one TMDB
     // search per settled query, never for kids profiles or with metadata off. Nothing is sent but the query.
     private val wishRevision = MutableStateFlow(0)
-    internal val wishSuggestions: StateFlow<List<tv.own.owntv.features.discovery.WishSuggestion>> = combine(searchOutcome, wishRevision) { o, rev -> o to rev }
-        .mapLatest { (o, _) ->
+    // The TMDB answers for the query, fetched once per settled search. OK on a suggestion only re-marks
+    // them (below): it used to fetch them all again, so on a slow or failing metadata service the button
+    // stayed unchanged for as long as the call took, or vanished when it failed (beta 6: "OK gör ingenting").
+    private val wishCandidates = searchOutcome
+        .mapLatest { o ->
             val q = _query.value.trim()
             val r = o.results
             // A failed read is not "nothing found": the error panel shows instead of wish suggestions.
             if (q.length < 3 || o.failed || r.movies.isNotEmpty() || r.series.isNotEmpty()) return@mapLatest emptyList()
             val pid = currentProfileId() ?: return@mapLatest emptyList()
             if (!settings.metadataConfig().enabled || profileDao.getById(pid)?.isKids != false) return@mapLatest emptyList()
-            runCatching {
-                val movies = metadataProvider.searchMovie(q).orEmpty()
-                val series = metadataProvider.searchTv(q).orEmpty()
-                tv.own.owntv.features.discovery.WishSuggestions.pick(movies, series, wishlist.read(pid), System.currentTimeMillis())
+            tv.own.owntv.core.coroutines.runCatchingCancellable {
+                // A title typed a little wrong still finds what was meant (WishLookup).
+                val movies = tv.own.owntv.features.discovery.WishLookup.find(q) { metadataProvider.searchMovie(it).orEmpty() }
+                val series = tv.own.owntv.features.discovery.WishLookup.find(q) { metadataProvider.searchTv(it).orEmpty() }
+                tv.own.owntv.features.discovery.WishSuggestions.pick(movies, series, emptyList(), System.currentTimeMillis())
             }.getOrDefault(emptyList())
+        }
+    internal val wishSuggestions: StateFlow<List<tv.own.owntv.features.discovery.WishSuggestion>> = combine(wishCandidates, wishRevision) { c, _ -> c }
+        .mapLatest { candidates ->
+            if (candidates.isEmpty()) return@mapLatest candidates
+            val pid = currentProfileId() ?: return@mapLatest candidates
+            tv.own.owntv.features.discovery.WishSuggestions.marked(candidates, wishlist.read(pid))
         }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

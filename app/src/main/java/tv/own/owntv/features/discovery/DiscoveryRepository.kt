@@ -7,6 +7,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -36,6 +37,10 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
     private var retryAt = 0L
     private val revision = MutableStateFlow(0L)
     val candidateRevision = revision.asStateFlow()
+    // OK on a card the provider lacks: its "Bevakas" mark at once, by stable key. The shelf rebuild that the
+    // revision starts scans the whole catalog and took seconds on the TV, so OK seemed to do nothing (beta 6).
+    private val _wishMarks = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    val wishMarks = _wishMarks.asStateFlow()
     suspend fun refresh(): Boolean = withContext(Dispatchers.IO) { mutex.withLock {
         if (!settings.metadataConfig().enabled) return@withLock true
         val now = System.currentTimeMillis()
@@ -292,7 +297,10 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         if (settings.activeProfileIdNow() != profile) return@withContext null
         if (db.profileDao().getById(profile)?.isKids != false) return@withContext null
         val wish = card.toWish(System.currentTimeMillis()) ?: return@withContext null
-        wishlist.toggle(profile, wish).also { revision.value += 1 }
+        wishlist.toggle(profile, wish).also { now ->
+            _wishMarks.update { it + (card.stableKey to now) }
+            revision.value += 1
+        }
     }
     suspend fun available(card: DiscoveryCard, profile: Long): Boolean = withContext(Dispatchers.IO) {
         if (card.external) return@withContext false
