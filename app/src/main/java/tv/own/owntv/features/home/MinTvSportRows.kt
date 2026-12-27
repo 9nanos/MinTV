@@ -303,7 +303,9 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
         while (active) { delay(CLOCK_TICK_MS); clock = System.currentTimeMillis() }
     }
     val shown = remember(games, clock) { gamesOnAt(games, clock) }
+    // The player either keeps the page composed but inactive, or takes its place: both count as leaving.
     LaunchedEffect(active) { if (!active) MinTvSportRows.leftPage() }
+    DisposableEffect(Unit) { onDispose { MinTvSportRows.leftPage() } }
     val currentPlay by rememberUpdatedState(onPlay)
     return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind) { c, list -> currentPlay(c, list) }
 }
