@@ -46,7 +46,7 @@ data class ArrangedMenu(val actions: List<MenuAction>, val headings: Boolean)
 @Composable
 fun arranged(menu: ContentMenu, actions: List<MenuAction>): ArrangedMenu {
     val settings: SettingsRepository = koinInject()
-    val layout by remember(menu) { settings.menuLayout(menu) }.collectAsStateWithLifecycle(MenuLayout())
+    val layout by remember(menu) { settings.menuLayout(menu) /* B36: settings flows catch their own read failures (B28b) */ }.collectAsStateWithLifecycle(MenuLayout())
     val gate: tv.own.owntv.features.settings.lock.MenuChangeGate = koinInject()
     // The organising actions ask for the Settings PIN first when its long-press switch is on.
     val guarded = actions.map { action ->

@@ -1,5 +1,6 @@
 package tv.own.owntv.features.home
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListScope
@@ -239,7 +240,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     // comes up when the game starts, over whatever is on screen.
     val reminderManager = koinInject<tv.own.owntv.core.reminder.ReminderManager>()
     val reminders by remember(profileId, reminderManager) {
-        profileId?.let(reminderManager::observe) ?: kotlinx.coroutines.flow.flowOf(emptyList())
+        profileId?.let { reminderManager.observe(it).loggingReadFailures("MinTvSportRows") } ?: kotlinx.coroutines.flow.flowOf(emptyList())
     }.collectAsStateWithLifecycle(emptyList())
     val lead by koinInject<tv.own.owntv.core.settings.SettingsRepository>().reminderLeadMinutes
         .collectAsStateWithLifecycle(tv.own.owntv.core.reminder.ReminderSchedule.DEFAULT_LEAD_MINUTES)

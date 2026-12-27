@@ -1,5 +1,6 @@
 package tv.own.owntv.features.shell
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.tv.material3.Text
 import tv.own.owntv.ui.theme.OwnTVTheme
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -368,7 +369,7 @@ fun OwnTVShell(
     // the HUD applies below); otherwise its query would re-run on every channel-list focus step.
     val wantTimeline = playerMode == PlayerMode.FULLSCREEN && zapSource == MainSection.LIVE_TV && !catchupActive && canRewindLive
     val timelineProgrammes by remember(liveVm, wantTimeline) {
-        if (wantTimeline) liveVm.timelineProgrammes else flowOf(emptyList())
+        if (wantTimeline) liveVm.timelineProgrammes else flowOf(emptyList()) // B36: a ViewModel StateFlow, which cannot throw
     }.collectAsStateWithLifecycle(emptyList())
     // In-player channel-list overlay (Left while controls hidden, live only).
     var showChannelList by remember { mutableStateOf(false) }
@@ -1774,7 +1775,7 @@ fun OwnTVShell(
                 // The programme on screen when the page was opened from an archive replay; null opens on yesterday.
                 var archiveFocusMs by remember { mutableStateOf<Long?>(null) }
                 var goalToast by remember { mutableStateOf<tv.own.owntv.core.sports.MatchAlert?>(null) }
-                LaunchedEffect(isTunedLive) { if (isTunedLive) sportsPlayback.goals().collect { goalToast = it } }
+                LaunchedEffect(isTunedLive) { if (isTunedLive) sportsPlayback.goals().loggingReadFailures("SportsGoals").collect { goalToast = it } }
                 LaunchedEffect(goalToast) { if (goalToast != null) { kotlinx.coroutines.delay(GOAL_TOAST_MS); goalToast = null } }
                 // A goal elsewhere: play that match's best channel if Find channels already found one,
                 // else open its match page, where they can be found.

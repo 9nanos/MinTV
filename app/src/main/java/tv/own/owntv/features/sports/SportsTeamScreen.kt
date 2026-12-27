@@ -1,5 +1,6 @@
 package tv.own.owntv.features.sports
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -102,7 +103,7 @@ internal fun SportsTeamScreen(
     modifier: Modifier = Modifier,
 ) {
     androidx.activity.compose.BackHandler(enabled = active) { onBack() }
-    val state = remember(ref) { vm.teamPage(ref) }.collectAsStateWithLifecycle(null).value
+    val state = remember(ref) { vm.teamPage(ref).loggingReadFailures("SportsTeamScreen") }.collectAsStateWithLifecycle(null).value
     val config by vm.sportsConfig.collectAsStateWithLifecycle()
     val reminders by vm.reminderSet.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]

@@ -1,5 +1,6 @@
 package tv.own.owntv.features.sports
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +50,7 @@ import tv.own.owntv.ui.theme.stageText
  */
 @Composable
 fun MatchScoreLine(playback: SportsPlayback, match: Match, spoilerFree: Boolean) {
-    val m by remember(match.key) { playback.score(match) }.collectAsStateWithLifecycle(match)
+    val m by remember(match.key) { playback.score(match).loggingReadFailures("SportsPlayer") }.collectAsStateWithLifecycle(match)
     val context = LocalContext.current
     val sep = stringResource(R.string.content_epg_bits_separator)
     Row(

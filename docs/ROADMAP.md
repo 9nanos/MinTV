@@ -129,7 +129,10 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   rimligt standardläge. Vakt-test `EffectReadGuardTest`. Del 2 (#259): samma sak för värden som
   hämtas via en ViewModel (`x = vm.läs(…)`): Film/Serier "i historiken" och TMDB-namnet, Guidens
   serieregel och rader, starta-om-knappen i spelaren, Hem-appens kanalkoll, TV-rutnätets redigering och
-  Sportens lagsök (nätverk). Vakten ser nu även dessa.
+  Sportens lagsök (nätverk). Vakten ser nu även dessa. Del 3: flöden som byggs för en skärm och samlas direkt
+  (`remember { vm.läs(k) }.collectAsState…`, B28) fick `loggingReadFailures`: Hem-kanalvalen, källornas
+  antal och synk, EPG-källornas synk, Film/Serier-anpassningar, sportpåminnelser, matchställning, lagsidan
+  och målnotiserna i spelaren. Ny vakt `rememberedFlowsHandleTheirOwnReadFailures`.
 
 ## Spår C – Funktioner
 

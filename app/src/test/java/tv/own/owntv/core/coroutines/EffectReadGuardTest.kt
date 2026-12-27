@@ -31,6 +31,28 @@ class EffectReadGuardTest {
         )
     }
 
+    /**
+     * A flow built for one screen and collected straight into state, `remember(key) { vm.read(key) }
+     * .collectAsStateWithLifecycle(…)`, throws into the composition just the same (B28). It needs
+     * `loggingReadFailures`, or a `B36:` note saying why it cannot throw (settings flows catch their own).
+     */
+    @Test
+    fun rememberedFlowsHandleTheirOwnReadFailures() {
+        val root = File("src/main/java")
+        val offenders = root.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .flatMap { file ->
+                val text = file.readText()
+                REMEMBERED_FLOW.findAll(text)
+                    .filterNot { HANDLED.containsMatchIn(it.groupValues[1]) }
+                    .map { "${file.relativeTo(root)}:${text.substring(0, it.range.first).count { c -> c == '\n' } + 1}" }
+            }
+            .toList()
+        assertTrue("Add loggingReadFailures(tag) to the remembered flow, or note with B36: why it cannot throw:\n" +
+            offenders.joinToString("\n"), offenders.isEmpty())
+        assertTrue(REMEMBERED_FLOW.containsMatchIn("remember(k) { vm.page(k) }.collectAsStateWithLifecycle(null)"))
+    }
+
     @Test
     fun theScanSeesDirectReadsOnly() {
         assertTrue(offendersIn("LaunchedEffect(p) { hidden = store.hidden(p) }").isNotEmpty())
@@ -60,6 +82,7 @@ class EffectReadGuardTest {
         val READ = Regex(
             """(?<![.\w])\w*[Dd]ao\.\w+\(|(?<![.\w])(store|\w+Store)\.\w+\(|(?<![.\w])settings(Repo|Repository)?\.\w+|(?<![.\w])\w*Repository\.\w+\(|\)\.first\(\)|=\s*\w*(vm|Vm|ViewModel)\.\w+\(|=\s*\w*(vm|Vm|ViewModel)\.\w+\s*\{""",
         )
+        val REMEMBERED_FLOW = Regex("""remember\([^)]*\)\s*\{([^{}]*)\}\s*\.collectAsState""")
         val HANDLED = Regex("""readOrNull|runCatching|loggingReadFailures|try\s*\{|launchCatching|B36:""")
     }
 }
