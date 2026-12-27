@@ -109,6 +109,7 @@ def main(path, device=False):
     if nat:
         lines.append("Native heap minus image cache per browsing cycle (MB): " +
                      " ".join(str((r["native_heap_kib"] - r["image_cache_kib"]) // 1024) for r in nat))
+        lines.append("mpv loaded per browsing cycle: " + "".join("M" if r.get("mpv_loaded") else "." for r in nat))
         lines.append("Image cache per browsing cycle (MB): " + " ".join(str(r["image_cache_kib"] // 1024) for r in nat))
     if len(failures) >= 3:
         problems.append("the run stopped after three stuck cycles")

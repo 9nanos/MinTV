@@ -612,6 +612,8 @@ class PerformanceJourneyTest {
                 .put("system_kib", stats["summary.system"]?.toIntOrNull() ?: -1)
                 .put("java_used_kib", (runtime.totalMemory() - runtime.freeMemory()) / 1024).put("threads", threads)
                 // Decoded images live in the native heap; the cache's share tells a full cache from a leak.
+                // mpv's demuxer cache is native too; a box that learned ExoPlayer cannot keep up moves to mpv.
+                .put("mpv_loaded", runCatching { java.io.File("/proc/self/maps").useLines { l -> l.any { "libmpv" in it } } }.getOrDefault(false))
                 .put("image_cache_kib", runCatching { coil3.SingletonImageLoader.get(app).memoryCache?.size?.div(1024) }.getOrNull() ?: -1)
             samples.put(row)
             instrumentation.sendStatus(2, android.os.Bundle().apply { putString("stream", "SOAK $row\n") })

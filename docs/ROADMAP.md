@@ -162,7 +162,10 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   spelar, och fäller körningen om kanalen inte spelar igen inom 30/60 s. Första körningen: kanalen
   spelade igen 33/33 gånger efter båda. Men native heap växer 42 → 78 MB på 30 min, och main utan de nya
   stegen växer lika (66 → 88 MB; 2026-12-21: 38 → 41). Alltså inte viloläget utan något nytt sedan dess.
-  Soak-raderna skriver nu bildcachens storlek, så nästa körning skiljer en full bildcache från en läcka.
+  Bildcachen var bara 2–4 MB, så det är inte den: native heap minus cache ligger
+  på ~42 MB i sex varv, hoppar till ~90 MB i varv 7 och kryper sedan till ~100 MB. Ett engångshopp passar
+  med att mpv startar (dess demuxer-cache ligger i native heap) när SteadyBuffer lärt sig att ExoPlayer
+  inte hinner med på emulatorn. Soak-raderna skriver nu om libmpv är laddad, så nästa körning visar det.
 
 ## Spår C – Funktioner
 
