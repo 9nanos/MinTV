@@ -503,6 +503,15 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   omdirigeringen följas under avkodarvilan (~0,1–0,3 s). Kräver mätning på
   riktig TV innan något byggs; lämnas tills dess.
 
+- [x] **F13 (P2)** Dölj en rad i Film och Serier (research `hyllor-och-rader`: tittaren styr vad som syns,
+  Plex/Jellyfin-användare efterfrågar det). Del 1 (2026-12-27): håll OK på en affisch → "Dölj raden"; raden
+  försvinner helt (tonas aldrig ned) och knappen "Visa dolda rader (N)" sist på sidan tar tillbaka alla. Mina
+  filmer/serier, Favoriter och Historik går inte att dölja. Per profil, film och serier var för sig
+  (`HiddenRows`, `HiddenRowsStore`, `HiddenRowsTest`). Inte på Hem. Kvar (F13b, P3): fästa en rad överst.
+- [ ] **F14 (P3)** Jämn ljudnivå på från start (research `iptv-anvandarroster`, idé 2). Core har
+  `VOLUME_LEVELLING`/`NIGHT_MODE` men båda är av som standard, och volymen per titel finns redan
+  (`playback_prefs`). Kräver ägarens ord: att slå på utjämningen ändrar hur allt låter.
+
 ## Klart
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_

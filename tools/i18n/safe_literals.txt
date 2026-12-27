@@ -262,6 +262,11 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/FilmSeriesShelf.kt	:
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/FilmSeriesShelf.kt	https://image.tmdb.org/t/p/w342$it
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/FilmSeriesShelf.kt	tmdb:
+1	preference-key	app/src/main/java/tv/own/owntv/features/discovery/HiddenRows.kt	\0
+1	preference-key	app/src/main/java/tv/own/owntv/features/discovery/HiddenRows.kt	m
+1	preference-key	app/src/main/java/tv/own/owntv/features/discovery/HiddenRows.kt	mintv_hidden_rows
+1	preference-key	app/src/main/java/tv/own/owntv/features/discovery/HiddenRows.kt	rows_${profile}_${if (movies) "m" else "s"}
+1	preference-key	app/src/main/java/tv/own/owntv/features/discovery/HiddenRows.kt	s
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	${card.type}:${card.tmdbId}:${card.year}
 1	regex	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	\\s+
@@ -648,6 +653,7 @@
 1	log	app/src/main/java/tv/own/owntv/features/home/NativeRowsNavigation.kt	move $target -> ${current()} scrolled=$scrolled requested=$first
 1	log	app/src/main/java/tv/own/owntv/features/home/NativeRowsNavigation.kt	move $target: gone
 1	protocol	app/src/main/java/tv/own/owntv/features/home/NativeSportScreen.kt	sport-scores
+1	log	app/src/main/java/tv/own/owntv/features/home/NativeVodHost.kt	NativeVodHiddenRows
 2	log	app/src/main/java/tv/own/owntv/features/home/NativeVodHost.kt	NativeVodHost
 1	log	app/src/main/java/tv/own/owntv/features/home/NativeVodHost.kt	NativeVodResumeDetails
 2	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	all
@@ -656,6 +662,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-${row.key}-${card.stableKey}
 1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-${row.key}-all
 3	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-continue
+1	protocol	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-hidden-rows
 2	protocol	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-resume-${it.key}
 4	protocol	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-resume-${item.key}
 1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-row
