@@ -47,6 +47,8 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   12 000 kanaler på CI-emulatorn). Lat kvalitetsetikett (#179, fully-drawn −147 ms),
   igenkänning på flera kärnor (#212, −224 ms) och igenkända namn sparade mellan starter i
   `noBackupFilesDir` med fingeravtryck av raderna, appversion och åtkomst (A2h-b, −360 ms).
+  A2h-c: Hems första bild ritas från det senast verifierade biblioteket på disk, och den
+  radkontrollerade läsningen byter bild bara om en kanalgrupp skiljer sig (fully-drawn −148 ms).
   Prövat utan vinst: förvärmning under första bilden, Hems indata vid processstart.
 - [ ] **A2g (P2)** Första bildrutans ~600 ms på RenderThread är nästan bara
   shaderkompilering (`shader_compile`/`cache_miss` för ~9 program: FillRect,
