@@ -421,6 +421,7 @@ fun EpgScreen(
     // The playing channel's category is opened once; if the channel is still not listed, the old target is used.
     var categoryOpenedFor by remember { mutableStateOf<Long?>(null) }
     LaunchedEffect(restoreFocus, state.loading, state.channels, evening?.loaded) {
+        // B36: railKeyOf only waits on an in-memory StateFlow (with a timeout) and cannot throw.
         if (!restoreFocus || state.loading) return@LaunchedEffect
         // Nothing to focus in an empty grid: drop the mark rather than carry it into the next mount,
         // where it would open a category for a channel this screen never showed.
@@ -1101,7 +1102,7 @@ private fun GuideRow(
     // Cache peek first, so a row scrolled back into view draws at once; a miss reads this one channel.
     val cacheRevision by vm.cacheRevision.collectAsStateWithLifecycle()
     val programmes by produceState(initialValue = vm.cachedProgrammes(channel), channel.id, windowStart, cacheRevision) {
-        value = vm.cachedProgrammes(channel) ?: vm.programmesFor(channel)
+        value = vm.cachedProgrammes(channel) ?: tv.own.owntv.core.coroutines.readOrNull { vm.programmesFor(channel) }
         // Still empty: ask again a little later, twice, before the row settles on "No program".
         repeat(2) {
             if (value?.isNotEmpty() == true) return@produceState

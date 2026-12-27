@@ -106,6 +106,9 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`ReserveStream.switchesWhenOnline`). `PatientRetry`, `PatientSign`, test
   `PatientRetryTest`. Säger leverantören att kanalen saknas i 30 minuter säger skylten att kanalen
   verkar vara borta, men provar ändå en gång i minuten (`PatientRetry.seemsGone`).
+  B30b: förhandsvisningen på TV och i Guiden visade bara kanallogon på svart när motorn gett upp, och
+  försökte aldrig igen. Nu kör den samma schema på samma ström och säger det i två rader
+  (`PreviewPatience`). Bara när förhandsvisningen äger motorn, så helskärmen och rutan aldrig provar samtidigt.
 - [x] **B31 (P1)** Varför hackar det? Vid andra avbrottet inom 5 minuter säger spelaren under
   snurran om orsaken är leverantören ("skickar för långsamt just nu, 2 av 8 Mbit/s", när
   anslutningen är kabel eller starkt wifi), wifi:t (svag signal och strömmen kommer för långsamt) eller
@@ -145,7 +148,13 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`LaunchedEffect`/`produceState`) stängde appen när den kastade: djuplänkar från hemskärmen,
   menyredigeraren, Hem-inställningarna, TV-rutnätets kanalval och Lägg till källa. Nu hanterar varje
   effekt sitt fel (`readOrNull`, `runCatchingCancellable`, `loggingReadFailures`) och visar ett
-  rimligt standardläge. Vakt-test `EffectReadGuardTest`.
+  rimligt standardläge. Vakt-test `EffectReadGuardTest`. Del 2 (#259): samma sak för värden som
+  hämtas via en ViewModel (`x = vm.läs(…)`): Film/Serier "i historiken" och TMDB-namnet, Guidens
+  serieregel och rader, starta-om-knappen i spelaren, Hem-appens kanalkoll, TV-rutnätets redigering och
+  Sportens lagsök (nätverk). Vakten ser nu även dessa. Del 3: flöden som byggs för en skärm och samlas direkt
+  (`remember { vm.läs(k) }.collectAsState…`, B28) fick `loggingReadFailures`: Hem-kanalvalen, källornas
+  antal och synk, EPG-källornas synk, Film/Serier-anpassningar, sportpåminnelser, matchställning, lagsidan
+  och målnotiserna i spelaren. Ny vakt `rememberedFlowsHandleTheirOwnReadFailures`.
 
 ## Spår C – Funktioner
 
@@ -316,10 +325,9 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   till tre knappar: designfråga) och kategoritomläget i Film & serier (bara efter ägarens ord).
   Kanalsökningen (del 1), EPG-matchningen (del 2) och arkivet (del 3) är klara.
 - [ ] **E1d (P2)** Fler dialoger som läser med `runCatching { … }.getOrDefault(emptyList())` visar
-  ett läsfel som en tom lista (och slukar avbrott). Del 1 och 2 klara. Kvar: undertextvalet i
-  snabbmenyerna för Film och Serier (bara efter ägarens ord). Kanalhistoriken i spelaren
-  (`OwnTVShell.historyEntries`) lämnas: den öppnas bara när det finns kanaler, så ett läsfel ser ut som
-  tom historik utan att visa något fel. Övriga träffar är bakgrundsläsningar utan dialog.
+  ett läsfel som en tom lista (och slukar avbrott). Del 1–3 klara. Kvar: undertextvalet i
+  snabbmenyerna för Film och Serier (bara efter ägarens ord). Övriga träffar är bakgrundsläsningar
+  utan dialog.
 - [x] **E1d del 1 (P2)** Inställningar › EPG-källor › "Fyll i från spellista": ett läsfel visar ett
   felläge med "Försök igen" i stället för "Ingen av dina spellistor tillhandahåller en EPG-webbadress",
   och att stänga väljaren avbryter läsningen. PR #240 (samma ändring som schemalagda #239).
@@ -327,6 +335,10 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   "Befintliga". Nu står kortet kvar och steget visar felläget med "Försök igen". Gemensam
   `readOrNull` (fel → null, avbrott kastas vidare), test `ReadOrNullTest`. Core-pinnen till 2f622a2
   (smarta bufferten på mpv, #241).
+- [x] **E1d del 3 (P2)** Spelarens "Senast sedda": en tom lista eller ett läsfel öppnade ingenting, men
+  kontrollerna blev ändå döda för den osynliga listan och Tillbaka lämnade spelaren. Nu visas en ruta
+  med "Inga sedda kanaler än" eller läsfel med "Försök igen" (`historyOverlay`, `HistoryOverlayTest`). Samma PR: Hem-hjältens
+  förloppsrad kraschade på ett program utan längd (start = slut gav 0/0 = NaN, som `progressSemantics` kastar på).
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.

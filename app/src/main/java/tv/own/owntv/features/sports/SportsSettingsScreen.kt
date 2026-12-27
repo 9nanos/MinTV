@@ -433,7 +433,7 @@ private fun TeamRows(vm: SportsSettingsViewModel, c: SportsConfig, onOpenTeam: (
         icon = OwnTVIcon.SEARCH, label = searchTitle, value = query, onValueChange = { query = it },
         help = settingHelp(null, searchTitle, null, null, pinnable = false), placeholder = searchTitle,
     )
-    val found by produceState(emptyList<FollowedTeam>(), query) { value = vm.searchTeams(query) }
+    val found by produceState(emptyList<FollowedTeam>(), query) { value = tv.own.owntv.core.coroutines.readOrNull { vm.searchTeams(query) } ?: emptyList() }
     found.forEach { t ->
         val on = c.teams.any { it.key == t.key }
         Row(OwnTVIcon.STAR, t.name, (t.leagueName ?: sportLabel(t.sport)), SettingValue.Switch(on)) { vm.toggleTeam(t) }

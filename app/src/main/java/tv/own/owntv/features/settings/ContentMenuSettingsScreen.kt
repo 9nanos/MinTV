@@ -88,7 +88,7 @@ fun ContentMenuSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier)
         scroll = scrollState,
     ) {
         ContentMenu.entries.forEach { menu ->
-            val layout by remember(menu) { vm.menuLayout(menu) }.collectAsStateWithLifecycle(MenuLayout())
+            val layout by remember(menu) { vm.menuLayout(menu) /* B36: settings flows catch their own read failures (B28b) */ }.collectAsStateWithLifecycle(MenuLayout())
             val refs = catalogue(menu)
             val order = applyMenuOrder(refs.map { it.key }, layout.order) { it }
             val rows = order.mapNotNull { k -> refs.firstOrNull { it.key == k }?.let { it.labelRes to (k in layout.hidden) } }

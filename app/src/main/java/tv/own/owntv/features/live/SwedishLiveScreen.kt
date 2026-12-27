@@ -295,7 +295,7 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         resolved = null
         if (!edit) return@LaunchedEffect
         val variant = preferred ?: return@LaunchedEffect
-        val channel = vm.homeChannel(variant.id, profile)?.takeIf { tv.own.owntv.core.customize.CustomizeKeys.channel(it) == variant.stableKey && it.sourceId == variant.sourceId }
+        val channel = tv.own.owntv.core.coroutines.runCatchingCancellable { vm.homeChannel(variant.id, profile) }.getOrNull()?.takeIf { tv.own.owntv.core.customize.CustomizeKeys.channel(it) == variant.stableKey && it.sourceId == variant.sourceId }
         resolved = channel?.let { variant.rowKey() to it }
     }
     fun update(value: SwedishChoices) { scope.launch { store.save(profile, value); choices = value } }
@@ -344,12 +344,12 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         val variant = group?.preferred(choices.preferred[identity], choices.showUhd)
         if (group == null || variant == null) LaunchedEffect(identity) { quickMenu = null } else {
         val channel by produceState<ChannelEntity?>(null, variant.id, profile) {
-            value = vm.homeChannel(variant.id, profile)?.takeIf { tv.own.owntv.core.customize.CustomizeKeys.channel(it) == variant.stableKey && it.sourceId == variant.sourceId }
+            value = tv.own.owntv.core.coroutines.runCatchingCancellable { vm.homeChannel(variant.id, profile) }.getOrNull()?.takeIf { tv.own.owntv.core.customize.CustomizeKeys.channel(it) == variant.stableKey && it.sourceId == variant.sourceId }
         }
         val favorites by vm.favoriteIds.collectAsStateWithLifecycle()
         val recording by vm.recordingChannelIds.collectAsStateWithLifecycle()
         val reminderManager = koinInject<tv.own.owntv.core.reminder.ReminderManager>()
-        val reminders by remember(profile) { reminderManager.observe(profile) }.collectAsStateWithLifecycle(emptyList())
+        val reminders by remember(profile) { reminderManager.observe(profile).loggingReadFailures("SwedishLiveScreen") }.collectAsStateWithLifecycle(emptyList())
         val leadMinutes by koinInject<tv.own.owntv.core.settings.SettingsRepository>().reminderLeadMinutes
             .collectAsStateWithLifecycle(tv.own.owntv.core.reminder.ReminderSchedule.DEFAULT_LEAD_MINUTES)
         val info = rowData[variant.rowKey()]?.at(at) ?: knownGuide[identity]?.at(at)

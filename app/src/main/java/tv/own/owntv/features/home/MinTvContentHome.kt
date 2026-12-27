@@ -173,7 +173,7 @@ internal fun MinTvContentHome(
     val keys = (listOfNotNull(current?.live) + visible + current?.favorites.orEmpty().map { it.channel }).map { it.homeEpgKey() }.distinct().take(SWEDISH_EPG_WINDOW)
     val guide = rememberHomeDashboardGuide(liveVm, activeProfileId, active, keys, current?.live)
     val profile = activeProfileId ?: -1L
-    val savedChoices by remember(profile) { store.observeChoices(profile) }.collectAsStateWithLifecycle(initialValue = null)
+    val savedChoices by remember(profile) { store.observeChoices(profile).loggingReadFailures("MinTvContentHome") }.collectAsStateWithLifecycle(initialValue = null)
     var restoreAfterPicker by remember(profile) { mutableStateOf(false) }
     fun logical(channel: ChannelEntity): String = current?.channels?.firstOrNull { it.channel.homeEpgKey() == channel.homeEpgKey() }?.key
         ?: logicalBySource[tv.own.owntv.core.customize.CustomizeKeys.channel(channel)].orEmpty()
