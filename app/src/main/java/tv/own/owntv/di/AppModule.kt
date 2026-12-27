@@ -89,6 +89,7 @@ val appModule = module {
     singleOf(::DiscoveryRepository)
     single { tv.own.owntv.features.metadata.TmdbTitles(get(), get()) }
     single { tv.own.owntv.features.discovery.UndatedTrends(get(), get(), get()) }
+    single { tv.own.owntv.features.discovery.GenreFill(get(), get(), get()) }
     singleOf(::SwedishChannelStore)
     singleOf(::ShlRepository)
     singleOf(::SportsPreferences)
