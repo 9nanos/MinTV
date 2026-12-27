@@ -18,7 +18,7 @@ private data class HockeyDiagnosticStatus(val league: Competition, val event: Ho
 @Composable
 internal fun HockeyDiagnosticPanel(repository: ShlRepository, broadcasts: TvmatchenBroadcastSource) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("HockeyDiagnosticPanel")
     var status by remember { mutableStateOf<List<HockeyDiagnosticStatus>>(emptyList()) }
     var revision by remember { mutableIntStateOf(0) }
     DisposableEffect(repository) {

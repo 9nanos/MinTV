@@ -88,7 +88,7 @@ internal fun MinTvContentHome(
         onDispose { reportHomeEntry(null) }
     }
     LaunchedEffect(active) { if (active) homeInteracted = false }
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("MinTvContentHome")
     var appliedChoices by remember(activeProfileId) { mutableStateOf<tv.own.owntv.features.live.SwedishChoices?>(null) }
     var logicalBySource by remember(activeProfileId, context) { mutableStateOf<Map<String, String>>(emptyMap()) }
     DisposableEffect(vm, liveVm) {

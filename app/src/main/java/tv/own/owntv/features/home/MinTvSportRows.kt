@@ -243,7 +243,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     }.collectAsStateWithLifecycle(emptyList())
     val lead by koinInject<tv.own.owntv.core.settings.SettingsRepository>().reminderLeadMinutes
         .collectAsStateWithLifecycle(tv.own.owntv.core.reminder.ReminderSchedule.DEFAULT_LEAD_MINUTES)
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("MinTvSportRows")
     val currentReminders by rememberUpdatedState(reminders)
     val currentLead by rememberUpdatedState(lead)
     val onRemind: (TeamBroadcast) -> Unit = remember(profileId, reminderManager) { { b ->

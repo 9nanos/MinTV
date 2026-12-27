@@ -29,10 +29,15 @@ plugins {
     alias(libs.plugins.baselineprofile)
     // Unit-test coverage. CI runs :app:koverXmlReportStandardDebug and prints the line figure.
     alias(libs.plugins.kover)
+    // D5 screenshot tests of Stage components (docs/testing/screenshots.md). Own source set, test-only.
+    alias(libs.plugins.compose.screenshot)
 }
 
 android {
     namespace = "tv.own.owntv"
+    // The src/screenshotTest source set (D5, docs/testing/screenshots.md); gradle.properties carries the
+    // matching project-wide switch. Only :app:update/validate<Variant>ScreenshotTest runs these previews.
+    experimentalProperties["android.experimental.enableScreenshotTest"] = true
     compileSdk {
         version = release(37)
     }
@@ -516,6 +521,9 @@ dependencies {
     // Test-only, never packaged: the same KXmlParser Android ships, behind a test copy of
     // android.util.Xml, so broken XMLTV guides can be parsed in plain JVM tests.
     testImplementation(libs.kxml2)
+    // D5 screenshot previews only (src/screenshotTest); neither the APK nor the unit tests get these.
+    screenshotTestImplementation(libs.screenshot.validation.api)
+    screenshotTestImplementation(libs.androidx.compose.ui.tooling)
     androidTestImplementation("androidx.sqlite:sqlite-bundled:2.6.2") // match pinned Core, test driver only
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")

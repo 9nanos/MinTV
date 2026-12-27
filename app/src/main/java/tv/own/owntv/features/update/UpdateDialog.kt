@@ -42,7 +42,7 @@ fun UpdateDialog(onDismiss: () -> Unit, checkOnOpen: Boolean = false) {
     val state by manager.state.collectAsStateWithLifecycle()
     val automatic by settings.updateCheckOnStart.collectAsStateWithLifecycle(initialValue = false)
     val checked by settings.lastUpdateCheckAt.collectAsStateWithLifecycle(initialValue = null)
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("UpdateDialog")
     var requestedInstall by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { manager.resume(); if (checkOnOpen && checkUpdateOnEntry(manager.state.value)) manager.requestCheck() }
     var freeBytes by remember { mutableStateOf<Long?>(null) }
@@ -84,7 +84,7 @@ internal fun UpdatePresentation(state: MinTvUpdater.State, channel: String, auto
     cached: Boolean = false, availableBytes: Long? = null) {
     val resources = LocalResources.current
     val context = androidx.compose.ui.platform.LocalContext.current
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("UpdateDialog")
     val notesFocus = remember { FocusRequester() }
     val bodyScroll = rememberScrollState()
     var bodyFocused by remember { mutableStateOf(false) }
@@ -180,7 +180,7 @@ internal fun UpdatePresentation(state: MinTvUpdater.State, channel: String, auto
             Text(stringResource(R.string.v016_update_download_size, size), style = stageText(18, 400), color = StageColors.Muted)
             availableBytes?.let { free ->
                 Text(stringResource(R.string.v016_update_free_space, android.text.format.Formatter.formatShortFileSize(context, free)),
-                    style = stageText(17, 400), color = StageColors.Muted)
+                    style = stageText(18, 400), color = StageColors.Muted)
                 if (!cached && free < updateRequiredSpace(it.bytes)) Text(stringResource(R.string.mintv_update_storage), style = stageText(18, 600), color = StageColors.Text)
             }
             if ((state as? MinTvUpdater.State.Available)?.interrupted == true && !cached)
@@ -191,10 +191,10 @@ internal fun UpdatePresentation(state: MinTvUpdater.State, channel: String, auto
             if (state.totalBytes > 0) Text(stringResource(R.string.v016_update_byte_progress,
                 android.text.format.Formatter.formatShortFileSize(context, state.receivedBytes), android.text.format.Formatter.formatShortFileSize(context, state.totalBytes)),
                 style = stageText(18, 400), color = StageColors.Muted)
-            Text(stringResource(R.string.mintv_v08_background_download), style = stageText(17, 400), color = StageColors.Muted)
+            Text(stringResource(R.string.mintv_v08_background_download), style = stageText(18, 400), color = StageColors.Muted)
         }
         if (candidate != null || state is MinTvUpdater.State.Downloading || state == MinTvUpdater.State.Verifying)
-            Text(stringResource(R.string.v016_update_install_explanation), style = stageText(17, 400), color = StageColors.Muted)
+            Text(stringResource(R.string.v016_update_install_explanation), style = stageText(18, 400), color = StageColors.Muted)
         notes?.let {
             Spacer(Modifier.height(14.mpx))
             Text(stringResource(R.string.mintv_v08_notes), style = stageText(21, 700), color = StageColors.Text)
@@ -205,7 +205,7 @@ internal fun UpdatePresentation(state: MinTvUpdater.State, channel: String, auto
         Spacer(Modifier.height(12.mpx))
         val date = checked?.let { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it)) }
             ?: stringResource(R.string.mintv_update_never)
-        Text(stringResource(R.string.mintv_update_last_check, date), style = stageText(16, 400), color = StageColors.Muted)
+        Text(stringResource(R.string.mintv_update_last_check, date), style = stageText(18, 400), color = StageColors.Muted)
         StageButton(stringResource(R.string.mintv_update_automatic, stringResource(if (automatic) R.string.common_on else R.string.common_off)),
             onClick = onAutomatic, modifier = Modifier.focusRequester(automaticFocus).focusProperties { up = notesFocus; down = first }, height = 48.mpx, textSize = 18)
     } }

@@ -80,7 +80,7 @@ internal fun MinSportCompanion(visible: Boolean, active: Boolean, liveVm: LiveVi
     val libraryContext by liveVm.homeLibraryContext.collectAsStateWithLifecycle()
     val libraryCount by liveVm.homeChannelCount.collectAsStateWithLifecycle()
     val keyboard = LocalSoftwareKeyboardController.current
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("MinTvCompanions")
     val (enabled, broadcastEnabled) = rememberCompanionFlags(repository.preferences)
     var screen by rememberSaveable(profileId) { mutableStateOf(false) }
     var homeShortcut by rememberSaveable(profileId) { mutableStateOf(false) }
