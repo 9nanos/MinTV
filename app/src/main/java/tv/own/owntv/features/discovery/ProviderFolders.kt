@@ -79,6 +79,8 @@ internal object LivingShelf {
         val pinned = folders.filter { it.folder?.pinned == true }
         val loose = folders - pinned.toSet()
         val (old, fresh) = loose.partition { stale(it, now) }
+        // Children's shelves stay but always come last (the owner's wish after beta 6), in their own order.
+        val kids = rows.filter(KidsShelves::isKids).toSet()
         return buildList {
             addAll(rows.filter { it.kind == DiscoveryKind.WISHED })
             addAll(rows.filter { it.kind == DiscoveryKind.ON_AIR })
@@ -92,6 +94,21 @@ internal object LivingShelf {
             addAll(rows.filter { it.kind == DiscoveryKind.RATED })
             addAll(rows.filter { it.kind == DiscoveryKind.GENRE })
             addAll(old)
-        }
+        }.let { arranged -> arranged.filterNot { it in kids } + arranged.filter { it in kids } }
+    }
+}
+
+/**
+ * Which rows are children's shelves: a provider folder named for kids ("Swedish (Kids)", "Barnfilm"), the
+ * Barn på svenska theme, or a TMDB kids/family genre. Personal rows never count: what you watch stays on top.
+ */
+internal object KidsShelves {
+    val WORDS = listOf("kids", "barn", "children", "family", "familj")
+    private val GENRES = setOf("kids", "barn", "family", "familj")
+    fun isKids(row: DiscoveryRow): Boolean = when (row.kind) {
+        DiscoveryKind.PROVIDER -> row.folder?.name?.lowercase(java.util.Locale.ROOT)?.let { name -> WORDS.any { it in name } } == true
+        DiscoveryKind.THEME -> row.theme == ShelfTheme.SWEDISH_KIDS
+        DiscoveryKind.GENRE -> row.genre?.lowercase(java.util.Locale.ROOT) in GENRES
+        else -> false
     }
 }
