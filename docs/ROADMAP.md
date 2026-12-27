@@ -87,6 +87,9 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`ReserveStream.switchesWhenOnline`). `PatientRetry`, `PatientSign`, test
   `PatientRetryTest`. Säger leverantören att kanalen saknas i 30 minuter säger skylten att kanalen
   verkar vara borta, men provar ändå en gång i minuten (`PatientRetry.seemsGone`).
+  B30b: förhandsvisningen på TV och i Guiden visade bara kanallogon på svart när motorn gett upp, och
+  försökte aldrig igen. Nu kör den samma schema på samma ström och säger det i två rader
+  (`PreviewPatience`). Bara när förhandsvisningen äger motorn, så helskärmen och rutan aldrig provar samtidigt.
 - [x] **B31 (P1)** Varför hackar det? Vid andra avbrottet inom 5 minuter säger spelaren under
   snurran om orsaken är leverantören ("skickar för långsamt just nu, 2 av 8 Mbit/s", när
   anslutningen är kabel eller starkt wifi), wifi:t (svag signal och strömmen kommer för långsamt) eller
