@@ -109,47 +109,54 @@ internal fun MinTvContentHome(
         try {
             val choices = store.choices(profile)
             HomeStartupStamps.once(HomeStartupStamps.CHOICES)
-            val allGroups = store.library(profile, expected.sourceIds, choices.copy(hidden = emptySet())).groups
-            HomeStartupStamps.once(HomeStartupStamps.LIBRARY)
-            logicalBySource = allGroups.flatMap { g -> g.variants.map { it.stableKey to g.identity } }.toMap()
-            // One card per channel on Home: regional and EPG variants (SVT1 Värmland) stay on the TV page.
-            val groups = allGroups.filterNot { it.identity in choices.hidden }.distinctBy { homeChannelFamily(it.identity) }.take(48)
-            val recent = db.channelDao().recentlyWatchedWithTimestampFiltered(profile, expected.sourceIds, 20).first()
-            HomeStartupStamps.once(HomeStartupStamps.RECENT)
-            val selectedIds = (groups + recent.mapNotNull { row -> allGroups.firstOrNull { g -> g.variants.any { it.id == row.channel.id } } })
-                .mapNotNull { it.preferred(choices.preferred[it.identity], choices.showUhd)?.id }
-            val authorized = liveVm.homeChannels(selectedIds + recent.map { it.channel.id } + favoriteIds.take(16), profile)
-            val channels = groups.mapNotNull { group ->
-                group.preferred(choices.preferred[group.identity], choices.showUhd)?.let { variant ->
-                    authorized[variant.id]?.let { SmartChannel(group.identity, group.label, it) }
+            // Roadmap A2h-c: the first picture may come from the last verified library on disk; the
+            // verified read follows at once and replaces it only when a channel group differs.
+            suspend fun show(allGroups: List<SwedishGroup>) {
+                logicalBySource = allGroups.flatMap { g -> g.variants.map { it.stableKey to g.identity } }.toMap()
+                // One card per channel on Home: regional and EPG variants (SVT1 Värmland) stay on the TV page.
+                val groups = allGroups.filterNot { it.identity in choices.hidden }.distinctBy { homeChannelFamily(it.identity) }.take(48)
+                val recent = db.channelDao().recentlyWatchedWithTimestampFiltered(profile, expected.sourceIds, 20).first()
+                HomeStartupStamps.once(HomeStartupStamps.RECENT)
+                val selectedIds = (groups + recent.mapNotNull { row -> allGroups.firstOrNull { g -> g.variants.any { it.id == row.channel.id } } })
+                    .mapNotNull { it.preferred(choices.preferred[it.identity], choices.showUhd)?.id }
+                val authorized = liveVm.homeChannels(selectedIds + recent.map { it.channel.id } + favoriteIds.take(16), profile)
+                val channels = groups.mapNotNull { group ->
+                    group.preferred(choices.preferred[group.identity], choices.showUhd)?.let { variant ->
+                        authorized[variant.id]?.let { SmartChannel(group.identity, group.label, it) }
+                    }
+                }
+                var watched: ChannelEntity? = null
+                var watchedAt: Long? = null
+                for (row in recent) {
+                    val actual = authorized[row.channel.id] ?: continue
+                    if (SwedishChannels.recognize(actual.name)?.identity in choices.hidden) continue
+                    val group = allGroups.firstOrNull { g -> g.variants.any { it.id == actual.id } }
+                    if (group != null && group.identity in choices.hidden) continue
+                    val preference = group?.let { choices.preferred[it.identity] }
+                    watched = if (preference == null) actual else group.preferred(preference, choices.showUhd)?.let { authorized[it.id] } ?: actual
+                    watchedAt = row.watchedAt
+                    break
+                }
+                HomeStartupStamps.once(HomeStartupStamps.CHANNELS)
+                val resumes = readSmartResumes(db, settings, custom, profile)
+                val access = sourceAccess ?: return
+                val hasSources = access.live.isNotEmpty() || access.movies.isNotEmpty() || access.series.isNotEmpty()
+                if (liveVm.swedishContextCurrent(expected)) {
+                    appliedChoices = choices
+                    snapshot = selectSmartHome(profile, hasSources, channels,
+                    watched, watchedAt, resumes, System.currentTimeMillis()).copy(favorites = favoriteIds.take(16).mapNotNull { id ->
+                        authorized[id]?.takeIf { channel ->
+                            SwedishChannels.recognize(channel.name)?.identity !in choices.hidden
+                        }?.let { smartHomeFavorite(it, logicalBySource) }
+                    })
+                    HomeStartupStamps.once(HomeStartupStamps.SNAPSHOT)
                 }
             }
-            var watched: ChannelEntity? = null
-            var watchedAt: Long? = null
-            for (row in recent) {
-                val actual = authorized[row.channel.id] ?: continue
-                if (SwedishChannels.recognize(actual.name)?.identity in choices.hidden) continue
-                val group = allGroups.firstOrNull { g -> g.variants.any { it.id == actual.id } }
-                if (group != null && group.identity in choices.hidden) continue
-                val preference = group?.let { choices.preferred[it.identity] }
-                watched = if (preference == null) actual else group.preferred(preference, choices.showUhd)?.let { authorized[it.id] } ?: actual
-                watchedAt = row.watchedAt
-                break
-            }
-            HomeStartupStamps.once(HomeStartupStamps.CHANNELS)
-            val resumes = readSmartResumes(db, settings, custom, profile)
-            val access = sourceAccess ?: return@LaunchedEffect
-            val hasSources = access.live.isNotEmpty() || access.movies.isNotEmpty() || access.series.isNotEmpty()
-            if (liveVm.swedishContextCurrent(expected)) {
-                appliedChoices = choices
-                snapshot = selectSmartHome(profile, hasSources, channels,
-                watched, watchedAt, resumes, System.currentTimeMillis()).copy(favorites = favoriteIds.take(16).mapNotNull { id ->
-                    authorized[id]?.takeIf { channel ->
-                        SwedishChannels.recognize(channel.name)?.identity !in choices.hidden
-                    }?.let { smartHomeFavorite(it, logicalBySource) }
-                })
-                HomeStartupStamps.once(HomeStartupStamps.SNAPSHOT)
-            }
+            val saved = if (snapshot == null) store.lastSavedLibrary(profile, expected.sourceIds, choices.copy(hidden = emptySet()))?.groups else null
+            if (saved != null) { HomeStartupStamps.once(HomeStartupStamps.LIBRARY); show(saved) }
+            val allGroups = store.library(profile, expected.sourceIds, choices.copy(hidden = emptySet())).groups
+            HomeStartupStamps.once(HomeStartupStamps.LIBRARY)
+            if (allGroups != saved) show(allGroups)
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) {
             // A failed local read cannot invent a channel or progress. Existing TV remains reachable.
