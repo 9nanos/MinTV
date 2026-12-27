@@ -49,4 +49,8 @@
   <string name="mintv_theme_new">Nytt i år och i fjol</string>
   <string name="mintv_series_with_person">%1$s med %2$s</string>
   <string name="mintv_details_ends_at">%1$s · slutar %2$s</string>
+  <string name="mintv_wish_from_year">Från %1$s</string>
+  <string name="mintv_wish_years">%1$s–%2$s</string>
+  <string name="mintv_wish_rating">Betyg %1$s+</string>
+  <string name="mintv_wish_short">Korta</string>
 </resources>

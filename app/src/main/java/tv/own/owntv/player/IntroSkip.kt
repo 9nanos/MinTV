@@ -97,6 +97,33 @@ internal class SeekBurst {
     }
 }
 
+/**
+ * Watches the moments after an automatic skip to [targetMs] for the viewer seeking back, which means they
+ * wanted the intro. The player seeks asynchronously (mpv in particular keeps reporting the old position for
+ * a sample or two), so nothing counts until the position has landed near the target; before that a sample
+ * behind the target is the old position, not the viewer. From landing, a seek back (one press of the 10 s
+ * step is enough) within [IntroRules.REGRET_MS] that ends before the target is regret.
+ */
+internal class SkipRegret(private val targetMs: Long) {
+    private var landedAt = -1L
+
+    /** Feeds one position sample; true once the viewer seeked back after the skip landed. */
+    fun onSample(prevMs: Long, posMs: Long, nowMs: Long): Boolean {
+        if (landedAt < 0) {
+            if (posMs >= targetMs - LAND_MS) landedAt = nowMs
+            return false
+        }
+        return nowMs - landedAt < IntroRules.REGRET_MS &&
+            posMs - prevMs <= -SeekBurst.SEEK_MIN_MS &&
+            posMs < targetMs
+    }
+
+    private companion object {
+        /** mpv seeks in whole seconds, so the landing can fall short of the target by under a second. */
+        const val LAND_MS = 2_500L
+    }
+}
+
 /** Learned jumps per series, shared by the household (an intro is the show's, not the viewer's). */
 internal class IntroStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)

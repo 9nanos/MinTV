@@ -47,14 +47,14 @@ internal fun ReserveStreamSwitcher(
     val id = channel?.id
 
     // A channel the user picked (not one of this run's switches) starts over.
-    LaunchedEffect(id) { if (id != null && session?.owns(id) != true) session = null }
+    LaunchedEffect(id) { if (id != null) session = ReserveStream.ongoing(session, id) }
 
     // A reserve that keeps playing is the one to try first next time.
     LaunchedEffect(id, session, player) {
         val run = session ?: return@LaunchedEffect
-        if (id == null || id == run.originId) return@LaunchedEffect
+        if (ReserveStream.heldReserve(run, id, failed = false) == null) return@LaunchedEffect
         delay(ReserveStream.HELD_MS)
-        if (player.error.value == null) reserveMemory.remember(run.originId, id)
+        ReserveStream.heldReserve(run, id, failed = player.error.value != null)?.let { reserveMemory.remember(run.originId, it) }
     }
 
     // F9: any live channel that plays this long without trouble is remembered as one that holds.
@@ -73,7 +73,6 @@ internal fun ReserveStreamSwitcher(
     val oneSwitch = remember(id) { OneAtATime() }
 
     suspend fun switchNow(playing: ChannelEntity, why: ReliabilityEvent) {
-        val run = session?.takeIf { it.owns(playing.id) } ?: ReserveStream.start(playing.id)
         val all = try { versions(playing) } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
         // B33: a stream that arrives below its bitrate needs a lighter version, not a steadier one.
         val starved = why == ReliabilityEvent.STALL && tv.own.owntv.player.StallCauses.starved(
@@ -84,9 +83,9 @@ internal fun ReserveStreamSwitcher(
             val now = System.currentTimeMillis()
             ReserveStream.lighterFirst(ChannelReliability.order(all) { reliability.score(it, now) }, playing.name, starved) { it.name }
         }
-        val target = ReserveStream.next(run, ordered.map { it.id }, reserveMemory.held(run.originId), playing.id) ?: return
-        session = ReserveStream.advance(run, target)
-        tune(all.first { it.id == target })
+        val step = ReserveStream.step(session, playing.id, ordered.map { it.id }, reserveMemory::held) ?: return
+        session = step.session
+        tune(all.first { it.id == step.target })
         label = true
     }
 

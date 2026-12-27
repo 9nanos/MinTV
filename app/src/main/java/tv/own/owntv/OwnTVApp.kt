@@ -164,7 +164,7 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
         // Roadmap A2b: read the launch decision's inputs now, off the main thread, so MainActivity's
         // first composition can start from them instead of waiting a frame round-trip for each.
         appScope.launch {
-            runCatching {
+            tv.own.owntv.core.coroutines.runCatchingCancellable {
                 val koin = GlobalContext.get()
                 tv.own.owntv.features.profiles.StartupProfilePrefetch.activeProfileId.offer(
                     koin.get<tv.own.owntv.core.settings.SettingsRepository>().activeProfileId.first(),

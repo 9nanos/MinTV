@@ -166,6 +166,32 @@ internal object AskMinTv {
     )
 }
 
+/** One part of a wish as Search shows it (F7d): a button that turns that part off and on again. */
+internal enum class AskPart { KIND, GENRE, YEARS, RATING, LANGUAGE, SHORT, PERSON }
+
+/** The parts this wish holds, in the order they are shown. */
+internal fun AskQuery.parts(): List<AskPart> = buildList {
+    if (kind != null) add(AskPart.KIND)
+    if (genres.isNotEmpty()) add(AskPart.GENRE)
+    if (yearFrom != null) add(AskPart.YEARS)
+    if (minRating != null) add(AskPart.RATING)
+    if (language != null) add(AskPart.LANGUAGE)
+    if (short) add(AskPart.SHORT)
+    if (person != null) add(AskPart.PERSON)
+}
+
+/** The wish with the [dropped] parts left out. */
+internal fun AskQuery.without(dropped: Set<AskPart>): AskQuery = copy(
+    kind = if (AskPart.KIND in dropped) null else kind,
+    genres = if (AskPart.GENRE in dropped) emptySet() else genres,
+    yearFrom = if (AskPart.YEARS in dropped) null else yearFrom,
+    yearTo = if (AskPart.YEARS in dropped) null else yearTo,
+    minRating = if (AskPart.RATING in dropped) null else minRating,
+    language = if (AskPart.LANGUAGE in dropped) null else language,
+    short = short && AskPart.SHORT !in dropped,
+    person = if (AskPart.PERSON in dropped) null else person,
+)
+
 /** The ids of the results that answer a wish (F7b), by section. */
 internal data class AskedIds(val movies: Set<Long>, val series: Set<Long>)
 

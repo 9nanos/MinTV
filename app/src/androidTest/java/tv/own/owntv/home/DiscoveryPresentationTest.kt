@@ -25,6 +25,7 @@ import org.junit.Test
 import tv.own.owntv.core.metadata.MetadataType
 import tv.own.owntv.features.discovery.*
 import tv.own.owntv.features.home.*
+import tv.own.owntv.ui.theme.mpx
 
 /** Production rows/navigation; synthetic available records, no decoder/provider/account access. */
 class DiscoveryPresentationTest {
@@ -132,5 +133,47 @@ class DiscoveryPresentationTest {
         key(KeyEvent.KEYCODE_DPAD_CENTER)
         compose.waitForIdle()
         assertTrue(played)
+    }
+
+    /** Beta photos: without film data the pages were tall, empty plates. The owner reviews these captures too. */
+    private fun noFilmDataCapture(name:String){
+        compose.waitForIdle();Thread.sleep(300);compose.waitForIdle()
+        val app=InstrumentationRegistry.getInstrumentation().targetContext
+        val dir=File(app.getExternalFilesDir(null),"startup-screenshots").apply{mkdirs()}
+        val shot=InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        File(dir,"v010-no-film-data-$name-${shot.width}x${shot.height}.png").outputStream().use {assertTrue(shot.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it))}
+        shot.recycle()
+    }
+
+    /** A film with no backdrop, plot, series or cast: Play sits under the title, not at the foot of an empty page. */
+    @Test fun filmPageWithoutFilmDataKeepsPlayUnderTheTitle(){
+        var played=false
+        compose.setContent {MaterialTheme {
+            tv.own.owntv.features.shell.components.MediaDetailsScreen(
+                tv.own.owntv.features.shell.components.MediaDetailsUi("Syntetisk film utan filmdata",metaLine="2024 · ★ 6,2"),
+                onExit={},onPlay={played=true})
+        }}
+        compose.waitForIdle();Thread.sleep(300);compose.waitForIdle()
+        val play=compose.onNodeWithTag("details-play")
+        // The popup window may take focus a few frames late; the page asks again until Play holds it.
+        runCatching{compose.waitUntil(2_000){runCatching{play.assertIsFocused()}.isSuccess}}
+        play.assertIsFocused()
+        val screen=InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.heightPixels
+        assertTrue("Play under the title",play.fetchSemanticsNode().boundsInWindow.top<screen/2f)
+        noFilmDataCapture("details")
+        key(KeyEvent.KEYCODE_DPAD_CENTER);assertTrue(played)
+    }
+
+    /** The Film tab without film data: a low featured card, no empty poster plate in the scene or the hero. */
+    @Test fun filmTabWithoutFilmDataHasNoEmptyPlates(){
+        val bare=cards.first().copy(name="Syntetisk film utan omslag")
+        compose.setContent {MaterialTheme {
+            Column(Modifier.fillMaxSize().background(MinTvNavy).padding(48.dp),verticalArrangement=Arrangement.spacedBy(24.dp)) {
+                VodScene(bare,"Mina filmer")
+                DiscoveryFeaturedHero(DiscoveryHero(bare),"Spela",{},{})
+            }
+        }}
+        compose.onNodeWithTag("discovery-featured").assertHeightIsEqualTo(DISCOVERY_HERO_SPARSE.mpx)
+        noFilmDataCapture("movies")
     }
 }

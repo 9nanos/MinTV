@@ -106,6 +106,16 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`ReserveStreamSwitcher(player = ExoPlayer eller mpv)`). Kommer strömmen under 75 % av sin bitrate
   provas en lättare version först, närmaste steg ned (4K → FHD → HD → SD), eftersom ingen buffert
   hjälper då (`ReserveStream.lighterFirst`, `StallCauses.starved`).
+- [ ] **B32 (P1)** Smart buffert för live-TV: en kanal som hackar upprepade gånger för att
+  leverantören skickar ojämnt får 5 s, sedan 10 s förbuffring från nästa inställning, och appen minns
+  det per kanal (krymper ett steg efter 6 timmar utan hack). Ingen reserv när strömmen kommer under sin
+  bitrate. En kanal som ExoPlayer på boxen inte hinner med (tappar bildrutor) startar på mpv i 7 dagar.
+  Friska kanaler har ingen förbuffring och zappar som förut. Användarens eget val gäller alltid.
+  Core #218 (`SteadyBuffer`, `LiveRouting`), pinnen 6bab1cf; kvar: kontroll på tv.
+- [x] **B34 (P2)** `runCatching` fångar allt, även avbrottet som skickas när man lämnar en skärm. Runt
+  ett avbrytbart anrop (databas, flödets `first()`, `delay`) fortsatte arbetet då ändå: inaktuella
+  resultat skrevs och fokus flyttades på en skärm som inte fanns. 22 ställen använder nu
+  `runCatchingCancellable`; vakt-test `RunCatchingCancellationGuardTest`.
 - [x] **B35 (P1)** En inställning som inte gick att spara (DataStore kastar `IOException` när filen
   inte kan skrivas, full disk) eller en databasskrivning från en knapp stängde appen, eftersom
   `rememberCoroutineScope().launch` skickar felet till kompositionen. Alla 49 skärm-scope är nu
@@ -213,13 +223,18 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   Del 1 (#62): `remoteOnlyJourneyKeepsFocusOnEveryMainTab` går igenom alla sex
   flikar med bara D-pad och Tillbaka och larmar om fokus försvinner, hamnar på fel
   flik eller om Tillbaka kräver mer än ett tryck. Kvar: dialoger och undersidor.
+  Del 4 (#223): resorna `series-onair-1080p` och `ask-mintv-1080p` (seriesidans
+  tablåknapp → fokus på kanalen i TV-fliken; Sök → film → Tillbaka till Sök).
+  Lagsidan-resan (`lagsidan-remote-1080p`) lyftes ut ur #223 eftersom det först var oklart
+  om felet låg i testet eller appen. Orsaken visade sig vara testdatan (kanalens id krockade
+  med fixturens kanaler); rättningen läggs i en egen PR efter pausen.
 - [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
   Del 1 klar 2026-12-21: `XmltvParserReadsTest` (14 tester) kör Cores riktiga XMLTV-läsare på
   välformade flöden: kanalnamn och logga (bara http/https), kanalfiltret (skiftläge och mellanslag),
   titel/beskrivning och detaljraden (kategorier, år, längd, åldersgräns, avsnitt). Källval/reservström
-  hade redan tester (`ReserveStreamTest`, `ChannelReliabilityTest`). Kvar: `ReserveStreamSwitcher`
-  (Compose-delen) och tablåsynkens fönster/rensning i Core.
+  hade redan tester (`ReserveStreamTest`, `ChannelReliabilityTest`). Del 2 klar 2026-12-23 (se Klart).
+  Kvar: tablåsynkens fönster/rensning i Core.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
   sommartidsbytet visas morgondagen som "Idag" (`guideDayOffset`, test med
   `@Ignore` i `GuideDaysTest`).
@@ -366,11 +381,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   århundradet (1900–1999, 2000–2099); "2000-talets första decennium",
   "00-talet" och engelska "2000s" är decenniet. Testat i `AskMinTvTest`.
 
-- [ ] **F8 (P1)** Lärd introhoppning: lär sig av dina egna hopp i början av
-  avsnitten och hoppar över introt själv från tredje avsnittet
-  ([idérunda 3](vision/iderunda-3.md)). 2026-12-21: flera spoltryck med
-  under 2,5 s mellanrum räknas som ett hopp (`SeekBurst`), annars lärde sig
-  appen aldrig introt med standardsteget 10 s.
+- [ ] **F8b (P1)** Lärd introhoppning ur QA: prova på riktig TV med en serie på
+  både mpv och ExoPlayer (två egna hopp, tredje avsnittet hoppar själv, ett
+  steg bakåt glömmer serien) och slå sedan på den i Stable.
 - [ ] **F9 (P2)** Kanalens pålitlighetsminne: fel och buffring per kanalversion
   sorterar Källor och reservordningen. Del 1 (QA): `ChannelReliability` +
   `ChannelReliabilityStore` minns 14 dagar per version (håller/buffrar/fel),
@@ -405,11 +418,23 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 
 _(Bockade punkter flyttas hit med PR-nummer och datum.)_
 
+- [x] **D11 del 2 (P2)** Reservströmmens beslut ligger nu i `ReserveStream` (`step`, `ongoing`,
+  `heldReserve`) i stället för inne i `ReserveStreamSwitcher`, och `ReserveRecoveryTest` driver samma
+  funktioner som composablen (förut en egen kopia av logiken som kunde glida isär). Nya fall: en kanal
+  användaren valt startar en ny session även när den gamla är förbrukad, versionen som höll går först,
+  ingen version kvar ger inget byte, och en reserv som felar innan den hållit minns inte. Beteendet är
+  oförändrat. PR #249, 2026-12-23.
 - [x] **E1c del 3 (P2)** Arkivet (Kanaler › Arkiv för en kanal utan tablå): ingen guide och
   inget arkivfönster visar `StatePanel` med knappen "Matcha EPG" (öppnar matchningen direkt) i
   stället för en grå textrad utan väg vidare, och ett läsfel visar ett felläge med "Försök igen"
   i stället för "ingen guide" (förut slukade `runCatching` felet, och även avbrott). Fokus landar
   på panelens knapp. Test `CatchupContentTest`. PR #232, 2026-12-22.
+- [x] **F8 (P1)** Lärd introhoppning (QA): lär sig av dina egna hopp i början av avsnitten och
+  hoppar över introt själv från tredje avsnittet ([idérunda 3](vision/iderunda-3.md)); flera
+  spoltryck under 2,5 s isär räknas som ett hopp (`SeekBurst`). Buggfix: spelaren söker asynkront
+  (mpv rapporterar gamla positionen en stund), så första provet efter appens eget hopp såg ut som att
+  tittaren backat och serien glömdes direkt. Nu räknas ånger först när hoppet landat, och ett enda
+  steg bakåt (10 s) räcker (`SkipRegret`, `IntroRulesTest`). PR #237, 2026-12-23.
 - [x] **D11 del 1 (P2)** Cores XMLTV-läsare testas på välformade flöden i appens JVM-tester
   (`XmltvParserReadsTest`): logga, kanalfilter, titel, beskrivning och detaljraden. PR #178, 2026-12-21.
 - [x] **E1c del 2 (P2)** Matcha EPG-dialogen (Kanaler och Guiden): en sökning som inte hittar
