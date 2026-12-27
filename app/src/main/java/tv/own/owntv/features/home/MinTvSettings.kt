@@ -88,7 +88,8 @@ private fun HomeLayoutSettings(profile: Long?, modifier: Modifier, entry: FocusR
     var hidden by remember(profile) { mutableStateOf<Set<HomeSection>>(emptySet()) }
     var loaded by remember(profile) { mutableStateOf(false) }
     val scope = tv.own.owntv.core.coroutines.rememberScreenScope("MinTvSettings")
-    LaunchedEffect(profile) { if (profile != null) { hidden = store.hidden(profile); loaded = true } }
+    // B36: a failed read shows every row (nothing hidden) instead of closing the app.
+    LaunchedEffect(profile) { if (profile != null) { hidden = tv.own.owntv.core.coroutines.readOrNull { store.hidden(profile) } ?: emptySet(); loaded = true } }
     LaunchedEffect(profile, loaded) {
         if (loaded) { withFrameNanos { }; withFrameNanos { }; entry.requestSafely() }
     }

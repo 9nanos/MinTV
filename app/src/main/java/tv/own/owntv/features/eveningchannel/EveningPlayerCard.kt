@@ -32,7 +32,7 @@ internal fun rememberEveningHud(movieVm: MovieViewModel, player: OwnTVPlayer): E
     val context = LocalContext.current
     LaunchedEffect(movieVm) {
         val store = EveningSeenStore(context)
-        movieVm.eveningSeen.collect { (profile, seen) -> withContext(Dispatchers.IO) { store.record(profile, seen, seen.atMs) } }
+        movieVm.eveningSeen.collect { (profile, seen) -> withContext(Dispatchers.IO) { tv.own.owntv.core.coroutines.runCatchingCancellable { store.record(profile, seen, seen.atMs) } } }
     }
     val session by movieVm.eveningOnScreen.collectAsStateWithLifecycle()
     val on = session ?: return null

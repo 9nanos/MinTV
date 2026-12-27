@@ -1,5 +1,6 @@
 package tv.own.owntv.features.live
 
+import tv.own.owntv.core.coroutines.loggingReadFailures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.background
@@ -93,7 +94,8 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     val providerNames by vm.providerNames.collectAsStateWithLifecycle()
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsStateWithLifecycle()
     val active = previewEnabled && lifecycle == Lifecycle.State.RESUMED
-    LaunchedEffect(context) { store.observeChoices(profile).collect { choices = it } }
+    // B36: a failed read keeps the choices shown so far instead of closing the app.
+    LaunchedEffect(context) { store.observeChoices(profile).loggingReadFailures("SwedishLiveScreen").collect { choices = it } }
     val access = metadata?.custom?.let { Triple(it.hiddenCategories, it.hiddenItems, it.customCategories) }
     LaunchedEffect(context, choices.order, choices.hidden, access, readAttempt) {
         failed = false
