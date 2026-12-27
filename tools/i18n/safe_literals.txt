@@ -666,10 +666,11 @@
 1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-${row.key}-${card.stableKey}
 1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-${row.key}-all
 3	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-continue
+1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-end
 1	protocol	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-hidden-rows
 2	protocol	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-resume-${it.key}
 4	protocol	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-resume-${item.key}
-1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-row
+2	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-row
 1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-row-${row.key}
 1	technical	app/src/main/java/tv/own/owntv/features/home/NativeVodLanding.kt	vod-search
 9	empty	app/src/main/java/tv/own/owntv/features/home/PublicHockeyBroadcasts.kt	\0
@@ -1374,11 +1375,12 @@
 3	preference-key	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	profile:$profile
 2	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	uhd
 2	json	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	variants
-15	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\0
+16	technical	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	${if (compact.startsWith("svt1")) "SVT1" else "SVT2"} Värmland
 1	regex	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	(?:tv4|tv)hockeylive[1-9][0-9]{0,2}
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	(?:viaplay(?:sport)?|vsport)(premium|extra|hockey|motor|vinter|fotboll|football|golf|[1-9])
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	(?i)(?<![a-z0-9])(?:ultra[ -]?hd|3840[x×]2160|2160p|1080p|720p|576p|480p|4k|uhd|fhd|hd|sd)(?![a-z0-9])
+1	regex	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	(?i)\\s*(?:\\[[^\\]]{1,24}]|\\((?:multi|sub|audio|eng?|sv|se)[^)]{0,20}\\))
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	-
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	1080p
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	2160p
@@ -1523,8 +1525,9 @@
 1	technical	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	swedish-channel-${group.identity}
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	tv-category-${category.name}
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	tv-category-EVENING
-1	sql	app/src/main/java/tv/own/owntv/features/live/SwedishRowEpgStore.kt	(?,?,?)
-1	sql	app/src/main/java/tv/own/owntv/features/live/SwedishRowEpgStore.kt	,
+2	sql	app/src/main/java/tv/own/owntv/features/live/SwedishRowEpgStore.kt	(?,?,?)
+2	sql	app/src/main/java/tv/own/owntv/features/live/SwedishRowEpgStore.kt	,
+1	sql	app/src/main/java/tv/own/owntv/features/live/SwedishRowEpgStore.kt	WITH requested(slot,epgKey,at) AS (VALUES $values) SELECT r.slot FROM requested r WHERE EXISTS ( SELECT 1 FROM epg_programmes WHERE epgChannelId=r.epgKey AND startMs>r.at-86400000 AND startMs<=r.at+86400000 AND stopMs>r.at AND stopMs>startMs)
 1	sql	app/src/main/java/tv/own/owntv/features/live/SwedishRowEpgStore.kt	WITH requested(slot,epgKey,at) AS (VALUES $values) SELECT r.slot,n.id,substr(n.title,1,240),n.startMs,n.stopMs, x.id,substr(x.title,1,240),x.startMs,x.stopMs FROM requested r LEFT JOIN epg_programmes n ON n.id=( SELECT id FROM epg_programmes WHERE epgChannelId=r.epgKey AND startMs<=r.at AND startMs>r.at-86400000 AND stopMs>r.at AND stopMs>startMs AND trim(title)!='' ORDER BY startMs DESC,id DESC LIMIT 1) LEFT JOIN epg_programmes x ON x.id=( SELECT id FROM epg_programmes WHERE epgChannelId=r.epgKey AND startMs>r.at AND startMs>=coalesce(n.stopMs,r.at) AND startMs<=r.at+86400000 AND stopMs>startMs AND trim(title)!='' ORDER BY startMs ASC,id ASC LIMIT 1)
 1	log	app/src/main/java/tv/own/owntv/features/live/ZapTuneDelay.kt	(single-connection)
 1	log	app/src/main/java/tv/own/owntv/features/live/ZapTuneDelay.kt	isolated$panel

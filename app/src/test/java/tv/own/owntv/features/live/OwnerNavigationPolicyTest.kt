@@ -43,4 +43,13 @@ class OwnerNavigationPolicyTest {
         assertEquals(2, guideBucket(info[c.identity], 4000))
         assertEquals(listOf(a.identity), stableGuideOrder(listOf(a), emptyList(), false, emptyMap(), now))
     }
+    @Test fun channelsWithAGuideComeFirstEvenBeforeTheirCardsWereShown() {
+        val a = group(1, "SE: A"); val b = group(2, "SE: B"); val c = group(3, "SE: C"); val d = group(4, "SE: D")
+        // Only B's card had been on screen; A and D have a guide too, C has none: A, B, D, then C.
+        val info = mapOf(b.identity to SwedishRowInfo(null, SwedishProgramme(1, "Now", 900, 1500), null))
+        assertEquals(listOf(b.identity, a.identity, d.identity, c.identity),
+            stableGuideOrder(listOf(a, b, c, d), emptyList(), false, info, 1000L, withGuide = setOf(a.identity, b.identity, d.identity)))
+        // Before the read returns nothing moves to the end.
+        assertEquals(listOf(b.identity, a.identity, c.identity, d.identity), stableGuideOrder(listOf(a, b, c, d), emptyList(), false, info, 1000L))
+    }
 }

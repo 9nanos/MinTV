@@ -119,8 +119,20 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     val knownGuide = remember(profile, metadata) { linkedMapOf<String, SwedishRowInfo>() }
     var order by remember(profile, collection) { mutableStateOf<List<String>>(emptyList()) }
     val candidateIds = remember(candidates) { candidates.map { it.identity } }
-    LaunchedEffect(candidateIds, collection, gridHasFocus) {
-        order = if (collection == SwedishCollection.OTHER) stableGuideOrder(candidates, order, gridHasFocus, knownGuide, at) else candidateIds
+    // Other: every channel with a guide first (beta 8 scattered "Guide saknas" cards between them).
+    var withGuide by remember(profile, collection) { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(candidates, collection, active) {
+        if (collection != SwedishCollection.OTHER || !active) return@LaunchedEffect
+        val expected = metadata?.takeIf { it.profileId == profile && it.sourceIds == context.second } ?: return@LaunchedEffect
+        val preferred = candidates.mapNotNull { g -> g.preferred(choices.preferred[g.identity], choices.showUhd)?.let { g.identity to it } }
+        val ids = try { vm.swedishGuidePresence(preferred.map { it.second.rowKey() }, expected, System.currentTimeMillis(), db) }
+            catch (_: TimeoutCancellationException) { return@LaunchedEffect }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { return@LaunchedEffect }
+        withGuide = preferred.filter { it.second.id in ids }.mapTo(HashSet()) { it.first }
+    }
+    LaunchedEffect(candidateIds, collection, gridHasFocus, withGuide) {
+        order = if (collection == SwedishCollection.OTHER) stableGuideOrder(candidates, order, gridHasFocus, knownGuide, at, withGuide) else candidateIds
     }
     val groups = remember(order, candidates) {
         val byId = candidates.associateBy { it.identity }

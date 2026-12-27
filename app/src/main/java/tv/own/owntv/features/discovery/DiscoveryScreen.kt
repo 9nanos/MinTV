@@ -282,7 +282,7 @@ internal fun DiscoveryPosterRow(row: DiscoveryRow, type: MetadataType, rankedAt:
                         .then(if (index == 0) first else Modifier).onFocusChanged { if (it.isFocused) onFocused(key) }) {
                     // A film of the series the provider lacks: the poster is dimmed (not its text), seen from across the room.
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().then(if (card.external && row.kind == DiscoveryKind.COLLECTION)
-                        Modifier.alpha(FilmSeriesShelf.MISSING_POSTER_ALPHA) else Modifier)) { VodPosterArt(card.poster, if (type == MetadataType.MOVIE) OwnTVIcon.MOVIES else OwnTVIcon.SERIES) }
+                        Modifier.alpha(FilmSeriesShelf.MISSING_POSTER_ALPHA) else Modifier)) { VodPosterArt(card.poster, if (type == MetadataType.MOVIE) OwnTVIcon.MOVIES else OwnTVIcon.SERIES, tv.own.owntv.features.metadata.VodTitles.display(card.name)) }
                     card.badge?.let { PosterBadgeChip(it) }
                 }
             }

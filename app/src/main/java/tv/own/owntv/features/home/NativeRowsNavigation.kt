@@ -60,8 +60,12 @@ internal fun rememberNativeRowsNavigation(rows: List<NativeRow>, profile: Long?,
             // two-frame delay made every remote press feel sticky, even with no scrolling.
             var scrolled = false
             val item = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == row }
+            // Beta 8 on the owner's TV: a row only scrolled when it stuck out, so the row above the chosen one
+            // was often left cut through its posters. A new row now always lands at the top of the list.
+            val newRow = currentRows.indexOfFirst { selected in it.keys } != row
+            val atTop = list.firstVisibleItemIndex == row && list.firstVisibleItemScrollOffset == 0
             if (item == null || item.offset < list.layoutInfo.viewportStartOffset ||
-                item.offset + item.size > list.layoutInfo.viewportEndOffset) {
+                item.offset + item.size > list.layoutInfo.viewportEndOffset || (newRow && !atTop)) {
                 list.scrollToItem(row)
                 scrolled = true
             }

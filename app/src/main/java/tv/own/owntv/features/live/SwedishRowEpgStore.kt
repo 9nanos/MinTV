@@ -66,3 +66,38 @@ internal suspend fun storedSwedishRows(db: OwnTVDatabase, channels: List<Channel
         tv.own.owntv.core.customize.CustomizeKeys.channel(ch)) to
         SwedishRowInfo(ch.displayLogoUrl, found[key]?.first, found[key]?.second).at(at) }
 }
+
+/**
+ * Which of [channels] have a programme on now or within a day: one indexed probe per guide key, no titles.
+ * Beta 8 left "Guide saknas" cards scattered among the ones with a guide under Other, because only cards
+ * already on screen had been read; this lets the list put every channel with a guide first.
+ */
+internal suspend fun storedSwedishGuidePresence(db: OwnTVDatabase, channels: List<ChannelEntity>,
+    context: SwedishRowContext, at: Long, accessible: suspend () -> Boolean): Set<Long> = withContext(Dispatchers.IO) {
+    if (!accessible()) return@withContext emptySet()
+    val requests = channels.distinctBy { it.id }.mapNotNull { ch ->
+        val key = (context.custom.epgMatchResolver.epgIdFor(ch) ?: ch.epgChannelId)
+            ?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+        ch.id to StoredRowKey(key, EpgShift.minutesFor(context.custom, ch, context.offset))
+    }
+    val keys = requests.map { it.second }.distinct()
+    val present = HashSet<StoredRowKey>()
+    val coroutine = currentCoroutineContext()
+    for (chunk in keys.chunked(GUIDE_PRESENCE_CHUNK)) {
+        val values = chunk.joinToString(",") { "(?,?,?)" }
+        val arguments = chunk.flatMapIndexed { index, key -> listOf<Any>(index, key.epgKey, EpgShift.toStored(at, key.shift)) }.toTypedArray()
+        db.readCatalog("""
+            WITH requested(slot,epgKey,at) AS (VALUES $values)
+            SELECT r.slot FROM requested r WHERE EXISTS (
+                SELECT 1 FROM epg_programmes WHERE epgChannelId=r.epgKey
+                AND startMs>r.at-86400000 AND startMs<=r.at+86400000 AND stopMs>r.at AND stopMs>startMs)
+        """.trimIndent(), arguments, tv.own.owntv.features.catalog.NativeReadKind.GUIDE_SUMMARIES) { cursor ->
+            while (cursor.moveToNext()) { coroutine.ensureActive(); present += chunk[cursor.getInt(0)] }
+        }
+    }
+    if (!accessible()) return@withContext emptySet()
+    requests.filter { it.second in present }.mapTo(HashSet()) { it.first }
+}
+
+/** Three bound arguments per key keeps each batch well under SQLite's variable limit. */
+private const val GUIDE_PRESENCE_CHUNK = 200
