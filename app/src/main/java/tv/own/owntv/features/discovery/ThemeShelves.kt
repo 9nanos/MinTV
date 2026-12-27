@@ -56,7 +56,7 @@ internal class ThemeShelves(today: LocalDate = LocalDate.now(), private val kids
     companion object {
         const val SIZE = 12
         const val MIN = 4
-        private val KIDS = listOf("kids", "barn", "children", "family")
+        private val KIDS = KidsShelves.WORDS
         private val SWEDISH = listOf("swedish", "svensk", "svenska", "nordic", "sverige", "sweden")
         private val CHRISTMAS = listOf("christmas", "xmas", "jul")
         private val CHRISTMAS_TITLE = Regex("(?i)\\b(?:christmas|xmas|jul|julen|julafton|tomte)\\b")

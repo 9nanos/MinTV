@@ -164,7 +164,9 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
         else if (recent.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.RECENT, recent.toList()))
         if (rated.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.RATED, rated.toList()))
         if (recommended.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.RECOMMENDED, recommended.toList()))
-        genres.forEach { (genre, cards) -> if (cards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.GENRE, cards.toList(), genre)) }
+        // A genre comes only from TMDB data the catalog has cached: with little cached, a genre row held one or
+        // two films (beta 6: "Action" showed one Bond film twice). A thin shelf is no shelf, as for the themes.
+        genres.forEach { (genre, cards) -> if (cards.size >= ThemeShelves.MIN) add(DiscoveryRow(DiscoveryKind.GENRE, cards.toList(), genre)) }
     }
 }
 
@@ -189,8 +191,10 @@ internal fun DiscoveryCard.toWish(now: Long): WishItem? = tmdbId?.takeIf { exter
  */
 internal object DiscoveryWorks {
     fun key(card: DiscoveryCard): String {
+        // A verified TMDB id is one work whatever the copy's name or year says: "James Bond Octopussy
+        // [Multi-Subs]" without a year and "Octopussy [1983]" are the same film (beta 6: two cards in a row).
+        card.tmdbId?.takeIf { it > 0 }?.let { return "${card.type}:$it" }
         val year = card.year ?: return card.stableKey
-        card.tmdbId?.takeIf { it > 0 }?.let { return "${card.type}:$it:$year" }
         val title = tv.own.owntv.features.metadata.VodTitles.display(card.name).lowercase(java.util.Locale.ROOT)
         return "${card.type}:$title:$year"
     }

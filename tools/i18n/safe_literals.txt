@@ -188,7 +188,7 @@
 1	url	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryHero.kt	https://image.tmdb.org/t/p/w780$it
 2	empty	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryModels.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryModels.kt	$kind:$genre
-1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryModels.kt	${card.type}:$it:$year
+1	technical	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryModels.kt	${card.type}:$it
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryModels.kt	${card.type}:$title:$year
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryModels.kt	/
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/DiscoveryModels.kt	/t/p/w342
@@ -262,12 +262,17 @@
 1	regex	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	\\s+
 1	regex	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	^(?:MOVIE|MOVIES|SERIES)\\s*:\\s*
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	amazon prime
+2	technical	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	barn
+1	technical	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	children
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	christmas
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	disney
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	documentary
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	english
+2	technical	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	familj
+2	technical	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	family
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	hbo
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	imdb top 250
+2	technical	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	kids
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	multi subtitles
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	netflix
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	nordic
@@ -278,14 +283,10 @@
 1	regex	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	(?i)\\b(?:christmas|xmas|jul|julen|julafton|tomte)\\b
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	Documentary
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	Dokumentär
-1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	barn
-1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	children
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	christmas
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	documentar
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	dokumentär
-1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	family
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	jul
-1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	kids
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	nordic
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	sv
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	svensk
@@ -1803,6 +1804,17 @@
 1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Quantum of Solace
 1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Skyfall
 1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Spectre
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Living Daylights
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings Collection
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Fellowship of the Ring
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Return of the King
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Two Towers
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Man with the Golden Gun
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Spy Who Loved Me
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The World Is Not Enough
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Thunderball
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Tomorrow Never Dies
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	You Only Live Twice
 1	technical	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchFieldRow.kt	search-field
@@ -3071,14 +3083,3 @@
 1	technical	app/src/main/java/tv/own/owntv/ui/theme/Glass.kt	glassPosition
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/OwnTVColors.kt	\0
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/Theme.kt	\0
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Living Daylights
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings Collection
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Fellowship of the Ring
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Return of the King
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Two Towers
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Man with the Golden Gun
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Spy Who Loved Me
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The World Is Not Enough
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Thunderball
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Tomorrow Never Dies
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	You Only Live Twice
