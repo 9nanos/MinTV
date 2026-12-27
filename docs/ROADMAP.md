@@ -272,7 +272,8 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   (smarta bufferten på mpv, #241).
 - [x] **E1d del 3 (P2)** Spelarens "Senast sedda": en tom lista eller ett läsfel öppnade ingenting, men
   kontrollerna blev ändå döda för den osynliga listan och Tillbaka lämnade spelaren. Nu visas en ruta
-  med "Inga sedda kanaler än" eller läsfel med "Försök igen" (`historyOverlay`, `HistoryOverlayTest`).
+  med "Inga sedda kanaler än" eller läsfel med "Försök igen" (`historyOverlay`, `HistoryOverlayTest`). Samma PR: Hem-hjältens
+  förloppsrad kraschade på ett program utan längd (start = slut gav 0/0 = NaN, som `progressSemantics` kastar på).
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
