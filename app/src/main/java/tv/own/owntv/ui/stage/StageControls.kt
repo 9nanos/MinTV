@@ -217,7 +217,7 @@ fun StageKeyHints(hints: List<Pair<String, String>>, modifier: Modifier = Modifi
     }
 }
 
-/** `.live`: the red-dot LIVE badge on a video, 15/800 +0.08em on black 55%. */
+/** `.live`: the red-dot LIVE badge on a video, 18/800 +0.06em on black 55%. */
 @Composable
 fun StageLiveBadge(text: String) {
     val red = Color(0xFFFF4D4D)
@@ -227,19 +227,19 @@ fun StageLiveBadge(text: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(9.mpx).drawBehind { drawBoxShadow(red, 10.mpx.toPx(), size.minDimension / 2f); drawCircle(red) })
-        Text(text, style = stageText(15, 800, 0.08.em), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = stageText(18, 800, 0.06.em), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
-/** `.spec span`: one stream fact on a video ("FHD", "50 FPS"), 13/800 on black 50%. */
+/** `.spec span`: one stream fact on a video ("FHD", "50 FPS"), 18/700 on black 50%. */
 @Composable
 fun StageSpecChip(text: String) {
     Text(
         text,
-        style = stageText(13, 800, 0.05.em),
+        style = stageText(18, 700),
         color = Color(0xFFE7EFEC),
         maxLines = 1, overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(8.mpx)).padding(horizontal = 9.mpx, vertical = 5.mpx),
+        modifier = Modifier.background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(8.mpx)).padding(horizontal = 9.mpx, vertical = 3.mpx),
     )
 }
 

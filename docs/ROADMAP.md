@@ -382,15 +382,17 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   förhandsvisningen `SettingsLivePreview`), `MorePages.kt` och `DownloadsScreen.kt` lyfts till minst 18
   (etiketter, rubriker, statusrader) och hjälptexter till 20 (radavstånd 27 → 30). Listetikettens höjd 26 → 30
   (används även i Inspelningar). Rör inte Hem, Film/Serier, Sport eller guiden (designtrådens kommande PR).
-- [ ] **E12c (P2)** Resten av texten under 18 px: Sport (ligor, kalender, tabell, match), guidens tider
+- [x] **E12c (P2)** Resten av texten under 18 px: Sport (ligor, kalender, tabell, match), guidens tider
   (`GuideStage`, `GuideCore`), delade Stage-komponenter (`StageComponents`, `StagePopup`, `StageControls`),
   spelarens HUD, uppdateringsdialogen, synkchipet, Live-scenen och installationsguiden. Samordna Sport och
   guiden med designtråden; kolla fasta höjder skärm för skärm. Del 1 (2026-12-27): uppdateringsdialogen,
   uppdateringsrutan, synkchipet och installationsguiden (stegetiketten, valkortens text 16 → 18 med radavstånd
   26, fjärrinställningen, "+N" och förhandsvisningens etikett) har nu minst 18 px; inga fasta höjder var för
   små. Del 2: Live-scenen (kanalnummer, enkelströmsrutan, tid kvar, tipsraden, kategoriräknare) och
-  inspelningsdialogen till 18 px; spelarens HUD hade redan inget under 18. Kvar: Sport, guidens tider och
-  delade Stage-komponenter (samordnas med designtråden, syns på Hem).
+  inspelningsdialogen till 18 px; spelarens HUD hade redan inget under 18. Sport och guiden gjordes i #228.
+  Del 3: delade Stage-komponenter (`StageComponents`, `StageControls`, `StagePopup` compact) till minst 18 px,
+  märken och räknare som Label 18/700 (taggens luft 3 → 1 px, spellistmärket 22 → 28 px, spec-chippet 5 → 3 px),
+  gruppetiketter 18/800. Avstämt med designtråden; Hem-testet i 1080p fäller om Hem börjar skrolla.
 - [ ] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
   Del 1 (Guide): `ProductionStartupTest#guideProgrammeBackLandsOnTheSameCell` i riktiga appen med
