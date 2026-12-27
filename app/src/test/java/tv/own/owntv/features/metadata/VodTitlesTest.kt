@@ -17,11 +17,11 @@ class VodTitlesTest {
     }
 
     @Test fun qualityTagsAreRemovedButTheYearStays() {
-        shows("Oppenheimer (2023)", "Oppenheimer (2023) [4K]")
-        shows("Oppenheimer (2023)", "Oppenheimer (FHD) (2023)")
+        shows("Oppenheimer", "Oppenheimer (2023) [4K]")
+        shows("Oppenheimer", "Oppenheimer (FHD) (2023)")
         shows("Interstellar", "Interstellar 4K")
         shows("Interstellar", "Interstellar - UHD")
-        shows("Arn (2007)", "SE| Arn (2007) HEVC")
+        shows("Arn", "SE| Arn (2007) HEVC")
     }
 
     @Test fun realTitlesAreLeftAlone() {
@@ -54,7 +54,7 @@ class VodTitlesTest {
         shows("Pizza Night", "Pizza Night [Multi-Subs] [2024]")
         shows("Pizza Night", "Pizza Night [Multi-Audio] [EN]")
         shows("Snöstormen", "Snöstormen [SE] [2025]")
-        shows("Pizza Night (2024)", "Pizza Night (2024) [Multi-Sub]")
+        shows("Pizza Night", "Pizza Night (2024) [Multi-Sub]")
         shows("Blade Runner 2049", "Blade Runner 2049 [4K]")
     }
 
@@ -100,5 +100,15 @@ class VodTitlesTest {
         assertFalse(VodTitles.brokenSpellingOf("Snabba stormen", "Snöstormen"))
         assertFalse(VodTitles.brokenSpellingOf("Snowstorm", "Snöstormen"))
         assertFalse(VodTitles.brokenSpellingOf("Instormen", "snöstorm", prefix = true))
+    }
+
+    @Test fun beta8TitlesLoseTheirTagsAndSecondYear() {
+        shows("Stormen", "Stormen [SC]")
+        shows("Hotel Transylvania", "Hotel Transylvania [2012] [SE]")
+        shows("Lenvers Du Decor", "Lenvers Du Decor [Multi-Subs] [2026]")
+        shows("Thank God Christmas At The Keller Ranch", "Thank God Christmas At The Keller Ranch [2025] [EN]")
+        shows("Dexter: Resurrection", "Dexter: Resurrection (2025)")
+        shows("Blade Runner 2049", "Blade Runner 2049")
+        shows("1917", "1917 (2019)")
     }
 }

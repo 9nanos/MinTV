@@ -297,13 +297,18 @@ internal fun DiscoveryPosterRow(row: DiscoveryRow, type: MetadataType, rankedAt:
     }
 }
 
+/** A Topp row is called "Topp 10" only with this many titles. */
+internal const val TOP_SIZE = 10
+
 /** The heading of a discovery row: the provider folder or genre name, else what the row is. */
 @Composable
-internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = row.folder?.name ?: row.label ?: row.genre ?: stringResource(when (row.kind) {
+internal fun discoveryRowTitle(row: DiscoveryRow, type: MetadataType): String = row.folder?.let { ProviderFolderOrder.shown(it.name) } ?: row.label ?: row.genre ?: stringResource(when (row.kind) {
     DiscoveryKind.FAVORITES -> R.string.mintv_v021_favorites_row
     DiscoveryKind.HISTORY -> R.string.mintv_v021_history_row
     DiscoveryKind.PROVIDER -> R.string.mintv_provider_folder
-    DiscoveryKind.TOP -> if (type == MetadataType.MOVIE) R.string.mintv_top_available_movies else R.string.mintv_top_available_series
+    // "Topp 10" only when there are ten (beta 8 showed six under that heading).
+    DiscoveryKind.TOP -> if (row.cards.size >= TOP_SIZE) { if (type == MetadataType.MOVIE) R.string.mintv_top_available_movies else R.string.mintv_top_available_series }
+        else if (type == MetadataType.MOVIE) R.string.mintv_popular_available_movies else R.string.mintv_popular_available_series
     DiscoveryKind.TRENDING -> R.string.mintv_trending_available
     DiscoveryKind.RECENT -> R.string.mintv_recently_added_library
     DiscoveryKind.RATED -> R.string.mintv_high_rated_provider

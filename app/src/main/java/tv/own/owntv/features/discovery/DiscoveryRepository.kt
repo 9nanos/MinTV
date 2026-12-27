@@ -191,7 +191,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
             currentCoroutineContext().ensureActive()
             var count = 0
             db.readCatalog(
-                "SELECT c.id,c.sourceId,c.remoteId,c.name,c.posterUrl,c.year,c.addedAt,c.rating,c.categoryId,m.tmdbId,mc.genresJson,EXISTS (SELECT 1 FROM playback_progress p WHERE p.profileId=? AND p.mediaType=? AND p.itemId=c.id AND p.durationMs>0 AND p.positionMs >= p.durationMs * 0.9),mc.posterPath,c.sortOrder,c.backdropUrl,mc.backdropPath,mc.title FROM $table c$join WHERE c.sourceId IN ($marks) AND c.id > ? ORDER BY c.id LIMIT 400",
+                "SELECT c.id,c.sourceId,c.remoteId,c.name,c.posterUrl,c.year,c.addedAt,c.rating,c.categoryId,m.tmdbId,mc.genresJson,EXISTS (SELECT 1 FROM playback_progress p WHERE p.profileId=? AND p.mediaType=? AND p.itemId=c.id AND p.durationMs>0 AND p.positionMs >= p.durationMs * 0.9),mc.posterPath,c.sortOrder,c.backdropUrl,mc.backdropPath,mc.title,mc.originalLanguage FROM $table c$join WHERE c.sourceId IN ($marks) AND c.id > ? ORDER BY c.id LIMIT 400",
                 (listOf<Any>(profile, media.name, metadataType, cachePrefix) + scopedSources + last).toTypedArray()) { cursor ->
                 while (cursor.moveToNext()) {
                     last = cursor.getLong(0); scanned++; count++
@@ -220,7 +220,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                         if (metadataEnabled) genres(if (cursor.isNull(10)) null else cursor.getString(10)) else emptySet(), if (cursor.isNull(9)) null else cursor.getInt(9), cursor.getInt(11) == 1,
                         if (cursor.isNull(8)) null else cursor.getLong(8), cursor.getInt(13)).let { c ->
                         c.copy(badge = PosterBadges.of(type, c.addedAt, c.completed, since, badgeNow, lastWatched[c.id], newEpisodes[c.id] ?: 0),
-                            backdrop = cachedBackdrop ?: providerBackdrop)
+                            backdrop = cachedBackdrop ?: providerBackdrop,
+                            language = if (!metadataEnabled || cursor.isNull(17)) null else cursor.getString(17).takeIf { it.length in 2..3 })
                     }
                     if (!seriesWanted.isEmpty && seriesWanted.keeps(card)) seriesCards += card
                     collector.add(card)

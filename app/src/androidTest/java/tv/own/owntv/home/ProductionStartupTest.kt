@@ -301,7 +301,8 @@ class ProductionStartupTest {
                 runCatching { compose.waitUntil(10_000) { rowCards().isNotEmpty() } }.onFailure { fail("Film har ingen rad för filmserien James Bond") }
                 val first = rowCards().minByOrNull { it.boundsInRoot.left }!!
                     .config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.TestTag)
-                if (first != "${prefix}101:series-5204") fail("Seriens rad börjar inte med nästa osedda film (The Spy Who Loved Me) utan $first")
+                // The whole series in release order, the seen film where it belongs (beta 8): Diamonds Are Forever (1971) first.
+                if (first != "${prefix}101:series-5203") fail("Seriens rad börjar inte med den första filmen i utgivningsordning (Diamonds Are Forever) utan $first")
                 shot("4-fortsatt-filmserien")
             }
             instrumentation.sendStatus(0, android.os.Bundle().apply {

@@ -20,6 +20,8 @@
   <string name="mintv_discovery_empty">Discovery rows appear when your library contains qualifying titles. Open the full library to browse or search.</string>
   <string name="mintv_top_available_movies">Top 10 among my movies</string>
   <string name="mintv_top_available_series">Top 10 among my series</string>
+  <string name="mintv_popular_available_movies">Popular among my movies</string>
+  <string name="mintv_popular_available_series">Popular among my series</string>
   <string name="mintv_trending_available">Trending in my library</string>
   <string name="mintv_recently_added_library">Recently added to my library</string>
   <string name="mintv_high_rated_provider">Highly rated · provider ratings</string>

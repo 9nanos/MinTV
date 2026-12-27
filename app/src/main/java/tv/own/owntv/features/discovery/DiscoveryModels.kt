@@ -18,7 +18,9 @@ internal data class DiscoveryCard(val id: Long, val sourceId: Long, val stableKe
     /** F10: when and where the show is on TV next ("21:00 på SVT1"), for the "I tablån i kväll" row. */
     val airing: SeriesAiring? = null,
     /** A wide still for a hero that follows focus: TMDB's backdrop when metadata is on, else the provider's. */
-    val backdrop: String? = null)
+    val backdrop: String? = null,
+    /** TMDB's original language (ISO 639-1, "sv") when the work's details are cached; null when unknown. */
+    val language: String? = null)
 /** One airing of a show the profile follows: start and end on the user's clock, and the channel's display name. */
 internal data class SeriesAiring(val startMs: Long, val stopMs: Long, val channel: String)
 internal enum class DiscoveryKind { FAVORITES, HISTORY, PROVIDER, TOP, TRENDING, RECENT, RATED, RECOMMENDED, GENRE, WISHED, MISSING, NEW_SINCE, ON_AIR, THEME, MINE, COLLECTION }
@@ -140,7 +142,10 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
         if (!showMissing) return emptyList()
         val wishedIds = wishes.map { it.tmdbId }.toSet()
         val wanted = wishCandidates.filter { it.tmdbId !in owned }
+        // Only a title the profile can read: TMDB falls back to the original ("오징어 게임") when it has no Swedish
+        // title; a trending title with no Latin-script name is left out (beta 8: Korean, Japanese, Chinese).
         val trending = candidates.sortedBy { it.trendingRank }.filter { it.tmdbId !in owned && it.tmdbId !in wishedIds }
+            .mapNotNull { c -> MissingTitles.readable(c) }
         val lostIds = wishes.filter { it.lostAt != null }.map { it.tmdbId }.toSet()
         return (wanted + trending).take(12).map { external(it, it.tmdbId in wishedIds).copy(lost = it.tmdbId in lostIds) }
     }
@@ -172,6 +177,22 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
         // A genre comes only from TMDB data the catalog has cached: with little cached, a genre row held one or
         // two films (beta 6: "Action" showed one Bond film twice). A thin shelf is no shelf, as for the themes.
         genres.forEach { (genre, cards) -> if (cards.size >= ThemeShelves.MIN) add(DiscoveryRow(DiscoveryKind.GENRE, cards.toList(), genre)) }
+    }
+}
+
+/** Which TMDB title a "Saknas hos dig" card shows: Swedish (TMDB's localized title) or English/original in Latin script. */
+internal object MissingTitles {
+    fun latin(title: String?): Boolean {
+        if (title.isNullOrBlank()) return false
+        val letters = title.filter { it.isLetter() }
+        return letters.isNotEmpty() && letters.all { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.LATIN }
+    }
+
+    /** [candidate] with a readable title, or null when neither its localized nor its original title is in Latin script. */
+    fun readable(candidate: TrendingCandidate): TrendingCandidate? = when {
+        latin(candidate.localizedTitle) -> candidate
+        latin(candidate.originalTitle) -> candidate.copy(localizedTitle = candidate.originalTitle!!)
+        else -> null
     }
 }
 

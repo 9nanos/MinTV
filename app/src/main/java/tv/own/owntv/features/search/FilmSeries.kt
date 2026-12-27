@@ -122,12 +122,15 @@ internal object FilmSeriesMatch {
     fun match(parts: List<CollectionPart>, rows: List<Row>, seriesName: String? = null): List<Pair<CollectionPart, List<Long>>> {
         val used = HashSet<Long>()
         val series = seriesName?.let { fold(shortName(it)) }?.takeIf { it.length >= 3 }
+        val partIds = parts.mapTo(HashSet()) { it.tmdbId }
         return parts.map { part ->
             val own = listOfNotNull(part.title, part.originalTitle).map(::fold).filter { it.isNotEmpty() }
             val titles = (own + (if (series == null) emptyList() else own.map { "$series $it" })).toSet()
             val prefixed = if (series == null) emptySet() else own.mapTo(HashSet()) { "$series $it" }
             val ids = rows.filter { row ->
-                row.id !in used && (row.tmdbId == part.tmdbId || (row.tmdbId == null && row.year != null && part.year != null &&
+                // A cached id that names no film of the series (a wrong match) does not hide a copy whose exact
+                // title and year say it is this part (beta 8: GoldenEye was missing from the Bond row).
+                row.id !in used && (row.tmdbId == part.tmdbId || ((row.tmdbId == null || row.tmdbId !in partIds) && row.year != null && part.year != null &&
                     row.year == part.year && fold(VodTitles.display(row.name)) in titles) ||
                     // "James Bond Octopussy" with no year at all: the series' name and the film's whole title say it.
                     (row.tmdbId == null && row.year == null && fold(VodTitles.display(row.name)) in prefixed))
