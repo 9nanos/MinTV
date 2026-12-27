@@ -205,9 +205,11 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             },
             sportsGuide = { from, to -> sportsProgrammes(epgDao, liveChannels, from, to) { guideKeyOf(it, currentCustom) } })
     }
-    var games by remember(profileId) { mutableStateOf<List<TeamBroadcast>>(emptyList()) }
+    // From the last read: back from the player the page is new, and an empty row until the guide is read
+    // again sent the entry to the first channel card instead of the game that played.
+    var games by remember(profileId) { mutableStateOf(SportTeamRowMemory.games(profileId)) }
     var lastGame by remember(profileId) { mutableStateOf<tv.own.owntv.core.database.entity.EpgProgrammeEntity?>(null) }
-    var teamNames by remember(profileId) { mutableStateOf<List<String>?>(null) }
+    var teamNames by remember(profileId) { mutableStateOf(SportTeamRowMemory.names(profileId)) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     // Also keyed on the live channels: the description search reads their guide, and on a first visit
     // they load after this starts. Without the key that search had no channels until the next refresh.
@@ -225,6 +227,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             } } catch (c: CancellationException) { throw c }
                 catch (e: Exception) { games }
             teamNames = teams.map { it.name }
+            SportTeamRowMemory.put(profileId, games, teamNames)
             now = System.currentTimeMillis()
             delay(TeamOnChannels.REFRESH_MS)
         }
@@ -312,6 +315,17 @@ internal object SportLiveRowMemory {
     fun put(profile: Long?, channels: List<ChannelEntity>) { if (profile != null) lists[profile] = channels }
     /** Tests that reuse profile IDs start from nothing. */
     fun clear() = lists.clear()
+}
+
+/** The followed teams' games and names last read for each profile, kept while a channel plays. */
+internal object SportTeamRowMemory {
+    private class Row(val games: List<TeamBroadcast>, val names: List<String>?)
+    private val rows = java.util.concurrent.ConcurrentHashMap<Long, Row>()
+    fun games(profile: Long?): List<TeamBroadcast> = profile?.let { rows[it] }?.games.orEmpty()
+    fun names(profile: Long?): List<String>? = profile?.let { rows[it] }?.names
+    fun put(profile: Long?, games: List<TeamBroadcast>, names: List<String>?) { if (profile != null) rows[profile] = Row(games, names) }
+    /** Tests that reuse profile IDs start from nothing. */
+    fun clear() = rows.clear()
 }
 
 /** "Today 19:00", "Tomorrow 19:00", "Tue 2 Dec 19:00" in Stockholm time, as the fixture cards say it. */
