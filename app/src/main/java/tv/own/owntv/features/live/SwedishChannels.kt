@@ -50,7 +50,25 @@ internal object SwedishChannels {
     private val canadaSuffix = Regex("\\s+CA$", RegexOption.IGNORE_CASE)
     private val tsn = Regex("tsn([1-5])")
     private val sportBroadcasters = setOf("svt1", "svt2", "svt24", "tv4", "kanal5", "tv6", "tv10", "tv12")
-    fun inSport(name: SwedishName): Boolean = name.collection == SwedishCollection.SPORT || name.identity in sportBroadcasters
+    /**
+     * The sport channels that carry the owner's sports (SHL, junior world championship, golf, darts
+     * world championship, cross-country skiing), from the same listings. Only these sit in Hockey & sport;
+     * every other sport channel (Hockeyettan, football, motor …) is listed under Other instead.
+     */
+    private val ownersSport = setOf("tv4hockey", "tv4sportlive1", "tv4sportlive2", "tv4sportlive3", "tv4sportlive4",
+        "tv4sportkanalen", "vsportgolf", "viaplaysport", "vsportextra", "vsportvinter", "eurosport2", "expressentv",
+        "tsn1", "tsn2", "tsn3", "tsn4", "tsn5")
+    private fun base(name: SwedishName) = name.identity.substringBefore(':')
+    /** Whether Hockey & sport lists [name]: the owner's sport channels, general channels that carry them, and match slots. */
+    fun inSport(name: SwedishName): Boolean = tab(name) == SwedishCollection.SPORT || base(name) in sportBroadcasters
+    /** The one tab a channel is listed under first: news, children's and other sport channels sit under Other. */
+    fun tab(name: SwedishName): SwedishCollection = when {
+        SportPpvSlots.isSlot(name) -> SwedishCollection.SPORT
+        name.collection == SwedishCollection.SPORT -> if (base(name) in ownersSport) SwedishCollection.SPORT else SwedishCollection.OTHER
+        name.collection == SwedishCollection.NEWS || name.collection == SwedishCollection.CHILDREN -> SwedishCollection.OTHER
+        else -> name.collection
+    }
+    fun isBroadcaster(name: SwedishName): Boolean = base(name) in sportBroadcasters
     fun recognize(raw: String): SwedishName? {
         if (raw.length !in 1..512) return null
         var value = Normalizer.normalize(raw, Normalizer.Form.NFKC).trim()

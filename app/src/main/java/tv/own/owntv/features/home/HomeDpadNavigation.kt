@@ -39,7 +39,7 @@ internal fun nextHomeSection(selected: Int, delta: Int, itemIndices: List<Int>):
 
 @Composable
 internal fun homeDpadModifier(navigation: HomeDpadNavigation, list: LazyListState, itemIndices: List<Int>): Modifier {
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("HomeDpadNavigation")
     var movement by remember(navigation, list) { mutableStateOf<Job?>(null) }
     return Modifier.onPreviewKeyEvent { event ->
         val delta = when (event.key) { Key.DirectionDown -> 1; Key.DirectionUp -> -1; else -> 0 }

@@ -81,7 +81,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -254,7 +253,7 @@ fun MoviesScreen(
     val selectedLabel = selectedItem?.displayLabel(R.string.content_category_all_movies) ?: stringResource(R.string.content_category_all_movies)
 
     // Resume flow: AUTO continues silently, ASK prompts (≥10s saved), NEVER starts from zero.
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("MoviesScreen")
     var resumePrompt by remember { mutableStateOf<Pair<MovieEntity, Long>?>(null) }
     val startMovie: (MovieEntity) -> Unit = { m ->
         scope.launch {
@@ -697,7 +696,7 @@ fun MoviesScreen(
                                     StagePoster(
                                         title = fixedTitles.titleOf(movie.id, movie.name) ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                         rating = movie.rating?.takeIf { it > 0 }?.let(::vodRating),
-                                        line = listOfNotNull(movie.year?.toString(), movie.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
+                                        line = listOfNotNull(movie.year?.toString()).joinToString(" · ").takeIf(String::isNotBlank),
 
                                         progress = prog?.takeIf { it.durationMs > 0 && !done }?.let { it.positionMs.toFloat() / it.durationMs },
                                         watched = done,
@@ -874,7 +873,7 @@ fun MoviesScreen(
                                 StagePoster(
                                     title = fixedTitles.titleOf(movie.id, movie.name) ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                     rating = movie.rating?.takeIf { it > 0 }?.let(::vodRating),
-                                    line = listOfNotNull(movie.year?.toString(), movie.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
+                                    line = listOfNotNull(movie.year?.toString()).joinToString(" · ").takeIf(String::isNotBlank),
 
                                     progress = prog?.takeIf { it.durationMs > 0 && !done }?.let { it.positionMs.toFloat() / it.durationMs },
                                     watched = done,

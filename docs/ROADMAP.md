@@ -43,6 +43,11 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
 
 ## Spår A – Prestanda och starttid
 
+- [x] **A2h (P1)** Hems första läsning väntade på igenkänning av alla kanalnamn (~600 ms med
+  12 000 kanaler på CI-emulatorn). Lat kvalitetsetikett (#179, fully-drawn −147 ms),
+  igenkänning på flera kärnor (#212, −224 ms) och igenkända namn sparade mellan starter i
+  `noBackupFilesDir` med fingeravtryck av raderna, appversion och åtkomst (A2h-b, −360 ms).
+  Prövat utan vinst: förvärmning under första bilden, Hems indata vid processstart.
 - [ ] **A2g (P2)** Första bildrutans ~600 ms på RenderThread är nästan bara
   shaderkompilering (`shader_compile`/`cache_miss` för ~9 program: FillRect,
   AtlasText, Texture, CircularRRect, FillRRect, AAConvexPath, DrawAtlasPath,
@@ -53,6 +58,18 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   att stigarna (vektorikoner och egna former: AAConvexPath, DrawAtlasPath,
   PathStencilCover, ~130 ms) ritas som rundade rektanglar eller bitmappar.
   Bekräfta med en Perfetto-spårning på Chromecast först.
+  Del 1 (2026-12-22, A/B väntar): Hems första bildruta ritar fem ikoner som stigar
+  (sidhuvudets REFRESH, EPG och SEARCH, Twitch-rutans HEADPHONES, favoritstjärnan
+  på kanalkorten). De ritas nu en gång på CPU:n till en bitmapp i exakt pixelstorlek
+  (`OwnTVIconRaster`, samma ritkod som `OwnTVIcon`) och sedan som bild, så de
+  använder Texture-programmet i stället för stigprogrammen. Övriga ritningar i
+  första bildrutan är rektanglar, rundade rektanglar (även `drawPath` av en
+  rundad rektangel blir RRect i Skia), text och bilder; `CircleShape` är redan
+  `RoundedCornerShape(50 %)` i Compose. `summarize-trace.py` listar nu varje
+  `shader_compile` per ritoperation. Förväntat i Startup A/B-jobbets
+  trace-sammanfattning: `DrawAtlasPathOp` och `PathStencilCover…` borta ur
+  shader_compile-listan (2 program färre, ~40–130 ms RenderThread). Om
+  `AAConvexPathOp` står kvar kommer den från något annat än ikonerna (del 2).
 
 ## Spår B – Stabilitet
 
@@ -116,6 +133,12 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   ett avbrytbart anrop (databas, flödets `first()`, `delay`) fortsatte arbetet då ändå: inaktuella
   resultat skrevs och fokus flyttades på en skärm som inte fanns. 22 ställen använder nu
   `runCatchingCancellable`; vakt-test `RunCatchingCancellationGuardTest`.
+- [x] **B35 (P1)** En inställning som inte gick att spara (DataStore kastar `IOException` när filen
+  inte kan skrivas, full disk) eller en databasskrivning från en knapp stängde appen, eftersom
+  `rememberCoroutineScope().launch` skickar felet till kompositionen. Alla 49 skärm-scope är nu
+  `rememberScreenScope(tag)`: varje start övervakas och loggas, appen stannar uppe och nästa tryck
+  fungerar. Vakt-test `ScreenScopeTest`. Samma PR: E1d del 1 (Fyll från spellista visar läsfel med
+  "Försök igen" i stället för "ingen spellista har en guide").
 
 ## Spår C – Funktioner
 
@@ -129,10 +152,17 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (t.ex. swehockeys Live/GameSummary-sida, villkor och anropstakt att godkänna),
   ett pågår-läge med ställning i `SportFixture`, och hämtning bara när Hem syns
   och en bevakad match pågår (högst 1/min).
-- [ ] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
+- [x] **C8 (P1)** Kom ihåg valt ljudspår och undertext per kanal (t.ex.
   originalljud eller svensk text), så att valet inte måste göras om varje gång.
-- [ ] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
-  favorit, dölj, påminn, spela in, på ett ställe.
+  Spelaren minns redan språket per ström; ett val på en Min TV-kanal kopieras nu
+  till kanalens andra strömmar (HD/FHD, andra källor) (`LogicalTrackMemory`).
+- [x] **C9 (P2)** Snabbmeny vid långt OK-tryck på en kanal eller ett program:
+  favorit, dölj, påminn, spela in, på ett ställe. Del 1: Håll OK i TV-flikens
+  kanalrutnät öppnar menyn (Titta, Välj källa, favorit, påminn om nästa program,
+  spela in, dölj) som Stage-popup (`ChannelQuickMenu`, test
+  `ChannelQuickMenuDeviceTest`). Program i guiden har redan sin meny (Håll OK i
+  guiden: titta, från början, favorit, spela in/serie, `GuideCore`). Håll OK på Fortsätt titta
+  och i Sök är oförändrat.
 
 - [x] **C10 (P1)** Lagsidan: en match som bara beskrivningen namnger
   ("Hockeylördag", lagen i beskrivningen) söks bara när ingen titel namnger
@@ -148,6 +178,8 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   Underlag: `docs/vision/katalogen-del2.md`. Kräver troligen Core (tabellerna).
 - [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
   nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
+  Raden NEW_SINCE finns (#114). Del 2: nya avsnitt i serier du följer leder raden, även när de kom
+  före senaste besöket (högst 7 dagar gamla, `PosterBadge.NewEpisodes`). Kvar: Hem-kortet.
 - [x] **C13 (P2)** Seriehälsa: märke för saknade avsnitt och säsonger jämfört
   med TMDB, och bevaka saknad säsong. Del 1: raden "Saknas hos leverantören"
   på seriesidan (`SeriesHealth`). C13b: knappen "Bevaka säsong N"
@@ -171,7 +203,9 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   nu/sedan och minuter kvar; OK startar filmen på beräknad position, "Se från början"
   från 0. Tablån är `EveningSchedule` (seedad blandning från fast epok), test:
   `EveningScheduleTest`, `EveningChannelsTest`. Del 2: rad på Hem (QA), sist på Hem,
-  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`).
+  läses först när huvudtråden blivit ledig (`EveningHomeRow`, test `EveningHomeRowTest`). Raden är borttagen från Hem
+  2026-12-22: Hem ska rymmas på en skärm utan att man bläddrar (ägaren); kvällskanalerna finns i TV-fliken.
+  `ProductionStartupTest` fäller om Hem går att bläddra nedåt i 1080p (premiumfixturen).
   Del 3 (QA): spelaren vet att filmen kommer från en kvällskanal (`EveningPlayback`-session,
   sätts av kanalrutan i fliken och på Hem, rensas av varje annan filmstart); spelarens
   överlägg visar kanal, "Nu: … · X min kvar" och "Sedan: …" och har "Se från början";
@@ -196,8 +230,25 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   kvällsrad i guiden landar fokus på samma kvällsrad (via `EveningPlayback.lastPlayedKey`)
   och cellen som går nu; fokus på kvällsrad följer nyckeln, inte index, så en omladdning med
   annat antal kanaler flyttar inte fokus fel (`guideEveningRowIndex`, `guideFocusIndex`, test
-  `GuideEveningRowsTest`). Kvar: D-pad upp/ned för zapp (gäller i dag bara live), utseendet på Hem/TV/guide
-  (designtråden), och att slå på i standard.
+  `GuideEveningRowsTest`). Del 7 (QA): Ikväll för dig personlig: smakprofil av profilens
+  filmkategorier viktade efter favoriter (3), sedda till slut (2) och annan historik (1) ur
+  `favorites`, `watch_history` och `playback_progress` (tre frågor, LIMIT 200); osedda och
+  ej påbörjade filmer ur de starkaste kategorierna i andelar efter vikt, resten senast
+  tillagda. Färre än 3 sedda/favoriter: senast tillagda som förut. Urvalet fryses per profil
+  och kvällsdygn (brytpunkt kl 05) som stabila nycklar i SharedPreferences, så tablån står
+  still hela kvällen; filmer som försvunnit eller dolts tas bort vid läsning (flyttar då
+  tablån). Bara när kvällskanalerna läses, på IO, utan nätverk (`EveningTonight`, test
+  `EveningTonightTest`). Del 8 (QA): ▲/▼ zappar mellan kvällskanalerna i filmspelaren när
+  en kanalsession pågår och kontrollerna är dolda, precis som CH+/CH− (▲ nästa, ▼ föregående,
+  varv runt, samma kanalbyte-feedback; omvända kanalknappar och spelarknapparnas val för ▲/▼
+  gäller som för live). Med kontrollerna synliga, utan session eller utan annan
+  kanal: oförändrat (`EveningRules.zapForKey`, test `EveningPlaybackTest`). Del 9 (QA):
+  Ikväll för dig visar "För att du gillar <kategori>" bredvid kanalnamnet när filmen som går
+  valdes ur smakprofilen (kategorierna fryses med kvällens urval; påfyllda nyheter får ingen
+  rad). En film som setts klart på en kvällskanal (från första halvan) hålls borta från den
+  kanalen i 7 dagar, räknat till kvällsdygnets början så att tablån står still; en kanal som
+  då får för få filmer släpper tillbaka sedda (`EveningSeen`, test `EveningSeenTest`). Kvar: utseendet
+  på Hem/TV/guide (designtråden), och att slå på i standard.
 
 ## Spår D – Tester och kvalitet
 
@@ -249,8 +300,17 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   till tre knappar: designfråga) och kategoritomläget i Film & serier (bara efter ägarens ord).
   Kanalsökningen (del 1), EPG-matchningen (del 2) och arkivet (del 3) är klara.
 - [ ] **E1d (P2)** Fler dialoger som läser med `runCatching { … }.getOrDefault(emptyList())` visar
-  ett läsfel som en tom lista (och slukar avbrott). Gå igenom `features/` efter mönstret och ge
-  dem samma felläge med "Försök igen" som arkivet och EPG-matchningen.
+  ett läsfel som en tom lista (och slukar avbrott). Del 1 och 2 klara. Kvar: undertextvalet i
+  snabbmenyerna för Film och Serier (bara efter ägarens ord). Kanalhistoriken i spelaren
+  (`OwnTVShell.historyEntries`) lämnas: den öppnas bara när det finns kanaler, så ett läsfel ser ut som
+  tom historik utan att visa något fel. Övriga träffar är bakgrundsläsningar utan dialog.
+- [x] **E1d del 1 (P2)** Inställningar › EPG-källor › "Fyll i från spellista": ett läsfel visar ett
+  felläge med "Försök igen" i stället för "Ingen av dina spellistor tillhandahåller en EPG-webbadress",
+  och att stänga väljaren avbryter läsningen. PR #240 (samma ändring som schemalagda #239).
+- [x] **E1d del 2 (P2)** Installationsguiden, steget Lägg till innehåll: ett läsfel dolde kortet
+  "Befintliga". Nu står kortet kvar och steget visar felläget med "Försök igen". Gemensam
+  `readOrNull` (fel → null, avbrott kastas vidare), test `ReadOrNullTest`. Core-pinnen till 2f622a2
+  (smarta bufferten på mpv, #241).
 - [x] **E2 (P1)** Fortsätt titta enligt Googles Watch Next-regler, med Ta bort
   på långtryck (hänger ihop med C4). Ta bort på håll-OK klart i våg 2 av spår C;
   trösklarna 2 min påbörjat / 3 min kvar (eller ≥95 %, Cores gräns) = färdigt.
@@ -322,7 +382,9 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
 - [ ] **F2 (P1)** En film, en bricka: visa samma verk (TMDB-id + år) som en
   bricka överallt, välj bästa versionen efter profilens språkval, övriga
   versioner på långtryck. Osäkra matchningar slås aldrig ihop. (Tvättade
-  titlar på affischerna är klart, F2 del 1.)
+  titlar på affischerna är klart, F2 del 1.) Del 2: Sök visar ett kort per verk
+  (`SearchCopies`, titelsignatur + år som rutnätets `GridCopies`; profilens bästa kopia, "3 versioner" på
+  raden, håll OK listar kopiorna). Film-landningen hade det redan (`DiscoveryCard.variants`). Kvar: filmsidan.
 - [x] **F2b (P2)** Tvättade titlar även på detaljsidan, i Fortsätt titta, i
   sökträffarna och i spelarens titelrad (`VodTitles.display`). Del 1:
   detaljsidorna (rubrik, menyer, listvy), Fortsätt titta, spelarens titel

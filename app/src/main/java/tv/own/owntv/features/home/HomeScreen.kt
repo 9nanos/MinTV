@@ -44,7 +44,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -190,7 +189,7 @@ fun HomeScreen(
     val favoriteSeries by vm.favoriteSeriesIds.collectAsStateWithLifecycle()
     val libraryLoadingTitles by vm.libraryLoadingTitles.collectAsStateWithLifecycle()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    val homeScope = rememberCoroutineScope()
+    val homeScope = tv.own.owntv.core.coroutines.rememberScreenScope("HomeScreen")
     val heroFocus = remember { FocusRequester() }
     val fallbackFocus = remember { FocusRequester() }
     val trendingPrimaryFocus = remember { FocusRequester() }

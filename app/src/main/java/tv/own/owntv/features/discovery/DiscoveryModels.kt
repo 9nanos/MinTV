@@ -60,7 +60,9 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
     private val now: Long = System.currentTimeMillis(), private val seen: Set<Long> = emptySet(),
     private val since: Long? = null, lens: CopyLens = CopyLens.NONE, private val arrivals: Map<Long, Int> = emptyMap()) {
     private val newSince = mutableListOf<DiscoveryCard>()
-    private val newOrder = compareByDescending<DiscoveryCard> { it.addedAt?.let(VisitWindow::millis) ?: 0L }
+    // C12 Veckan i din katalog: new episodes of a series you follow lead, then the newest arrivals.
+    private val newOrder = compareByDescending<DiscoveryCard> { it.badge is PosterBadge.NewEpisodes }
+        .thenByDescending { it.addedAt?.let(VisitWindow::millis) ?: 0L }
     private val ranked = mutableMapOf<Int, Pair<TrendingCandidate, DiscoveryCard>>()
     private val owned = HashSet<Int>()
     private val wishCandidates = wishes.mapIndexed { index, wish -> wish.asCandidate(index + 1) }
@@ -123,6 +125,9 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
         if (card.addedAt != null && card.addedAt > 0) keep(recent, card, recentOrder)
         if (since != null && card.addedAt != null && card.addedAt > 0 && VisitWindow.millis(card.addedAt) > since &&
             VisitWindow.millis(card.addedAt) <= now + 24 * 60 * 60_000L && !card.completed) keep(newSince, card, newOrder)
+        // C12: a followed series that gained episodes this week is new to you even if you opened MinTV since.
+        else if (card.badge is PosterBadge.NewEpisodes && card.addedAt != null && card.addedAt > 0 &&
+            VisitWindow.millis(card.addedAt).let { it <= now + 24 * 60 * 60_000L && now - it <= PosterBadges.NEW_FOR_MS }) keep(newSince, card, newOrder)
         if (card.rating != null && card.rating in 7.0..10.0) keep(rated, card, ratingOrder)
         if (DiscoverySelection.recommend(card, seedGenres) > 0) keep(recommended, card, recommendationOrder)
         for (genre in card.genres.sorted().take(6)) {
@@ -164,7 +169,9 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
         else if (recent.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.RECENT, recent.toList()))
         if (rated.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.RATED, rated.toList()))
         if (recommended.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.RECOMMENDED, recommended.toList()))
-        genres.forEach { (genre, cards) -> if (cards.isNotEmpty()) add(DiscoveryRow(DiscoveryKind.GENRE, cards.toList(), genre)) }
+        // A genre comes only from TMDB data the catalog has cached: with little cached, a genre row held one or
+        // two films (beta 6: "Action" showed one Bond film twice). A thin shelf is no shelf, as for the themes.
+        genres.forEach { (genre, cards) -> if (cards.size >= ThemeShelves.MIN) add(DiscoveryRow(DiscoveryKind.GENRE, cards.toList(), genre)) }
     }
 }
 
@@ -189,8 +196,10 @@ internal fun DiscoveryCard.toWish(now: Long): WishItem? = tmdbId?.takeIf { exter
  */
 internal object DiscoveryWorks {
     fun key(card: DiscoveryCard): String {
+        // A verified TMDB id is one work whatever the copy's name or year says: "James Bond Octopussy
+        // [Multi-Subs]" without a year and "Octopussy [1983]" are the same film (beta 6: two cards in a row).
+        card.tmdbId?.takeIf { it > 0 }?.let { return "${card.type}:$it" }
         val year = card.year ?: return card.stableKey
-        card.tmdbId?.takeIf { it > 0 }?.let { return "${card.type}:$it:$year" }
         val title = tv.own.owntv.features.metadata.VodTitles.display(card.name).lowercase(java.util.Locale.ROOT)
         return "${card.type}:$title:$year"
     }
