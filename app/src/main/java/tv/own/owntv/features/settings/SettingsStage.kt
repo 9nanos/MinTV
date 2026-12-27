@@ -9,6 +9,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -708,8 +709,9 @@ fun StageSettingRow(
                     )
                 }
             }
-            // A disabled row's "−" / "+" must not change it either.
-            if (value != null) SettingValueView(value, onStep.takeIf { enabled })
+            // A disabled row's "−" / "+" must not change it either, and its value is dimmed like its title:
+            // an accent "Automatic ▾" on a greyed row read as something that could still be changed.
+            if (value != null) Box(if (enabled) Modifier else Modifier.alpha(0.45f)) { SettingValueView(value, onStep.takeIf { enabled }) }
         }
     }
 }
