@@ -942,8 +942,10 @@ private fun WishFromSearch(suggestions: List<tv.own.owntv.features.discovery.Wis
         Text(stringResource(R.string.mintv_wish_search_title), style = stageText(22, 700), color = StageColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
         suggestions.forEach { s ->
             val label = listOfNotNull(s.item.title, s.item.year?.let { tv.own.owntv.ui.format.localizedInteger(it, grouping = false) }).joinToString(dotSeparator())
+            // The poster beside the title and year, so it is plain which film was understood before OK.
             tv.own.owntv.features.home.HomeButton(stringResource(if (s.wished) R.string.mintv_wish_search_watching else R.string.mintv_wish_search_action, label),
-                { onToggle(s) }, Modifier.testTag("search-wish-${s.item.type}-${s.item.tmdbId}"))
+                { onToggle(s) }, Modifier.testTag("search-wish-${s.item.type}-${s.item.tmdbId}"),
+                logo = s.item.posterPath?.let { TMDB_THUMB + it })
         }
     }
 }
@@ -961,3 +963,6 @@ private fun NothingFound(title: String, modifier: Modifier = Modifier) {
 
 /** Frames a picked recent search waits for its first answer's row to be drawn (about half a second). */
 private const val RECENT_FOCUS_FRAMES = 30
+
+/** TMDB's smallest poster size, for the Bevaka buttons. */
+private const val TMDB_THUMB = "https://image.tmdb.org/t/p/w92"

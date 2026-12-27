@@ -167,8 +167,9 @@ class SearchViewModel internal constructor(
             val pid = currentProfileId() ?: return@mapLatest emptyList()
             if (!settings.metadataConfig().enabled || profileDao.getById(pid)?.isKids != false) return@mapLatest emptyList()
             tv.own.owntv.core.coroutines.runCatchingCancellable {
-                val movies = metadataProvider.searchMovie(q).orEmpty()
-                val series = metadataProvider.searchTv(q).orEmpty()
+                // A title typed a little wrong still finds what was meant (WishLookup).
+                val movies = tv.own.owntv.features.discovery.WishLookup.find(q) { metadataProvider.searchMovie(it).orEmpty() }
+                val series = tv.own.owntv.features.discovery.WishLookup.find(q) { metadataProvider.searchTv(it).orEmpty() }
                 tv.own.owntv.features.discovery.WishSuggestions.pick(movies, series, emptyList(), System.currentTimeMillis())
             }.getOrDefault(emptyList())
         }
