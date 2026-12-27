@@ -28,4 +28,10 @@ class TmdbCollectionParserTest {
             parseCollectionRef(org.json.JSONObject("""{"id":645,"name":"Example Spy Collection","poster_path":null}""")))
         assertNull(parseCollectionRef(null))
     }
+
+    @Test fun aFilmNamesItsStudios() {
+        val o = org.json.JSONObject("""{"production_companies":[{"id":2,"name":"Example Pictures"},{"id":3,"name":" "},{"id":4,"name":"Example Animation"}]}""")
+        assertEquals(listOf("Example Pictures", "Example Animation"), parseCompanies(o))
+        assertEquals(emptyList<String>(), parseCompanies(org.json.JSONObject("{}")))
+    }
 }
