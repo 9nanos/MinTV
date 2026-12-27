@@ -365,7 +365,7 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   visar svaren (två eller fler önskemål först). F7b: svaren på ett önskemål
   med två eller fler delar får rubriken "Fråga MinTV · n" överst i Sök. Kvar
   som F7d: tolkningen visad som filterknappar som går att slå av. F7d klar (#236):
-  knapparna "Från 1990", "1990–1999", "Betyg 7+" och "Kort" efter typfiltren. Genrerna
+  knapparna "Från 1990", "1990–1999", "Betyg 7+" och "Korta" efter typfiltren. Genrerna
   bygger på sparad TMDB-data, som `GenreFill` (#257) fyller på i bakgrunden.
 - [x] **F7c (P2)** Fråga MinTV läser "1900-talet" och "2000-talet" som
   århundradet (1900–1999, 2000–2099); "2000-talets första decennium",
