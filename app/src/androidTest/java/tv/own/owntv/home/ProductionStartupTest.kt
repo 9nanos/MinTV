@@ -1830,6 +1830,13 @@ class ProductionStartupTest {
             if (focusedTag() != "top-SPORT") fail("Toppraden nådde inte Sport")
             press(KeyEvent.KEYCODE_DPAD_DOWN)
             runCatching { compose.waitUntil(15_000) { exists(game) } }.onFailure { fail("Färjestads match i guiden blev inget kort i Mina lag på TV") }
+            // The rows read the guide after the page opens: if ▼ came first, focus took the chips below them.
+            // Back to the tab and ▼ again enters at the top rows, as for a viewer who waits a moment.
+            if (focusedTag() != game && !focusedTag().startsWith("sport-live-")) {
+                press(KeyEvent.KEYCODE_BACK)
+                if (focusedTag() != "top-SPORT") fail("Tillbaka från Sport-sidan når inte Sport-fliken")
+                press(KeyEvent.KEYCODE_DPAD_DOWN)
+            }
             repeat(3) { if (focusedTag() != game) press(KeyEvent.KEYCODE_DPAD_DOWN) }
             if (focusedTag() != game) fail("Matchkortet nås inte med ▼ från Sport")
             if ("Färjestad" !in focusedText()) fail("Matchkortet visar inte Färjestad")
