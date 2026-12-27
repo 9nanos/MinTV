@@ -10,12 +10,16 @@ import java.io.File
  *
  * Only a hint. [SwedishChannelStore] still reads and fingerprints every scanned row, re-checks access,
  * and runs the time-dependent PPV check live; a missing, broken, old or mismatching file just means
- * a normal scan. The file holds channel ids, names and recognition results: no stream URLs, sources'
+ * a normal scan. A2h-c: the file also holds the last verified library ([Variants]) so Home can draw
+ * its first picture before that check, and then replaces it with the checked result. The file holds channel ids, names and recognition results: no stream URLs, sources'
  * addresses or logins. It lives in `noBackupFilesDir`, so it never follows a backup.
  */
 internal class SwedishLibraryDiskCache(private val file: File) {
     class Entry(val fingerprint: Long, val scanned: Int, val ended: Boolean,
-        val names: Map<Long, SwedishName>, val ppv: Set<Long>)
+        val names: Map<Long, SwedishName>, val ppv: Set<Long>, val variants: Variants? = null)
+
+    /** The library's channels as last verified, in scan order, and whether the scan hit its cap. */
+    data class Variants(val variants: List<SwedishVariant>, val bounded: Boolean)
 
     fun load(key: String): Entry? = runCatching {
         if (!file.isFile || file.length() > MAX_BYTES) return null
@@ -31,7 +35,18 @@ internal class SwedishLibraryDiskCache(private val file: File) {
         val ppvRows = o.getJSONArray("ppv")
         val ppv = HashSet<Long>(ppvRows.length() * 2)
         for (i in 0 until ppvRows.length()) ppv += ppvRows.getLong(i)
-        Entry(o.getLong("fp"), o.getInt("scanned"), o.getBoolean("ended"), names, ppv)
+        val variants = o.optJSONArray("variants")?.let { rows ->
+            val list = ArrayList<SwedishVariant>(rows.length())
+            for (i in 0 until rows.length()) {
+                val r = rows.getJSONArray(i)
+                list += SwedishVariant(r.getLong(0), r.getLong(1), r.getString(2), r.getString(3),
+                    SwedishName(r.getString(4), r.getString(5), ChannelQuality.valueOf(r.getString(6)),
+                        SwedishCollection.valueOf(r.getString(7)), r.getInt(8)),
+                    if (r.isNull(9)) null else r.getInt(9))
+            }
+            Variants(list, o.getBoolean("bounded"))
+        }
+        Entry(o.getLong("fp"), o.getInt("scanned"), o.getBoolean("ended"), names, ppv, variants)
     }.getOrNull()
 
     fun save(key: String, entry: Entry) {
@@ -39,9 +54,17 @@ internal class SwedishLibraryDiskCache(private val file: File) {
             val names = JSONArray()
             for ((id, n) in entry.names) names.put(JSONArray().put(id).put(n.identity).put(n.label)
                 .put(n.quality.name).put(n.collection.name).put(n.order))
-            val text = JSONObject().put("v", FORMAT).put("key", key).put("fp", entry.fingerprint)
+            val json = JSONObject().put("v", FORMAT).put("key", key).put("fp", entry.fingerprint)
                 .put("scanned", entry.scanned).put("ended", entry.ended).put("names", names)
-                .put("ppv", JSONArray(entry.ppv.toList())).toString()
+                .put("ppv", JSONArray(entry.ppv.toList()))
+            entry.variants?.let { saved ->
+                val rows = JSONArray()
+                for (v in saved.variants) rows.put(JSONArray().put(v.id).put(v.sourceId).put(v.stableKey).put(v.rawName)
+                    .put(v.name.identity).put(v.name.label).put(v.name.quality.name).put(v.name.collection.name)
+                    .put(v.name.order).put(v.number ?: JSONObject.NULL))
+                json.put("variants", rows).put("bounded", saved.bounded)
+            }
+            val text = json.toString()
             if (text.length > MAX_BYTES) { file.delete(); return }
             val tmp = File(file.parentFile, file.name + ".tmp")
             tmp.writeText(text)
@@ -50,7 +73,7 @@ internal class SwedishLibraryDiskCache(private val file: File) {
     }
 
     companion object {
-        private const val FORMAT = 1
+        private const val FORMAT = 2
         private const val MAX_BYTES = 4L * 1024 * 1024
 
         /** Everything besides the rows that decides the result: app version (the recognizer), and access. */

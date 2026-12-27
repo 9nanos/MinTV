@@ -196,21 +196,49 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
     suspend fun library(profile: Long, sources: List<Long>, choices: SwedishChoices): SwedishLibrary =
         catalogReads.withLock { readLibrary(profile, sources, choices) }
 
-    private suspend fun readLibrary(profile: Long, sources: List<Long>, choices: SwedishChoices): SwedishLibrary = withContext(Dispatchers.IO) {
-        val beforeAccess = catalogStamp()
+    private class AccessRead(val access: Access, val hiddenItems: Map<String, *>,
+        val categories: List<tv.own.owntv.core.database.entity.CategoryEntity>) {
+        val diskKey get() = SwedishLibraryDiskCache.key(access.profile, access.owner, access.kids, access.sources,
+            access.forbidden, access.hidden)
+    }
+
+    /** Who may see what: the profile's live sources, hidden items and locked/adult categories. Null = nothing. */
+    private suspend fun readAccess(profile: Long, sources: List<Long>): AccessRead? {
         val permitted = db.sourceDao().observeForProfile(profile).first().filter { it.syncLive }.map { it.id }.toSet()
         val scopedSources = sources.filter { it in permitted }
-        if (scopedSources.isEmpty()) return@withContext SwedishLibrary(emptyList())
+        if (scopedSources.isEmpty()) return null
         val cust = customize.observe(profile, MediaType.LIVE).first()
         val categories = db.categoryDao().observe(scopedSources, MediaType.LIVE).first()
-        val owner = db.profileDao().getById(profile)?.takeIf { profile >= 0 }
-            ?: return@withContext SwedishLibrary(emptyList())
+        val owner = db.profileDao().getById(profile)?.takeIf { profile >= 0 } ?: return null
         // The category snapshot already contains the names. Reuse Core's exact policy rather
         // than re-reading the same profile/category for every category (including adult users).
         val forbidden = tv.own.owntv.core.content.AdultCategoryClassifier.hiddenCategoryIds(
             categories, cust.hiddenCategories, owner.isKids)
-        val access = Access(profile, owner.createdAt, owner.isKids, scopedSources,
-            forbidden, cust.hiddenItems.keys.toSet())
+        return AccessRead(Access(profile, owner.createdAt, owner.isKids, scopedSources,
+            forbidden, cust.hiddenItems.keys.toSet()), cust.hiddenItems, categories)
+    }
+
+    /**
+     * Roadmap A2h-c: the last library saved on disk for exactly this access, without reading the
+     * catalog rows. Only for a first picture: the caller must follow it with [library], which
+     * verifies every row, and use that result. Access is always read live, so a source, category or
+     * item the profile may no longer see changes the key and gives null. Null when there is no match.
+     */
+    suspend fun lastSavedLibrary(profile: Long, sources: List<Long>, choices: SwedishChoices): SwedishLibrary? =
+        withContext(Dispatchers.IO) {
+            val read = readAccess(profile, sources) ?: return@withContext null
+            val saved = diskCache.load(read.diskKey)?.variants ?: return@withContext null
+            SwedishLibrary(SwedishChannels.group(saved.variants, choices.order, choices.hidden), saved.bounded)
+        }
+
+    private suspend fun readLibrary(profile: Long, sources: List<Long>, choices: SwedishChoices): SwedishLibrary = withContext(Dispatchers.IO) {
+        val beforeAccess = catalogStamp()
+        val read = readAccess(profile, sources) ?: return@withContext SwedishLibrary(emptyList())
+        val access = read.access
+        val scopedSources = access.sources
+        val forbidden = access.forbidden
+        val categories = read.categories
+        val hiddenItems = read.hiddenItems
         val revision = if (beforeAccess == null) null else catalogStamp()
         projection?.takeIf { revision != null && beforeAccess == revision && it.access == access && it.revision == revision }?.let {
             return@withContext SwedishLibrary(SwedishChannels.group(it.variants, choices.order, choices.hidden), it.bounded)
@@ -220,16 +248,18 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
         // Roadmap A2h: a cold start reuses the last scan's recognized names from disk when the
         // catalog rows, the access (profile, sources, hidden/locked categories) and the app version
         // are unchanged. The rows are still read and fingerprinted; anything off means a full scan.
-        val diskKey = SwedishLibraryDiskCache.key(access.profile, access.owner, access.kids, access.sources,
-            access.forbidden, access.hidden)
+        val diskKey = read.diskKey
         val disk = diskCache.load(diskKey)
-        val fromDisk = disk?.let { scan(scopedSources, cust.hiddenItems, forbidden, categoryNames, now, it) }
+        val fromDisk = disk?.let { scan(scopedSources, hiddenItems, forbidden, categoryNames, now, it) }
             ?.takeIf { it.fingerprint == disk.fingerprint && it.scanned == disk.scanned && it.ended == disk.ended }
-        val result = fromDisk ?: scan(scopedSources, cust.hiddenItems, forbidden, categoryNames, now, null).also { fresh ->
-            diskCache.save(diskKey, SwedishLibraryDiskCache.Entry(fresh.fingerprint, fresh.scanned, fresh.ended,
-                fresh.recognitions.mapNotNull { r -> r.broadcaster?.let { r.id to it } }.toMap(),
-                fresh.recognitions.filter { it.ppvPossible }.map { it.id }.toSet()))
-        }
+        val result = fromDisk ?: scan(scopedSources, hiddenItems, forbidden, categoryNames, now, null)
+        // Saved again when the result differs from the file (a new scan, or a pay-per-view slot that
+        // began or ended), so the next start's first picture is this verified library.
+        val saved = SwedishLibraryDiskCache.Variants(result.candidates.toList(), !result.ended)
+        if (fromDisk == null || disk?.variants != saved) diskCache.save(diskKey, SwedishLibraryDiskCache.Entry(
+            result.fingerprint, result.scanned, result.ended,
+            result.recognitions.mapNotNull { r -> r.broadcaster?.let { r.id to it } }.toMap(),
+            result.recognitions.filter { it.ppvPossible }.map { it.id }.toSet(), saved))
         if (firstLibraryRead.compareAndSet(false, true)) tv.own.owntv.core.util.Perf.stamp(
             if (fromDisk != null) "library-from-disk" else "library-scanned")
         val candidates = result.candidates

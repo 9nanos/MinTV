@@ -24,6 +24,18 @@ class SwedishLibraryDiskCacheTest {
         assertEquals(setOf(11L, 12L), loaded.ppv)
     }
 
+    @Test fun roundTripsTheVerifiedLibraryForTheFirstPicture() {
+        val cache = SwedishLibraryDiskCache(file)
+        val variants = SwedishLibraryDiskCache.Variants(listOf(
+            SwedishVariant(9L, 3L, "3:svt1", "SE: SVT1 HD", svt1, 1),
+            SwedishVariant(10L, 4L, "4:SVT 1", "SVT 1", svt1.copy(quality = ChannelQuality.UNKNOWN), null)), bounded = true)
+        cache.save(key(), SwedishLibraryDiskCache.Entry(1L, 2, true, mapOf(9L to svt1), emptySet(), variants))
+        assertEquals(variants, cache.load(key())!!.variants)
+        // No library saved (an older writer or a failed scan): the first picture waits for the verified read.
+        cache.save(key(), SwedishLibraryDiskCache.Entry(1L, 2, true, emptyMap(), emptySet()))
+        assertNull(cache.load(key())!!.variants)
+    }
+
     @Test fun anotherProfileVersionOrHiddenCategoryMisses() {
         val cache = SwedishLibraryDiskCache(file)
         cache.save(key(), SwedishLibraryDiskCache.Entry(1L, 1, true, emptyMap(), emptySet()))
