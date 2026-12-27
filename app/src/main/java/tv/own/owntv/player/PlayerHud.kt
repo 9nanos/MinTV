@@ -1006,7 +1006,7 @@ fun PlayerHud(
             val audioSettings: tv.own.owntv.core.settings.SettingsRepository = org.koin.compose.koinInject()
             val levelling by audioSettings.volumeLevelling.collectAsStateWithLifecycle(false)
             val passthrough by audioSettings.audioPassthrough.collectAsStateWithLifecycle(false)
-            val audioScope = androidx.compose.runtime.rememberCoroutineScope()
+            val audioScope = tv.own.owntv.core.coroutines.rememberScreenScope("PlayerHud")
             TrackDialog(
                 stringResource(R.string.player_audio_track), audioTracks,
                 levelling = levelling,
