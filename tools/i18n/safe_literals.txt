@@ -1498,7 +1498,6 @@
 2	json	app/src/main/java/tv/own/owntv/features/live/SwedishLibraryDiskCache.kt	scanned
 2	json	app/src/main/java/tv/own/owntv/features/live/SwedishLibraryDiskCache.kt	v
 1	technical	app/src/main/java/tv/own/owntv/features/live/SwedishLibraryDiskCache.kt	|
-1	log	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	SwedishLiveScreen
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	categories
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	channels
 1	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	epg_channels
