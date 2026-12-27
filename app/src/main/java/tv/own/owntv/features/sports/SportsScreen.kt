@@ -140,7 +140,7 @@ fun SportsScreen(
                 },
                 active = active,
                 contentStart = contentStart,
-                modifier = pageModifier.testTag("sport-match-page"),
+                modifier = pageModifier,
             )
             val state = vm.matchPage.collectAsStateWithLifecycle().value
             if (filters && state != null && state.hasPlaylist) {
