@@ -1050,12 +1050,15 @@ class EpgViewModel(
     }
 
     private suspend fun runLoad() {
+        tv.own.owntv.perf.WaitTiming.mark("guide-mutex-held"); 
         val loadStartedAt = android.os.SystemClock.elapsedRealtime()
         // Show the spinner only on the FIRST load. The EpgViewModel is shared, so on re-entry the guide
         // is already populated — keep the existing list on screen and refresh it silently, so opening the
         // Guide menu is instant instead of flashing a spinner and re-rendering from scratch every time.
         if (_state.value.channels.isEmpty()) _state.update { current -> current.copy(loading = true, message = null) }
+        tv.own.owntv.perf.WaitTiming.mark("guide-spinner-set"); 
         val pid = currentProfileId()
+        tv.own.owntv.perf.WaitTiming.mark("guide-profile-read"); 
         if (pid == null) {
             _state.value = EpgUiState(
                 loading = false,
@@ -1065,6 +1068,7 @@ class EpgViewModel(
             return
         }
         val playlistIds = activeSourceIds(settings, sourceDao, pid, MediaType.LIVE)
+        tv.own.owntv.perf.WaitTiming.mark("guide-playlists-read"); 
         val epgIds = epgSourceStore.getAll().map { it.id }
         // Channels come from the playlists; guide data is matched from BOTH the playlists' own EPG
         // (kept for compatibility) and the standalone EPG sources — by epgChannelId across all ids.

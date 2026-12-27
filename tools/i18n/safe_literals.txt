@@ -353,7 +353,11 @@
 1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-channels-read
 1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-load-called
 1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-load-started
+1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-mutex-held
+1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-playlists-read
+1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-profile-read
 1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-sources-read
+1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-spinner-set
 1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-state-set
 1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-stored-counted
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide_load channels=${channels.size} rawChannels=${rawChannels.size}
