@@ -338,7 +338,7 @@ fun StagePill(
         ) {
             val on = if (focused) a.onAccent else null
             if (icon != null) StageIcon(icon, on ?: a.accent, 20.mpx, iconFilled)
-            if (small != null) Text(small, style = stageText(15, 700), color = on ?: StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (small != null) Text(small, style = stageText(18, 700), color = on ?: StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 text,
                 style = stageText(18, 700),
@@ -427,7 +427,7 @@ fun StageTab(label: String, count: String, selected: Boolean, onClick: () -> Uni
         ) {
             val on = if (focused) a.onAccent else null
             Text(label, style = stageText(22, 700), color = on ?: if (selected) StageColors.Text else StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
-            Text(count, style = stageText(16, 600), color = on ?: StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
+            Text(count, style = stageText(18, 600), color = on ?: StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.alignByBaseline())
         }
     }
 }
@@ -475,7 +475,7 @@ fun StageSegmented(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     icons.getOrNull(i)?.let { StageIcon(it, color, 17.mpx) }
-                    Text(label, style = stageText(17, 700), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(label, style = stageText(18, 700), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -486,12 +486,12 @@ fun StageSegmented(
 // Tags and playlist marks
 // ---------------------------------------------------------------------------------------------
 
-/** `.tag`: a provider or quality badge, 13/800 caps-spaced on white 8%. [onAccent] inside a focused item; [tint] for a coloured tag. */
+/** `.tag`: a provider or quality badge, 18/700 (TvType.Label) on white 8%. [onAccent] inside a focused item; [tint] for a coloured tag. */
 @Composable
 fun StageTag(text: String, onAccent: Color? = null, tint: Color? = null) {
     Text(
         text,
-        style = stageText(13, 800, 0.05.em),
+        style = stageText(18, 700),
         color = onAccent ?: tint ?: StageColors.TagText,
         maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = Modifier
@@ -504,7 +504,7 @@ fun StageTag(text: String, onAccent: Color? = null, tint: Color? = null) {
                 },
                 RoundedCornerShape(StageRadii.Tag),
             )
-            .padding(horizontal = 7.mpx, vertical = 3.mpx),
+            .padding(horizontal = 7.mpx, vertical = 1.mpx),
     )
 }
 
@@ -515,14 +515,14 @@ fun StagePlaylistMark(mark: PlaylistMark) {
     val color = mark.shownColor
     Box(
         Modifier
-            .height(22.mpx)
+            .height(28.mpx)
             .defaultMinSize(minWidth = 30.mpx)
             .drawBehind { drawInnerRing(color, 1.5f * 1.mpx.toPx(), 7.mpx.toPx()) }
             .clip(shape)
             .padding(horizontal = 6.mpx),
         contentAlignment = Alignment.Center,
     ) {
-        Text(mark.text, style = stageText(12, 800, 0.04.em), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(mark.text, style = stageText(18, 700), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -591,7 +591,7 @@ fun StageMenuHeader(title: String, subtitle: String?, leading: (@Composable () -
             Text(title, style = stageText(23, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) {
                 Spacer(Modifier.height(2.mpx))
-                Text(subtitle, style = stageText(15, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = stageText(18, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -605,7 +605,7 @@ fun StageMenuHeader(title: String, subtitle: String?, leading: (@Composable () -
 fun StageGroupLabel(text: String, sheet: Boolean = false) {
     Text(
         text,
-        style = if (sheet) stageText(13, 800, 0.12.em) else stageText(12.5f, 800, 0.13.em),
+        style = stageText(18, 800, 0.06.em),
         color = StageColors.Dim,
         maxLines = 1, overflow = TextOverflow.Ellipsis,
         modifier = if (sheet) {
@@ -650,7 +650,7 @@ fun StageMenuItem(
             leading?.invoke()
             Text(text, style = stageText(19, 600), color = on ?: StageColors.MenuItemText, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (value != null) Text(value, style = stageText(15, 700), color = on ?: StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (value != null) Text(value, style = stageText(18, 700), color = on ?: StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (checked) StageIcon(OwnTVIcon.CHECK, on ?: a.accent, 22.mpx)
         }
     }
@@ -717,7 +717,7 @@ fun StageSheetItem(
                     tags?.invoke(this, focused)
                 }
             }
-            if (count != null) Text(count, style = stageText(16, 600), color = on ?: StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (count != null) Text(count, style = stageText(18, 600), color = on ?: StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             trailing?.invoke(this, focused)
         }
     }
@@ -758,7 +758,7 @@ fun StageGroupItem(
                 val c = on ?: if (warn) StageColors.Warn else StageColors.Dim
                 Row(horizontalArrangement = Arrangement.spacedBy(5.mpx), verticalAlignment = Alignment.CenterVertically) {
                     if (warn) StageIcon(OwnTVIcon.WARNING, c, 18.mpx)
-                    Text(value, style = stageText(16, 700), color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(value, style = stageText(18, 700), color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -999,7 +999,7 @@ fun StageEpisode(
             artwork(if (watched) WatchedFilter else null)
             Text(
                 number,
-                style = stageText(15, 800),
+                style = stageText(18, 800),
                 color = StageColors.Text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1031,7 +1031,7 @@ fun StageEpisode(
         Text(title, style = stageText(19, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (line != null) {
             Spacer(Modifier.height(3.mpx))
-            Text(line, style = stageText(15.5f, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(line, style = stageText(18, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -1073,7 +1073,7 @@ fun StageMenuChoice(
             ) { focused ->
                 Text(
                     label,
-                    style = stageText(17, 700),
+                    style = stageText(18, 700),
                     color = if (focused) a.onAccent else if (on) a.accent else StageColors.Muted,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )

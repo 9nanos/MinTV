@@ -347,7 +347,7 @@ fun StagePopupButton(
             if (icon != null) OwnTVIcon(icon = icon, tint = content, filled = true, modifier = Modifier.size(if (compact) 14.dp else 20.dp))
             Text(
                 text = label,
-                style = (if (compact) tv.own.owntv.ui.theme.stageText(16, 700) else tv.own.owntv.ui.theme.stageText(19, 700))
+                style = (if (compact) tv.own.owntv.ui.theme.stageText(18, 700) else tv.own.owntv.ui.theme.stageText(19, 700))
                     .copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
                 color = content,
                 maxLines = 1,
