@@ -1288,7 +1288,9 @@ class ProductionStartupTest {
      */
     @Test fun sportMatchBackLandsOnTheSameCard(): Unit = runBlocking {
         assertTrue(app.getSharedPreferences("startup-fixture", Context.MODE_PRIVATE).getBoolean("seeded", false))
-        val league = tv.own.owntv.core.sports.SportsCatalog.leagues.first()
+        // Min TV's Sport tab shows only the owner's sports (hockey, golf, darts, cross-country skiing), so the
+        // followed league has to be one of them; football is left out there since beta 9.
+        val league = tv.own.owntv.core.sports.SportsCatalog.leagues.first { it.sport == tv.own.owntv.core.sports.model.Sport.HOCKEY }
         val start = System.currentTimeMillis() + 3 * 60 * 60 * 1000L
         fun match(n: Int) = tv.own.owntv.core.sports.model.Match(id = "e8b-$n", sport = league.sport, feed = league.slug,
             leagueSlug = league.slug, leagueName = league.name, startMs = start + n * 60 * 60 * 1000L,
