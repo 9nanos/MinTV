@@ -122,6 +122,11 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   `rememberScreenScope(tag)`: varje start övervakas och loggas, appen stannar uppe och nästa tryck
   fungerar. Vakt-test `ScreenScopeTest`. Samma PR: E1d del 1 (Fyll från spellista visar läsfel med
   "Försök igen" i stället för "ingen spellista har en guide").
+- [x] **B36 (P1)** En läsning av databasen eller inställningarna direkt i en skärmeffekt
+  (`LaunchedEffect`/`produceState`) stängde appen när den kastade: djuplänkar från hemskärmen,
+  menyredigeraren, Hem-inställningarna, TV-rutnätets kanalval och Lägg till källa. Nu hanterar varje
+  effekt sitt fel (`readOrNull`, `runCatchingCancellable`, `loggingReadFailures`) och visar ett
+  rimligt standardläge. Vakt-test `EffectReadGuardTest`.
 
 ## Spår C – Funktioner
 

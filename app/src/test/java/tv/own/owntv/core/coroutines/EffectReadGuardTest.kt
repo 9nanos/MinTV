@@ -1,0 +1,62 @@
+package tv.own.owntv.core.coroutines
+
+import java.io.File
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * B36: an exception thrown inside `LaunchedEffect { … }` or `produceState { … }` reaches the composition and
+ * closes the app. A database or settings read there (a closed or damaged database, an unreadable
+ * DataStore file) must handle its failure: `readOrNull`, `runCatchingCancellable`, `loggingReadFailures`,
+ * a `try`, or a `B36:` note saying why the call cannot throw.
+ *
+ * A source scan cannot see through a ViewModel method, so this covers direct reads only: a Dao, a store,
+ * the settings repository, another repository, or a flow's `first()` after a call.
+ */
+class EffectReadGuardTest {
+
+    @Test
+    fun effectsHandleTheirOwnReadFailures() {
+        val root = File("src/main/java")
+        assertTrue("expected to run from the app module, cwd=${File(".").absolutePath}", root.isDirectory)
+        val offenders = root.walkTopDown()
+            .filter { it.isFile && it.extension == "kt" }
+            .flatMap { file -> offendersIn(file.readText()).map { "${file.relativeTo(root)}:$it" } }
+            .toList()
+        assertTrue(
+            "Handle the read's failure inside the effect (readOrNull, runCatchingCancellable, loggingReadFailures), " +
+                "or note with B36: why it cannot throw:\n" + offenders.joinToString("\n"),
+            offenders.isEmpty(),
+        )
+    }
+
+    @Test
+    fun theScanSeesDirectReadsOnly() {
+        assertTrue(offendersIn("LaunchedEffect(p) { hidden = store.hidden(p) }").isNotEmpty())
+        assertTrue(offendersIn("LaunchedEffect(Unit) { x = settings.activeProfileId.first() }").isNotEmpty())
+        assertTrue(offendersIn("produceState(null) { value = channelDao.count() }").isNotEmpty())
+        assertTrue(offendersIn("LaunchedEffect(p) { hidden = readOrNull { store.hidden(p) } }").isEmpty())
+        assertTrue(offendersIn("LaunchedEffect(p) { focus.requestFocus(); v = list.first() }").isEmpty())
+        assertTrue(offendersIn("LaunchedEffect(p) { settingsVm.setKeys(k) }").isEmpty())
+        assertTrue("a package path is not a read", offendersIn("LaunchedEffect(p) { x = tv.own.owntv.features.settings.ROWS }").isEmpty())
+    }
+
+    private fun offendersIn(source: String): List<Int> = EFFECT.findAll(source).mapNotNull { start ->
+        var depth = 1
+        var i = start.range.last + 1
+        while (depth > 0 && i < source.length) {
+            when (source[i]) { '{' -> depth++; '}' -> depth-- }
+            i++
+        }
+        val body = source.substring(start.range.last + 1, (i - 1).coerceAtLeast(start.range.last + 1))
+        if (READ.containsMatchIn(body) && !HANDLED.containsMatchIn(body)) source.substring(0, start.range.first).count { it == '\n' } + 1 else null
+    }.toList()
+
+    private companion object {
+        val EFFECT = Regex("""\b(LaunchedEffect|produceState)\b[^{\n]*\{""")
+        val READ = Regex(
+            """(?<![.\w])\w*[Dd]ao\.\w+\(|(?<![.\w])(store|\w+Store)\.\w+\(|(?<![.\w])settings(Repo|Repository)?\.\w+|(?<![.\w])\w*Repository\.\w+\(|\)\.first\(\)""",
+        )
+        val HANDLED = Regex("""readOrNull|runCatching|loggingReadFailures|try\s*\{|launchCatching|B36:""")
+    }
+}

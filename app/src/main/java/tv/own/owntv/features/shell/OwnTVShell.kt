@@ -841,7 +841,8 @@ fun OwnTVShell(
                 onSelectSection(MainSection.LIVE_TV)
                 onDeepLinkConsumed()
             }
-            else -> when (val launch = launcherIntegrationRepository.resolveLaunch(pid, deepLink)) {
+            // B36: a read that fails consumes the link like one that finds nothing, instead of closing the app.
+            else -> when (val launch = tv.own.owntv.core.coroutines.runCatchingCancellable { launcherIntegrationRepository.resolveLaunch(pid, deepLink) }.getOrNull()) {
                 is LauncherLaunch.Movie -> {
                     onSelectSection(MainSection.MOVIES)
                     movieVm.play(launch.movie, launch.startPositionMs)
