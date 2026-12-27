@@ -54,10 +54,12 @@ internal fun SettingsCategoryMenu(selected: Int, choose: (Int) -> Unit, enter: (
             val active = index == selected
             val accent = stageAccent.accent
             val radius = 12.mpx
+            // Min TV: the same card surface as every other page (the grey control fill read as another app).
+            val idleFill = tv.own.owntv.ui.theme.stageTone(tv.own.owntv.features.home.MinTvCard, StageColors.ControlFill)
             val title = stringResource(section.titleRes)
             StageSurface({ activate(index) }, radius, focusStyle = StageFocus.FX,
-                idle = Modifier.background(if (active) accent.copy(alpha = .14f) else StageColors.ControlFill, RoundedCornerShape(radius))
-                    .border(1.mpx, if (active) accent.copy(alpha = .7f) else StageColors.ControlFill, RoundedCornerShape(radius)),
+                idle = Modifier.background(if (active) accent.copy(alpha = .14f) else idleFill, RoundedCornerShape(radius))
+                    .border(1.mpx, if (active) accent.copy(alpha = .7f) else idleFill, RoundedCornerShape(radius)),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 60.mpx)
                     .then(if (active) Modifier.focusRequester(target) else Modifier)
                     .onFocusChanged { if (it.isFocused) focused = index }

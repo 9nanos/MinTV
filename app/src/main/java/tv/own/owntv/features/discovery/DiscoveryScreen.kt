@@ -274,8 +274,7 @@ internal fun DiscoveryPosterRow(row: DiscoveryRow, type: MetadataType, rankedAt:
                     line = if (card.lost) stringResource(R.string.mintv_wish_lost)
                     else if (card.external && row.kind == DiscoveryKind.COLLECTION) stringResource(R.string.mintv_details_series_missing)
                     else listOfNotNull(card.year?.toString(),
-                        if (card.variants.isNotEmpty()) pluralStringResource(R.plurals.mintv_vod_variants, card.variants.size + 1, card.variants.size + 1) else null,
-                        card.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(stringResource(R.string.mintv_team_separator)),
+                        if (card.variants.isNotEmpty()) pluralStringResource(R.plurals.mintv_vod_variants, card.variants.size + 1, card.variants.size + 1) else null).joinToString(stringResource(R.string.mintv_team_separator)),
                     width = 176.mpx, height = 264.mpx, onClick = { onSelect(card) },
                     modifier = Modifier.then(if (focus != null) Modifier.focusRequester(focus) else Modifier)
                         .then(if (index == 0) first else Modifier).onFocusChanged { if (it.isFocused) onFocused(key) }) {
