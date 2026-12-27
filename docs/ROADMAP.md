@@ -298,13 +298,14 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   Lagsidan-resan (`lagsidan-remote-1080p`) lyftes ut ur #223 eftersom det först var oklart
   om felet låg i testet eller appen. Orsaken visade sig vara testdatan (kanalens id krockade
   med fixturens kanaler); rättningen läggs i en egen PR efter pausen.
-- [ ] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
+- [x] **D11 (P2)** Höj täckningen vidare (6,4 % vid D1) med fokus på EPG-tolkning
   och källval/reservkällor i spelaren.
   Del 1 klar 2026-12-21: `XmltvParserReadsTest` (14 tester) kör Cores riktiga XMLTV-läsare på
   välformade flöden: kanalnamn och logga (bara http/https), kanalfiltret (skiftläge och mellanslag),
   titel/beskrivning och detaljraden (kategorier, år, längd, åldersgräns, avsnitt). Källval/reservström
   hade redan tester (`ReserveStreamTest`, `ChannelReliabilityTest`). Del 2 klar 2026-12-23 (se Klart).
-  Kvar: tablåsynkens fönster/rensning i Core.
+  Del 3 klar 2026-12-27: tablåsynkens fönster och rensningsregel i Cores `GuideWindow` med
+  `GuideWindowTest` (10 fall, Core #252, oförändrat beteende); appens Core-pinne → 6f397eb.
 - [x] **D12 (P1)** Bugg: TV-guidens dagetikett räknar 24-timmarsdygn, så vid
   sommartidsbytet visas morgondagen som "Idag" (`guideDayOffset`, test med
   `@Ignore` i `GuideDaysTest`).
