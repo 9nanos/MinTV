@@ -33,7 +33,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
     private val filmSeries: tv.own.owntv.features.search.FilmSeriesReader? = null,
     private val undated: UndatedTrends? = null,
     private val syncs: tv.own.owntv.core.sync.SyncActivityTracker? = null,
-    private val genreFill: GenreFill? = null) {
+    private val genreFill: GenreFill? = null,
+    private val studioFill: StudioFill? = null) {
     private val mutex = Mutex()
     private var retryAt = 0L
     private val revision = MutableStateFlow(0L)
@@ -273,7 +274,16 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         if (undatedWanted.isNotEmpty()) undated?.verify(undatedWanted, type) { revision.value += 1 }
         // Genre rows: the newest additions without TMDB data are looked up calmly, so their genres fill in.
         genreWanted?.cards()?.takeIf { it.isNotEmpty() }?.let { genreFill?.fill(it, type) { revision.value += 1 } }
-        val rows = ShelfVariety.vary(LivingShelf.arrange(onAirRow + personal + seriesRows + folderCollector.rows() + collector.rows() + themes.rows(), System.currentTimeMillis()))
+        // A folder named for a studio ("Movie: Disney") shows that studio's films; the rest are looked up calmly.
+        val folderRows = folderCollector.rows().map { row ->
+            val studio = row.folder?.let { StudioShelves.studioOf(it.name) }
+            if (studio == null || studioFill == null || !metadataEnabled || type != MetadataType.MOVIE) row
+            else {
+                studioFill.fill(row.cards, studio) { revision.value += 1 }
+                StudioShelves.arrange(row, studio) { studioFill.verdict(studio, it) }
+            }
+        }.filter { it.cards.isNotEmpty() }
+        val rows = ShelfVariety.vary(LivingShelf.arrange(onAirRow + personal + seriesRows + folderRows + collector.rows() + themes.rows(), System.currentTimeMillis()))
         val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING && it.kind != DiscoveryKind.ON_AIR && it.kind != DiscoveryKind.COLLECTION }).flatMap { it.cards }
             .filterNot { it.external }
             .distinctBy { it.stableKey }.take(6)

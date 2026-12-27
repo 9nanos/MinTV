@@ -294,6 +294,13 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	oscar movies
 2	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	swedish
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ProviderFolders.kt	swedish (kids)
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/StudioShelves.kt	0
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/StudioShelves.kt	1
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/StudioShelves.kt	:
+1	regex	app/src/main/java/tv/own/owntv/features/discovery/StudioShelves.kt	[^\\p{L}\\p{N}]+
+2	protocol	app/src/main/java/tv/own/owntv/features/discovery/StudioShelves.kt	disney
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/StudioShelves.kt	mintv_studios
+1	protocol	app/src/main/java/tv/own/owntv/features/discovery/StudioShelves.kt	pixar
 1	regex	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	(?i)\\b(?:christmas|xmas|jul|julen|julafton|tomte|tomten|santa|noel)\\b
 1	regex	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	(?i)\\b(?:christmas|xmas|jul|julfilm(?:er)?)\\b
 1	protocol	app/src/main/java/tv/own/owntv/features/discovery/ThemeShelves.kt	Documentary
