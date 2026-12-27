@@ -47,13 +47,13 @@ class SwedishRowEpgTest {
             largest = maxOf(largest, keys.size); return keys.associateWith { info(at) }
         }
         for (page in 0..50) {
-            val result = cache.load((1L..24L).map { key(page * 10 + it) }, 1_000, ::read)
-            assertEquals(16, result.size); assertTrue(cache.size <= 32)
+            val result = cache.load((1L..40L).map { key(page * 10 + it) }, 1_000, ::read)
+            assertEquals(SWEDISH_EPG_WINDOW, result.size); assertTrue(cache.size <= SWEDISH_EPG_CACHE)
         }
-        assertEquals(16, largest)
+        assertEquals(SWEDISH_EPG_WINDOW, largest)
         val a = key(900, 1); val b = key(900, 2)
         assertEquals(setOf(a, b), cache.load(listOf(a, a, b), 1_000, ::read).keys)
-        assertEquals(32, cache.size)
+        assertEquals(SWEDISH_EPG_CACHE, cache.size)
     }
 
     @Test fun cancellationCannotCacheOrPublishANonCooperativeOldDatabaseRead() = runTest {

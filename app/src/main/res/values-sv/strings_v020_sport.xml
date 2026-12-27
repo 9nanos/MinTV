@@ -17,4 +17,8 @@
     <string name="v025_team_tv_last_game">Senaste match: ”%1$s”, %2$s</string>
     <string name="v027_team_tv_remind_me">OK: påminn mig när den börjar</string>
     <string name="v027_team_tv_reminder_set">Påminnelse satt · OK tar bort den</string>
+    <string name="v028_sport_hockey">Hockey</string>
+    <string name="v028_sport_golf">Golf</string>
+    <string name="v028_sport_darts">Dart</string>
+    <string name="v028_sport_cross_country">Längdskidor</string>
 </resources>
