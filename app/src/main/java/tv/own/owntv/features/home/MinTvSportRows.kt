@@ -55,13 +55,13 @@ internal class MinTvSportRows(
     override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty() || !teamNames.isNullOrEmpty()
 
     /** The card the entry goes to: the one last focused (back from the player), else the first one. */
-    private val entryKey: String get() = lastFocused.takeIf { k ->
+    private val entryKey: String get() = listOf(played, lastFocused).firstOrNull { k ->
         k != null && (channels.any { LIVE + it.id == k } || games.indices.any { "team:$it" == k })
     } ?: channels.firstOrNull()?.let { LIVE + it.id } ?: "team:0"
 
     private fun Modifier.card(key: String, entry: FocusRequester): Modifier =
         (if (key == entryKey) focusRequester(entry) else this).onFocusChanged {
-            if (it.isFocused) { lastFocused = key; if (key.startsWith(LIVE)) lastLive = key else lastTeam = key }
+            if (it.isFocused) { if (key == played) played = null; lastFocused = key; if (key.startsWith(LIVE)) lastLive = key else lastTeam = key }
         }
 
     override fun LazyListScope.rows(contentStart: Dp, entry: FocusRequester) {
@@ -84,7 +84,7 @@ internal class MinTvSportRows(
                         // Redesign: the TV tab's channel card (two-line title, "no guide" said honestly), five to a row.
                         tv.own.owntv.features.live.SwedishChannelCard(channel.name, tv.own.owntv.features.live.ChannelQuality.UNKNOWN,
                             info?.let { it.copy(logo = it.logo ?: channel.displayLogoUrl) } ?: tv.own.owntv.features.live.SwedishRowInfo(channel.displayLogoUrl, null, null), guide.at,
-                            { onPlay(channel, channels) },
+                            { played = LIVE + channel.id; onPlay(channel, channels) },
                             Modifier.card(LIVE + channel.id, entry).then(if (LIVE + channel.id == liveKey) Modifier.focusRequester(restore) else Modifier)
                                 .width(SPORT_CARD_WIDTH.mpx).testTag("sport-live-${channel.id}"))
                     }
@@ -120,7 +120,7 @@ internal class MinTvSportRows(
                     itemsIndexed(games, key = { i, b -> "${b.teamId}:${b.startMs}:$i" }) { i, b ->
                         val channel = b.channels.first()
                         // The click reads the clock itself: [now] is refreshed only every few minutes.
-                        HomeSurface({ if (b.okReminds(clock())) onRemind(b) else onPlay(channel, b.channels) },
+                        HomeSurface({ if (b.okReminds(clock())) onRemind(b) else { played = "team:$i"; onPlay(channel, b.channels) } },
                             Modifier.card("team:$i", entry).then(if ("team:$i" == teamKey) Modifier.focusRequester(restore) else Modifier)
                                 .width(440.mpx).heightIn(min = 150.mpx).testTag("sport-teamtv-$i")) {
                             val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
@@ -148,7 +148,12 @@ internal class MinTvSportRows(
         /** Five compact channel cards across 1920 design px, as on Home. */
         const val SPORT_CARD_WIDTH = 340
         /** Tests that reuse channel IDs start from nothing. */
-        fun forgetFocus() { lastFocused = null; lastLive = null; lastTeam = null }
+        fun forgetFocus() { played = null; lastFocused = null; lastLive = null; lastTeam = null }
+        /**
+         * The card whose OK started the player, until it has focus again. Back from the player can focus the
+         * page's first row before the entry runs, and that used to take the place of the game that played.
+         */
+        private var played by mutableStateOf<String?>(null)
         /** Survives the Sport page leaving composition while a channel plays. */
         private var lastFocused by mutableStateOf<String?>(null)
         /** The live card last focused, for ▲ back into that row from below. */
