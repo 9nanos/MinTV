@@ -796,6 +796,23 @@ fun EpgScreen(
                         rowListState, 58.mpx, 40.mpx, { guideChannels.size }, { i -> guideChannels.getOrNull(i)?.displayLogoUrl },
                         rowsAhead = 6, scale = coil3.size.Scale.FIT, allowHardware = false,
                     )
+                    // The now-line, drawn under the rows: the programme tiles cover it, so it never runs through a
+                    // title (beta photos), and it shows in the gaps and the ruler.
+                    if (liveNow in state.windowStart..state.windowEnd) {
+                        val timelinePxWidth = with(density) { timelineW.toPx() }
+                        Box(
+                            Modifier
+                                .padding(start = gx - 1.5.mpx, top = 38.mpx)
+                                .offset { IntOffset((pxAt(liveNow) - scrollPx).roundToInt(), 0) }
+                                .graphicsLayer {
+                                    val x = pxAt(liveNow) - scrollPx
+                                    alpha = if (x >= 0f && x <= timelinePxWidth) 1f else 0f
+                                }
+                                .width(3.mpx)
+                                .fillMaxHeight()
+                                .guideNowLine(stageAccent.accent),
+                        )
+                    }
                     CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides edgeScrollSpec) {
                         LazyColumn(
                             state = rowListState,
@@ -826,7 +843,7 @@ fun EpgScreen(
                                     vm = vm,
                                     channel = channel,
                                     name = rowName(channel),
-                                    dot = playlistMarks[channel.sourceId]?.shownColor,
+                                    dot = playlistMarks.takeIf { it.size > 1 }?.get(channel.sourceId)?.shownColor, // one playlist: no dot to tell apart
                                     labelWidth = labelW,
                                     numberWidth = numberWidth,
                                     windowStart = state.windowStart,
@@ -885,22 +902,6 @@ fun EpgScreen(
                                 }
                             }
                         }
-                    }
-                    // The now-line, 3 px with its glow, over every row.
-                    if (liveNow in state.windowStart..state.windowEnd) {
-                        val timelinePxWidth = with(density) { timelineW.toPx() }
-                        Box(
-                            Modifier
-                                .padding(start = gx - 1.5.mpx, top = 38.mpx)
-                                .offset { IntOffset((pxAt(liveNow) - scrollPx).roundToInt(), 0) }
-                                .graphicsLayer {
-                                    val x = pxAt(liveNow) - scrollPx
-                                    alpha = if (x >= 0f && x <= timelinePxWidth) 1f else 0f
-                                }
-                                .width(3.mpx)
-                                .fillMaxHeight()
-                                .guideNowLine(stageAccent.accent),
-                        )
                     }
                 }
             }
