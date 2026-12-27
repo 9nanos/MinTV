@@ -284,7 +284,7 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   TvStatePanel, platshållarrader, StageButton/Tile/Poster, TvCard, ChannelCard,
   DashboardAction, SwedishChannelRow, Lagsidans TeamMatchRow, MatchScorecard) i mörkt
   tema, ljust och bärnsten för ett urval och fontskala 130 % för rader; påhittad data.
-  Se docs/testing/screenshots.md. Kvar: hela vyer efter PR 196 och Levande hyllor
+  Del 3 (2026-12-27): etiketterna från E12c och menyerna (`StageLabelScreenshots.kt`). Se docs/testing/screenshots.md. Kvar: hela vyer efter PR 196 och Levande hyllor
   steg 2, spelarens OSD, fokuserade lägen (kräver interaktionstest eller
   `focusedLook`), 720p, D7d.
 - [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).

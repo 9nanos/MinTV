@@ -12,6 +12,7 @@ Bara komponenter, inga hela skärmar. En bild visar flera varianter av samma kom
 | `StageComponentScreenshots.kt` | StatePanel (tom, fel, offline), OwnTVPlaceholderRows (laddar), StageButton, StageTile, StagePoster (vanlig, kompakt, undertitel, förlopp, sedd) | mörkt; ljust och bärnsten för ett urval |
 | `MinTvComponentScreenshots.kt` | TvStatePanel (med/utan åtgärd), TvCard + ChannelCard (vilande, valt), DashboardAction (primär, vanlig, kompakt, tyst), SwedishChannelRow (med/utan EPG, HD/FHD, vald) | mörkt (Min TV-vyerna är bara mörka); 130 % och bärnsten för ett urval |
 | `SportsComponentScreenshots.kt` | Lagsidans TeamMatchRow (kommande, nästa + påminnelse, resultat, spoilerfritt), MatchScorecard (kommande, pågår, slut, spoilerfritt) | mörkt, ljust (rader), 130 % |
+| `StageLabelScreenshots.kt` | De små etiketterna från E12c (StageTag, spellistmärke, LIVE-märke, spec-chip, flikarnas räknare) och menyerna de sitter i (StageMenu med rubrik, gruppetikett, menyrader med värde, val, inaktiv rad; kategoriark med räknare, tvåradsnamn, grupprad och varning) | mörkt, ljust (etiketter), 130 % och bärnsten för menyerna |
 
 Varianterna styrs i förhandsvisningen: tema via `uiMode` (appens System-tema följer det), fontskala
 via `fontScale = LARGE_FONT` (1,3), accent via `Shot(AccentColor.AMBER)`. Hjälparna ligger i
