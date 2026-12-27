@@ -185,6 +185,7 @@ val appModule = module {
             get(),
             get(),
             get(),
+            get(),
         )
     }
     single { tv.own.owntv.features.search.AskReader(get(), get(), get()) }

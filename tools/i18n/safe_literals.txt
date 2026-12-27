@@ -1487,7 +1487,6 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	vsportgolf
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	vsportvinter
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	värmland
-3	log	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	SwedishLiveScreen
 2	technical	app/src/main/java/tv/own/owntv/features/live/SwedishLibraryDiskCache.kt	,
 1	json	app/src/main/java/tv/own/owntv/features/live/SwedishLibraryDiskCache.kt	.tmp
 2	json	app/src/main/java/tv/own/owntv/features/live/SwedishLibraryDiskCache.kt	bounded
@@ -1500,6 +1499,7 @@
 2	json	app/src/main/java/tv/own/owntv/features/live/SwedishLibraryDiskCache.kt	v
 2	json	app/src/main/java/tv/own/owntv/features/live/SwedishLibraryDiskCache.kt	variants
 1	technical	app/src/main/java/tv/own/owntv/features/live/SwedishLibraryDiskCache.kt	|
+3	log	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	SwedishLiveScreen
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	categories
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	channels
 1	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	epg_channels
@@ -1581,8 +1581,10 @@
 1	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	:
 2	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	?
 1	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	AND (categoryId IS NULL OR categoryId NOT IN (${unseen.joinToString(",") { "?" }}))
-1	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	SELECT COUNT(*) - COUNT(DISTINCT titleSignature || ? || COALESCE(parsedYear, year)) FROM movies
+1	technical	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	SELECT COUNT(*) - COUNT(DISTINCT titleSignature || ? || COALESCE(parsedYear, year)) FROM
 1	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	WHERE sourceId IN (${ids.joinToString(",") { "?" }}) AND titleSignature != ? AND COALESCE(parsedYear, year) IS NOT NULL
+1	technical	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	movies
+1	technical	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	series
 5	empty	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	${StorageAccess.sanitize(movie.name)}.${movie.containerExt ?: StorageAccess.extOf(movie.streamUrl)}
 1	technical	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	MOVIE

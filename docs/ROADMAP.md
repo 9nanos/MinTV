@@ -215,7 +215,8 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   räknar filmer, inte kopior. Kvar: att läsa Cores
   `providerLanguage`/`qualityRank` (Core saknar "SE" bland språkkoderna).
   Dessutom 2026-12-20: dolda, låsta och (barnprofil) vuxenkategorier döljs
-  även i Söks kurerade listor och populära kanaler. Kvar: versionsval per profil.
+  även i Söks kurerade listor och populära kanaler. Serier: Alla serier visar också varje serie en gång
+  (samma `GridCopies`, titelsignatur + år) och antalet räknar serier. Kvar: versionsval per profil.
 - [ ] **C17 (P2)** Kvällens kanal (`docs/vision/mintv-2027.md` §5). Prototyp del 1
   (bara QA, `BuildConfig.EVENING_CHANNELS`): fliken "Kvällens kanaler" i TV-skärmen
   visar "Ikväll för dig", "Skräck" och "Svenskt" ur den lokala filmkatalogen med
