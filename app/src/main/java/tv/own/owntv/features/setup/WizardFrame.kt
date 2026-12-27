@@ -144,7 +144,7 @@ private fun StepDots(current: WizardStep, modifier: Modifier) {
                         .size(width = if (on) 26.mpx else 10.mpx, height = 10.mpx)
                         .background(if (reached) a.accent else StageColors.Ink.copy(alpha = 0.18f), RoundedCornerShape(5.mpx)),
                 )
-                if (on) Text(stringResource(s.labelRes), style = stageText(15, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (on) Text(stringResource(s.labelRes), style = stageText(18, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -184,7 +184,7 @@ internal fun WizardCards(cards: List<WizardCard>, firstFocus: FocusRequester? = 
                 Column(Modifier.fillMaxWidth().padding(24.mpx)) {
                     OwnTVIcon(card.icon, if (focused) StageColors.Text else StageColors.Muted, Modifier.size(30.mpx))
                     Text(card.title, style = stageText(23, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 18.mpx))
-                    Text(card.line, style = stageText(16, 500).copy(lineHeight = 23.mpxLine()), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
+                    Text(card.line, style = stageText(18, 500).copy(lineHeight = 26.mpxLine()), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
                 }
             }
         }

@@ -696,7 +696,7 @@ fun MoviesScreen(
                                     StagePoster(
                                         title = fixedTitles.titleOf(movie.id, movie.name) ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                         rating = movie.rating?.takeIf { it > 0 }?.let(::vodRating),
-                                        line = listOfNotNull(movie.year?.toString(), movie.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
+                                        line = listOfNotNull(movie.year?.toString()).joinToString(" · ").takeIf(String::isNotBlank),
 
                                         progress = prog?.takeIf { it.durationMs > 0 && !done }?.let { it.positionMs.toFloat() / it.durationMs },
                                         watched = done,
@@ -873,7 +873,7 @@ fun MoviesScreen(
                                 StagePoster(
                                     title = fixedTitles.titleOf(movie.id, movie.name) ?: tv.own.owntv.features.metadata.VodTitles.display(movie.name),
                                     rating = movie.rating?.takeIf { it > 0 }?.let(::vodRating),
-                                    line = listOfNotNull(movie.year?.toString(), movie.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
+                                    line = listOfNotNull(movie.year?.toString()).joinToString(" · ").takeIf(String::isNotBlank),
 
                                     progress = prog?.takeIf { it.durationMs > 0 && !done }?.let { it.positionMs.toFloat() / it.durationMs },
                                     watched = done,

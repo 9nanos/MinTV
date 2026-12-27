@@ -133,12 +133,12 @@ private fun RemotePanel(state: CompanionServerState) {
             }
         }
         Column {
-            Text(stringResource(R.string.settings_remote_or_open), style = stageText(17, 500), color = PanelText)
+            Text(stringResource(R.string.settings_remote_or_open), style = stageText(18, 500), color = PanelText)
             listening.urls.forEach { url ->
                 Text(url, style = stageText(21, 800), color = StageColors.Text, modifier = Modifier.padding(top = 4.mpx))
             }
             Row(Modifier.padding(top = 6.mpx), horizontalArrangement = Arrangement.spacedBy(8.mpx), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.local_sync_pin_label), style = stageText(17, 500), color = PanelText)
+                Text(stringResource(R.string.local_sync_pin_label), style = stageText(18, 500), color = PanelText)
                 Text(listening.pin, style = stageText(30, 800, 0.4.em), color = stageAccent.accent)
             }
         }

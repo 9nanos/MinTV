@@ -68,15 +68,15 @@ fun UpdateStatusToast(onDone: () -> Unit, onViewChangelog: () -> Unit, modifier:
             UpdateManager.State.Idle, UpdateManager.State.Checking -> Row(verticalAlignment = Alignment.CenterVertically) {
                 OwnTVSpinner(sizeDp = 18)
                 Spacer(Modifier.width(14.mpx))
-                Text(stringResource(R.string.update_checking), style = stageText(17, 500), color = StageColors.Muted)
+                Text(stringResource(R.string.update_checking), style = stageText(18, 500), color = StageColors.Muted)
             }
             UpdateManager.State.UpToDate -> Text(
                 stringResource(R.string.update_latest, manager.currentVersion),
-                style = stageText(17, 500), color = StageColors.Muted,
+                style = stageText(18, 500), color = StageColors.Muted,
             )
             is UpdateManager.State.Failed -> Text(
                 updateFailureText(s.failure),
-                style = stageText(17, 500), color = StageColors.Muted,
+                style = stageText(18, 500), color = StageColors.Muted,
             )
             is UpdateManager.State.Available -> {
                 BackHandler { onDone() } // Back = Later
@@ -84,7 +84,7 @@ fun UpdateStatusToast(onDone: () -> Unit, onViewChangelog: () -> Unit, modifier:
                 Spacer(Modifier.height(4.dp))
                 Text(
                     stringResource(R.string.update_ready, s.info.version, manager.currentVersion),
-                    style = stageText(17, 500), color = StageColors.Muted,
+                    style = stageText(18, 500), color = StageColors.Muted,
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -97,7 +97,7 @@ fun UpdateStatusToast(onDone: () -> Unit, onViewChangelog: () -> Unit, modifier:
             is UpdateManager.State.Downloading -> Row(verticalAlignment = Alignment.CenterVertically) {
                 OwnTVSpinner(sizeDp = 18)
                 Spacer(Modifier.width(14.mpx))
-                Text(stringResource(R.string.update_downloading, s.percent), style = stageText(17, 500), color = StageColors.Muted)
+                Text(stringResource(R.string.update_downloading, s.percent), style = stageText(18, 500), color = StageColors.Muted)
             }
         }
     }

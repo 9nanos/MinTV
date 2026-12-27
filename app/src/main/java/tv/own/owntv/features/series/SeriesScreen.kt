@@ -747,7 +747,7 @@ private fun SeriesGrid(
                                     StagePoster(
                                         title = fixedTitles.titleOf(show.id, show.name) ?: tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                         rating = show.rating?.takeIf { it > 0 }?.let(::vodRating),
-                                        line = listOfNotNull(show.year?.toString(), show.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
+                                        line = listOfNotNull(show.year?.toString()).joinToString(" · ").takeIf(String::isNotBlank),
                                         width = 196.mpx, height = 294.mpx,
                                         progress = seriesProgress[show.id],
                                         onClick = { onOpenAt(index); vm.openSeries(show) },
@@ -918,7 +918,7 @@ private fun SeriesGrid(
                                 StagePoster(
                                     title = fixedTitles.titleOf(show.id, show.name) ?: tv.own.owntv.features.metadata.VodTitles.display(show.name),
                                     rating = show.rating?.takeIf { it > 0 }?.let(::vodRating),
-                                    line = listOfNotNull(show.year?.toString(), show.rating?.takeIf { it > 0 }?.let { stringResource(R.string.mintv_provider_rating) }).joinToString(" · ").takeIf(String::isNotBlank),
+                                    line = listOfNotNull(show.year?.toString()).joinToString(" · ").takeIf(String::isNotBlank),
                                     width = posterW, height = posterW * 1.5f,
                                     compact = true,
                                     progress = seriesProgress[show.id],
@@ -1494,7 +1494,16 @@ private fun EpisodeView(
         // Horizontal geometry is a fraction of the 1920 design width, so every zoom reflows.
         val screenW = maxWidth
         fun fx(px: Int) = screenW * (px / 1920f)
-        EpisodesBackdrop(info.backdropUrl ?: info.posterUrl, Modifier.align(Alignment.TopEnd))
+        // A wide picture fills the top right; a show with only a poster shows it whole, as a card, instead of
+        // a blown-up crop (it read as blurry on a TV); with neither, nothing, not a washed empty box.
+        val wide = info.backdropUrl?.takeIf { it.isNotBlank() }
+        val cover = info.posterUrl?.takeIf { it.isNotBlank() }
+        if (wide != null) EpisodesBackdrop(wide, Modifier.align(Alignment.TopEnd))
+        else if (cover != null) AsyncImage(
+            model = cover, contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = Modifier.align(Alignment.TopEnd).padding(top = 110.mpx, end = fx(84)).width(250.mpx).aspectRatio(2f / 3f)
+                .clip(RoundedCornerShape(16.mpx)).background(tv.own.owntv.features.home.MinTvCard),
+        )
         // The crumb: "‹ Series · Crunchyroll".
         Row(
             Modifier.padding(start = fx(84), top = 50.mpx).width(fx(980)),
