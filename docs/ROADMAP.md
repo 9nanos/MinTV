@@ -172,10 +172,13 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (beskrivningssökningen läser upp till 12 kanaler × 600 rader).
   Klart 2026-12-19: beskrivna matcher söks alltid, en gång per läsning för alla lag.
 
-- [ ] **C11 (P1)** Titeln äger tittandet: koppla favorit, historik och framsteg
+- [x] **C11 (P1)** Titeln äger tittandet: koppla favorit, historik och framsteg
   till TMDB-id (plus säsong/avsnitt) vid säker matchning, med leverantörens rad
   som reserv, så att inget försvinner när leverantören byter URL eller id.
-  Underlag: `docs/vision/katalogen-del2.md`. Kräver troligen Core (tabellerna).
+  Underlag: `docs/vision/katalogen-del2.md`. Del 1: Cores `TitleIdentity` och
+  `UserDataResolver.locateByWork` (core #109, app #111). Del 2 (#126) och del 3
+  (#225): en följd titel som leverantören tagit bort står kvar som "Inte hos
+  leverantören just nu" (`FavoriteShadow`, bara efter en lyckad synk).
 - [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
   nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
   Raden NEW_SINCE finns (#114). Del 2: nya avsnitt i serier du följer leder raden, även när de kom
@@ -428,13 +431,15 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   TMDB:s (leverantören vinner utom i läget TMDB först) och stillbild via
   `episodeStillUrl`; avsnittets detaljkort (`buildEpisodeDetails`) och Hems
   hjälte för serier gör samma reserv.
-- [ ] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
+- [x] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
   "svensk thriller" med lokala regler över metadata, utan moln-AI. Del 1:
   `AskMinTv` tolkar genre, årtionde/år, språk, betyg ("bra"), "kort" och
   "med <namn>"; `AskReader` gör en avgränsad SQL-fråga per sektion och Sök
   visar svaren (två eller fler önskemål först). F7b: svaren på ett önskemål
   med två eller fler delar får rubriken "Fråga MinTV · n" överst i Sök. Kvar
-  som F7d: tolkningen visad som filterknappar som går att slå av.
+  som F7d: tolkningen visad som filterknappar som går att slå av. F7d klar (#236):
+  knapparna "Från 1990", "1990–1999", "Betyg 7+" och "Korta" efter typfiltren. Genrerna
+  bygger på sparad TMDB-data, som `GenreFill` (#257) fyller på i bakgrunden.
 - [x] **F7c (P2)** Fråga MinTV läser "1900-talet" och "2000-talet" som
   århundradet (1900–1999, 2000–2099); "2000-talets första decennium",
   "00-talet" och engelska "2000s" är decenniet. Testat i `AskMinTvTest`.
