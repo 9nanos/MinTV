@@ -43,4 +43,16 @@ class LivingShelfTest {
         assertFalse(LivingShelf.stale(oldWithFreshVariant, now))
         assertTrue(LivingShelf.stale(folderRow(4, now - 61 * day), now))
     }
+    @Test fun childrensShelvesStayButComeLast() {
+        val kidsFolder = DiscoveryRow(DiscoveryKind.PROVIDER, listOf(card(1, now)),
+            folder = ProviderFolder(1, 1, "folder:1", "MOVIES: Swedish (Kids)", "Source", 0))
+        val kidsTheme = DiscoveryRow(DiscoveryKind.THEME, listOf(card(2, now)), theme = ShelfTheme.SWEDISH_KIDS)
+        val swedish = DiscoveryRow(DiscoveryKind.THEME, listOf(card(3, now)), theme = ShelfTheme.SWEDISH)
+        val family = row(DiscoveryKind.GENRE, "Familj")
+        val old = folderRow(4, now - 400 * day)
+        val arranged = LivingShelf.arrange(listOf(kidsFolder, kidsTheme, row(DiscoveryKind.TOP), swedish, family, old), now)
+        assertEquals(listOf(DiscoveryKind.TOP, DiscoveryKind.THEME, DiscoveryKind.PROVIDER), arranged.take(3).map { it.kind })
+        assertEquals(setOf(kidsFolder, kidsTheme, family), arranged.drop(3).toSet())
+        assertEquals(swedish, arranged[1]); assertEquals(old, arranged[2])
+    }
 }

@@ -27,7 +27,7 @@ internal fun GlobalUpdateEntry() {
     val state by manager.state.collectAsStateWithLifecycle()
     var open by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("GlobalUpdateEntry")
     UpdateEntryPresentation(state, manager.channelLabel, { open = true }, Modifier.focusRequester(focus))
     if (open) UpdateDialog(onDismiss = {
         open = false

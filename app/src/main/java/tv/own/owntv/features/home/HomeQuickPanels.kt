@@ -87,7 +87,7 @@ internal fun TwitchQuickCard(state: TwitchState, onOpen: () -> Unit, modifier: M
     // One compact tile in Home's apps row: two lines, so the resume row stays above the fold.
     HomeSurface(onOpen, modifier.testTag("twitch-app-entry").fillMaxWidth(), surfaceColor = MinTvCard) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalAlignment = Alignment.CenterVertically) {
-            tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.HEADPHONES, Color(0xFFC1A8EE), Modifier.size(30.mpx))
+            tv.own.owntv.ui.components.OwnTVIconRaster(tv.own.owntv.ui.components.OwnTVIcon.HEADPHONES, Color(0xFFC1A8EE), Modifier.size(30.mpx))
             Column(Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.mpx), verticalAlignment = Alignment.CenterVertically) {
                     TvText(stringResource(R.string.mintv_ohnepixel), Modifier.weight(1f, fill = false), size = TvType.Meta, bold = true, lines = 1)

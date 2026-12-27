@@ -103,7 +103,6 @@ adb shell wm density reset
 run_case remoteOnlySeriesPageReachesTonightsAiring series-onair-1080p 7 true || true
 adb shell am force-stop "$qa"
 run_case remoteOnlyAskMinTvAnswerOpensAndReturns ask-mintv-1080p 7 true || true
-# Filmserier end to end, with and without TMDB (a local stand-in): misspelled search, Next, the Film row.
 adb shell am force-stop "$qa"
 run_case remoteOnlyFilmSeriesJourneyWithoutTmdb film-series-without-tmdb-1080p 7 true || true
 adb shell am force-stop "$qa"

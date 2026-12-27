@@ -91,6 +91,9 @@ fun Onboarding(firstRun: Boolean, onDone: (Long?) -> Unit, onCancel: () -> Unit,
     val epgSync by vm.epgSync.collectAsStateWithLifecycle()
     val importReady by vm.importReady.collectAsStateWithLifecycle()
     var existing by remember { mutableStateOf<List<SourceEntity>>(emptyList()) }
+    // E1d: the read of other profiles' playlists failed. The card stays, and its step offers "Try again".
+    var existingFailed by remember { mutableStateOf(false) }
+    var existingAttempt by remember { mutableStateOf(0) }
     // Where "Try Again" returns to when an import fails (new source vs. linking existing).
     var importOrigin by remember { mutableStateOf(Step.ADD_SOURCE) }
     // The playlist being imported, for "Importing <name>"; null when linking existing playlists.
@@ -113,7 +116,12 @@ fun Onboarding(firstRun: Boolean, onDone: (Long?) -> Unit, onCancel: () -> Unit,
     androidx.activity.compose.BackHandler(enabled = minTvProfileId != null && step == Step.ADD_CONTENT, onBack = onCancel)
 
     // Refresh the "existing playlists" availability whenever we land on the add-content step.
-    LaunchedEffect(step) { if (step == Step.ADD_CONTENT) existing = runCatching { vm.availableExistingSources() }.getOrDefault(emptyList()) }
+    LaunchedEffect(step, existingAttempt) {
+        if (step != Step.ADD_CONTENT && step != Step.EXISTING) return@LaunchedEffect
+        val read = tv.own.owntv.core.coroutines.readOrNull { vm.availableExistingSources() }
+        existingFailed = read == null
+        existing = read ?: emptyList()
+    }
 
     val accent = stageAccent.accent
     Box(modifier = modifier.fillMaxSize().stageBackground(accent)) {
@@ -164,7 +172,7 @@ fun Onboarding(firstRun: Boolean, onDone: (Long?) -> Unit, onCancel: () -> Unit,
                 onBack = { if (firstRun) step = Step.SETUP_CHOICE else onCancel() },
             )
             Step.ADD_CONTENT -> AddContentStep(
-                hasExisting = existing.isNotEmpty(),
+                hasExisting = existing.isNotEmpty() || existingFailed,
                 onPhone = { step = Step.ADD_SOURCE_REMOTE },
                 onType = { step = Step.ADD_SOURCE },
                 onExisting = { step = Step.EXISTING },
@@ -222,6 +230,8 @@ fun Onboarding(firstRun: Boolean, onDone: (Long?) -> Unit, onCancel: () -> Unit,
             )
             Step.EXISTING -> ExistingSourcesStep(
                 sources = existing,
+                readFailed = existingFailed,
+                onRetry = { existingAttempt++ },
                 onAdd = { ids -> importName = null; vm.linkExisting(ids); importOrigin = Step.EXISTING; step = Step.IMPORTING },
                 onBack = { step = Step.ADD_CONTENT },
             )
@@ -570,9 +580,17 @@ private fun AddContentStep(hasExisting: Boolean, onPhone: () -> Unit, onType: ()
 
 /** Existing playlists: one switch row per playlist another profile has, then Add N playlists. */
 @Composable
-private fun ExistingSourcesStep(sources: List<SourceEntity>, onAdd: (Set<Long>) -> Unit, onBack: () -> Unit) {
+private fun ExistingSourcesStep(
+    sources: List<SourceEntity>,
+    readFailed: Boolean,
+    onRetry: () -> Unit,
+    onAdd: (Set<Long>) -> Unit,
+    onBack: () -> Unit,
+) {
     var selected by remember { mutableStateOf(setOf<Long>()) }
     val first = rememberFirstFocus()
+    // The retry button and the first row share [first]: whichever is shown takes focus after a retry.
+    LaunchedEffect(readFailed, sources.isEmpty()) { kotlinx.coroutines.delay(60); runCatching { first.requestFocus() } }
     WizardFrame(
         step = WizardStep.PLAYLIST,
         title = stringResource(R.string.setup_use_existing_playlists),
@@ -584,6 +602,15 @@ private fun ExistingSourcesStep(sources: List<SourceEntity>, onAdd: (Set<Long>) 
             enabled = selected.isNotEmpty(),
         ),
     ) {
+        if (readFailed) {
+            tv.own.owntv.ui.components.StatePanel(
+                title = stringResource(R.string.state_existing_playlists_failed_title),
+                kind = tv.own.owntv.ui.components.StateKind.ERROR,
+                body = stringResource(R.string.state_existing_playlists_failed_body),
+                action = tv.own.owntv.ui.components.StateAction(stringResource(R.string.state_retry), onClick = onRetry),
+                actionFocus = first,
+            )
+        }
         sources.forEachIndexed { i, src ->
             val checked = src.id in selected
             StageSettingRow(

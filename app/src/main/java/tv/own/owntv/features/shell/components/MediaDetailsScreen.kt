@@ -135,7 +135,7 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
     val scroll = rememberScrollState()
     val focus = remember { FocusRequester() }
     val playFocus = remember { FocusRequester() }
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("MediaDetailsScreen")
     val partFocus = remember { FocusRequester() }
     var pageFocused by remember { androidx.compose.runtime.mutableStateOf(false) }
     var playFocused by remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -229,7 +229,8 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                 }
                 if (sparse) onPlay?.let { play ->
                     Row(Modifier.padding(top = 48.mpx).onKeyEvent(onKey), horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
-                        DetailsActions(playLabel, play, playFocus, onExit, { playFocused = it }) { SeriesNext(details, onOpenPart); Versions(details, onPlayVersion) { choosingVersion = true } }
+                        DetailsActions(playLabel, play, playFocus, onExit, if (onOpenPart != null) details.series?.parts?.let(SeriesPlace::next) else null, onOpenPart,
+                        versions = { Versions(details, onPlayVersion) { choosingVersion = true } }) { playFocused = it }
                     }
                 }
                 if (!details.plot.isNullOrBlank()) {
@@ -265,7 +266,8 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                 Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(page)
                     .padding(start = 120.mpx, end = 120.mpx, top = 18.mpx, bottom = 28.mpx)
                     .onKeyEvent(onKey), horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
-                    DetailsActions(playLabel, play, playFocus, onExit, { playFocused = it }) { SeriesNext(details, onOpenPart); Versions(details, onPlayVersion) { choosingVersion = true } }
+                    DetailsActions(playLabel, play, playFocus, onExit, if (onOpenPart != null) details.series?.parts?.let(SeriesPlace::next) else null, onOpenPart,
+                        versions = { Versions(details, onPlayVersion) { choosingVersion = true } }) { playFocused = it }
                 }
             }
         }
@@ -279,20 +281,15 @@ internal fun mediaDetailsSparse(details: MediaDetailsUi): Boolean =
 
 /** Play and Back, boxed; Play takes [playFocus]. */
 @Composable
-private fun DetailsActions(playLabel: String?, onPlay: () -> Unit, playFocus: FocusRequester, onExit: () -> Unit, onPlayFocus: (Boolean) -> Unit,
-    extra: @Composable () -> Unit = {}) {
+private fun DetailsActions(playLabel: String?, onPlay: () -> Unit, playFocus: FocusRequester, onExit: () -> Unit,
+    next: MediaSeriesPart?, onOpenPart: ((MediaSeriesPart) -> Unit)?, versions: @Composable () -> Unit = {}, onPlayFocus: (Boolean) -> Unit) {
     tv.own.owntv.ui.stage.StageTool(playLabel ?: stringResource(R.string.content_play),
         boxed = true, modifier = Modifier.focusRequester(playFocus).onFocusChanged { onPlayFocus(it.isFocused) }.testTag("details-play"), onClick = onPlay)
-    extra()
-    tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_back), boxed = true, onClick = onExit)
-}
-
-/** Filmserier: the next film of the series the provider has, one press from Play. */
-@Composable
-private fun SeriesNext(details: MediaDetailsUi, onOpenPart: ((MediaSeriesPart) -> Unit)?) {
-    val next = if (onOpenPart != null) details.series?.parts?.let(SeriesPlace::next) else null
+    // Filmserier: the next film of the series the provider has, one press from Play.
     if (next != null) tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_details_series_next, next.title),
         boxed = true, modifier = Modifier.testTag("details-series-next"), onClick = { onOpenPart?.invoke(next) })
+    versions()
+    tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_back), boxed = true, onClick = onExit)
 }
 
 /** F2: the film's other copies (language, 4K), one press away instead of one card each. */

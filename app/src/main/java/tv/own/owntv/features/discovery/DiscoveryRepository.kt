@@ -7,6 +7,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -31,11 +32,16 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
     private val onAir: tv.own.owntv.features.series.SeriesOnAirReader? = null,
     private val filmSeries: tv.own.owntv.features.search.FilmSeriesReader? = null,
     private val undated: UndatedTrends? = null,
-    private val syncs: tv.own.owntv.core.sync.SyncActivityTracker? = null) {
+    private val syncs: tv.own.owntv.core.sync.SyncActivityTracker? = null,
+    private val genreFill: GenreFill? = null) {
     private val mutex = Mutex()
     private var retryAt = 0L
     private val revision = MutableStateFlow(0L)
     val candidateRevision = revision.asStateFlow()
+    // OK on a card the provider lacks: its "Bevakas" mark at once, by stable key. The shelf rebuild that the
+    // revision starts scans the whole catalog and took seconds on the TV, so OK seemed to do nothing (beta 6).
+    private val _wishMarks = MutableStateFlow<Map<String, Boolean>>(emptyMap())
+    val wishMarks = _wishMarks.asStateFlow()
     suspend fun refresh(): Boolean = withContext(Dispatchers.IO) { mutex.withLock {
         if (!settings.metadataConfig().enabled) return@withLock true
         val now = System.currentTimeMillis()
@@ -166,6 +172,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         val wishes = if (metadataEnabled && !owner.isKids) wishlist.read(profile).filter { it.type == type } else emptyList()
         val since = visits.visit(profile, type, System.currentTimeMillis()).since
         val undatedWanted = mutableListOf<DiscoveryCard>()
+        val genreWanted = if (genreFill != null && metadataEnabled) GenreFill.Wanted() else null
         val undatedSince = System.currentTimeMillis() - UndatedTrends.RECENT_MS
         val undatedFirst = if (undated != null && metadataEnabled) UndatedTrends.firstWords(candidates) else emptySet()
         val collector = DiscoveryAccumulator(candidates, seedGenres.take(8).toSet(), wishes, showMissing = metadataEnabled && !owner.isKids,
@@ -212,6 +219,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
                     }
                     if (!seriesWanted.isEmpty && seriesWanted.keeps(card)) seriesCards += card
                     collector.add(card)
+                    genreWanted?.add(card)
                     if (undated != null && undatedWanted.size < 24 && UndatedTrends.wanted(card, candidates, undatedFirst, undatedSince)) undatedWanted += card
                     themes.add(card, folders[card.categoryId]?.name)
                     if (card.id in favoriteRank) favoriteCards += card
@@ -257,6 +265,8 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         if (seriesSeeds.isNotEmpty()) filmSeries?.learn(seriesSeeds.take(12)) { revision.value += 1 }
         // Undated films named exactly like a trending title: match them through TMDB so Trendar can pair them.
         if (undatedWanted.isNotEmpty()) undated?.verify(undatedWanted, type) { revision.value += 1 }
+        // Genre rows: the newest additions without TMDB data are looked up calmly, so their genres fill in.
+        genreWanted?.cards()?.takeIf { it.isNotEmpty() }?.let { genreFill?.fill(it, type) { revision.value += 1 } }
         val rows = LivingShelf.arrange(onAirRow + personal + seriesRows + folderCollector.rows() + collector.rows() + themes.rows(), System.currentTimeMillis())
         val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING && it.kind != DiscoveryKind.ON_AIR && it.kind != DiscoveryKind.COLLECTION }).flatMap { it.cards }
             .filterNot { it.external }
@@ -292,7 +302,10 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         if (settings.activeProfileIdNow() != profile) return@withContext null
         if (db.profileDao().getById(profile)?.isKids != false) return@withContext null
         val wish = card.toWish(System.currentTimeMillis()) ?: return@withContext null
-        wishlist.toggle(profile, wish).also { revision.value += 1 }
+        wishlist.toggle(profile, wish).also { now ->
+            _wishMarks.update { it + (card.stableKey to now) }
+            revision.value += 1
+        }
     }
     suspend fun available(card: DiscoveryCard, profile: Long): Boolean = withContext(Dispatchers.IO) {
         if (card.external) return@withContext false

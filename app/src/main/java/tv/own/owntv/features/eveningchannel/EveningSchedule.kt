@@ -8,7 +8,14 @@ package tv.own.owntv.features.eveningchannel
  * resulting loop is laid end to end from a fixed anchor ([ANCHOR_MS], the Unix epoch). Any moment
  * therefore maps to one film and one position in it, whatever time the user tunes in.
  */
-internal data class EveningFilm(val id: Long, val title: String, val durationSecs: Int?)
+internal data class EveningFilm(
+    val id: Long,
+    val title: String,
+    val durationSecs: Int?,
+    val categoryId: Long? = null,
+    /** "Ikväll för dig" only (part 9): the category the pick chose it for, as shown ("Skräck"); null when it came from the newest additions. */
+    val reason: String? = null,
+)
 
 /** One film's place in the tablå: [startMs] inclusive, [endMs] exclusive, both epoch ms. */
 internal data class EveningSlot(val film: EveningFilm, val startMs: Long, val endMs: Long) {

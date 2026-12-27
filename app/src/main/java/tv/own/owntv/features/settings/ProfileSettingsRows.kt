@@ -59,7 +59,7 @@ internal fun ProfileSettingsRows() {
     // Editing or deleting a protected profile from another one asks one of its PINs first:
     // the profile and what opens once it is right.
     var pinFirst by remember { mutableStateOf<Pair<ProfileEntity, () -> Unit>?>(null) }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("ProfileSettingsRows")
     val guarded: (ProfileEntity, () -> Unit) -> Unit = { p, open ->
         scope.launch { if (vm.changeNeedsPin(p, activeProfileId)) pinFirst = p to open else open() }
     }

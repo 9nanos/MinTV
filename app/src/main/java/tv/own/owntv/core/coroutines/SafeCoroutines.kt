@@ -28,6 +28,19 @@ inline fun <T> runCatchingCancellable(block: () -> T): Result<T> = try {
 }
 
 /**
+ * E1d: a read for a screen that tells a failure apart from an empty answer. Null when [read] threw, so the
+ * screen can say "couldn't be read" and offer "Try again" instead of showing an empty list as if nothing
+ * existed. Cancellation (the screen closed) is thrown on and still stops the read.
+ */
+suspend fun <T : Any> readOrNull(read: suspend () -> T): T? = try {
+    read()
+} catch (cancelled: CancellationException) {
+    throw cancelled
+} catch (_: Exception) {
+    null
+}
+
+/**
  * [launch] for work that reaches the network, Core or the database from a ViewModel.
  *
  * An exception left uncaught in `viewModelScope.launch` goes to the thread's uncaught-exception

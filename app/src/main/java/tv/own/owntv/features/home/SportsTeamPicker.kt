@@ -33,7 +33,7 @@ internal fun SportsTeamPicker(profileId: Long, onDismiss: () -> Unit) {
     var competitionId by rememberSaveable(profileId) { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("SportsTeamPicker")
     val first = remember { FocusRequester() }
     val close = remember { FocusRequester() }
     val list = rememberLazyListState()

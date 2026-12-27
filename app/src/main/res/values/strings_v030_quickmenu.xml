@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mintv_channel_keys_hint_menu">OK: play · Hold OK: menu</string>
+    <string name="mintv_quick_now">Now: %1$s</string>
+    <string name="mintv_quick_play">Watch</string>
+    <string name="mintv_quick_sources">Choose source</string>
+    <string name="mintv_quick_favorite">Add to favourites</string>
+    <string name="mintv_quick_unfavorite">Remove from favourites</string>
+    <string name="mintv_quick_remind">Remind me: %1$s at %2$s</string>
+    <string name="mintv_quick_unremind">Remove reminder</string>
+    <string name="mintv_quick_record">Record now</string>
+    <string name="mintv_quick_stop_recording">Stop recording</string>
+    <string name="mintv_quick_hide">Hide channel</string>
+    <string name="mintv_quick_hidden">Channel hidden. Restore it under Settings › Customize collection.</string>
+</resources>

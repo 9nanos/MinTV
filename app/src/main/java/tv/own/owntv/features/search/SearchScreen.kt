@@ -30,7 +30,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -210,9 +209,9 @@ fun SearchScreen(
     val recent by vm.recentSearches.collectAsStateWithLifecycle()
     val popular by vm.popularChannels.collectAsStateWithLifecycle()
     val kinds by vm.kinds.collectAsStateWithLifecycle()
-    val corrected by vm.corrected.collectAsStateWithLifecycle()
     val wish by vm.wish.collectAsStateWithLifecycle()
     val wishOff by vm.wishOff.collectAsStateWithLifecycle()
+    val corrected by vm.corrected.collectAsStateWithLifecycle()
     val marks by vm.playlistMarks.collectAsStateWithLifecycle()
     val categoryNames by vm.categoryNames.collectAsStateWithLifecycle()
     val focusedMeta by vm.focusedMeta.collectAsStateWithLifecycle()
@@ -285,7 +284,7 @@ fun SearchScreen(
     }
 
     val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("SearchScreen")
     DisposableEffect(onEntryHook) {
         onEntryHook?.invoke { runCatching { fieldFocus.requestFocus() }.getOrDefault(false) }
         onDispose { onEntryHook?.invoke(null) }
@@ -953,8 +952,10 @@ private fun WishFromSearch(suggestions: List<tv.own.owntv.features.discovery.Wis
         Text(stringResource(R.string.mintv_wish_search_title), style = stageText(22, 700), color = StageColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
         suggestions.forEach { s ->
             val label = listOfNotNull(s.item.title, s.item.year?.let { tv.own.owntv.ui.format.localizedInteger(it, grouping = false) }).joinToString(dotSeparator())
+            // The poster beside the title and year, so it is plain which film was understood before OK.
             tv.own.owntv.features.home.HomeButton(stringResource(if (s.wished) R.string.mintv_wish_search_watching else R.string.mintv_wish_search_action, label),
-                { onToggle(s) }, Modifier.testTag("search-wish-${s.item.type}-${s.item.tmdbId}"))
+                { onToggle(s) }, Modifier.testTag("search-wish-${s.item.type}-${s.item.tmdbId}"),
+                logo = s.item.posterPath?.let { TMDB_THUMB + it })
         }
     }
 }
@@ -970,6 +971,8 @@ private fun NothingFound(title: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** Frames a picked recent search waits for its first answer's row to be drawn (about half a second). */
+private const val RECENT_FOCUS_FRAMES = 30
 /** F2: a title's copies (held OK on its row), the profile's best first; OK opens that copy. */
 @Composable
 private fun CopiesPicker(copies: List<Entry>, onSelect: (Entry) -> Unit, onDismiss: () -> Unit) {
@@ -989,5 +992,6 @@ private fun CopiesPicker(copies: List<Entry>, onSelect: (Entry) -> Unit, onDismi
         }
     }
 }
-/** Frames a picked recent search waits for its first answer's row to be drawn (about half a second). */
-private const val RECENT_FOCUS_FRAMES = 30
+
+/** TMDB's smallest poster size, for the Bevaka buttons. */
+private const val TMDB_THUMB = "https://image.tmdb.org/t/p/w92"

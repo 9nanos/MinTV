@@ -49,6 +49,10 @@
   <string name="mintv_theme_new">Nytt i år och i fjol</string>
   <string name="mintv_series_with_person">%1$s med %2$s</string>
   <string name="mintv_details_ends_at">%1$s · slutar %2$s</string>
+  <string name="mintv_wish_from_year">Från %1$s</string>
+  <string name="mintv_wish_years">%1$s–%2$s</string>
+  <string name="mintv_wish_rating">Betyg %1$s+</string>
+  <string name="mintv_wish_short">Korta</string>
   <string name="mintv_details_series_place">Del %1$s av %2$s</string>
   <string name="mintv_details_series_next">Nästa: %1$s</string>
   <string name="search_query_corrected">Visar träffar för ”%1$s”</string>
@@ -56,8 +60,4 @@
         <item quantity="one">%1$d version</item>
         <item quantity="other">%1$d versioner</item>
     </plurals>
-  <string name="mintv_wish_from_year">Från %1$s</string>
-  <string name="mintv_wish_years">%1$s–%2$s</string>
-  <string name="mintv_wish_rating">Betyg %1$s+</string>
-  <string name="mintv_wish_short">Korta</string>
 </resources>
