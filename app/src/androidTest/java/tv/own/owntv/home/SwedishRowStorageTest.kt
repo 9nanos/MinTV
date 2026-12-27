@@ -76,12 +76,13 @@ class SwedishRowStorageTest {
             assertEquals(1L, queriesAfter[tv.own.owntv.features.catalog.NativeReadKind.GUIDE_SUMMARIES.ordinal] -
                 queriesBefore[tv.own.owntv.features.catalog.NativeReadKind.GUIDE_SUMMARIES.ordinal])
             val elapsed = android.os.SystemClock.elapsedRealtime() - readStart
-            assertEquals(16, rows.size)
-            channels.take(16).forEachIndexed { index, ch ->
+            val window = tv.own.owntv.features.live.SWEDISH_EPG_WINDOW
+            assertEquals(window, rows.size)
+            channels.take(window).forEachIndexed { index, ch ->
                 assertEquals("Stored ${index * 200 + 100}", rows[key(ch)]!!.now!!.title)
                 assertEquals("Stored ${index * 200 + 101}", rows[key(ch)]!!.next!!.title)
             }
-            assertEquals(32, rows.values.sumOf { listOfNotNull(it.now, it.next).size })
+            assertEquals(2 * window, rows.values.sumOf { listOfNotNull(it.now, it.next).size })
             val first = channels.first()
             db.epgDao().upsertProgrammes(listOf(EpgProgrammeEntity(id = 101, sourceId = 999, epgChannelId = "guide0",
                 startMs = now, stopMs = now + 1_800_000, title = "Resynchronized")))
@@ -92,7 +93,7 @@ class SwedishRowStorageTest {
                 EpgProgrammeEntity(sourceId = 999, epgChannelId = "stale", startMs = now, stopMs = now + 1_800_000, title = " ")))
             val unavailable = storedSwedishRows(db, listOf(stale), context, now) { true }[key(stale)]!!
             assertNull(unavailable.now); assertNull(unavailable.next)
-            android.util.Log.i("SwedishRowFixture", "Synthetic emulator: programmes=200000 channels=500 queried=16 summaries=32 readMs=$elapsed totalMs=${android.os.SystemClock.elapsedRealtime() - started}")
+            android.util.Log.i("SwedishRowFixture", "Synthetic emulator: programmes=200000 channels=500 queried=$window summaries=${2 * window} readMs=$elapsed totalMs=${android.os.SystemClock.elapsedRealtime() - started}")
         } finally { db.close() }
     }
 }

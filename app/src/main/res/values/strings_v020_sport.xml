@@ -17,4 +17,8 @@
     <string name="v025_team_tv_last_game">Latest: “%1$s”, %2$s</string>
     <string name="v027_team_tv_remind_me">OK: remind me when it starts</string>
     <string name="v027_team_tv_reminder_set">Reminder set · OK removes it</string>
+    <string name="v028_sport_hockey">Hockey</string>
+    <string name="v028_sport_golf">Golf</string>
+    <string name="v028_sport_darts">Darts</string>
+    <string name="v028_sport_cross_country">Cross-country skiing</string>
 </resources>

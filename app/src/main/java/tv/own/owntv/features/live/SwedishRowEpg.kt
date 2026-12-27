@@ -3,8 +3,10 @@ package tv.own.owntv.features.live
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-internal const val SWEDISH_EPG_WINDOW = 16
-internal const val SWEDISH_EPG_CACHE = 32
+// Hockey & sport fills six rows of five on one screen (about 30 cards); a window of 16 left the
+// last rows (SVT1, TV4 …) without a guide although the same channels had one under Svenska kanaler.
+internal const val SWEDISH_EPG_WINDOW = 32
+internal const val SWEDISH_EPG_CACHE = 64
 internal data class SwedishRowKey(val id: Long, val sourceId: Long, val stableKey: String)
 internal fun SwedishVariant.rowKey() = SwedishRowKey(id, sourceId, stableKey)
 internal data class SwedishProgramme(val id: Long, val title: String, val startMs: Long, val stopMs: Long) {
