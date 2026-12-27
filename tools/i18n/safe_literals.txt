@@ -2815,6 +2815,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	none
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	onNow
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	soon
+2	protocol	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	sport-match-${m.key}
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	–
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	– : –
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	▼
@@ -2858,6 +2859,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	HD
 1	json	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	L
 1	json	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	W
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	sport-match-page
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	·
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	– : –
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	▲▼
