@@ -3,6 +3,7 @@ package tv.own.owntv.features.sports
 import org.junit.Assert.*
 import org.junit.Test
 import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.EpgProgrammeEntity
 import tv.own.owntv.core.sports.GuideSport
 import tv.own.owntv.core.sports.GuideSportItem
 
@@ -37,5 +38,33 @@ class MinTvSportsTest {
         assertTrue(MinTvSports.passes(MinTvSport.GOLF, setOf(MinTvSport.GOLF, MinTvSport.DARTS)))
         assertFalse(MinTvSports.passes(MinTvSport.HOCKEY, setOf(MinTvSport.GOLF)))
         assertFalse(MinTvSports.passes(null, emptySet()))
+    }
+    // 2026-12-27 23:30 Stockholm (a fabricated evening): tomorrow's games are read, the day after is not.
+    private val now = java.time.ZonedDateTime.of(2026, 12, 27, 23, 30, 0, 0, java.time.ZoneId.of("Europe/Stockholm")).toInstant().toEpochMilli()
+    private val hour = 3_600_000L
+    private fun p(id: Long, key: String, title: String, start: Long) =
+        EpgProgrammeEntity(id = id, sourceId = 1, epgChannelId = key, startMs = start, stopMs = start + 2 * hour, title = title)
+
+    @Test fun upcomingShowsTomorrowsShlAndTonightsDartsOnTheOwnersChannels() {
+        val hockey = ch(1, "TV4 Hockey FHD SE"); val extra = ch(2, "V Sport Extra HD SE"); val tv10 = ch(3, "TV10 HD SE")
+        val live1 = ch(4, "TV4 Sport Live 1 HD SE"); val other = ch(5, "Hockeyettan TV HD SE")
+        val byKey = mapOf("tv4hockey.se" to listOf(hockey), "vsportextra.se" to listOf(extra), "tv10.se" to listOf(tv10),
+            "live1.se" to listOf(live1), "other.se" to listOf(other))
+        val rows = listOf(
+            p(1, "tv4hockey.se", "Skellefteå – Luleå", now + 19 * hour),
+            p(2, "tv4hockey.se", "Nyheterna", now + 2 * hour),
+            p(3, "vsportextra.se", "Dart: VM", now + 14 * hour),
+            p(4, "tv10.se", "Dart: VM", now + 14 * hour),
+            p(5, "live1.se", "Arsenal – Chelsea", now + 15 * hour),
+            p(6, "other.se", "Hockeyettan: Kalix – Piteå", now + 18 * hour),
+            p(7, "tv4hockey.se", "Repris: Frölunda – Rögle", now + 3 * hour),
+            p(8, "tv4hockey.se", "Färjestad – Brynäs", now + 43 * hour),
+            p(9, "tv4hockey.se", "Leksand – HV71", now - hour),
+            p(10, "tv10.se", "DC League of Super-Pets", now + 16 * hour),
+        )
+        val found = MinTvSports.upcoming(rows, byKey, now)
+        assertEquals(listOf("Dart: VM", "Skellefteå – Luleå"), found.map { it.title })
+        assertEquals(listOf("V Sport Extra HD SE", "TV10 HD SE"), found[0].channels.map { it.name })
+        assertEquals("sport:DARTS", found[0].teamId)
     }
 }

@@ -1,12 +1,16 @@
 package tv.own.owntv.features.sports
 
+import tv.own.owntv.core.database.entity.ChannelEntity
+import tv.own.owntv.core.database.entity.EpgProgrammeEntity
 import tv.own.owntv.core.sports.GuideSport
 import tv.own.owntv.core.sports.GuideSportItem
+import tv.own.owntv.core.sports.SportOnChannels
 import tv.own.owntv.core.sports.model.Match
 import tv.own.owntv.core.sports.model.Sport
 import tv.own.owntv.features.home.ShlTeams
+import tv.own.owntv.features.home.Stockholm
+import tv.own.owntv.features.home.TeamBroadcast
 import tv.own.owntv.features.home.hockeyChannelNumber
-import tv.own.owntv.features.home.isSportkanalen
 import tv.own.owntv.features.home.teamTokens
 import tv.own.owntv.features.live.SwedishChannels
 
@@ -33,19 +37,25 @@ internal object MinTvSports {
 
     fun of(item: GuideSportItem): MinTvSport? {
         val title = item.title
-        return when {
-            darts.containsMatchIn(title) -> MinTvSport.DARTS
-            golf.containsMatchIn(title) -> MinTvSport.GOLF
-            crossCountry.containsMatchIn(title) -> MinTvSport.CROSS_COUNTRY
-            hockey.containsMatchIn(title) -> MinTvSport.HOCKEY
+        return titleSport(title) ?: when {
             item.sport == GuideSport.DARTS -> MinTvSport.DARTS
             item.sport == GuideSport.GOLF -> MinTvSport.GOLF
             item.sport == GuideSport.ICE_HOCKEY -> MinTvSport.HOCKEY
-            // A bare fixture ("Skellefteå – Luleå") is hockey when it names an SHL club or airs on a hockey channel.
+            // A bare fixture ("Skellefteå – Luleå") is hockey when it names an SHL club or airs on TV4 Hockey. TV4
+            // Sport Live and Sportkanalen also carry football, so a fixture there needs an SHL club.
             item.sport == GuideSport.OTHER && (ShlTeams.identities(teamTokens(title)).isNotEmpty() ||
-                item.channels.any { hockeyChannelNumber(it.name) != null || isSportkanalen(it.name) }) -> MinTvSport.HOCKEY
+                item.channels.any { hockeyChannelNumber(it.name) == 0 }) -> MinTvSport.HOCKEY
             else -> null
         }
+    }
+
+    /** The sport a title names in words, whatever channel it is on. */
+    private fun titleSport(title: String): MinTvSport? = when {
+        darts.containsMatchIn(title) -> MinTvSport.DARTS
+        golf.containsMatchIn(title) -> MinTvSport.GOLF
+        crossCountry.containsMatchIn(title) -> MinTvSport.CROSS_COUNTRY
+        hockey.containsMatchIn(title) -> MinTvSport.HOCKEY
+        else -> null
     }
 
     /** [item] limited to the owner's channels, or null when it is on none of them or is not one of the owner's sports. */
@@ -55,6 +65,43 @@ internal object MinTvSports {
         val sport = of(item.copy(channels = own)) ?: return null
         return sport to item.copy(channels = own)
     }
+
+    private val replay = Regex("(?i)\\brepris\\b|\\(r\\)|\\breplay\\b|\\bhöjdpunkter\\b|\\bhighlights\\b")
+
+    /** Where "Kommande på dina kanaler" reads to: the end of tomorrow, Stockholm time. */
+    fun upcomingUntil(now: Long): Long = java.time.Instant.ofEpochMilli(now).atZone(Stockholm).toLocalDate()
+        .plusDays(2).atStartOfDay(Stockholm).toInstant().toEpochMilli()
+
+    /**
+     * The owner's sports still to come on their own channels, from the stored guide: an SHL game tomorrow
+     * on TV4 Hockey, tonight's darts on V Sport Extra. Beta 9 showed only what was on, so a game had no
+     * card until it began. [programmes] are the guide rows of [channelsByKey]'s guide keys; one card per
+     * programme, with every channel carrying it, earliest first. Replays and highlights stay out.
+     */
+    fun upcoming(programmes: List<EpgProgrammeEntity>, channelsByKey: Map<String, List<ChannelEntity>>,
+        now: Long, until: Long = upcomingUntil(now), max: Int = MAX_UPCOMING): List<TeamBroadcast> =
+        programmes.asSequence()
+            .filter { it.startMs > now && it.startMs < until && it.stopMs > it.startMs && it.title.isNotBlank() && !replay.containsMatchIn(it.title) }
+            .mapNotNull { p ->
+                val on = channelsByKey[p.epgChannelId.trim().lowercase(java.util.Locale.ROOT)].orEmpty()
+                    .filter { ch -> SwedishChannels.recognize(ch.name)?.let(SwedishChannels::inSport) == true }
+                if (on.isEmpty()) return@mapNotNull null
+                val guideSport = SportOnChannels.sportOf(p.title, null)
+                    ?: if (SportOnChannels.isFixture(p.title)) GuideSport.OTHER else null
+                // Neither a sport word nor a fixture ("Nyheterna" on TV4 Hockey): only a title naming the sport counts.
+                val sport = (if (guideSport == null) titleSport(p.title)
+                    else of(GuideSportItem(guideSport, p.title.trim(), p.startMs, p.stopMs, on))) ?: return@mapNotNull null
+                Triple(p, sport, on)
+            }
+            .groupBy { (p, _, _) -> p.title.trim().lowercase() to p.startMs }
+            .map { (_, same) ->
+                val (p, sport, _) = same.first()
+                TeamBroadcast("sport:${sport.name}", p.title.trim(), p.startMs, p.stopMs, same.flatMap { it.third }.distinctBy { it.id })
+            }
+            .sortedBy { it.startMs }
+            .take(max)
+
+    const val MAX_UPCOMING = 12
 
     fun passes(sport: MinTvSport?, chosen: Set<MinTvSport>): Boolean = sport != null && (chosen.isEmpty() || sport in chosen)
 }
