@@ -1849,6 +1849,16 @@ class ProductionStartupTest {
             var backs = 0
             while (focusedTag() != game && backs < 2) {
                 press(KeyEvent.KEYCODE_BACK, strict = false); backs++
+                // Where focus goes in the first seconds after the player closes (a move after landing shows here).
+                var seen = focusedTag()
+                trace.append("  matchkortet finns: ${exists(game)}, kanalkortet: ${exists("sport-live-101901")}\n")
+                val until = android.os.SystemClock.uptimeMillis() + 3_000
+                while (android.os.SystemClock.uptimeMillis() < until) {
+                    compose.waitForIdle()
+                    val tag = focusedTag()
+                    if (tag != seen) { trace.append("  … → $tag (kort finns: ${exists(game)})\n"); seen = tag }
+                    Thread.sleep(50)
+                }
                 runCatching { compose.waitUntil(5_000) { focusedTag() == game } }
             }
             if (focusedTag() != game) fail("Tillbaka från spelaren landar inte på matchkortet")
