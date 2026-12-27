@@ -65,10 +65,11 @@ class EveningScheduleTest {
         assertEquals(default, EveningSchedule.durationMs(EveningFilm(1, "x", null)))
         assertEquals(default, EveningSchedule.durationMs(EveningFilm(1, "x", 0)))
         assertEquals(default, EveningSchedule.durationMs(EveningFilm(1, "x", -5)))
-        val only = EveningSchedule.at(listOf(EveningFilm(1, "x", null)), seed, 0)!!
+        val anchor = EveningSchedule.anchorMs(seed, default)
+        val only = EveningSchedule.at(listOf(EveningFilm(1, "x", null)), seed, anchor)!!
         assertEquals(default, only.current.durationMs)
         assertEquals(only.current.film, only.next.film)
-        assertEquals(default, only.next.startMs)
+        assertEquals(anchor + default, only.next.startMs)
     }
 
     @Test fun loopRepeatsAfterOneCycle() {
@@ -81,9 +82,20 @@ class EveningScheduleTest {
     }
 
     @Test fun timesBeforeTheAnchorStillWork() {
-        val now = EveningSchedule.at(films, seed, -1)!!
-        assertEquals(0L, now.current.endMs)
+        val anchor = EveningSchedule.anchorMs(seed, films.sumOf { EveningSchedule.durationMs(it) })
+        val now = EveningSchedule.at(films, seed, anchor - 1)!!
+        assertEquals(anchor, now.current.endMs)
         assertEquals(1L, now.remainingMs)
+        assertTrue(EveningSchedule.at(films, seed, -1) != null)
+    }
+
+    @Test fun channelsWithoutLengthsDoNotAllChangeFilmAtOnce() {
+        // Beta 8: four channels of films without a length all said "36 min kvar" at the same moment.
+        val unknown = (1L..20L).map { EveningFilm(it, "F$it", null) }
+        val left = listOf("tonight", "swedish", "1990s", "2000s").map { key ->
+            EveningSchedule.at(unknown, EveningSchedule.seedOf(key), t)!!.remainingMs
+        }
+        assertTrue(left.distinct().size > 1)
     }
 
     @Test fun channelsShuffleDifferently() {

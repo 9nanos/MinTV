@@ -25,7 +25,7 @@ internal object FilmSeriesShelf {
 
         /** Cheap first: a set lookup, or a substring test for the few rows of a part's year; the matcher decides. */
         fun keeps(card: DiscoveryCard): Boolean {
-            card.tmdbId?.let { return it in ids }
+            if (card.tmdbId != null && card.tmdbId in ids) return true
             val titles = card.year?.let { titlesByYear[it] } ?: return false
             val name = card.name.lowercase(Locale.ROOT)
             return titles.any { name.contains(it) }
@@ -40,7 +40,7 @@ internal object FilmSeriesShelf {
 
     /**
      * One row per collection, in the order the collections are given (the profile's most recent first): each
-     * part once, with the copy the catalog lists first. A row needs two films here and one not yet seen.
+     * part once in release order, with the copy the catalog lists first. A row needs two films here and one not yet seen.
      *
      * With [showMissing] (never in a children's profile), the released films of the series the provider lacks
      * follow AFTER the playable ones, as external cards: they read "Saknas hos dig" and OK watches them (a watched one
@@ -62,11 +62,25 @@ internal object FilmSeriesShelf {
             val missing = if (!showMissing) emptyList() else matched
                 .filter { (part, ids) -> ids.isEmpty() && part.year != null && part.year!! <= thisYear }
                 .take(MAX_MISSING).map { (part, _) -> missingCard(part, part.tmdbId in wished) }
-            // Fortsätt filmserien: the films not yet seen lead, in release order, so the next one is first; the
-            // seen ones follow, marked.
-            val ordered = shown.filterNot { it.completed } + shown.filter { it.completed }
-            DiscoveryRow(DiscoveryKind.COLLECTION, ordered + missing, label = FilmSeriesMatch.shortName(collection.name), collectionId = collection.id)
+            // The whole series in release order, the seen films marked where they belong (beta 8: a seen GoldenEye
+            // had moved to the far end of the row and looked missing). "James Bond A View To A Kill" reads as the
+            // film's own name in its series row.
+            val series = FilmSeriesMatch.shortName(collection.name)
+            DiscoveryRow(DiscoveryKind.COLLECTION, shown.map { it.copy(name = withoutSeries(it.name, series)) } + missing,
+                label = series, collectionId = collection.id)
         }.take(MAX_ROWS).toList()
+    }
+
+    /**
+     * [name] without the series' name in front: "James Bond A View To A Kill [1985]" → "A View To A Kill". Only a
+     * whole-word prefix with a title left after it; "Bond 25" for a series "Bond" stays as it is if nothing remains.
+     */
+    fun withoutSeries(name: String, series: String): String {
+        val shown = tv.own.owntv.features.metadata.VodTitles.display(name)
+        if (series.length < 3) return shown
+        val head = Regex("^" + Regex.escape(series) + "(?:\\s*[:\\-–]\\s*|\\s+)", RegexOption.IGNORE_CASE)
+        val rest = shown.replaceFirst(head, "").trim()
+        return if (rest.length >= 2 && rest != shown) rest else shown
     }
 
     /** The same shape as the "Saknas hos dig" row's cards: negative id, no source, OK watches it. */

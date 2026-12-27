@@ -13,6 +13,10 @@ internal object ProviderFolderOrder {
     private val movies = listOf("imdb top 250", "oscar movies", "disney", "swedish", "nordic", "swedish (kids)", "nordic (kids)",
         "christmas", "english", "multi subtitles")
     private val series = listOf("netflix", "hbo", "disney", "amazon prime", "swedish", "nordic", "documentary")
+    /** A folder's heading without the provider's filing prefix: "Movie: Disney" → "Disney". */
+    fun shown(name: String): String = name.trim().replace(shownPrefix, "").trim().ifEmpty { name.trim() }
+    private val shownPrefix = Regex("^(?:MOVIE|MOVIES|SERIES|FILM|FILMER|SERIER|VOD|TV)\\s*[:|]\\s*", RegexOption.IGNORE_CASE)
+
     fun priority(name: String, type: MetadataType): Int {
         val key = name.trim().replace(prefix, "").lowercase(java.util.Locale.ROOT).replace(spaces, " ")
         val preferred = if (type == MetadataType.MOVIE) movies else series

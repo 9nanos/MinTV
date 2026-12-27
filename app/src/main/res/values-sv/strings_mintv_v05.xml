@@ -20,6 +20,8 @@
   <string name="mintv_discovery_empty">Upptäcktsrader visas när ditt bibliotek innehåller lämpliga titlar. Öppna hela biblioteket för att bläddra eller söka.</string>
   <string name="mintv_top_available_movies">Topp 10 bland mina filmer</string>
   <string name="mintv_top_available_series">Topp 10 bland mina serier</string>
+  <string name="mintv_popular_available_movies">Populärt bland mina filmer</string>
+  <string name="mintv_popular_available_series">Populärt bland mina serier</string>
   <string name="mintv_trending_available">Trendande i mitt bibliotek</string>
   <string name="mintv_recently_added_library">Nyligen tillagt i mitt bibliotek</string>
   <string name="mintv_high_rated_provider">Högt betygsatta · leverantörens betyg</string>

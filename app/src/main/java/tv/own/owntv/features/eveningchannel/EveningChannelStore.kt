@@ -186,7 +186,8 @@ internal class EveningChannelStore(
                 val name = cursor.getString(3)
                 val key = EveningTonight.keyOf(cursor.getLong(1), if (cursor.isNull(2)) null else cursor.getString(2), name)
                 if (key in hidden || !cursor.isNull(5) && cursor.getLong(5) in forbidden) continue
-                out += Keyed(EveningFilm(cursor.getLong(0), name, if (cursor.isNull(4)) null else cursor.getInt(4), if (cursor.isNull(5)) null else cursor.getLong(5)), key)
+                // The tile, guide and player show the cleaned title ("Hotel Transylvania", not "… [2012] [SE]").
+                out += Keyed(EveningFilm(cursor.getLong(0), tv.own.owntv.features.metadata.VodTitles.display(name), if (cursor.isNull(4)) null else cursor.getInt(4), if (cursor.isNull(5)) null else cursor.getLong(5)), key)
             }
             out
         }

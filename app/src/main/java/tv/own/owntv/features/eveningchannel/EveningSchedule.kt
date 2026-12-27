@@ -5,7 +5,7 @@ package tv.own.owntv.features.eveningchannel
  * library. No Android, no clock, no I/O: the same films, seed and time always give the same answer.
  *
  * The films are put in a stable order (sorted by id, then a seeded Fisher–Yates shuffle) and the
- * resulting loop is laid end to end from a fixed anchor ([ANCHOR_MS], the Unix epoch). Any moment
+ * resulting loop is laid end to end from a fixed anchor per channel ([anchorMs], from the Unix epoch). Any moment
  * therefore maps to one film and one position in it, whatever time the user tunes in.
  */
 internal data class EveningFilm(
@@ -31,8 +31,15 @@ internal data class EveningNow(val atMs: Long, val current: EveningSlot, val nex
 internal object EveningSchedule {
     /** Films with no (or no usable) length in the metadata count as 100 minutes. */
     const val DEFAULT_DURATION_SECS = 100 * 60
-    /** Fixed anchor for every channel: the tablå never depends on when the app started. */
+    /** Fixed base anchor: the tablå never depends on when the app started. */
     const val ANCHOR_MS = 0L
+
+    /**
+     * Each channel's own anchor, a fixed offset from [ANCHOR_MS] given by its seed. With one shared anchor,
+     * channels whose films all lack a length (100 minutes each) changed film at the same moment, so every
+     * channel said "36 min kvar" at once (beta 8). Still the same answer for the same films and seed.
+     */
+    fun anchorMs(seed: Long, cycleMs: Long): Long = ANCHOR_MS + Math.floorMod(seed, cycleMs)
 
     fun durationMs(film: EveningFilm): Long =
         (film.durationSecs?.takeIf { it > 0 } ?: DEFAULT_DURATION_SECS) * 1000L
@@ -54,7 +61,7 @@ internal object EveningSchedule {
         val loop = order(films, seed)
         if (loop.isEmpty()) return null
         val cycleMs = loop.sumOf { durationMs(it) }
-        val sinceAnchor = atMs - ANCHOR_MS
+        val sinceAnchor = atMs - anchorMs(seed, cycleMs)
         val cycleStart = atMs - Math.floorMod(sinceAnchor, cycleMs)
         var start = cycleStart
         for ((index, film) in loop.withIndex()) {
@@ -83,7 +90,7 @@ internal object EveningSchedule {
         val loop = order(films, seed)
         if (loop.isEmpty()) return emptyList()
         val cycleMs = loop.sumOf { durationMs(it) }
-        var start = fromMs - Math.floorMod(fromMs - ANCHOR_MS, cycleMs)
+        var start = fromMs - Math.floorMod(fromMs - anchorMs(seed, cycleMs), cycleMs)
         var index = 0
         val out = ArrayList<EveningSlot>()
         while (start < toMs && out.size < limit) {

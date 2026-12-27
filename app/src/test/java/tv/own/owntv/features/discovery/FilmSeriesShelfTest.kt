@@ -21,7 +21,8 @@ class FilmSeriesShelfTest {
     @Test fun theScanKeepsPartsByIdOrByTitleInTheirYear() {
         val wanted = FilmSeriesShelf.Wanted(listOf(spy))
         assertTrue(wanted.keeps(card(1, "Whatever", null, 2)))
-        assertFalse(wanted.keeps(card(2, "Tomorrow Comes", 1997, 99))) // a verified other film
+        // A cached id that names no part does not hide the exact title in its year (beta 8: GoldenEye); the matcher decides.
+        assertTrue(wanted.keeps(card(2, "Tomorrow Comes", 1997, 99)))
         assertTrue(wanted.keeps(card(3, "4K| Tomorrow Comes [1997]", 1997, null)))
         assertFalse(wanted.keeps(card(4, "Tomorrow Comes", 2005, null)))
         assertFalse(wanted.keeps(card(5, "Tomorrow Comes", null, null)))
@@ -39,9 +40,9 @@ class FilmSeriesShelfTest {
         assertEquals(1, rows.size)
         assertEquals("Agent", rows[0].label)
         assertEquals("collection:7", rows[0].key)
-        // The film not yet seen leads; the seen one follows, marked.
-        assertEquals(listOf(30L, 10L), rows[0].cards.map { it.id })
-        assertTrue(rows[0].cards[1].completed)
+        // The whole series in release order, the seen one marked where it belongs (beta 8).
+        assertEquals(listOf(10L, 30L), rows[0].cards.map { it.id })
+        assertTrue(rows[0].cards[0].completed)
     }
 
     @Test fun noRowForOneFilmOrASeriesAlreadySeen() {
@@ -65,5 +66,13 @@ class FilmSeriesShelfTest {
         assertTrue(watched.cards.last().wished)
         // A children's profile (showMissing false) sees only what it can play.
         assertEquals(listOf(10L, 30L), FilmSeriesShelf.rows(listOf(series), cards, showMissing = false).single().cards.map { it.id })
+    }
+
+    @Test fun theSeriesNameLeavesTheFilmsTitles() {
+        assertEquals("A View To A Kill", FilmSeriesShelf.withoutSeries("James Bond A View To A Kill [Multi-Subs] [1985]", "James Bond"))
+        assertEquals("Goldeneye", FilmSeriesShelf.withoutSeries("Goldeneye (1995)", "James Bond"))
+        assertEquals("James Bond", FilmSeriesShelf.withoutSeries("James Bond", "James Bond"))
+        assertEquals("Harry Potter", FilmSeriesShelf.withoutSeries("Harry Potter", "Harry Potter"))
+        assertEquals("Spectre", FilmSeriesShelf.withoutSeries("James Bond: Spectre", "James Bond"))
     }
 }
