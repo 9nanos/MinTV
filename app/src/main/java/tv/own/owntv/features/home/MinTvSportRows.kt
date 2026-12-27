@@ -62,7 +62,7 @@ internal class MinTvSportRows(
 
     private fun Modifier.card(key: String, entry: FocusRequester): Modifier =
         (if (key == entryKey) focusRequester(entry) else this)
-            .then(if (key == played) focusRequester(playedFocus) else Modifier)
+            .then(if (key == played) Modifier.focusRequester(playedFocus) else Modifier)
             .onFocusChanged {
                 if (!it.isFocused) return@onFocusChanged
                 // Back from the player, the shell's way into the page can land on another card first (the
