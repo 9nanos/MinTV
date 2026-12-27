@@ -168,6 +168,9 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
         }
     }
     val page = stageTone(tv.own.owntv.ui.theme.StageSurfaces.Background, LocalStagePalette.current.page) // Min TV dark + upstream light theme
+    // No film data (no backdrop, plot, series, similar or cast): Play sits right under the title,
+    // not at the foot of an empty page.
+    val sparse = mediaDetailsSparse(details)
     tv.own.owntv.ui.components.OwnTVPopup(onDismissRequest = onExit, stageLayout = true, stageScaled = false) {
         // Keyed on the title: opening another film of the series in this same window starts it over —
         // back at the top with Play focused — instead of leaving focus on a poster that just went away.
@@ -194,14 +197,18 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).gradientWash(vertical = true, 0.2f to Color.Transparent, 0.8f to page))
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).gradientWash(vertical = false, 0f to page.copy(alpha = 0.85f), 0.6f to Color.Transparent))
             Column(
-                Modifier.fillMaxSize().focusRequester(focus).onFocusChanged { pageFocused = it.isFocused }.onKeyEvent(onKey).focusable().verticalScroll(scroll)
+                // A sparse page with Play has nothing to scroll: Play and Back are the only focus targets (not
+                // nested in a focusable page, which kept Play from taking the first focus).
+                (if (sparse && onPlay != null) Modifier.fillMaxSize()
+                else Modifier.fillMaxSize().focusRequester(focus).onFocusChanged { pageFocused = it.isFocused }.onKeyEvent(onKey).focusable().verticalScroll(scroll))
                     .padding(start = 120.mpx, end = 120.mpx, top = if (details.backdropUrl.isNullOrBlank()) 64.mpx else 200.mpx, bottom = if (onPlay != null) 160.mpx else 80.mpx),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(36.mpx), verticalAlignment = Alignment.Bottom) {
                     if (!details.posterUrl.isNullOrBlank()) {
                         AsyncImage(
                             model = details.posterUrl, contentDescription = null, contentScale = ContentScale.Crop,
-                            modifier = Modifier.width(220.mpx).aspectRatio(2f / 3f).clip(RoundedCornerShape(20.mpx)),
+                            // Without a backdrop the poster is the page's picture: larger, so the page is not empty.
+                            modifier = Modifier.width(if (details.backdropUrl.isNullOrBlank()) 300.mpx else 220.mpx).aspectRatio(2f / 3f).clip(RoundedCornerShape(20.mpx)),
                         )
                     }
                     Column(Modifier.weight(1f)) {
@@ -218,6 +225,11 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                                 details.genres.forEach { tv.own.owntv.ui.stage.StageTag(it) }
                             }
                         }
+                    }
+                }
+                if (sparse) onPlay?.let { play ->
+                    Row(Modifier.padding(top = 48.mpx).onKeyEvent(onKey), horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
+                        DetailsActions(playLabel, play, playFocus, onExit, { playFocused = it }) { SeriesNext(details, onOpenPart); Versions(details, onPlayVersion) { choosingVersion = true } }
                     }
                 }
                 if (!details.plot.isNullOrBlank()) {
@@ -246,27 +258,49 @@ fun MediaDetailsScreen(details: MediaDetailsUi, onExit: () -> Unit, modifier: Mo
                     DetailsLabel(stringResource(R.string.content_media_cast))
                     CastGrid(details.cast)
                 }
-                Text(stringResource(R.string.content_media_press_back), style = stageText(16, 600), color = StageColors.Dim, modifier = Modifier.padding(top = 40.mpx))
+                // The Back button says it already; the hint is only for the read-only page.
+                if (onPlay == null) Text(stringResource(R.string.content_media_press_back), style = stageText(18, 600), color = StageColors.Dim, modifier = Modifier.padding(top = 40.mpx))
             }
-            onPlay?.let { play ->
+            if (!sparse) onPlay?.let { play ->
                 Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(page)
                     .padding(start = 120.mpx, end = 120.mpx, top = 18.mpx, bottom = 28.mpx)
                     .onKeyEvent(onKey), horizontalArrangement = Arrangement.spacedBy(16.mpx)) {
-                    tv.own.owntv.ui.stage.StageTool(playLabel ?: stringResource(R.string.content_play),
-                        boxed = true, modifier = Modifier.focusRequester(playFocus).onFocusChanged { playFocused = it.isFocused }.testTag("details-play"), onClick = play)
-                    // Filmserier: the next film of the series the provider has, one press from Play.
-                    val next = if (onOpenPart != null) details.series?.parts?.let(SeriesPlace::next) else null
-                    if (next != null) tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_details_series_next, next.title),
-                        boxed = true, modifier = Modifier.testTag("details-series-next"), onClick = { onOpenPart?.invoke(next) })
-                    // F2: the film's other copies (language, 4K), one press away instead of one card each.
-                    if (onPlayVersion != null && details.versions.size >= 2) tv.own.owntv.ui.stage.StageTool(
-                        pluralStringResource(R.plurals.search_copies, details.versions.size, details.versions.size),
-                        boxed = true, modifier = Modifier.testTag("details-versions"), onClick = { choosingVersion = true })
-                    tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_back), boxed = true, onClick = onExit)
+                    DetailsActions(playLabel, play, playFocus, onExit, { playFocused = it }) { SeriesNext(details, onOpenPart); Versions(details, onPlayVersion) { choosingVersion = true } }
                 }
             }
         }
     }
+}
+
+/** True when the page has nothing below the title: no backdrop, plot, film series, similar films or cast. */
+internal fun mediaDetailsSparse(details: MediaDetailsUi): Boolean =
+    details.backdropUrl.isNullOrBlank() && details.plot.isNullOrBlank() && (details.series?.parts?.size ?: 0) < 2 &&
+        details.similar.size < 2 && details.cast.isEmpty()
+
+/** Play and Back, boxed; Play takes [playFocus]. */
+@Composable
+private fun DetailsActions(playLabel: String?, onPlay: () -> Unit, playFocus: FocusRequester, onExit: () -> Unit, onPlayFocus: (Boolean) -> Unit,
+    extra: @Composable () -> Unit = {}) {
+    tv.own.owntv.ui.stage.StageTool(playLabel ?: stringResource(R.string.content_play),
+        boxed = true, modifier = Modifier.focusRequester(playFocus).onFocusChanged { onPlayFocus(it.isFocused) }.testTag("details-play"), onClick = onPlay)
+    extra()
+    tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_back), boxed = true, onClick = onExit)
+}
+
+/** Filmserier: the next film of the series the provider has, one press from Play. */
+@Composable
+private fun SeriesNext(details: MediaDetailsUi, onOpenPart: ((MediaSeriesPart) -> Unit)?) {
+    val next = if (onOpenPart != null) details.series?.parts?.let(SeriesPlace::next) else null
+    if (next != null) tv.own.owntv.ui.stage.StageTool(stringResource(R.string.mintv_details_series_next, next.title),
+        boxed = true, modifier = Modifier.testTag("details-series-next"), onClick = { onOpenPart?.invoke(next) })
+}
+
+/** F2: the film's other copies (language, 4K), one press away instead of one card each. */
+@Composable
+private fun Versions(details: MediaDetailsUi, onPlayVersion: ((MediaVersion) -> Unit)?, onChoose: () -> Unit) {
+    if (onPlayVersion != null && details.versions.size >= 2) tv.own.owntv.ui.stage.StageTool(
+        pluralStringResource(R.plurals.search_copies, details.versions.size, details.versions.size),
+        boxed = true, modifier = Modifier.testTag("details-versions"), onClick = onChoose)
 }
 
 /** A section label on the details page ("OVERVIEW", "CAST"): 15/800 caps, dim. */

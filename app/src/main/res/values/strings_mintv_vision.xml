@@ -56,4 +56,8 @@
         <item quantity="one">%1$d version</item>
         <item quantity="other">%1$d versions</item>
     </plurals>
+  <string name="mintv_wish_from_year">From %1$s</string>
+  <string name="mintv_wish_years">%1$s–%2$s</string>
+  <string name="mintv_wish_rating">Rated %1$s+</string>
+  <string name="mintv_wish_short">Short</string>
 </resources>

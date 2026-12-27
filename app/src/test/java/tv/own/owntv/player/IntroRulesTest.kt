@@ -78,4 +78,34 @@ class IntroRulesTest {
         assertFalse(burst.pending())
         assertNull(burst.onSample(40_000, 41_000, 10_000))
     }
+
+    @Test fun theOldPositionRightAfterTheSkipIsNotRegret() {
+        val regret = SkipRegret(targetMs = 100_000)
+        // The player still reports where it was before the seek took effect.
+        assertFalse(regret.onSample(40_000, 41_000, 1_000))
+        assertFalse(regret.onSample(41_000, 42_000, 2_000))
+        // Landed (mpv seeks in whole seconds, so a little short), then plays on.
+        assertFalse(regret.onSample(42_000, 99_400, 2_500))
+        assertFalse(regret.onSample(99_400, 100_400, 3_500))
+    }
+
+    @Test fun oneSeekStepBackAfterTheSkipIsRegret() {
+        val regret = SkipRegret(targetMs = 100_000)
+        assertFalse(regret.onSample(40_000, 100_000, 1_000))
+        assertFalse(regret.onSample(100_000, 103_000, 4_000))
+        // One press of the default 10 s step lands before the target.
+        assertTrue(regret.onSample(103_000, 93_000, 5_000))
+    }
+
+    @Test fun seekingBackLaterOrStayingPastTheIntroIsNotRegret() {
+        val late = SkipRegret(targetMs = 100_000)
+        assertFalse(late.onSample(40_000, 100_000, 1_000))
+        assertFalse(late.onSample(100_000, 111_000, 12_000))
+        assertFalse(late.onSample(111_000, 95_000, 12_500)) // past REGRET_MS after landing
+
+        val shortBack = SkipRegret(targetMs = 100_000)
+        assertFalse(shortBack.onSample(40_000, 100_000, 1_000))
+        assertFalse(shortBack.onSample(100_000, 115_000, 4_000)) // a jump forward
+        assertFalse(shortBack.onSample(115_000, 105_000, 5_000)) // back, but still past the intro
+    }
 }

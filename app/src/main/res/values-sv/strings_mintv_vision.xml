@@ -56,4 +56,8 @@
         <item quantity="one">%1$d version</item>
         <item quantity="other">%1$d versioner</item>
     </plurals>
+  <string name="mintv_wish_from_year">Från %1$s</string>
+  <string name="mintv_wish_years">%1$s–%2$s</string>
+  <string name="mintv_wish_rating">Betyg %1$s+</string>
+  <string name="mintv_wish_short">Korta</string>
 </resources>

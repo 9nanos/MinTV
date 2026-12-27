@@ -36,7 +36,7 @@ internal fun IntroSkipper(
         if (series == null || episode == null) return@LaunchedEffect
         var window = IntroRules.learned(store.jumps(series))
         var autoTarget: Long? = null
-        var skippedAt = 0L
+        var regret: SkipRegret? = null
         var settled = false
         var prev = player.position.value
         val burst = SeekBurst()
@@ -45,9 +45,9 @@ internal fun IntroSkipper(
             val target = autoTarget
             val jump = if (target == null) burst.onSample(prev, pos, now)?.takeIf { IntroRules.isIntroJump(it.first, it.second) } else null
             when {
-                // Straight back after our own skip: the viewer wanted the intro. Forget this series.
-                target != null && now - skippedAt < IntroRules.REGRET_MS && pos < target - IntroRules.MIN_JUMP_MS / 2 -> {
-                    store.forget(series); window = null; autoTarget = null; settled = true
+                // Straight back after our own skip has landed: the viewer wanted the intro. Forget this series.
+                regret?.onSample(prev, pos, now) == true -> {
+                    store.forget(series); window = null; autoTarget = null; regret = null; settled = true
                 }
                 // The viewer's own jump past the intro teaches it (never our own skip). Several presses of
                 // the seek step a moment apart count as one jump.
@@ -61,7 +61,7 @@ internal fun IntroSkipper(
                 !settled && target == null && !burst.pending() && player.isPlaying.value &&
                     window?.let { IntroRules.shouldSkip(it, pos) } == true -> {
                     val to = window!!.toMs
-                    autoTarget = to; skippedAt = now; settled = true
+                    autoTarget = to; regret = SkipRegret(to); settled = true
                     player.seekBy(to - pos)
                     label = true
                 }
