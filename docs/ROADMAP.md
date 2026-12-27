@@ -258,10 +258,16 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   Grön i home-device-regressions. #62 lägger också till
   `ProductionStartupTest#remoteOnlyJourneyKeepsFocusOnEveryMainTab` (alla sex flikar,
   bara D-pad och Tillbaka, i riktiga appen).
-- [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
-  1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
-  Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
-  att vanliga enhetstester inte beror på Robolectric.
+- [ ] **D5 (P2)** Skärmdumpstester för Hem, TV och Sport i 1080p och 720p.
+  Del 1: infrastruktur med Compose Preview Screenshot Testing (layoutlib, egen
+  källmängd `src/screenshotTest`, inget Robolectric); rådgivande workflow
+  `screenshots.yml`. Del 2: komponentbilder enligt designtrådens lista (StatePanel,
+  TvStatePanel, platshållarrader, StageButton/Tile/Poster, TvCard, ChannelCard,
+  DashboardAction, SwedishChannelRow, Lagsidans TeamMatchRow, MatchScorecard) i mörkt
+  tema, ljust och bärnsten för ett urval och fontskala 130 % för rader; påhittad data.
+  Se docs/testing/screenshots.md. Kvar: hela vyer efter PR 196 och Levande hyllor
+  steg 2, spelarens OSD, fokuserade lägen (kräver interaktionstest eller
+  `focusedLook`), 720p, D7d.
 - [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
