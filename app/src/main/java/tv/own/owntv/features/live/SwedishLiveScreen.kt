@@ -107,8 +107,8 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
     val candidates = remember(library, collection, choices.preferred, choices.showUhd) {
         library.groups.filter { g ->
             val name = g.variants.first().name
-            (name.collection == collection || collection == SwedishCollection.SPORT && SwedishChannels.inSport(name) ||
-                collection == SwedishCollection.OTHER && name.collection in listOf(SwedishCollection.NEWS, SwedishCollection.CHILDREN)) && g.preferred(choices.preferred[g.identity], choices.showUhd) != null
+            (SwedishChannels.tab(name) == collection || collection == SwedishCollection.SPORT && SwedishChannels.inSport(name)) &&
+                g.preferred(choices.preferred[g.identity], choices.showUhd) != null
         }.let { groups ->
             // Sport channels, then sure match slots, general channels that carry sport and unsure slots (stable sort keeps saved order).
             if (collection == SwedishCollection.SPORT) groups.sortedBy { SportPpvSlots.rank(it.variants.first().name) } else groups
@@ -166,7 +166,7 @@ internal fun SwedishLiveScreen(vm: LiveViewModel, onFullscreen: () -> Unit, onCh
         val group = library.groups.firstOrNull { g -> g.variants.any { it.id == wanted.id } }
         if (group == null) { vm.gridRevealDone(); vm.revealChannel(wanted); return@LaunchedEffect }
         if (groups.none { it.identity == group.identity }) {
-            val home = revealCollection(group.variants.first().name.collection)
+            val home = revealCollection(group.variants.first().name)
             if (collection != home || showEvening) { collection = home; evening = false; variants = false; return@LaunchedEffect }
             // Its tab does not list it (hidden): the grid's own first channel rather than the top row.
             vm.gridRevealDone(); restoreChannel(); return@LaunchedEffect
@@ -495,8 +495,5 @@ internal fun channelsPanel(failed: Boolean, hasChannels: Boolean): StateKind? = 
     else -> StateKind.EMPTY
 }
 
-/** The tab a channel is listed under: news and children's channels sit under Other. */
-internal fun revealCollection(own: SwedishCollection): SwedishCollection = when (own) {
-    SwedishCollection.NEWS, SwedishCollection.CHILDREN -> SwedishCollection.OTHER
-    else -> own
-}
+/** The tab a channel is listed under: news, children's and other sport channels sit under Other. */
+internal fun revealCollection(name: SwedishName): SwedishCollection = SwedishChannels.tab(name)

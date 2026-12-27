@@ -1293,8 +1293,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/live/ScheduleRecordingDialog.kt	EEEMMMd
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	\0
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	${event.home} – ${event.away}
-1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	(?i)handboll|handball|fotboll|football|soccer|\\bmff\\b|\\bnfl\\b|\\bnba\\b|basket|\\bufc\\b|boxing|\\bmma\\b|tennis|padel|innebandy|bandy|\\bf1\\b|rugby|cricket
-1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	(?i)hockey|\\bshl\\b|\\bu20\\b|\\bjvm\\b|\\bwjc\\b|junior|golf|\\bpga\\b|\\btgl\\b|\\bdart|\\bpdc\\b|längd|langd|\\bski|tour de ski|vasalopp
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	(?i)\\bshl\\b|\\bu20\\b|\\bjvm\\b|\\bwjc\\b|junior-?vm|world junior|golf|\\bpga\\b|\\btgl\\b|\\bdart|\\bpdc\\b|längd|langd|cross-country|ski classics|tour de ski|vasalopp
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	ppv:
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SportPpvSlots.kt	ppv:$stableKey
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannelStore.kt	${row.sourceId}:${row.remoteId ?: raw}
@@ -1389,6 +1388,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\\s+(SE|SWE|SVERIGE|SWEDEN)$
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	\\s+CA$
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	^(SE|SWE|SVERIGE|SWEDEN|[A-Z]{2})\\s*[:|]\\s*
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	eurosport2
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	expressentv
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	fhd
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	football
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	hd
@@ -1407,11 +1408,22 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	svtbarn/svt24
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tsn$n
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tsn([1-5])
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tsn1
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tsn2
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tsn3
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tsn4
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tsn5
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv10
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv12
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4hockey
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4playhockey
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4sportkanalen
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4sportlive
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4sportlive1
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4sportlive2
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4sportlive3
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4sportlive4
 1	regex	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv4sportlive[1-9][0-9]{0,2}
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv6
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	tv7
@@ -1419,7 +1431,10 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	uhd
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	ultrahd
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	varmland
-1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	viaplaysport
+2	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	viaplaysport
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	vsportextra
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	vsportgolf
+1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	vsportvinter
 1	protocol	app/src/main/java/tv/own/owntv/features/live/SwedishChannels.kt	värmland
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	categories
 2	room-schema	app/src/main/java/tv/own/owntv/features/live/SwedishLiveScreen.kt	channels
@@ -1803,6 +1818,17 @@
 1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Quantum of Solace
 1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Skyfall
 1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Spectre
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Living Daylights
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings Collection
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Fellowship of the Ring
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Return of the King
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Two Towers
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Man with the Golden Gun
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Spy Who Loved Me
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The World Is Not Enough
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Thunderball
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Tomorrow Never Dies
+1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	You Only Live Twice
 1	technical	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/search/RecentSearchHistory.kt	\\s+
 1	protocol	app/src/main/java/tv/own/owntv/features/search/SearchFieldRow.kt	search-field
@@ -3071,14 +3097,3 @@
 1	technical	app/src/main/java/tv/own/owntv/ui/theme/Glass.kt	glassPosition
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/OwnTVColors.kt	\0
 2	empty	app/src/main/java/tv/own/owntv/ui/theme/Theme.kt	\0
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Living Daylights
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings Collection
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Fellowship of the Ring
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Return of the King
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Lord of the Rings: The Two Towers
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Man with the Golden Gun
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The Spy Who Loved Me
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	The World Is Not Enough
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Thunderball
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	Tomorrow Never Dies
-1	technical	app/src/main/java/tv/own/owntv/features/search/KnownFilmSeries.kt	You Only Live Twice
