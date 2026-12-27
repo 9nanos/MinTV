@@ -94,6 +94,15 @@ def main(path, device=False):
     grown = [f"{n} {d:+d}" for d, n in grown if d > 0 and not n.startswith("binder:")]
     if grown:
         lines.append("Thread groups that grew since cycle 2: " + ", ".join(grown[:10]))
+    # B38: a channel that does not play again after the set woke or the network came back is a state the
+    # viewer cannot leave by waiting; any one of them fails the run.
+    for step, label in (("woke", "sleep and wake"), ("network-back", "network drop")):
+        ok = sum(1 for r in samples if r["phase"] == step)
+        stuck = sum(1 for f in failures if f.get("step") == step)
+        if ok or stuck:
+            lines.append(f"After {label}: played again {ok} times, stuck {stuck} times")
+        if stuck:
+            problems.append(f"the channel stayed stopped after {label} ({stuck} times)")
     if len(failures) >= 3:
         problems.append("the run stopped after three stuck cycles")
     for f in failures:

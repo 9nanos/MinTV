@@ -155,6 +155,11 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (`remember { vm.läs(k) }.collectAsState…`, B28) fick `loggingReadFailures`: Hem-kanalvalen, källornas
   antal och synk, EPG-källornas synk, Film/Serier-anpassningar, sportpåminnelser, matchställning, lagsidan
   och målnotiserna i spelaren. Ny vakt `rememberedFlowsHandleTheirOwnReadFailures`.
+- [ ] **B38 (P1)** En lång tittarkväll. Kodgranskning: lyssnare, mottagare och timers i appen och
+  spelarmotorn avregistreras; förhandsvisningen sparar kanalen när appen göms och öppnar den igen vid
+  uppvaknande, även en kanal motorn gett upp; nätet tillbaka väcker en kanal som gett upp. Minnestestet
+  (Memory soak) gör nu i varje varv även viloläge → uppvaknande och 20 s flygplansläge medan en kanal
+  spelar, och fäller körningen om kanalen inte spelar igen inom 30/60 s. Kvar: läs körningens resultat.
 
 ## Spår C – Funktioner
 

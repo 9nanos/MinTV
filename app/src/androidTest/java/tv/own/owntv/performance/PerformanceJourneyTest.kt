@@ -641,6 +641,24 @@ class PerformanceJourneyTest {
                         }
                         compose.waitUntil(20_000) { playing() }
                         sample(cycle, "playing")
+                        // A long evening (B38): the set sleeps and wakes, and the network drops, while a channel
+                        // plays. Each must end with the channel playing again by itself; one that does not is a
+                        // state the viewer cannot leave without the remote. Recorded per step, the cycle goes on.
+                        for ((step, withinMs) in listOf("woke" to 30_000L, "network-back" to 60_000L)) {
+                            if (step == "woke") {
+                                shell("input keyevent KEYCODE_SLEEP"); Thread.sleep(8_000); shell("input keyevent KEYCODE_WAKEUP")
+                            } else {
+                                shell("cmd connectivity airplane-mode enable"); Thread.sleep(20_000); shell("cmd connectivity airplane-mode disable")
+                            }
+                            try {
+                                compose.waitUntil(withinMs) { playing() }
+                                sample(cycle, step)
+                            } catch (error: Throwable) {
+                                failures.put(JSONObject().put("cycle", cycle).put("step", step)
+                                    .put("error", "after $step: the channel did not play again within ${withinMs / 1000} s"))
+                                if (failures.length() >= 3) throw error
+                            }
+                        }
                         press(KeyEvent.KEYCODE_BACK) // The visible HUD is the first Back level.
                         if (compose.onAllNodesWithTag("navigation-global").fetchSemanticsNodes().isEmpty()) press(KeyEvent.KEYCODE_BACK)
                         waitTag("top-TV")
@@ -662,6 +680,8 @@ class PerformanceJourneyTest {
                 censusEnd = threadCensus()
             }
         } finally {
+            // Never leave the emulator offline or asleep for the next job.
+            runCatching { shell("cmd connectivity airplane-mode disable"); shell("input keyevent KEYCODE_WAKEUP") }
             db.channelDao().updateAll(originals)
             video.close()
             val dir = File(app.getExternalFilesDir(null), "performance").apply { mkdirs() }
