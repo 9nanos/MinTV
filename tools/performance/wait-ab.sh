@@ -27,6 +27,7 @@ for _ in $(seq 1 "$repeats"); do
   fresh; burst DPAD_RIGHT 3; sleep 0.5; key DPAD_CENTER; sleep 4; key DPAD_DOWN; sleep 2
   adb logcat -c; key DPAD_CENTER; sleep 5; read_wait details
   # Search: two letters into the focused field ("sv" finds SVT1 in the synthetic catalog).
-  fresh; burst DPAD_RIGHT 8; sleep 0.5; key DPAD_CENTER; sleep 3
+  # OK opens Search, ▼ enters the field and OK starts typing there.
+  fresh; burst DPAD_RIGHT 8; sleep 0.5; key DPAD_CENTER; sleep 3; key DPAD_DOWN; sleep 1; key DPAD_CENTER; sleep 2
   adb logcat -c; adb shell input text sv; sleep 5; read_wait search
 done
