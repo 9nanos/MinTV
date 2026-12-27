@@ -90,6 +90,7 @@ val appModule = module {
     single { tv.own.owntv.features.metadata.TmdbTitles(get(), get()) }
     single { tv.own.owntv.features.discovery.UndatedTrends(get(), get(), get()) }
     singleOf(::SwedishChannelStore)
+    single { tv.own.owntv.features.live.LogicalTrackMemory(get(), get(), get()) }
     singleOf(::ShlRepository)
     singleOf(::SportsPreferences)
     singleOf(::SportsRepository)

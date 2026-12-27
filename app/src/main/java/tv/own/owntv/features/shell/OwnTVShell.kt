@@ -25,7 +25,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.withFrameNanos
@@ -161,7 +160,7 @@ fun OwnTVShell(
     val homeChannelUnavailable = stringResource(R.string.mintv_channel_unavailable)
     val subtitleLoadFailed = stringResource(R.string.content_subtitle_load_failed)
 
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("OwnTVShell")
     val sidebarFocus = remember(activeProfileId) { FocusRequester() }
     // When focus was last sent to the rail on purpose: ◀ / ▶ from the content, or the app itself
     // ([focusRail]). A rail visit that follows neither does not open the floating rail (#7.1).
@@ -346,7 +345,7 @@ fun OwnTVShell(
     // the store queries nothing at all while the toggle is off, so cold start stays free of EPG reads.
     val epgDaoForLogos = koinInject<tv.own.owntv.core.database.dao.EpgDao>()
     val customizeForLogos = koinInject<tv.own.owntv.core.customize.CustomizationStore>()
-    val logoScope = rememberCoroutineScope()
+    val logoScope = tv.own.owntv.core.coroutines.rememberScreenScope("OwnTVShell")
     LaunchedEffect(Unit) {
         tv.own.owntv.core.epg.EpgLogoStore.start(logoScope, settingsRepo, epgDaoForLogos, customizeForLogos)
     }
@@ -1785,6 +1784,9 @@ fun OwnTVShell(
                         }
                     }
                 }
+                val logicalTrackMemory = koinInject<tv.own.owntv.features.live.LogicalTrackMemory>()
+                val appScope = koinInject<kotlinx.coroutines.CoroutineScope>()
+                val liveTrackContext by liveVm.homeLibraryContext.collectAsStateWithLifecycle()
                 PlayerHud(
                     player = if (liveOnExo) liveVm.previewEngine else mpvEngine, // HUD drives the active engine
                     onBack = exitPlayer,
@@ -1795,6 +1797,7 @@ fun OwnTVShell(
                     inert = showChannelList || showHistoryList || showCategoryBrowser || showSubtitleSearch || showLocalSubPicker || showFolderSubs || showSubFolderPicker || showOtherChannels || archiveFor != null,
                     onChannelUp = zap?.let { z -> { z(-1) } },
                     onChannelDown = zap?.let { z -> { z(1) } },
+                    eveningZap = zapSource != MainSection.LIVE_TV && eveningHud?.onZap != null,
                     onOpenChannelList = if (isTunedLive && liveCanZap) { { showChannelList = true } } else null,
                     // Live channels only, and only once Multiview is switched on: the channel on screen
                     // becomes tile 1 and the grid takes over. Everything it needs is already tuned.
@@ -1863,6 +1866,12 @@ fun OwnTVShell(
                     onToggleVodEngine = if (!isLiveStream && !isTunedLive) player::toggleVodEngine else null,
                     // ADD SUBTITLES entry: movies/episodes only, and only when the play path set an
                     // item context. Opens the OpenSubtitles search overlay below.
+                    // A language picked on a Min TV channel also holds for its other streams (HD/FHD, other source).
+                    onTrackPicked = previewChannel?.takeIf { isTunedLive }?.let { channel -> { audio, lang ->
+                        val (profile, sources) = liveTrackContext
+                        appScope.launch { logicalTrackMemory.share(profile, sources, channel, audio,
+                            lang ?: tv.own.owntv.core.player.PlaybackPrefsStore.SUBTITLES_OFF) }
+                    } },
                     onSearchSubtitles = if (!isLiveStream && !isLiveChannel && subtitleContext != null) {
                         { showSubtitleSearch = true }
                     } else null,

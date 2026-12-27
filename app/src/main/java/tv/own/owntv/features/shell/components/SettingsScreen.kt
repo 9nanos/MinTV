@@ -42,7 +42,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -210,7 +209,7 @@ fun SettingsScreen(
     var showBgRemote by remember { mutableStateOf(false) }
     var showAmbientGlow by remember { mutableStateOf(false) }
     // Background-image ingest copies a multi-megabyte file; it runs here, off the main thread.
-    val ingestScope = rememberCoroutineScope()
+    val ingestScope = tv.own.owntv.core.coroutines.rememberScreenScope("SettingsScreen")
 
     // Settings search + quick toggles. Empty query = normal grouped list; a non-blank
     // query swaps the list for flat results that carry their group context ("Playback › HDR").
@@ -2303,7 +2302,7 @@ private fun GlassEffectSettingsScreen(onBack: () -> Unit, modifier: Modifier = M
     var showBackgroundChooser by remember { mutableStateOf(false) }
     var showLocalPicker by remember { mutableStateOf(false) }
     var showRemotePicker by remember { mutableStateOf(false) }
-    val ingestScope = rememberCoroutineScope()
+    val ingestScope = tv.own.owntv.core.coroutines.rememberScreenScope("SettingsScreen")
 
     val background by settingsVm.backgroundConfig.collectAsStateWithLifecycle()
     GlassBackgroundPage(

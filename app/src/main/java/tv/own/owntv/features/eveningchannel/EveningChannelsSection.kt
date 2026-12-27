@@ -21,7 +21,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,8 +67,9 @@ internal fun EveningChannelsSection(
     val db: OwnTVDatabase = koinInject()
     val customize: CustomizationStore = koinInject()
     val movieVm: MovieViewModel = org.koin.androidx.compose.koinViewModel()
-    val store = remember(db, customize) { EveningChannelStore(db, customize) }
-    val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val store = remember(db, customize, context) { EveningChannelStore(db, customize, context) }
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("EveningChannelsSection")
     var channels by remember(profile, sources) { mutableStateOf<List<EveningChannel>?>(null) }
     var failed by remember(profile, sources) { mutableStateOf(false) }
     var attempt by remember(profile, sources) { mutableIntStateOf(0) }
@@ -155,8 +155,16 @@ internal fun rememberEveningClock(channels: List<EveningChannel>?): State<Long> 
 /** A channel tile's text: its name, "Now: title · N min left" and "Next: title". */
 @Composable
 internal fun ColumnScope.EveningNowLines(kind: EveningChannelKind, on: EveningNow, focused: Boolean, decade: Int = 0) {
-    Text(eveningChannelName(kind, decade), style = stageText(TvType.Meta, 700), color = stageAccent.accent,
-        maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(eveningChannelName(kind, decade), style = stageText(TvType.Meta, 700), color = stageAccent.accent,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Part 9: why "Ikväll för dig" chose the film that is on, on the same line so the tile keeps its height.
+        on.current.film.reason?.let { reason ->
+            Spacer(Modifier.width(8.mpx))
+            Text(stringResource(R.string.mintv_evening_because, reason), style = stageText(TvType.Meta, 500),
+                color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        }
+    }
     Spacer(Modifier.height(6.mpx))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.mintv_evening_now, on.current.film.title), style = stageText(TvType.Title, 700),

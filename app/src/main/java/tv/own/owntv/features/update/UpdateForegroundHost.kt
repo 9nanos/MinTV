@@ -18,7 +18,7 @@ internal fun UpdateForegroundHost(homeUsable: Boolean, allowPrompt: Boolean) {
     val settings: SettingsRepository = koinInject()
     val automatic by settings.updateCheckOnStart.collectAsStateWithLifecycle(initialValue = false)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("UpdateForegroundHost")
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) { manager.setForeground(true); scope.launch { manager.resume() } }

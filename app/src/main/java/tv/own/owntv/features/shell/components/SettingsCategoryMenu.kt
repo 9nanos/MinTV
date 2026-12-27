@@ -37,7 +37,7 @@ import tv.own.owntv.ui.theme.mpx
 internal fun SettingsCategoryMenu(selected: Int, choose: (Int) -> Unit, enter: () -> Unit, target: FocusRequester) {
     val list = rememberLazyListState()
     var focused by remember { mutableIntStateOf(selected) }
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("SettingsCategoryMenu")
     fun activate(index: Int) {
         choose(index)
         scope.launch { repeat(2) { withFrameNanos { } }; enter() }

@@ -8,7 +8,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -41,7 +40,7 @@ internal fun ProtectedProfilePinDialog(
     var pin by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
     var waitSeconds by remember { mutableIntStateOf(0) }
-    val scope = rememberCoroutineScope()
+    val scope = tv.own.owntv.core.coroutines.rememberScreenScope("ProtectedProfilePin")
     val fieldFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(60); runCatching { fieldFocus.requestFocus() } }
     LaunchedEffect(waitSeconds > 0) {

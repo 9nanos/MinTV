@@ -42,7 +42,7 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
                 }
                 if (favorite) {
                     val favoriteLabel = stringResource(R.string.mintv_favorites_title)
-                    tv.own.owntv.ui.components.OwnTVIcon(tv.own.owntv.ui.components.OwnTVIcon.STAR,
+                    tv.own.owntv.ui.components.OwnTVIconRaster(tv.own.owntv.ui.components.OwnTVIcon.STAR,
                         MinTvTeal, Modifier.align(Alignment.TopStart).padding(2.mpx).size(18.mpx).semantics { contentDescription = favoriteLabel }, filled = true)
                 }
             }

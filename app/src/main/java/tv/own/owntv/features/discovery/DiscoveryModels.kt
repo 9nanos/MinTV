@@ -60,7 +60,9 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
     private val now: Long = System.currentTimeMillis(), private val seen: Set<Long> = emptySet(),
     private val since: Long? = null, lens: CopyLens = CopyLens.NONE, private val arrivals: Map<Long, Int> = emptyMap()) {
     private val newSince = mutableListOf<DiscoveryCard>()
-    private val newOrder = compareByDescending<DiscoveryCard> { it.addedAt?.let(VisitWindow::millis) ?: 0L }
+    // C12 Veckan i din katalog: new episodes of a series you follow lead, then the newest arrivals.
+    private val newOrder = compareByDescending<DiscoveryCard> { it.badge is PosterBadge.NewEpisodes }
+        .thenByDescending { it.addedAt?.let(VisitWindow::millis) ?: 0L }
     private val ranked = mutableMapOf<Int, Pair<TrendingCandidate, DiscoveryCard>>()
     private val owned = HashSet<Int>()
     private val wishCandidates = wishes.mapIndexed { index, wish -> wish.asCandidate(index + 1) }
@@ -123,6 +125,9 @@ internal class DiscoveryAccumulator(private val candidates: List<TrendingCandida
         if (card.addedAt != null && card.addedAt > 0) keep(recent, card, recentOrder)
         if (since != null && card.addedAt != null && card.addedAt > 0 && VisitWindow.millis(card.addedAt) > since &&
             VisitWindow.millis(card.addedAt) <= now + 24 * 60 * 60_000L && !card.completed) keep(newSince, card, newOrder)
+        // C12: a followed series that gained episodes this week is new to you even if you opened MinTV since.
+        else if (card.badge is PosterBadge.NewEpisodes && card.addedAt != null && card.addedAt > 0 &&
+            VisitWindow.millis(card.addedAt).let { it <= now + 24 * 60 * 60_000L && now - it <= PosterBadges.NEW_FOR_MS }) keep(newSince, card, newOrder)
         if (card.rating != null && card.rating in 7.0..10.0) keep(rated, card, ratingOrder)
         if (DiscoverySelection.recommend(card, seedGenres) > 0) keep(recommended, card, recommendationOrder)
         for (genre in card.genres.sorted().take(6)) {
