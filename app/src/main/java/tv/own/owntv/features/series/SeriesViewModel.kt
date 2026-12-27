@@ -17,6 +17,7 @@ import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.PagingSource
 import androidx.paging.cachedIn
+import tv.own.owntv.features.catalog.readCatalog
 import androidx.paging.filter
 import androidx.paging.map
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -126,6 +127,7 @@ class SeriesViewModel(
     private val subtitleController: tv.own.owntv.core.subtitles.SubtitleController,
     private val metadataProvider: tv.own.owntv.core.metadata.MetadataProvider,
     private val seasonWatchStore: SeasonWatchStore,
+    private val db: tv.own.owntv.core.database.OwnTVDatabase,
 ) : ViewModel() {
     /** Logs a failure left uncaught in a launch instead of taking the app down (B17). */
     private val scope = viewModelScope.loggingFailures("SeriesViewModel")
@@ -596,7 +598,7 @@ class SeriesViewModel(
             }.flow.map { paging ->
                 val cust = cs.cust
                 val movedFrom = cust.movedFromOrigin
-                if (cust.hiddenItems.isEmpty() && cust.itemNames.isEmpty() && cs.hiddenCats.isEmpty() && movedFrom.isEmpty() && cust.sealedCategories.isEmpty()) paging
+                val visible = if (cust.hiddenItems.isEmpty() && cust.itemNames.isEmpty() && cs.hiddenCats.isEmpty() && movedFrom.isEmpty() && cust.sealedCategories.isEmpty()) paging
                 else paging.filter { s ->
                     CustomizeKeys.series(s) !in cust.hiddenItems && !cust.seals(args.key) && !cust.sealsItemIn(s.categoryId) &&
                         (s.categoryId == null || s.categoryId !in cs.hiddenCats) &&
@@ -608,6 +610,11 @@ class SeriesViewModel(
                     // Bulk-renamed titles (Customize items screen) show here like Live TV does.
                     cust.itemNames[CustomizeKeys.series(s)]?.let { s.copy(name = it) } ?: s
                 }
+                // C14 rutnätet, Serier: in All series each series shows once, the first visible copy ("SE| Titel",
+                // "EN| Titel"), by title signature and year like the films. After the hidden filter, so hiding one
+                // copy never hides the series. Without a year nothing is folded.
+                if (args.key != LiveKey.All) visible
+                else tv.own.owntv.features.movies.GridCopies().let { copies -> visible.filter { s -> copies.keep(s.id, s.titleSignature, s.parsedYear ?: s.year) } }
             }
         }
         .cachedIn(scope)
@@ -1532,8 +1539,20 @@ class SeriesViewModel(
         }
     }
 
-    private fun countFlow(key: LiveKey, c: Ctx, hiddenCats: Set<Long>, sealedCats: Set<Long>): Flow<Int> =
-        seriesCountFlow(key, c.profileId, c.sourceIds, hiddenCats, seriesDao, customCategoryDao, sealedCats)
+    private fun countFlow(key: LiveKey, c: Ctx, hiddenCats: Set<Long>, sealedCats: Set<Long>): Flow<Int> {
+        if (key != LiveKey.All) return seriesCountFlow(key, c.profileId, c.sourceIds, hiddenCats, seriesDao, customCategoryDao, sealedCats)
+        val unseen = hiddenCats + sealedCats
+        val total = seriesCountFlow(key, c.profileId, c.sourceIds, unseen, seriesDao, customCategoryDao, sealedCats)
+        // All series counts each series once, like the grid shows it (see MovieViewModel.countFlow).
+        return total.mapLatest { n -> (n - gridCopies(c.sourceIds, unseen)).coerceAtLeast(0) }
+    }
+
+    private suspend fun gridCopies(sourceIds: List<Long>, unseen: Set<Long>): Int = try {
+        val (sql, args) = tv.own.owntv.features.movies.GridCopies.countQuery(sourceIds, unseen, tv.own.owntv.features.movies.GridCopies.SERIES)
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            db.readCatalog(sql, args) { cursor -> if (cursor.moveToNext()) cursor.getInt(0) else 0 }
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { 0 }
 
     // "Remember last category — Series" (Settings → Browsing & lists, on by default), each profile its own.
     // Only a category the user picks is saved; the restore runs at start and again after each profile or

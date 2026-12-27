@@ -1582,8 +1582,10 @@
 1	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	:
 2	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	?
 1	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	AND (categoryId IS NULL OR categoryId NOT IN (${unseen.joinToString(",") { "?" }}))
-1	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	SELECT COUNT(*) - COUNT(DISTINCT titleSignature || ? || COALESCE(parsedYear, year)) FROM movies
+1	technical	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	SELECT COUNT(*) - COUNT(DISTINCT titleSignature || ? || COALESCE(parsedYear, year)) FROM
 1	sql	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	WHERE sourceId IN (${ids.joinToString(",") { "?" }}) AND titleSignature != ? AND COALESCE(parsedYear, year) IS NOT NULL
+1	technical	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	movies
+1	technical	app/src/main/java/tv/own/owntv/features/movies/GridCopies.kt	series
 5	empty	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	${StorageAccess.sanitize(movie.name)}.${movie.containerExt ?: StorageAccess.extOf(movie.streamUrl)}
 1	technical	app/src/main/java/tv/own/owntv/features/movies/MovieViewModel.kt	MOVIE

@@ -57,4 +57,12 @@ class GridCopiesTest {
         assertEquals(listOf<Any>(GridCopies.SIGNATURE_JOIN, 1L, GridCopies.NO_SIGNATURE, 30L, 40L), lockedArgs.toList())
         assertEquals(lockedArgs.size, locked.count { it == '?' })
     }
+
+    @Test fun theSeriesGridCountsItsOwnTable() {
+        val (sql, args) = GridCopies.countQuery(listOf(1L), setOf(30L), GridCopies.SERIES)
+        assertTrue(sql.contains("FROM series WHERE"))
+        assertEquals(args.size, sql.count { it == '?' })
+        assertTrue(GridCopies.countQuery(listOf(1L), emptySet()).first.contains("FROM movies WHERE"))
+        assertTrue(runCatching { GridCopies.countQuery(listOf(1L), emptySet(), "channels") }.isFailure)
+    }
 }
