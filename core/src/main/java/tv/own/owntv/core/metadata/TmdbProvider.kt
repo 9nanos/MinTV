@@ -303,6 +303,7 @@ class TmdbProvider(
             logoPath = parseLogoPath(o, preferredLang),
             originalLanguage = o.optString("original_language").takeIf { it.isNotBlank() && it != "null" },
             collection = parseCollectionRef(o.optJSONObject("belongs_to_collection")),
+            companies = parseCompanies(o),
         )
     }
 
@@ -560,3 +561,8 @@ internal fun parsePersonFilms(id: Int, body: String): PersonFilmography {
     take(o.optJSONArray("crew")) { it.optString("job") == "Director" }
     return PersonFilmography(id, films.sortedWith(compareByDescending<Pair<Int, CollectionPart>> { it.first }.thenBy { it.second.tmdbId }).map { it.second })
 }
+
+/** The production companies' names, as TMDB lists them (`production_companies`); blank names left out. */
+internal fun parseCompanies(o: JSONObject): List<String> = o.optJSONArray("production_companies")?.let { arr ->
+    (0 until arr.length()).mapNotNull { arr.optJSONObject(it)?.optString("name")?.trim()?.takeIf { n -> n.isNotEmpty() && n != "null" } }
+}.orEmpty()

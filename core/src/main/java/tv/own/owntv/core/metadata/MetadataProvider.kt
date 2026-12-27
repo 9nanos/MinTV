@@ -185,6 +185,8 @@ data class MovieDetails(
     val originalLanguage: String? = null,
     /** TMDB `belongs_to_collection`: the film series this film is part of ("James Bond Collection"), or null. */
     val collection: CollectionRef? = null,
+    /** TMDB `production_companies` names ("Walt Disney Pictures", "Pixar"): which studio made the film. */
+    val companies: List<String> = emptyList(),
 )
 
 /** A TMDB film collection ("James Bond Collection") as search and `belongs_to_collection` name it. */
