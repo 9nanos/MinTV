@@ -58,6 +58,7 @@ prep A >/dev/null 2>&1 && bash tools/performance/trace-scroll.sh A || true
 # Waits after the start (key press to content, first visit per process), B (installed now) then A.
 : > ab/waits.txt
 prep B >/dev/null 2>&1 && bash tools/performance/wait-ab.sh B 4 || true
+bash tools/performance/trace-guide.sh || true
 prep A >/dev/null 2>&1 && bash tools/performance/wait-ab.sh A 4 || true
 python3 - ab/waits.txt <<'PY' | tee ab/waits-summary.txt
 import collections, statistics, sys
