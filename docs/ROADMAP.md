@@ -172,10 +172,13 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   (beskrivningssökningen läser upp till 12 kanaler × 600 rader).
   Klart 2026-12-19: beskrivna matcher söks alltid, en gång per läsning för alla lag.
 
-- [ ] **C11 (P1)** Titeln äger tittandet: koppla favorit, historik och framsteg
+- [x] **C11 (P1)** Titeln äger tittandet: koppla favorit, historik och framsteg
   till TMDB-id (plus säsong/avsnitt) vid säker matchning, med leverantörens rad
   som reserv, så att inget försvinner när leverantören byter URL eller id.
-  Underlag: `docs/vision/katalogen-del2.md`. Kräver troligen Core (tabellerna).
+  Underlag: `docs/vision/katalogen-del2.md`. Del 1: Cores `TitleIdentity` och
+  `UserDataResolver.locateByWork` (core #109, app #111). Del 2 (#126) och del 3
+  (#225): en följd titel som leverantören tagit bort står kvar som "Inte hos
+  leverantören just nu" (`FavoriteShadow`, bara efter en lyckad synk).
 - [ ] **C12 (P1)** Veckan i din katalog: rad och Hem-kort med nya filmer,
   nya avsnitt i dina serier och bevakade titlar sedan senaste besöket.
   Raden NEW_SINCE finns (#114). Del 2: nya avsnitt i serier du följer leder raden, även när de kom
@@ -258,10 +261,16 @@ tar inte dessa och hoppar över punkter i spåren nedan som krockar med dem.
   Grön i home-device-regressions. #62 lägger också till
   `ProductionStartupTest#remoteOnlyJourneyKeepsFocusOnEveryMainTab` (alla sex flikar,
   bara D-pad och Tillbaka, i riktiga appen).
-- [ ] **D5 (P2)** Skärmdumpstester (t.ex. Roborazzi) för Hem, TV och Sport i
-  1080p och 720p. Förberett lokalt; Robolectric-nedladdningen stoppades av
-  Maven Centrals per-IP-gräns (HTTP 429). Lägg testerna i en egen källmängd så
-  att vanliga enhetstester inte beror på Robolectric.
+- [ ] **D5 (P2)** Skärmdumpstester för Hem, TV och Sport i 1080p och 720p.
+  Del 1: infrastruktur med Compose Preview Screenshot Testing (layoutlib, egen
+  källmängd `src/screenshotTest`, inget Robolectric); rådgivande workflow
+  `screenshots.yml`. Del 2: komponentbilder enligt designtrådens lista (StatePanel,
+  TvStatePanel, platshållarrader, StageButton/Tile/Poster, TvCard, ChannelCard,
+  DashboardAction, SwedishChannelRow, Lagsidans TeamMatchRow, MatchScorecard) i mörkt
+  tema, ljust och bärnsten för ett urval och fontskala 130 % för rader; påhittad data.
+  Se docs/testing/screenshots.md. Kvar: hela vyer efter PR 196 och Levande hyllor
+  steg 2, spelarens OSD, fokuserade lägen (kräver interaktionstest eller
+  `focusedLook`), 720p, D7d.
 - [ ] **D7d (P2)** Skärmdumpstest av Lagsidans rad i 1080p och 720p (efter D5).
 - [ ] **D8 (P1)** Fokusrevision: automatiserad D-pad-genomgång av alla flikar
   och dialoger som larmar när fokus försvinner eller fastnar.
@@ -357,7 +366,12 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
 - [ ] **E12c (P2)** Resten av texten under 18 px: Sport (ligor, kalender, tabell, match), guidens tider
   (`GuideStage`, `GuideCore`), delade Stage-komponenter (`StageComponents`, `StagePopup`, `StageControls`),
   spelarens HUD, uppdateringsdialogen, synkchipet, Live-scenen och installationsguiden. Samordna Sport och
-  guiden med designtråden; kolla fasta höjder skärm för skärm.
+  guiden med designtråden; kolla fasta höjder skärm för skärm. Del 1 (2026-12-27): uppdateringsdialogen,
+  uppdateringsrutan, synkchipet och installationsguiden (stegetiketten, valkortens text 16 → 18 med radavstånd
+  26, fjärrinställningen, "+N" och förhandsvisningens etikett) har nu minst 18 px; inga fasta höjder var för
+  små. Del 2: Live-scenen (kanalnummer, enkelströmsrutan, tid kvar, tipsraden, kategoriräknare) och
+  inspelningsdialogen till 18 px; spelarens HUD hade redan inget under 18. Kvar: Sport, guidens tider och
+  delade Stage-komponenter (samordnas med designtråden, syns på Hem).
 - [x] **E8b (P2)** Instrumenterade Tillbaka-tester: Guide → program → Tillbaka landar på samma cell,
   Sport → match → Tillbaka på samma kort (efter D4, som visar hur skalet testas i CI).
   Del 1 (Guide): `ProductionStartupTest#guideProgrammeBackLandsOnTheSameCell` i riktiga appen med
@@ -370,8 +384,6 @@ Från UI-researchen i `docs/design/ui-research-tv-appar.md` (PR #51).
   (`sport-back-1080p`, krävs). Matchkorten har taggen `sport-match-<nyckel>`, matchsidan `sport-match-page`.
   Nya testTags: `guide-row-<kanal-id>`, `guide-programme`, `guide-programme-page`. Sportnavets
   återställning efter en match försöker nu igen när `requestFocus()` svarar false (som Kalendern).
-  Kvar (Sport): ingen seedad matchdata för Sport-navet (`SportsViewModel` läser Cores sportkälla över
-  nätet); kräver en syntetisk källa eller seedad cache innan Sport → match → Tillbaka kan testas.
 
 ## Spår F – Vision 2027
 
@@ -421,13 +433,15 @@ ska fungera bra på Chromecast with Google TV (ingen ny I/O vid fokus).
   TMDB:s (leverantören vinner utom i läget TMDB först) och stillbild via
   `episodeStillUrl`; avsnittets detaljkort (`buildEpisodeDetails`) och Hems
   hjälte för serier gör samma reserv.
-- [ ] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
+- [x] **F7 (P2)** Fråga MinTV: röstsök som förstår "något kort och roligt" och
   "svensk thriller" med lokala regler över metadata, utan moln-AI. Del 1:
   `AskMinTv` tolkar genre, årtionde/år, språk, betyg ("bra"), "kort" och
   "med <namn>"; `AskReader` gör en avgränsad SQL-fråga per sektion och Sök
   visar svaren (två eller fler önskemål först). F7b: svaren på ett önskemål
   med två eller fler delar får rubriken "Fråga MinTV · n" överst i Sök. Kvar
-  som F7d: tolkningen visad som filterknappar som går att slå av.
+  som F7d: tolkningen visad som filterknappar som går att slå av. F7d klar (#236):
+  knapparna "Från 1990", "1990–1999", "Betyg 7+" och "Korta" efter typfiltren. Genrerna
+  bygger på sparad TMDB-data, som `GenreFill` (#257) fyller på i bakgrunden.
 - [x] **F7c (P2)** Fråga MinTV läser "1900-talet" och "2000-talet" som
   århundradet (1900–1999, 2000–2099); "2000-talets första decennium",
   "00-talet" och engelska "2000s" är decenniet. Testat i `AskMinTvTest`.
