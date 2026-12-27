@@ -267,7 +267,7 @@ internal class DiscoveryRepository(private val db: OwnTVDatabase, private val se
         if (undatedWanted.isNotEmpty()) undated?.verify(undatedWanted, type) { revision.value += 1 }
         // Genre rows: the newest additions without TMDB data are looked up calmly, so their genres fill in.
         genreWanted?.cards()?.takeIf { it.isNotEmpty() }?.let { genreFill?.fill(it, type) { revision.value += 1 } }
-        val rows = LivingShelf.arrange(onAirRow + personal + seriesRows + folderCollector.rows() + collector.rows() + themes.rows(), System.currentTimeMillis())
+        val rows = ShelfVariety.vary(LivingShelf.arrange(onAirRow + personal + seriesRows + folderCollector.rows() + collector.rows() + themes.rows(), System.currentTimeMillis()))
         val featured = (rows.filter { it.kind == DiscoveryKind.TOP } + rows.filter { it.kind != DiscoveryKind.FAVORITES && it.kind != DiscoveryKind.HISTORY && it.kind != DiscoveryKind.MISSING && it.kind != DiscoveryKind.ON_AIR && it.kind != DiscoveryKind.COLLECTION }).flatMap { it.cards }
             .filterNot { it.external }
             .distinctBy { it.stableKey }.take(6)
