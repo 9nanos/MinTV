@@ -20,6 +20,12 @@ internal object WaitTiming {
     /** [eventTime] is the key event's own time (uptime ms), from the window's key dispatch. */
     fun keyDown(eventTime: Long) { lastKeyAt = eventTime }
 
+    /** Diagnosis: a step inside a wait, in ms after the last key (every call). */
+    fun mark(step: String) {
+        val key = lastKeyAt
+        if (key > 0L) Log.d("OwnTVPerf", "wait-mark $step ${SystemClock.uptimeMillis() - key}ms")
+    }
+
     fun ready(screen: String) {
         val key = lastKeyAt
         if (key <= 0L || !reported.add(screen)) return

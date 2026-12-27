@@ -218,6 +218,7 @@ fun EpgScreen(
     val vm: EpgViewModel = koinViewModel()
     // Live TV's view model: its preview player (no second decoder), its category list and playlist marks.
     val liveVm: LiveViewModel = koinViewModel()
+    androidx.compose.runtime.SideEffect { if (vm.state.value.loading || vm.state.value.channels.isEmpty()) tv.own.owntv.perf.WaitTiming.mark("guide-screen-composed") }
     val state by vm.state.collectAsStateWithLifecycle()
     tv.own.owntv.perf.ReportWaitReady("guide", !state.loading)
     var liveNow by remember { mutableStateOf(System.currentTimeMillis()) }

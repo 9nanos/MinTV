@@ -1033,11 +1033,12 @@ class EpgViewModel(
      * a race between six stale ones, and the mutex closes the gap while a cancelled load unwinds.
      */
     fun load() {
+        tv.own.owntv.perf.WaitTiming.mark("guide-load-called"); 
         val previous = loadJob
         loadJob = scope.launch {
             previous?.cancelAndJoin()
             try {
-                loadMutex.withLock { runLoad() }
+                tv.own.owntv.perf.WaitTiming.mark("guide-load-started"); loadMutex.withLock { runLoad() }
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
@@ -1074,6 +1075,7 @@ class EpgViewModel(
             return
         }
 
+        tv.own.owntv.perf.WaitTiming.mark("guide-sources-read"); 
         val now = System.currentTimeMillis()
         // Catch-up channels with no stated depth have the day page's and Live TV's default archive (D13).
         val maxCatchup = channelDao.maxCatchupDays(playlistIds)
@@ -1086,6 +1088,7 @@ class EpgViewModel(
         val q = _query.value.trim()
         val rawChannels = if (settings.guideShowEmpty.first()) channelDao.channelsForGuide(playlistIds, nameKeyOf(q), MAX_CHANNELS)
             else channelDao.channelsWithGuide(ids, nameKeyOf(q), MAX_CHANNELS)
+        tv.own.owntv.perf.WaitTiming.mark("guide-channels-read"); 
         val favoriteIds = favoriteDao.observeFavoriteIds(pid, MediaType.LIVE).first().toSet()
         val sortGuideMode = settings.sortGuide.first()
         // Hidden categories keep their channels out of the guide too (parity with Live TV), and a
@@ -1156,7 +1159,9 @@ class EpgViewModel(
                 }
             }
         }
+        tv.own.owntv.perf.WaitTiming.mark("guide-channels-built"); 
         val stored = epgDao.countForSources(ids)
+        tv.own.owntv.perf.WaitTiming.mark("guide-stored-counted"); 
 
 
         // Per-row programmes are loaded in ONE batched query and grouped into rowCache here, instead of
@@ -1200,6 +1205,7 @@ class EpgViewModel(
             channels.isEmpty() -> EpgMessage.MismatchedIds
             else -> null
         }
+        tv.own.owntv.perf.WaitTiming.mark("guide-state-set"); 
         _state.value = EpgUiState(
             channels = channels, windowStart = windowStart, windowEnd = windowEnd, now = now,
             loading = false, message = message, hasEpgSources = hasEpg,

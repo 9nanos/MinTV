@@ -336,6 +336,7 @@
 1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	guide
 1	protocol	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	guide-programme
 1	protocol	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	guide-row-${channel.id}
+1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	guide-screen-composed
 2	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	·
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	▲ ▼
 1	technical	app/src/main/java/tv/own/owntv/features/epg/EpgScreen.kt	◀
@@ -348,6 +349,13 @@
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	cache-reused
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	first-load
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide load failed
+1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-channels-built
+1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-channels-read
+1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-load-called
+1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-load-started
+1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-sources-read
+1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-state-set
+1	performance	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide-stored-counted
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide_load channels=${channels.size} rawChannels=${rawChannels.size}
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	lookbackH=${lookbackMs / 3_600_000}
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	rebuilt=$windowChanged reason=$rebuildReason cachedRows=${cachedRowCount()}
@@ -3103,8 +3111,9 @@
 1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	process-requested
 1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	process-start
 1	performance	app/src/main/java/tv/own/owntv/perf/PreOnCreateTimeline.kt	providers-start
-1	performance	app/src/main/java/tv/own/owntv/perf/WaitTiming.kt	OwnTVPerf
+2	performance	app/src/main/java/tv/own/owntv/perf/WaitTiming.kt	OwnTVPerf
 1	performance	app/src/main/java/tv/own/owntv/perf/WaitTiming.kt	wait-$screen ${SystemClock.uptimeMillis() - key}ms
+1	performance	app/src/main/java/tv/own/owntv/perf/WaitTiming.kt	wait-mark $step ${SystemClock.uptimeMillis() - key}ms
 2	empty	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	eq
 1	technical	app/src/main/java/tv/own/owntv/player/AudioNowPlayingBar.kt	eqBar$i

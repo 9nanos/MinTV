@@ -18,6 +18,7 @@ read_wait() { # <screen>
   local ms
   ms=$(adb logcat -d -s OwnTVPerf:D | grep -oE "wait-$1 [0-9]+ms" | head -1 | grep -oE '[0-9]+')
   echo "$label $1 ${ms:--}" | tee -a ab/waits.txt
+  adb logcat -d -s OwnTVPerf:D | grep -oE "wait-mark [a-z-]+ [0-9]+ms" | sed "s/^/$label $1 /" | tee -a ab/wait-marks.txt
 }
 for _ in $(seq 1 "$repeats"); do
   # Header: Home, TV, Sport, Movies, Series, Profile, EPG refresh, Guide, Search. Focus never opens a tab.
