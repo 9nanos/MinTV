@@ -10,6 +10,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.focus.focusRequester
+import tv.own.owntv.ui.theme.mpx
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,6 +85,23 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
     var resumes by remember(profile, type, access, visibility) { mutableStateOf<List<SmartResume>>(emptyList()) }
     val scope = tv.own.owntv.core.coroutines.rememberScreenScope("NativeVodHost")
     var variants by remember(profile, type) { mutableStateOf<DiscoveryCard?>(null) }
+    // F13: rows the viewer hid (per profile, films and series apart), and the row a held OK asks about.
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    val hiddenStore = remember { tv.own.owntv.features.discovery.HiddenRowsStore(appContext) }
+    var hiddenKeys by remember(profile, type) { mutableStateOf<List<String>>(emptyList()) }
+    var hideAsk by remember(profile, type) { mutableStateOf<DiscoveryRow?>(null) }
+    LaunchedEffect(profile, type) {
+        val owner = profile ?: return@LaunchedEffect
+        hiddenKeys = try { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { hiddenStore.read(owner, type == MetadataType.MOVIE) } }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { emptyList() }
+    }
+    fun saveHidden(keys: List<String>) {
+        hiddenKeys = keys
+        val owner = profile ?: return
+        val movies = type == MetadataType.MOVIE
+        scope.launchCatching(HIDDEN_ROWS_TAG) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { hiddenStore.write(owner, movies, keys) } }
+    }
     val requestedMovie by movieVm.detailsRequest.collectAsStateWithLifecycle()
     val openedSeries by seriesVm.openedSeries.collectAsStateWithLifecycle()
     LaunchedEffect(requestedMovie, openedSeries?.id, type) {
@@ -154,9 +173,14 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
     }
     BackHandler(mode != NativeVodMode.LANDING) { landing() }
     Box(modifier.fillMaxSize().onFocusChanged { if (it.hasFocus) onChildFocused() }) {
+        val tidied = remember(shelf.rows, resumes) { PersonalRows.tidy(shelf.rows, resumes.mapTo(HashSet()) { it.seriesId ?: it.itemId }) }
+        val hiddenSet = remember(hiddenKeys) { hiddenKeys.toHashSet() }
+        val shown = remember(tidied, hiddenSet) { tv.own.owntv.features.discovery.HiddenRows.visible(tidied, hiddenSet) }
         NativeVodLanding(NativeVodSnapshot(profile, type,
-            remember(shelf.rows, resumes) { PersonalRows.tidy(shelf.rows, resumes.mapTo(HashSet()) { it.seriesId ?: it.itemId }) }, resumes, loading = foreground && shelf.rankedAt == null && shelf.rows.isEmpty() && !shelf.failed),
-            first, { landingEntry = it }, onHeader, onSearch, ::showAll, ::title, ::resume, onResumeDetails = ::resumeDetails)
+            shown, resumes, loading = foreground && shelf.rankedAt == null && shelf.rows.isEmpty() && !shelf.failed),
+            first, { landingEntry = it }, onHeader, onSearch, ::showAll, ::title, ::resume, onResumeDetails = ::resumeDetails,
+            onHoldRow = { hideAsk = it }, hiddenRows = tv.own.owntv.features.discovery.HiddenRows.hiddenCount(tidied, hiddenSet),
+            onShowHidden = { saveHidden(emptyList()); restore = true })
         if (mode != NativeVodMode.LANDING) Box(Modifier.fillMaxSize().background(MinTvNavy)) {
             val locked = libraryKey.takeIf { mode == NativeVodMode.LIBRARY }
             if (type == MetadataType.MOVIE) MoviesScreen({ onFullscreen(MainSection.MOVIES) }, onChildFocused, lockedKey = locked,
@@ -165,6 +189,11 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
             else SeriesScreen({ onFullscreen(MainSection.SERIES) }, onChildFocused, lockedKey = locked,
                 onEntryHook = { childEntry = it }, onSeriesClosed = { if (mode == NativeVodMode.SERIES_DETAILS) landing() },
                 onGoToChannel = onGoToChannel)
+        }
+        hideAsk?.let { row ->
+            HideRowPopup(tv.own.owntv.features.discovery.discoveryRowTitle(row, type),
+                onHide = { saveHidden(tv.own.owntv.features.discovery.HiddenRows.hide(hiddenKeys, row.key)); hideAsk = null; restore = true },
+                onDismiss = { hideAsk = null; restore = true })
         }
         variants?.let { card -> ProviderVariantPicker(card,
             onSelect = { variants = null; title(it.copy(variants = emptyList())) },
@@ -175,3 +204,18 @@ internal fun NativeVodHost(profile: Long?, section: MainSection, active: Boolean
 
 /** Log tag for the series read behind "hold OK on a continue card". */
 private const val RESUME_DETAILS_TAG = "NativeVodResumeDetails"
+private const val HIDDEN_ROWS_TAG = "NativeVodHiddenRows"
+
+/** F13: hold OK on a poster: hide its row. Back closes without hiding. */
+@androidx.compose.runtime.Composable
+private fun HideRowPopup(rowTitle: String, onHide: () -> Unit, onDismiss: () -> Unit) {
+    val focus = remember { FocusRequester() }
+    tv.own.owntv.ui.stage.StagePopup(onDismiss = onDismiss, title = rowTitle, width = 720.mpx) {
+        tv.own.owntv.ui.stage.StagePopupOption(
+            androidx.compose.ui.res.stringResource(tv.own.owntv.R.string.mintv_row_hide), onHide,
+            Modifier.focusRequester(focus),
+            subtitle = androidx.compose.ui.res.stringResource(tv.own.owntv.R.string.mintv_row_hide_hint),
+        )
+    }
+    LaunchedEffect(Unit) { repeat(3) { withFrameNanos { }; if (runCatching { focus.requestFocus() }.isSuccess) return@LaunchedEffect } }
+}

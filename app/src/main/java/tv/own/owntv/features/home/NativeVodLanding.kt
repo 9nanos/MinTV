@@ -41,6 +41,7 @@ internal fun vodRowId(row: DiscoveryRow) = "vod-row-${row.key}"
 internal fun vodCardKey(row: DiscoveryRow, card: DiscoveryCard) = "vod-${row.key}-${card.stableKey}"
 internal fun vodAllKey(row: DiscoveryRow) = "vod-${row.key}-all"
 internal const val VOD_SEARCH_KEY = "vod-search"
+internal const val VOD_HIDDEN_KEY = "vod-hidden-rows"
 
 /**
  * The scene before any poster has focus. With "My series" on the page focus starts on its first card,
@@ -92,7 +93,11 @@ internal fun SmartResume.sceneCard(type: MetadataType) = DiscoveryCard(id = seri
 @Composable
 internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, onEntry: ((() -> Boolean)?) -> Unit,
     onHeader: () -> Unit, onSearch: () -> Unit, onShowAll: (DiscoveryRow) -> Unit, onTitle: (DiscoveryCard) -> Unit,
-    onResume: (SmartResume) -> Unit, modifier: Modifier = Modifier, onResumeDetails: (SmartResume) -> Unit = {}) {
+    onResume: (SmartResume) -> Unit, modifier: Modifier = Modifier, onResumeDetails: (SmartResume) -> Unit = {},
+    /** F13: hold OK on a poster to hide its row; null where rows cannot be hidden. */
+    onHoldRow: ((DiscoveryRow) -> Unit)? = null,
+    /** F13: how many rows are hidden, and the button at the end of the page that brings them back. */
+    hiddenRows: Int = 0, onShowHidden: () -> Unit = {}) {
     val movie = data.type == MetadataType.MOVIE
     val resumes = data.resumes.take(6)
     val page = androidx.compose.runtime.remember(data.rows, resumes) { vodPage(data.rows, resumes) }
@@ -111,6 +116,7 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
             val lead = if (row === mine) resumes.map { "vod-resume-${it.key}" } else emptyList()
             add(NativeRow(vodRowId(row), lead + row.cards.map { vodCardKey(row, it) } + listOfNotNull(vodAllKey(row).takeIf { row.opensAll() })))
         }
+        if (hiddenRows > 0) add(NativeRow(VOD_HIDDEN_KEY, listOf(VOD_HIDDEN_KEY), horizontalRail = false))
     }
     val nav = rememberNativeRowsNavigation(rows, data.profile, first, onEntry, onHeader)
     // The scene follows the poster that has focus; before any has, it shows the first shelf's first title.
@@ -156,6 +162,7 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                             val key = vodCardKey(row, card)
                             StagePoster(title = tv.own.owntv.features.metadata.VodTitles.display(card.name), rating = card.rating?.takeIf { it > 0 }?.let(::vodRating),
                                 line = when { card.lost -> stringResource(R.string.mintv_wish_lost); card.wished && !card.external -> stringResource(R.string.mintv_wish_arrived); card.external && row.kind == DiscoveryKind.COLLECTION -> stringResource(R.string.mintv_details_series_missing); card.arrivedSeason != null -> stringResource(R.string.mintv_season_arrived, card.arrivedSeason); card.airing != null && (row.kind == DiscoveryKind.ON_AIR || row.kind == DiscoveryKind.MINE) -> airingLine(card.airing); else -> card.year?.toString() }, width = 150.mpx, height = 225.mpx, onClick = { onTitle(card) },
+                                onLongClick = onHoldRow?.takeIf { tv.own.owntv.features.discovery.HiddenRows.canHide(row) }?.let { hold -> { hold(row) } },
                                 modifier = nav.item(key).testTag(key).onFocusChanged { if (it.isFocused) sceneCard = card to row }) {
                                 // A film of the series the provider lacks: the poster is dimmed (not its text), seen from across the room.
                                 androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().then(if (card.external && row.kind == DiscoveryKind.COLLECTION)
@@ -174,6 +181,9 @@ internal fun NativeVodLanding(data: NativeVodSnapshot, first: FocusRequester, on
                         }
                     }
                 }
+            }
+            if (hiddenRows > 0) item(key = VOD_HIDDEN_KEY) {
+                HomeButton(stringResource(R.string.mintv_rows_show_hidden, hiddenRows), onShowHidden, nav.item(VOD_HIDDEN_KEY).testTag(VOD_HIDDEN_KEY))
             }
         }
         }

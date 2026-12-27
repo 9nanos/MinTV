@@ -61,4 +61,7 @@
         <item quantity="one">%1$d version</item>
         <item quantity="other">%1$d versions</item>
     </plurals>
+  <string name="mintv_row_hide">Hide this row</string>
+  <string name="mintv_row_hide_hint">It comes back with Show hidden rows at the end of the page.</string>
+  <string name="mintv_rows_show_hidden">Show hidden rows (%1$d)</string>
 </resources>
