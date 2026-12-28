@@ -64,7 +64,23 @@ internal class MinTvSportRows(
      * Live 1 both carrying Nybro – Visby) is one card, and channels showing the owner's own sports (SHL,
      * junior worlds, golf, darts, skiing) come first, before HockeyAllsvenskan and NHL.
      */
-    private fun nowOn(ch: ChannelEntity) = guide.rows[ch.homeEpgKey()]?.at(guide.at)?.now
+    private fun nowOn(ch: ChannelEntity) = guide.rows[ch.homeEpgKey()]?.at(guide.at)?.now ?: teamNow(ch)
+
+    /**
+     * A followed team's game on [ch] now, as the card's programme: the team search also reads descriptions
+     * and other guide matches, so it can know the game while the card's own guide row has nothing.
+     */
+    private fun teamNow(ch: ChannelEntity): tv.own.owntv.features.live.SwedishProgramme? =
+        games.firstOrNull { b -> !b.replay && b.live(guide.at) && b.channels.any { it.id == ch.id } }
+            ?.let { tv.own.owntv.features.live.SwedishProgramme(0L, it.title, it.startMs, it.stopMs) }
+
+    /** The card's guide: its own row, with the team's game on now when that row has no programme. */
+    private fun cardInfo(ch: ChannelEntity): tv.own.owntv.features.live.SwedishRowInfo {
+        val own = guide.rows[ch.homeEpgKey()]?.let { it.copy(logo = it.logo ?: ch.displayLogoUrl) }
+            ?: tv.own.owntv.features.live.SwedishRowInfo(ch.displayLogoUrl, null, null)
+        val team = teamNow(ch)
+        return if (team != null && own.at(guide.at).now == null) own.copy(now = team) else own
+    }
     private fun title(ch: ChannelEntity) = nowOn(ch)?.title?.trim()
 
     private val visible: List<ChannelEntity> by lazy {
@@ -134,11 +150,10 @@ internal class MinTvSportRows(
                     .focusRestorer().focusGroup(), contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
                     itemsIndexed(cards, key = { _, c -> c.id }) { i, channel ->
-                        val info = guide.rows[channel.homeEpgKey()]
                         MoveFocusHere(LIVE + channel.id)
                         // Redesign: the TV tab's channel card (two-line title, "no guide" said honestly), five to a row.
                         tv.own.owntv.features.live.SwedishChannelCard(channel.name, tv.own.owntv.features.live.ChannelQuality.UNKNOWN,
-                            info?.let { it.copy(logo = it.logo ?: channel.displayLogoUrl) } ?: tv.own.owntv.features.live.SwedishRowInfo(channel.displayLogoUrl, null, null), guide.at,
+                            cardInfo(channel), guide.at,
                             { played = LIVE + channel.id; note("play $played"); onPlay(channel, channels) },
                             Modifier.card(LIVE + channel.id, entry).then(if (LIVE + channel.id == liveKey) Modifier.focusRequester(restore) else Modifier)
                                 .width(SPORT_CARD_WIDTH.mpx).testTag("sport-live-${channel.id}"))

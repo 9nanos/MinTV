@@ -203,7 +203,8 @@ class MinTvSportRowsTest {
             game(1, now + 7_200_000, channel(401, "TV4 Hockey"), channel(402, "C More Hockey")),
             game(2, now + 10_800_000, channel(401, "TV4 Hockey"), replay = true))
         mount(); assertTrue(enter())
-        compose.onNodeWithTag("sport-live-401").assertIsFocused()
+        // The card has no guide row of its own here: it shows the team's game it carries.
+        compose.onNodeWithTag("sport-live-401").assertIsFocused().assert(hasText("Färjestad", substring = true))
         press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-live-410").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_LEFT); press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(listOf(401L), played)
         // The game on now is the live card, not again below it: the first game card is the next game.
