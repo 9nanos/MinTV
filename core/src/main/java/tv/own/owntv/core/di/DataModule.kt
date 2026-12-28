@@ -340,6 +340,7 @@ val dataModule = module {
             bulkInsertHelper = get(),
             sourceDao = get(),
             stalkerEpg = get(),
+            extraGuideIds = getOrNull<tv.own.owntv.core.repository.GuideExtraIds>() ?: tv.own.owntv.core.repository.GuideExtraIds.NONE,
         )
     }
     single { tv.own.owntv.core.epg.ArchiveGuideFiller(get()) }
