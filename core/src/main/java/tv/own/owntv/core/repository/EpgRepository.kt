@@ -54,6 +54,8 @@ class EpgRepository(
     private val bulkInsertHelper: BulkInsertHelper,
     private val sourceDao: tv.own.owntv.core.database.dao.SourceDao,
     private val stalkerEpg: tv.own.owntv.core.stalker.StalkerEpgLoader,
+    /** Guide ids kept although no channel reads them (see [GuideExtraIds]); none unless the app gives some. */
+    private val extraGuideIds: GuideExtraIds = GuideExtraIds.NONE,
 ) {
 
     /** Where a source's downloaded XMLTV is cached, so a later smart-match can top up programmes from it
@@ -331,7 +333,12 @@ class EpgRepository(
         // feeds carry far more channels than the user owns, so this is the single biggest sync speedup —
         // ~10–20× fewer rows. We still store ALL <channel> entries (cheap, needed as smart-match candidates).
         // Null = couldn't determine any ids → don't filter (never reduce the guide to empty).
-        val needed = neededEpgIds()
+        val ownNeeded = neededEpgIds()
+        // The app's extra ids join the filter only when there is one: an unfiltered sync keeps them anyway,
+        // and they must never turn "no ids known" into "only these".
+        val extras = if (ownNeeded == null) emptySet() else extraGuideIds.ids().mapTo(HashSet()) { it.trim().lowercase() }
+        val needed = if (extras.isEmpty()) ownNeeded else ownNeeded.orEmpty() + extras
+        var ownProcessed = 0
         Log.d("EpgRepository", "EPG channel filter sourceId=$storeId ids=${needed?.size ?: 0} active=${needed != null}")
         val chunkSize = if (freshSource) BulkInsertHelper.CHUNK_FRESH else BulkInsertHelper.CHUNK
         val channels = LinkedHashMap<String, EpgChannelEntity>()
@@ -443,6 +450,7 @@ class EpgRepository(
                                         }
                                     }
                                     processedCount++
+                                    if (ownNeeded == null || key in ownNeeded) ownProcessed++
                                     if (buffer.size >= chunkSize) {
                                         val batchSize = buffer.size
                                         storeProgrammes(buffer.toList())
@@ -476,10 +484,10 @@ class EpgRepository(
                 }
                 parseCompleted = true
             }
-            if (parseCompleted && channels.isNotEmpty() && processedCount == 0) {
+            if (parseCompleted && channels.isNotEmpty() && ownProcessed == 0) {
                 // Filtered to the playlists' channels and none of the feed's is one of them: the guide
-                // has programmes, just for channels no playlist links to yet.
-                if (needed != null && channels.keys.none { it in needed }) throw GuideMatchesNoChannelException()
+                // has programmes, just for channels no playlist links to yet. The app's extra ids do not count.
+                if (ownNeeded != null && channels.keys.none { it in ownNeeded }) throw GuideMatchesNoChannelException()
                 throw NoProgrammesInWindowException()
             }
         } catch (c: CancellationException) {
