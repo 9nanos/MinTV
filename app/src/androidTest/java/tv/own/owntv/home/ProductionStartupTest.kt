@@ -1852,9 +1852,9 @@ class ProductionStartupTest {
     }
 
     /**
-     * Lagsidan by remote (release checklist, "D-pad"): a Färjestad game on air now is a card in Sport › Mina lag
-     * på TV, reached with ▼ from the tab. OK plays its channel and Back from the player lands on the same card;
-     * ▲ goes to the sports channel row and ▼ back to the game. Runs last: it adds a sports channel, a game and
+     * Lagsidan by remote (release checklist, "D-pad"): a Färjestad game on air now puts its channel first in
+     * Sport › Live nu, reached with ▼ from the tab. OK plays its channel and Back from the player lands on the same card;
+     * ▲ goes to the sport chips and ▼ back to the game. Runs last: it adds a sports channel, a game and
      * Färjestad to the followed teams.
      */
     @Test fun remoteOnlyTeamGamePlaysAndReturnsToItsCard(): Unit = runBlocking {
@@ -1897,23 +1897,31 @@ class ProductionStartupTest {
                 if (strict && focused().size != 1) fail("Fokus tappades")
             }
             fun exists(tag: String) = compose.onAllNodesWithTag(tag).fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
-            val game = "sport-teamtv-0"
+            // A followed team's game on air now puts its channel first in Live nu (2026-12-28: no separate
+            // "Mina lag på TV" row): the card is TV4 Hockey's, showing Färjestad's game.
+            val game = "sport-live-101901"
 
-            // 1. Sport, ▼ in, ▼ until the game card has focus.
+            // 1. Sport, ▼ in, ◀ until the game's channel card (first in the row) has focus.
             repeat(2) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
             if (focusedTag() != "top-SPORT") fail("Toppraden nådde inte Sport")
             press(KeyEvent.KEYCODE_DPAD_DOWN)
-            runCatching { compose.waitUntil(15_000) { exists(game) } }.onFailure { fail("Färjestads match i guiden blev inget kort i Mina lag på TV") }
-            // The rows read the guide after the page opens: if ▼ came first, focus took the chips below them.
+            runCatching { compose.waitUntil(15_000) { exists(game) } }.onFailure { fail("Färjestads kanal blev inget kort i Live nu") }
+            // The rows read the guide after the page opens: if ▼ came first, focus took the chips above them.
             // Back to the tab and ▼ again enters at the top rows, as for a viewer who waits a moment.
-            if (focusedTag() != game && !focusedTag().startsWith("sport-live-")) {
+            if (!focusedTag().startsWith("sport-live-")) {
                 press(KeyEvent.KEYCODE_BACK)
                 if (focusedTag() != "top-SPORT") fail("Tillbaka från Sport-sidan når inte Sport-fliken")
                 press(KeyEvent.KEYCODE_DPAD_DOWN)
             }
-            repeat(3) { if (focusedTag() != game) press(KeyEvent.KEYCODE_DPAD_DOWN) }
-            if (focusedTag() != game) fail("Matchkortet nås inte med ▼ från Sport")
-            if ("Färjestad" !in focusedText()) fail("Matchkortet visar inte Färjestad")
+            // The team's game is read from the guide a moment after the channels: then its card moves first.
+            val until = android.os.SystemClock.uptimeMillis() + 15_000
+            while (focusedTag() != game && android.os.SystemClock.uptimeMillis() < until) {
+                if (focusedTag().startsWith("sport-live-")) press(KeyEvent.KEYCODE_DPAD_LEFT) else press(KeyEvent.KEYCODE_DPAD_DOWN)
+                Thread.sleep(200)
+            }
+            if (focusedTag() != game) fail("Färjestads kanal ligger inte först i Live nu")
+            if (compose.onAllNodes(hasTestTag(game) and hasText("Färjestad", substring = true)).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty())
+                fail("Kanalkortet visar inte Färjestads match")
 
             // 2. OK plays the channel; Back from the player lands on the same card.
             press(KeyEvent.KEYCODE_DPAD_CENTER, strict = false)
@@ -1938,9 +1946,10 @@ class ProductionStartupTest {
             if (focusedTag() != game) fail("Tillbaka från spelaren landar inte på matchkortet\nRADERNAS FOKUS:\n" +
                 tv.own.owntv.features.home.MinTvSportRows.trail.joinToString("\n"))
 
-            // 3. ▲ to the sports channel row and ▼ back onto the game; Back reaches the tab.
+            // 3. ▲ to the sport chips and ▼ back onto the game; Back reaches the tab.
             press(KeyEvent.KEYCODE_DPAD_UP)
-            if (!focusedTag().startsWith("sport-live-")) fail("▲ från matchen når inte sportkanalernas rad")
+            if (compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag("mintv-sport-chips"))).fetchSemanticsNodes(atLeastOneRootRequired = false).isEmpty())
+                fail("▲ från matchen når inte sportvalen ovanför")
             press(KeyEvent.KEYCODE_DPAD_DOWN)
             if (focusedTag() != game) fail("▼ tillbaka landar inte på matchkortet")
             press(KeyEvent.KEYCODE_BACK)
