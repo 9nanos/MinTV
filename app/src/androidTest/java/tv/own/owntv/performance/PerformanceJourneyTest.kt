@@ -372,19 +372,22 @@ class PerformanceJourneyTest {
                     press(KeyEvent.KEYCODE_DPAD_RIGHT)
                     compose.waitUntil(5_000) { focusedTag()?.startsWith("sport-live-") == true }
                     val live = focusedTag()!!
-                    // Down leaves Min TV's rows for OwnTV's page (team games, then scores and chips).
-                    repeat(3) { if (focusedTag()?.startsWith("sport-") != false) press(KeyEvent.KEYCODE_DPAD_DOWN) }
-                    compose.waitUntil(5_000) { inPage() && focusedTag()?.startsWith("sport-live-") != true }
-                    capture(scenario, "SPORT_ONE_PAGE")
-                    // Up comes back through the page's chips and tabs to the same channel card (Min TV's rows
-                    // are above the section's header), and one more Up reaches the top tab.
-                    val path = mutableListOf<String?>()
-                    repeat(6) { if (focusedTag() != live) { press(KeyEvent.KEYCODE_DPAD_UP); compose.waitForIdle(); path += focusedTag() } }
-                    try { compose.waitUntil(5_000) { focusedTag() == live } } catch (error: Throwable) {
-                        throw AssertionError("Up did not return to $live; focus went: $path", error)
-                    }
+                    // Up from the live row reaches the sport chips above it (2026-12-28: chips on top, one
+                    // "Live nu" list, no OwnTV page below), and Down returns to the same channel card.
+                    fun inChips() = compose.onAllNodes(isFocused() and hasAnyAncestor(hasTestTag("mintv-sport-chips"))).fetchSemanticsNodes().isNotEmpty()
                     press(KeyEvent.KEYCODE_DPAD_UP)
-                    compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("top-SPORT").assertIsFocused(); true }.getOrDefault(false) }
+                    compose.waitUntil(5_000) { inPage() && inChips() }
+                    capture(scenario, "SPORT_ONE_PAGE")
+                    press(KeyEvent.KEYCODE_DPAD_DOWN)
+                    try { compose.waitUntil(5_000) { focusedTag() == live } } catch (error: Throwable) {
+                        throw AssertionError("Down from the chips did not return to $live; focus is on ${focusedTag()}", error)
+                    }
+                    // Up through the chips reaches the top tab.
+                    val path = mutableListOf<String?>()
+                    repeat(3) { if (runCatching { compose.onNodeWithTag("top-SPORT").assertIsFocused(); true }.getOrDefault(false).not()) {
+                        press(KeyEvent.KEYCODE_DPAD_UP); compose.waitForIdle(); path += focusedTag() } }
+                    try { compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("top-SPORT").assertIsFocused(); true }.getOrDefault(false) } }
+                    catch (error: Throwable) { throw AssertionError("Up did not reach the Sport tab; focus went: $path", error) }
                     // Down again lands on the same card, not the first one or the chips.
                     press(KeyEvent.KEYCODE_DPAD_DOWN)
                     compose.waitUntil(5_000) { focusedTag() == live }

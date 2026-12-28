@@ -315,7 +315,7 @@ fun SettingsScreen(
     // not "Guide days to keep", which only caps it. Latest programme start, read through its index.
     val guideDb = org.koin.compose.koinInject<tv.own.owntv.core.database.OwnTVDatabase>()
     val guideReach by androidx.compose.runtime.produceState<Long?>(null, guideDays) {
-        value = runCatching {
+        value = tv.own.owntv.core.coroutines.runCatchingCancellable {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 guideDb.query("SELECT MAX(startMs) FROM epg_programmes", null).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
             }
