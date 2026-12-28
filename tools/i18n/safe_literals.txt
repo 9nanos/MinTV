@@ -371,6 +371,7 @@
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide load failed
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide_load channels=${channels.size} rawChannels=${rawChannels.size}
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	lookbackH=${lookbackMs / 3_600_000}
+1	protocol	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	manual_header
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	rebuilt=$windowChanged reason=$rebuildReason cachedRows=${cachedRowCount()}
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	sources-changed
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	stored-count-changed
@@ -457,8 +458,17 @@
 2	protocol	app/src/main/java/tv/own/owntv/features/home/ExperimentalBroadcastReader.kt	_
 1	protocol	app/src/main/java/tv/own/owntv/features/home/ExperimentalBroadcastReader.kt	|
 1	protocol	app/src/main/java/tv/own/owntv/features/home/ExternalTvShortcuts.kt	external-$pkg
+1	protocol	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	Kanal 5
+1	protocol	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	SVT1
+1	protocol	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	SVT2
+1	protocol	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	SVT24
+1	protocol	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	SVTB
+1	protocol	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	TV10
+1	protocol	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	TV12
+1	protocol	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	TV4
 1	protocol	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	TV4 Hockey
 1	technical	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	TV4 Sportkanalen
+1	protocol	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	TV6
 1	regex	app/src/main/java/tv/own/owntv/features/home/HockeyChannelOrder.kt	^TV4 Sport Live ([1-9][0-9]{0,2})$
 2	empty	app/src/main/java/tv/own/owntv/features/home/HockeyDiagnosticPanel.kt	\0
 1	log	app/src/main/java/tv/own/owntv/features/home/HockeyDiagnosticPanel.kt	HockeyDiagnosticPanel
@@ -637,21 +647,29 @@
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/MinTvSettings.kt	shl-access-blocked
 4	preference-key	app/src/main/java/tv/own/owntv/features/home/MinTvSettings.kt	shl-enabled
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	$prefix$i
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	$prefix$it
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	$tag-$i
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	$tag-reminder-$i
 1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	${b.teamId}:${b.startMs}:$i
 2	log	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	MinTvSportRows
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	channel:${ch.id}
 1	log	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	focus $key played=$target away=$back move=$move
 1	log	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	left played=$played
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	live:
 1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	mintv-live
 1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	mintv-teamtv
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	mintv-upcoming
 1	log	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	moved $key=$done
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	next:
 2	log	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	play $played
 1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	sport-live-${channel.id}
-1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	sport-teamtv-$i
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	sport-teamtv
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	sport-teamtv-last
-1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	sport-teamtv-reminder-$i
-4	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	team:$i
-2	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	team:$it
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	sport-upcoming
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	sport-upcoming-reach
+1	protocol	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	team:
+1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	team:$it
 1	technical	app/src/main/java/tv/own/owntv/features/home/MinTvSportRows.kt	team:0
 1	log	app/src/main/java/tv/own/owntv/features/home/MinTvTwitch.kt	MinTvTwitch
 1	preference-key	app/src/main/java/tv/own/owntv/features/home/MinTvTwitch.kt	mintv-companion
@@ -1306,6 +1324,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/ChannelSlots.kt	NO EVENTS STREAMING
 1	empty	app/src/main/java/tv/own/owntv/features/live/GuideClock.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/live/GuideClock.kt	[^\\p{L}\\p{N}]+
+1	protocol	app/src/main/java/tv/own/owntv/features/live/GuideTitles.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/live/GuideTitles.kt	\\s*[\\u1D2C-\\u1D6A\\u1D9C-\\u1DBF\\u2071\\u207F]{2,}\\s*
 2	empty	app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt	+
 1	technical	app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt	EEE
@@ -2424,6 +2444,7 @@
 2	technical	app/src/main/java/tv/own/owntv/features/setup/SetupWizard.kt	+
 1	technical	app/src/main/java/tv/own/owntv/features/shell/NativeContentNavigation.kt	${profileId}:${section.name}:${presentation?.name.orEmpty()}
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/NativeHeaderActions.kt	header-epg-refresh
+1	protocol	app/src/main/java/tv/own/owntv/features/shell/NativeHeaderActions.kt	header-epg-status
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/NativeHeaderActions.kt	header-guide
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/NativeHeaderActions.kt	header-now-playing
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/NativeHeaderActions.kt	header-search
@@ -2488,6 +2509,7 @@
 2	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	+
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	-
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	MANUAL:
+1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	SELECT MAX(startMs) FROM epg_programmes
 2	log	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	SettingsScreen
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	UTC
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	UTC$sign%02d:%02d
@@ -2797,9 +2819,14 @@
 1	url	app/src/main/java/tv/own/owntv/features/sporthub/OpenLigaTransport.kt	https://sportsevents24.com/api/v1/events?tournament_id=${league.sourceSlug}&limit=100&from=${window.from}&to=${window.to}
 1	protocol	app/src/main/java/tv/own/owntv/features/sporthub/OpenLigaTransport.kt	pl
 1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)\\bdart|\\bpdc\\b
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)\\bjvm\\b|\\bu20\\b|junior-?vm|world juniors?|junior championship|\\bwjc\\b
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)\\brepris\\b|\\(r\\)|\\breplay\\b|\\bhöjdpunkter\\b|\\bhighlights\\b
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)\\bshl\\b
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)allsvenskan|hockeyettan|\\bnhl\\b|\\bkhl\\b|\\bdel\\b|\\bahl\\b|\\bchl\\b|liiga
 1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)golf|\\bpga\\b|\\blpga\\b|\\btgl\\b|dp world tour
 1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)hockey|\\bshl\\b|\\bjvm\\b|\\bu20\\b|junior-?vm|world juniors?
 1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	(?i)längd|langd|cross-country|tour de ski|ski classics|vasalopp|skiathlon|langlauf
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/MinTvSports.kt	sport:${sport.name}
 1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	APR
 1	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	AUG
 3	protocol	app/src/main/java/tv/own/owntv/features/sports/PpvEvents.kt	America/New_York
@@ -2849,9 +2876,9 @@
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	+${followedSports.size - SPORT_CHIPS}
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	cricket/all
 2	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	empty
-1	protocol	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	guideLive
-1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	head
+2	protocol	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	head
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	live
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	mintv-sport-chips
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	none
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	onNow
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	soon

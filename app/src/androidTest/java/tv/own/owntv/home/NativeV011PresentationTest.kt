@@ -95,6 +95,7 @@ class NativeV011PresentationTest {
         instrumentation.setInTouchMode(false)
         tv.own.owntv.features.home.SportLiveRowMemory.clear()
         tv.own.owntv.features.home.SportTeamRowMemory.clear()
+        tv.own.owntv.features.home.SportBroadcasterMemory.clear()
         MinTvSportRows.forgetFocus()
         compose.runOnUiThread {
             WindowCompat.setDecorFitsSystemWindows(compose.activity.window, false)

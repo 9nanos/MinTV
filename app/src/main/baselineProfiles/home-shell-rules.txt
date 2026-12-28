@@ -24,3 +24,6 @@ HSPLtv/own/owntv/features/eveningchannel/EveningChannelsSectionKt**;->**(**)**
 HSPLtv/own/owntv/ui/components/OwnTVIcon**;->**(**)**
 HSPLtv/own/owntv/features/shell/NativeHeaderActionsKt**;->**(**)**
 HSPLtv/own/owntv/features/live/SwedishChannelCardKt**;->**(**)**
+# 2026-12-28: ShellViewModel fick GuideKeepFresh (tablån hålls färsk); nya lambdor byter de syntetiska namnen.
+HSPLtv/own/owntv/features/shell/ShellViewModel**;->**(**)**
+HSPLtv/own/owntv/features/epg/GuideKeepFresh**;->**(**)**

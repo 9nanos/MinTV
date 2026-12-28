@@ -358,4 +358,14 @@ class TeamOnChannelsTest {
         // Not on a channel that is not a sports channel.
         assertEquals(emptyList<String>(), found(mff, "Malmö FF - IFK Göteborg", epg = "svt1.se"))
     }
+    @Test fun `the provider's SHL title with a superscript Live mark is found`() = runBlocking {
+        // As the provider writes them (fabricated times): "SHL : Rögle - Färjestad ᴸᶦᵛᵉ".
+        val game = programme("SHL : Rögle - Färjestad ᴸᶦᵛᵉ", "tv4hockey.se", at(30, 19))
+        val other = programme("SHL : Djurgården - HV71 SHL ᴸᶦᵛᵉ", "tv4sportlive1.se", at(30, 19))
+        val r = TeamOnChannels({ q, _, _ -> listOf(game, other).filter { it.title.lowercase().contains(q) } },
+            { keys -> channels.filterKeys { it in keys } }, { now })
+        val found = r.read(listOf(GuideTeam.swedish(fbk)))
+        assertEquals(listOf("SHL : Rögle - Färjestad ᴸᶦᵛᵉ"), found.map { it.title })
+        assertEquals(listOf("TV4 Hockey HD"), found[0].channels.map { it.name })
+    }
 }

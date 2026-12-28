@@ -151,17 +151,19 @@ fun SportsHubScreen(
         .sortedWith(compareBy<Match>({ config.rankOf(it.sport, it.feed).first }, { config.rankOf(it.sport, it.feed).second }, { it.startMs })).take(12)
     // Min TV leaves out "Sport on your channels now": its guide programmes join Live now instead.
     val onNow = if (minTv) emptyList() else state.onNow.values.flatten().filter(filter::passes).take(6)
-    val guideLive = if (!minTv) emptyList() else state.onNow.values.flatten().mapNotNull(MinTvSports::onOwnChannels)
-        .filter { (sport, item) -> MinTvSports.passes(sport, minTvChosen) && item.startMs <= now }.map { it.second }.take(9)
+    // Min TV's rows (Live now on the owner's channels, coming up, my teams) follow the chips: a programme
+    // counts when its title is one of the chosen sports; with none chosen, everything shows.
+    val keepTitle: (String?) -> Boolean = { title -> minTvChosen.isEmpty() || MinTvSports.passes(title?.let(MinTvSports::sportOfTitle), minTvChosen) }
 
     val featuredFocus = remember { FocusRequester() }
     val chipFocus = remember { FocusRequester() }
     val topFocus = remember { FocusRequester() }
     val hasTop = top?.hasRows == true
     val retryFocus = remember { FocusRequester() }
-    val nothingFollowed = config.followedLeagues().isEmpty() && guideLive.isEmpty()
-    val empty = if (nothingFollowed) ScoresEmpty.NONE
-    else scoresEmpty(state.board, nothing = live.isEmpty() && soon.isEmpty() && onNow.isEmpty() && guideLive.isEmpty(), rebuilding = state.rebuilding)
+    // Min TV says nothing about followed leagues or ESPN being unreachable: its page is the guide's.
+    val nothingFollowed = !minTv && config.followedLeagues().isEmpty()
+    val empty = if (nothingFollowed || minTv) ScoresEmpty.NONE
+    else scoresEmpty(state.board, nothing = live.isEmpty() && soon.isEmpty() && onNow.isEmpty(), rebuilding = state.rebuilding)
     // "Try again" takes focus when the scores could not be fetched (roadmap B24b).
     val entry by rememberUpdatedState(
         when {
@@ -181,22 +183,27 @@ fun SportsHubScreen(
             Modifier.fillMaxSize().focusGroup(),
             contentPadding = PaddingValues(top = 39.mpx, bottom = 110.mpx),
         ) {
-            // Min TV: its own rows first, above the section's header, so ▲ from them reaches the top bar
-            // and the chips below filter only what follows them.
-            if (hasTop) with(top!!) { rows(contentStart, topFocus) }
-
-            // The header and the chips are one item, so the tabs are always composed when ▲ leaves the chips.
-            item(key = "head") {
-                Column(Modifier.padding(top = if (hasTop) 36.mpx else 0.mpx)) {
-                    SportsHeader(SportsTab.SCORES, onTab, tabFocus, { tabFocused = it }, Modifier.padding(start = contentStart, end = 360.mpx)) {
-                        HubSubtitle(today.filter { it.passes() }, guideLive = guideLive.size)
-                        if (state.board.paused) {
-                            Spacer(Modifier.height(6.mpx))
-                            Text(stringResource(R.string.sports_paused), style = stageText(18, 600), color = StageColors.Warn, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Min TV (owner, 2026-12-28): one page, no Live / Calendar / Leagues switch. The chips come first and
+            // filter the rows below them: Live now on the owner's channels, coming up, and my teams.
+            if (minTv) {
+                item(key = "head") {
+                    MinTvSportChips(minTvChosen, { minTvChosen = it }, { vm.rebuild() }, contentStart, chipFocus,
+                        Modifier.padding(top = 0.mpx).testTag("mintv-sport-chips"))
+                }
+                if (hasTop) with(top!!) { rows(contentStart, topFocus, keepTitle) }
+            } else {
+                // The header and the chips are one item, so the tabs are always composed when ▲ leaves the chips.
+                item(key = "head") {
+                    Column {
+                        SportsHeader(SportsTab.SCORES, onTab, tabFocus, { tabFocused = it }, Modifier.padding(start = contentStart, end = 360.mpx)) {
+                            HubSubtitle(today.filter { it.passes() })
+                            if (state.board.paused) {
+                                Spacer(Modifier.height(6.mpx))
+                                Text(stringResource(R.string.sports_paused), style = stageText(18, 600), color = StageColors.Warn, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                         }
+                        SportsChipRows(vm, filter, contentStart, tabFocus, chipFocus)
                     }
-                    if (minTv) MinTvSportChips(minTvChosen, { minTvChosen = it }, { vm.rebuild() }, contentStart, tabFocus, chipFocus)
-                    else SportsChipRows(vm, filter, contentStart, tabFocus, chipFocus)
                 }
             }
 
@@ -237,26 +244,6 @@ fun SportsHubScreen(
                                     onClick = { onOpenMatch(m) }, onPlay = { onOpenMatch(m) }, onHold = { menuFor = m },
                                     modifier = (if (i == 0) Modifier.focusRequester(featuredFocus) else Modifier).focusRequester(focusOf(m.key)).testTag("sport-match-${m.key}"),
                                 )
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (guideLive.isNotEmpty()) {
-                item(key = "guideLive") {
-                    Column {
-                        if (live.isEmpty()) RowHeader(contentStart, stringResource(R.string.sports_live_now), null, live = true)
-                        Column(Modifier.padding(start = contentStart - 18.mpx, end = 40.mpx, top = 6.mpx).focusGroup()) {
-                            guideLive.chunked(3).forEach { row ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(21.mpx)) {
-                                    row.forEach { item ->
-                                        OnChannelsRow(item, now, Modifier.weight(1f)) {
-                                            onPlayChannel(item.channels.first(), item.channels)
-                                        }
-                                    }
-                                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                                }
                             }
                         }
                     }
@@ -311,7 +298,8 @@ fun SportsHubScreen(
             }
         }
 
-        StageKeyHints(
+        // Min TV's cards play a channel or remind: the match page's hints would only cover the last row.
+        if (!minTv) StageKeyHints(
             tabHints(SportsTab.SCORES, tabFocused) ?: listOf(
                 stringResource(R.string.common_ok) to stringResource(R.string.sports_hint_match_page),
                 stringResource(R.string.content_key_hold_ok) to stringResource(R.string.sports_hint_follow_remind),
@@ -484,11 +472,11 @@ private fun MinTvSportChips(
     onChosen: (Set<MinTvSport>) -> Unit,
     onRefresh: () -> Unit,
     contentStart: Dp,
-    tabFocus: FocusRequester,
     chipFocus: FocusRequester,
+    modifier: Modifier = Modifier,
 ) {
     LazyRow(
-        Modifier.padding(top = 24.mpx).focusRestorer().focusProperties { up = tabFocus }.focusGroup(),
+        modifier.focusRestorer().focusGroup(),
         contentPadding = PaddingValues(start = contentStart, end = 64.mpx),
         horizontalArrangement = Arrangement.spacedBy(12.mpx),
     ) {
@@ -508,13 +496,13 @@ private fun MinTvSportChips(
 
 /** "**Today** · 6 live · 41 matches · Scores: ESPN" (no channel count — channels are found per match). */
 @Composable
-private fun HubSubtitle(today: List<Match>, guideLive: Int = 0) {
+private fun HubSubtitle(today: List<Match>) {
     val accent = stageAccent.accent
     val sep = stringResource(R.string.content_epg_bits_separator)
-    val liveCount = today.count { it.isLive } + guideLive
+    val liveCount = today.count { it.isLive }
     val todayLabel = stringResource(R.string.content_epg_today)
     val liveText = pluralStringResource(R.plurals.sports_hub_live, liveCount, liveCount)
-    val matchesText = pluralStringResource(R.plurals.sports_hub_matches, today.size + guideLive, today.size + guideLive)
+    val matchesText = pluralStringResource(R.plurals.sports_hub_matches, today.size, today.size)
     val credit = stringResource(R.string.sports_scores_espn)
     val dim = StageColors.Dim
     Text(
@@ -723,7 +711,7 @@ private fun OnChannelsRow(item: GuideSportItem, now: Long, modifier: Modifier, o
         ) {}
         Column(Modifier.weight(1f)) {
             val sep = stringResource(R.string.content_epg_bits_separator)
-            Text(guideSportLabel(item.sport) + sep + item.title, style = stageText(20, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(guideSportLabel(item.sport) + sep + tv.own.owntv.features.live.GuideTitles.display(item.title), style = stageText(20, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 ch.name + sep + stringResource(R.string.content_epg_time_range, timeText(item.startMs), timeText(item.stopMs)),
                 style = stageText(18, 400), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -813,5 +801,6 @@ internal fun teamLabel(t: tv.own.owntv.core.sports.model.Team): String =
  */
 interface SportsTopRows {
     val hasRows: Boolean
-    fun androidx.compose.foundation.lazy.LazyListScope.rows(contentStart: Dp, entry: FocusRequester)
+    /** [keep] decides by a programme's title whether the chips let it show; true for every title when none is chosen. */
+    fun androidx.compose.foundation.lazy.LazyListScope.rows(contentStart: Dp, entry: FocusRequester, keep: (String?) -> Boolean = { true })
 }

@@ -48,17 +48,40 @@ internal class MinTvSportRows(
     private val reminders: List<tv.own.owntv.core.database.entity.ReminderEntity> = emptyList(),
     /** OK on a game still to come: set its reminder, or take it away again. */
     private val onRemind: (TeamBroadcast) -> Unit = {},
+    /** The owner's sports still to come today and tomorrow on their own channels ([tv.own.owntv.features.sports.MinTvSports.upcoming]). */
+    private val upcoming: List<TeamBroadcast> = emptyList(),
+    /** The general channels that carry sport (SVT1 … TV12): in Live now while one of the owner's sports is on. */
+    private val broadcasters: List<ChannelEntity> = emptyList(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val onPlay: (ChannelEntity, List<ChannelEntity>) -> Unit,
 ) : SportsTopRows {
     // Followed teams count without a game: their row then says there is none in the guide (and how far it
     // reaches). Without sports channels the whole block used to vanish, so a quiet week looked like a fault.
-    override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty() || !teamNames.isNullOrEmpty()
+    override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty() || !teamNames.isNullOrEmpty() || upcoming.isNotEmpty()
+
+    /**
+     * The live row's cards: a channel showing the same programme as one before it (TV4 Hockey and TV4 Sport
+     * Live 1 both carrying Nybro – Visby) is one card, and channels showing the owner's own sports (SHL,
+     * junior worlds, golf, darts, skiing) come first, before HockeyAllsvenskan and NHL.
+     */
+    private fun nowOn(ch: ChannelEntity) = guide.rows[ch.homeEpgKey()]?.at(guide.at)?.now
+    private fun title(ch: ChannelEntity) = nowOn(ch)?.title?.trim()
+
+    private val visible: List<ChannelEntity> by lazy {
+        // The general channels (SVT1 … TV12) join only while one of the owner's sports is plausibly on them.
+        val airing = broadcasters.filter { ch ->
+            val p = nowOn(ch) ?: return@filter false
+            val sport = tv.own.owntv.features.sports.MinTvSports.sportOfTitle(p.title) ?: return@filter false
+            tv.own.owntv.features.sports.MinTvSports.plausiblyLive(sport, p.startMs, p.stopMs, guide.at)
+        }
+        (channels + airing).distinctBy { it.id }.distinctBy { ch -> title(ch)?.lowercase()?.takeIf { it.isNotEmpty() } ?: "channel:${ch.id}" }
+            .sortedBy { ch -> title(ch)?.let { !tv.own.owntv.features.sports.MinTvSports.isOwnersPick(it) } ?: true }
+    }
 
     /** The card the entry goes to: the one last focused (back from the player), else the first one. */
     private val entryKey: String get() = listOf(played, lastFocused).firstOrNull { k ->
-        k != null && (channels.any { LIVE + it.id == k } || games.indices.any { "team:$it" == k })
-    } ?: channels.firstOrNull()?.let { LIVE + it.id } ?: "team:0"
+        k != null && (visible.any { LIVE + it.id == k } || games.indices.any { "team:$it" == k } || upcoming.indices.any { NEXT + it == k })
+    } ?: visible.firstOrNull()?.let { LIVE + it.id } ?: if (games.isEmpty() && upcoming.isNotEmpty()) NEXT + 0 else "team:0"
 
     private fun Modifier.card(key: String, entry: FocusRequester): Modifier =
         (if (key == entryKey) focusRequester(entry) else this)
@@ -77,8 +100,12 @@ internal class MinTvSportRows(
                 lastFocused = key; if (key.startsWith(LIVE)) lastLive = key else lastTeam = key
             }
 
-    override fun LazyListScope.rows(contentStart: Dp, entry: FocusRequester) {
-        if (channels.isNotEmpty()) item(key = "mintv-live") {
+    override fun LazyListScope.rows(contentStart: Dp, entry: FocusRequester, keep: (String?) -> Boolean) {
+        val cards = visible.filter { keep(title(it)) }
+        val games = games.filter { keep(it.title) }
+        val upcoming = upcoming.filter { keep(it.title) }
+        // One live list (owner, 2026-12-28): the owner's sport channels with what is on, as "Live now".
+        if (cards.isNotEmpty()) item(key = "mintv-live") {
             Column(verticalArrangement = Arrangement.spacedBy(10.mpx)) {
                 Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
                     verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
@@ -88,11 +115,11 @@ internal class MinTvSportRows(
                 // Coming back from below (▲ from the tabs) lands on the card last focused in this row, also
                 // after the row was scrolled out and disposed, and after a game card below was focused.
                 val restore = remember { FocusRequester() }
-                val liveKey = lastLive.takeIf { k -> channels.any { LIVE + it.id == k } }
+                val liveKey = lastLive.takeIf { k -> cards.any { LIVE + it.id == k } }
                 LazyRow(Modifier.focusProperties { onEnter = { if (liveKey != null) runCatching { restore.requestFocus() } } }
                     .focusRestorer().focusGroup(), contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
                     horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
-                    itemsIndexed(channels, key = { _, c -> c.id }) { i, channel ->
+                    itemsIndexed(cards, key = { _, c -> c.id }) { i, channel ->
                         val info = guide.rows[channel.homeEpgKey()]
                         MoveFocusHere(LIVE + channel.id)
                         // Redesign: the TV tab's channel card (two-line title, "no guide" said honestly), five to a row.
@@ -125,34 +152,59 @@ internal class MinTvSportRows(
                             modifier = Modifier.padding(start = contentStart).testTag("sport-teamtv-last"))
                     }
                 } else {
-                // ▲ from the page below lands on the game card last focused here, as in the live row.
-                val restore = remember { FocusRequester() }
-                val teamKey = lastTeam.takeIf { k -> games.indices.any { "team:$it" == k } }
-                LazyRow(Modifier.focusProperties { onEnter = { if (teamKey != null) runCatching { restore.requestFocus() } } }
-                    .focusRestorer().focusGroup(), contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
-                    horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
-                    itemsIndexed(games, key = { i, b -> "${b.teamId}:${b.startMs}:$i" }) { i, b ->
-                        val channel = b.channels.first()
-                        MoveFocusHere("team:$i")
-                        // The click reads the clock itself: [now] is refreshed only every few minutes.
-                        HomeSurface({ if (b.okReminds(clock())) onRemind(b) else { played = "team:$i"; note("play $played"); onPlay(channel, b.channels) } },
-                            Modifier.card("team:$i", entry).then(if ("team:$i" == teamKey) Modifier.focusRequester(restore) else Modifier)
-                                .width(440.mpx).heightIn(min = 150.mpx).testTag("sport-teamtv-$i")) {
-                            val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
-                            TvText(if (b.replay) stringResource(R.string.v024_team_tv_replay, time) else time,
-                                size = TvType.Meta, color = if (b.live(now) && !b.replay) MinTvTeal else MinTvMuted, lines = 1)
-                            TvText(b.title, size = 26, bold = true, lines = 2)
-                            TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
-                                size = TvType.Meta, color = MinTvMuted, lines = 2)
-                            if (b.okReminds(now)) {
-                                val reminded = b.reminderIn(reminders) != null
-                                TvText(stringResource(if (reminded) R.string.v027_team_tv_reminder_set else R.string.v027_team_tv_remind_me),
-                                    size = TvType.Label, bold = reminded, color = if (reminded) MinTvTeal else MinTvMuted, lines = 1,
-                                    modifier = Modifier.testTag("sport-teamtv-reminder-$i"))
-                            }
-                        }
-                    }
+                GameRow(games, TEAM, "sport-teamtv", contentStart, entry)
                 }
+            }
+        }
+        if (upcoming.isNotEmpty() || channels.isNotEmpty() && reach != null) item(key = "mintv-upcoming") {
+            Column(verticalArrangement = Arrangement.spacedBy(10.mpx),
+                modifier = Modifier.padding(top = if (channels.isNotEmpty() || games.isNotEmpty() || !teamNames.isNullOrEmpty()) 24.mpx else 0.mpx)) {
+                Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
+                    verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+                    TvText(stringResource(R.string.v029_sport_upcoming_title), size = 27, bold = true, lines = 1)
+                    TvText(stringResource(R.string.v029_sport_upcoming_hint), size = TvType.Meta, color = MinTvMuted, lines = 1)
+                }
+                if (upcoming.isNotEmpty()) GameRow(upcoming, NEXT, "sport-upcoming", contentStart, entry)
+                // Say how far the guide reaches when it stops before tomorrow ends: a game after that has no card
+                // yet, and the IPTV guide often covers only about a day.
+                val shortGuide = reach != null && reach < tv.own.owntv.features.sports.MinTvSports.upcomingUntil(now)
+                if (upcoming.isEmpty() || shortGuide) {
+                    val until = broadcastWhen(reach ?: now, now)
+                    TvText(stringResource(if (upcoming.isEmpty()) R.string.v029_sport_upcoming_none_until else R.string.v029_sport_upcoming_guide_until, until), size = TvType.Meta, color = MinTvMuted, lines = 2,
+                        modifier = Modifier.padding(start = contentStart).testTag("sport-upcoming-reach"))
+                }
+            }
+        }
+    }
+
+    /** A row of game cards ([prefix] + index keys): ▲ from below lands on the card last focused in it. */
+    @Composable
+    private fun GameRow(list: List<TeamBroadcast>, prefix: String, tag: String, contentStart: Dp, entry: FocusRequester) {
+        val restore = remember { FocusRequester() }
+        val lastKey = lastTeam.takeIf { k -> list.indices.any { "$prefix$it" == k } }
+        LazyRow(Modifier.focusProperties { onEnter = { if (lastKey != null) runCatching { restore.requestFocus() } } }
+            .focusRestorer().focusGroup(), contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
+            horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
+            itemsIndexed(list, key = { i, b -> "${b.teamId}:${b.startMs}:$i" }) { i, b ->
+                val channel = b.channels.first()
+                val key = "$prefix$i"
+                MoveFocusHere(key)
+                // The click reads the clock itself: [now] is refreshed only every few minutes.
+                HomeSurface({ if (b.okReminds(clock())) onRemind(b) else { played = key; note("play $played"); onPlay(channel, b.channels) } },
+                    Modifier.card(key, entry).then(if (key == lastKey) Modifier.focusRequester(restore) else Modifier)
+                        .width(440.mpx).heightIn(min = 150.mpx).testTag("$tag-$i")) {
+                    val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
+                    TvText(if (b.replay) stringResource(R.string.v024_team_tv_replay, time) else time,
+                        size = TvType.Meta, color = if (b.live(now) && !b.replay) MinTvTeal else MinTvMuted, lines = 1)
+                    TvText(tv.own.owntv.features.live.GuideTitles.display(b.title), size = 26, bold = true, lines = 2)
+                    TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
+                        size = TvType.Meta, color = MinTvMuted, lines = 2)
+                    if (b.okReminds(now)) {
+                        val reminded = b.reminderIn(reminders) != null
+                        TvText(stringResource(if (reminded) R.string.v027_team_tv_reminder_set else R.string.v027_team_tv_remind_me),
+                            size = TvType.Label, bold = reminded, color = if (reminded) MinTvTeal else MinTvMuted, lines = 1,
+                            modifier = Modifier.testTag("$tag-reminder-$i"))
+                    }
                 }
             }
         }
@@ -160,6 +212,8 @@ internal class MinTvSportRows(
 
     internal companion object {
         const val LIVE = "live:"
+        const val TEAM = "team:"
+        const val NEXT = "next:"
         /** Five compact channel cards across 1920 design px, as on Home. */
         const val SPORT_CARD_WIDTH = 340
         /** Tests that reuse channel IDs start from nothing. */
@@ -221,7 +275,9 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             if (liveVm.homeLibraryContext.value == libraryContext) { channels = loaded; SportLiveRowMemory.put(profileId, loaded) }
         } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
     }
-    val guide = rememberHomeDashboardGuide(liveVm, profileId, active, remember(channels) { channels.map { it.homeEpgKey() } })
+    val broadcastersSeen = SportBroadcasterMemory.get(profileId)
+    var broadcasters by remember(profileId) { mutableStateOf(broadcastersSeen) }
+    val guide = rememberHomeDashboardGuide(liveVm, profileId, active, remember(channels, broadcasters) { (channels + broadcasters).map { it.homeEpgKey() } })
 
     // Followed teams: Min TV's (Färjestad …) and the upstream Sports settings' team picker alike.
     val teamStore = koinInject<SportsPreferences>()
@@ -285,6 +341,32 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     LaunchedEffect(channels.map { it.id }, active, now, custom) {
         if (active && channels.isNotEmpty()) reach = guideEnd(epgDao, channels) { guideKeyOf(it, custom) }
     }
+    // "Kommande på dina kanaler": the owner's sports still to come today and tomorrow, from the guide of
+    // their sport channels and of the general channels that carry sport (SVT1 … TV12). Beta 9 showed only
+    // what was on, so tomorrow's SHL game or tonight's darts had no card until it began.
+    LaunchedEffect(active, profileId, libraryContext, libraryCount) {
+        if (!active || profileId == null || libraryContext.first != profileId) return@LaunchedEffect
+        try {
+            val rows = BROADCASTER_SEARCHES.flatMap { liveVm.homeSportsChannels(it, emptyList(), profileId) }.distinctBy { it.id }
+            val loaded = logicalBroadcasterChannels(rows, swedishChannels.choices(profileId))
+            if (liveVm.homeLibraryContext.value == libraryContext) { broadcasters = loaded; SportBroadcasterMemory.put(profileId, loaded) }
+        } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+    }
+    var upcoming by remember(profileId) { mutableStateOf(SportBroadcasterMemory.upcoming(profileId)) }
+    LaunchedEffect(active, now, liveIds, broadcasters.map { it.id }, custom) {
+        if (!active) return@LaunchedEffect
+        val own = (channels + broadcasters).distinctBy { it.id }
+        if (own.isEmpty()) return@LaunchedEffect
+        try {
+            val at = System.currentTimeMillis()
+            val byKey = own.mapNotNull { ch -> guideKeyOf(ch, custom)?.let { it to ch } }.groupBy({ it.first }, { it.second })
+            if (byKey.isEmpty()) return@LaunchedEffect
+            val until = tv.own.owntv.features.sports.MinTvSports.upcomingUntil(at)
+            val rows = epgDao.programmeSummariesForChannels(byKey.keys.toList(), at, until)
+            upcoming = tv.own.owntv.features.sports.MinTvSports.upcoming(rows, byKey, at, until)
+            SportBroadcasterMemory.putUpcoming(profileId, upcoming)
+        } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+    }
     // "Remind me" on a game to come: the guide's own programme reminders, so the usual prompt (or switch)
     // comes up when the game starts, over whatever is on screen.
     val reminderManager = koinInject<tv.own.owntv.core.reminder.ReminderManager>()
@@ -333,7 +415,11 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     LaunchedEffect(active) { if (!active) MinTvSportRows.leftPage() }
     DisposableEffect(Unit) { onDispose { MinTvSportRows.leftPage() } }
     val currentPlay by rememberUpdatedState(onPlay)
-    return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind) { c, list -> currentPlay(c, list) }
+    // A followed team's game is already in Mina lag på TV: not again below it.
+    val coming = remember(upcoming, shown, clock) {
+        upcoming.filter { u -> u.startMs > clock && shown.none { g -> g.startMs == u.startMs && g.title.equals(u.title, ignoreCase = true) } }
+    }
+    return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind, coming, broadcasters) { c, list -> currentPlay(c, list) }
 }
 
 private const val CLOCK_TICK_MS = 30_000L
@@ -365,6 +451,18 @@ internal object SportLiveRowMemory {
     fun put(profile: Long?, channels: List<ChannelEntity>) { if (profile != null) lists[profile] = channels }
     /** Tests that reuse profile IDs start from nothing. */
     fun clear() = lists.clear()
+}
+
+/** The general channels and the coming games last read for each profile, for an instant row on a revisit. In memory only. */
+internal object SportBroadcasterMemory {
+    private val lists = java.util.concurrent.ConcurrentHashMap<Long, List<ChannelEntity>>()
+    private val games = java.util.concurrent.ConcurrentHashMap<Long, List<TeamBroadcast>>()
+    fun get(profile: Long?): List<ChannelEntity> = profile?.let { lists[it] }.orEmpty()
+    fun put(profile: Long?, channels: List<ChannelEntity>) { if (profile != null) lists[profile] = channels }
+    fun upcoming(profile: Long?): List<TeamBroadcast> = profile?.let { games[it] }.orEmpty()
+    fun putUpcoming(profile: Long?, list: List<TeamBroadcast>) { if (profile != null) games[profile] = list }
+    /** Tests that reuse profile IDs start from nothing. */
+    fun clear() { lists.clear(); games.clear() }
 }
 
 /** The followed teams' games and names last read for each profile, kept while a channel plays. */

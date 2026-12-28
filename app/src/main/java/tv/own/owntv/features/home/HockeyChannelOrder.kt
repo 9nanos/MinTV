@@ -56,3 +56,23 @@ internal fun logicalSportChannels(channels: List<ChannelEntity>, choices: tv.own
         candidates.singleOrNull { it.id == chosen?.id && it.sourceId == chosen.sourceId }
     }
 }
+
+/**
+ * The general channels that also carry the owner's sports (SVT1, SVT2, SVT24, TV4, Kanal 5, TV6, TV10,
+ * TV12), one preferred source each: read only for the guide of "Kommande på dina kanaler".
+ */
+internal fun logicalBroadcasterChannels(channels: List<ChannelEntity>, choices: tv.own.owntv.features.live.SwedishChoices): List<ChannelEntity> {
+    val candidates = hockeyGuideChannels(channels, choices).filter { ch ->
+        SwedishChannels.recognize(ch.name)?.let(SwedishChannels::isBroadcaster) == true
+    }
+    val variants = candidates.mapNotNull { ch -> SwedishChannels.recognize(ch.name)?.let { name ->
+        tv.own.owntv.features.live.SwedishVariant(ch.id, ch.sourceId, tv.own.owntv.core.customize.CustomizeKeys.channel(ch), ch.name, name, ch.number)
+    } }
+    return SwedishChannels.group(variants, choices.order, choices.hidden).mapNotNull { group ->
+        val chosen = group.preferred(choices.preferred[group.identity], choices.showUhd)
+        candidates.singleOrNull { it.id == chosen?.id && it.sourceId == chosen.sourceId }
+    }
+}
+
+/** Library searches that find the general channels of [logicalBroadcasterChannels]. */
+internal val BROADCASTER_SEARCHES = listOf("SVT1", "SVT2", "SVT24", "SVTB", "TV4", "Kanal 5", "TV6", "TV10", "TV12")
