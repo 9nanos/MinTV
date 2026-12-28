@@ -24,4 +24,7 @@
     <string name="v029_sport_upcoming_none_until">None of your sports in the TV guide, which right now reaches %1$s.</string>
     <string name="v029_sport_upcoming_guide_until">The TV guide right now reaches %1$s. Later broadcasts show up when it is updated.</string>
     <string name="v029_guide_reaches">Your guide reaches %1$s right now. How far ahead it goes is up to the provider.</string>
+    <string name="v029_darts_world">Darts World Championship</string>
+    <string name="v029_darts">Darts</string>
+    <string name="v029_darts_probable_channel">Likely on %1$s · time from another country’s guide</string>
 </resources>

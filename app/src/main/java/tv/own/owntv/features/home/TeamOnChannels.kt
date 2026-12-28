@@ -40,7 +40,9 @@ internal data class GuideTeam(val id: String, val name: String, val aliases: Lis
 
 /** A followed team's game in the stored guide: the programme and every visible channel carrying it. */
 internal data class TeamBroadcast(val teamId: String, val title: String, val startMs: Long, val stopMs: Long,
-    val channels: List<ChannelEntity>, val replay: Boolean = false) {
+    val channels: List<ChannelEntity>, val replay: Boolean = false,
+    /** Only the time is known (from another country's guide): the channel is the likely one, not confirmed. */
+    val probable: Boolean = false) {
     fun live(now: Long) = now in startMs until stopMs
 
     /**

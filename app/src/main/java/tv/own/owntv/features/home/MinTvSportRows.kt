@@ -211,9 +211,16 @@ internal class MinTvSportRows(
                     val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
                     TvText(if (b.replay) stringResource(R.string.v024_team_tv_replay, time) else time,
                         size = TvType.Meta, color = if (b.live(now) && !b.replay) MinTvTeal else MinTvMuted, lines = 1)
-                    TvText(tv.own.owntv.features.live.GuideTitles.display(b.title), size = 26, bold = true, lines = 2)
-                    TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
-                        size = TvType.Meta, color = MinTvMuted, lines = 2)
+                    if (b.probable) {
+                        // Darts timed from another country's guide: the channel is the likely one, said as such.
+                        TvText(stringResource(if (b.teamId == tv.own.owntv.features.sports.MinTvSports.DARTS_WORLD) R.string.v029_darts_world else R.string.v029_darts),
+                            size = 26, bold = true, lines = 2)
+                        TvText(stringResource(R.string.v029_darts_probable_channel, channel.name), size = TvType.Meta, color = MinTvMuted, lines = 2)
+                    } else {
+                        TvText(tv.own.owntv.features.live.GuideTitles.display(b.title), size = 26, bold = true, lines = 2)
+                        TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
+                            size = TvType.Meta, color = MinTvMuted, lines = 2)
+                    }
                     if (b.okReminds(now)) {
                         val reminded = b.reminderIn(reminders) != null
                         TvText(stringResource(if (reminded) R.string.v027_team_tv_reminder_set else R.string.v027_team_tv_remind_me),
@@ -378,7 +385,18 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             if (byKey.isEmpty()) return@LaunchedEffect
             val until = tv.own.owntv.features.sports.MinTvSports.upcomingUntil(at)
             val rows = epgDao.programmeSummariesForChannels(byKey.keys.toList(), at, until)
-            upcoming = tv.own.owntv.features.sports.MinTvSports.upcoming(rows, byKey, at, until)
+            // Darts is not in any Swedish channel's guide (Viaplay Sport has none): its times come from
+            // other countries' channels that list it, and the card plays the likely Swedish channel.
+            val carriers = tv.own.owntv.features.sports.MinTvSports.dartsCarriers(channels)
+            val dartsGuide = if (carriers.isEmpty()) emptyList() else
+                (epgDao.searchTitlesAscii("dart", at - 8 * 3_600_000L, until, 300) + epgDao.searchTitlesAscii("pdc", at - 8 * 3_600_000L, until, 100))
+                    .distinctBy { it.id }
+            val own = tv.own.owntv.features.sports.MinTvSports.upcoming(rows, byKey, at, until)
+            // A session one of the owner's channels lists itself (TV10 on New Year's Day) is shown from there.
+            val ownDarts = own.filter { it.teamId == "sport:DARTS" }
+            val probable = tv.own.owntv.features.sports.MinTvSports.dartsSessions(dartsGuide, byKey.keys, carriers, at, until)
+                .filter { s -> ownDarts.none { it.startMs < s.stopMs && s.startMs < it.stopMs } }
+            upcoming = (own + probable).sortedBy { it.startMs }
             SportBroadcasterMemory.putUpcoming(profileId, upcoming)
         } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
     }
@@ -430,8 +448,9 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     LaunchedEffect(active) { if (!active) MinTvSportRows.leftPage() }
     DisposableEffect(Unit) { onDispose { MinTvSportRows.leftPage() } }
     val currentPlay by rememberUpdatedState(onPlay)
-    // A sports card whose start has passed leaves the row (it is on now, in Live nu).
-    val coming = remember(upcoming, clock) { upcoming.filter { u -> u.startMs > clock } }
+    // A sports card whose start has passed leaves the row (it is on now, in Live nu); a likely darts
+    // session stays while on, as its channel has no guide to show it in Live nu.
+    val coming = remember(upcoming, clock) { upcoming.filter { u -> u.startMs > clock || u.probable && u.live(clock) } }
     return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind, coming, broadcasters) { c, list -> currentPlay(c, list) }
 }
 

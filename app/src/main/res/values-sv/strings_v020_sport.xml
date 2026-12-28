@@ -24,4 +24,7 @@
     <string name="v029_sport_upcoming_none_until">Ingen av dina sporter i tv-guiden, som just nu räcker till %1$s.</string>
     <string name="v029_sport_upcoming_guide_until">Tv-guiden räcker just nu till %1$s. Senare sändningar syns när den uppdateras.</string>
     <string name="v029_guide_reaches">Tablån räcker just nu till %1$s. Hur långt fram den går bestämmer leverantören.</string>
+    <string name="v029_darts_world">Dart-VM</string>
+    <string name="v029_darts">Dart</string>
+    <string name="v029_darts_probable_channel">Troligen på %1$s · tiden från en utländsk tablå</string>
 </resources>

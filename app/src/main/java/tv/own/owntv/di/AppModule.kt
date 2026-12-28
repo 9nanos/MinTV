@@ -68,6 +68,10 @@ import tv.own.owntv.features.subtitles.SubtitleSearchViewModel
 val appModule = module {
     single { tv.own.owntv.features.update.MinTvUpdater(get(), get()) }
     single { tv.own.owntv.features.epg.GuideKeepFresh(get(), get(), get(), get()) }
+    // Darts' times come from foreign channels' guides the owner has no channel for (see MinTvSports).
+    single<tv.own.owntv.core.repository.GuideExtraIds> {
+        tv.own.owntv.core.repository.GuideExtraIds { tv.own.owntv.features.sports.MinTvSports.DARTS_GUIDE_IDS }
+    }
     viewModelOf(::ShellViewModel)
     // Home's rails are core's, shared with the phone app; the view model only decorates them.
     // LiveEpgReader is registered because GuideReader now needs one: a guide row whose stored data
