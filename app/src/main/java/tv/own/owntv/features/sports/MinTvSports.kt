@@ -58,6 +58,10 @@ internal object MinTvSports {
         else -> null
     }
 
+    /** The owner's sport a programme title names, for the chips: words first, else a fixture with an SHL club. */
+    fun sportOfTitle(title: String): MinTvSport? = titleSport(title)
+        ?: if (SportOnChannels.isFixture(title) && ShlTeams.identities(teamTokens(title)).isNotEmpty()) MinTvSport.HOCKEY else null
+
     /** [item] limited to the owner's channels, or null when it is on none of them or is not one of the owner's sports. */
     fun onOwnChannels(item: GuideSportItem): Pair<MinTvSport, GuideSportItem>? {
         val own = item.channels.filter { ch -> SwedishChannels.recognize(ch.name)?.let(SwedishChannels::inSport) == true }

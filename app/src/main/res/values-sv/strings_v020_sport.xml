@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="v020_sport_live_title">Sport på TV nu</string>
+    <string name="v020_sport_live_title">Live nu</string>
     <string name="v020_sport_live_hint">OK startar kanalen direkt. Ingen matchdata behövs.</string>
     <string name="v020_sport_all_channels">Alla sportkanaler</string>
     <string name="v020_sport_all_channels_detail">Kategorier, sök och källa</string>
@@ -25,4 +25,5 @@
     <string name="v029_sport_upcoming_hint">Hockey, dart, golf och längdskidor i dag och i morgon, från din tv-guide. OK påminner dig.</string>
     <string name="v029_sport_upcoming_none_until">Ingen av dina sporter i tv-guiden, som just nu räcker till %1$s.</string>
     <string name="v029_sport_upcoming_guide_until">Tv-guiden räcker just nu till %1$s. Senare sändningar syns när den uppdateras.</string>
+    <string name="v029_guide_reaches">Tablån räcker just nu till %1$s. Hur långt fram den går bestämmer leverantören.</string>
 </resources>

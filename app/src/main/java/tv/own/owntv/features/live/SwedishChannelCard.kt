@@ -47,7 +47,7 @@ internal fun SwedishChannelCard(label: String, quality: ChannelQuality, info: Sw
                 }
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.mpx)) {
-                TvText(current?.now?.title ?: if (compact) label else stringResource(R.string.v016_guide_missing_short),
+                TvText(current?.now?.title?.let(GuideTitles::display) ?: if (compact) label else stringResource(R.string.v016_guide_missing_short),
                     // Two lines for what is on (owner, 2026-12-21), always reserved: a late guide entry must
                     // not change the card's size (PerformanceJourneyTest TV_LATE_GUIDE).
                     size = TvType.Body, bold = true, lines = if (compact) 1 else 2, minLines = if (compact) 1 else 2)

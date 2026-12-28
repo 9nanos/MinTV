@@ -311,6 +311,16 @@ fun SettingsScreen(
     val catchupOffset by settingsVm.catchupOffsetMinutes.collectAsStateWithLifecycle()
     val epgOffset by settingsVm.epgOffsetMinutes.collectAsStateWithLifecycle()
     val guideDays by settingsVm.guideDaysToKeep.collectAsStateWithLifecycle()
+    // How far the stored guide really reaches: the provider decides that (often about a day ahead),
+    // not "Guide days to keep", which only caps it. Latest programme start, read through its index.
+    val guideDb = org.koin.compose.koinInject<tv.own.owntv.core.database.OwnTVDatabase>()
+    val guideReach by androidx.compose.runtime.produceState<Long?>(null, guideDays) {
+        value = runCatching {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                guideDb.query("SELECT MAX(startMs) FROM epg_programmes", null).use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null }
+            }
+        }.getOrNull()
+    }
     val catchupChannels by settingsVm.catchupChannelCount.collectAsStateWithLifecycle()
     val catchupPlayer by settingsVm.catchupPlayer.collectAsStateWithLifecycle()
     val playlistSources by settingsVm.sources.collectAsStateWithLifecycle()
@@ -581,6 +591,9 @@ fun SettingsScreen(
         RootRow(
             "guide_days", TileTone.SECONDARY, OwnTVIcon.EPG,
             title = stringResource(R.string.settings_epg_guide_days),
+            desc = guideReach?.takeIf { it > System.currentTimeMillis() }?.let {
+                stringResource(R.string.v029_guide_reaches, tv.own.owntv.features.home.broadcastWhen(it, System.currentTimeMillis()))
+            },
             chip = pluralStringResource(R.plurals.settings_epg_guide_days_value, guideDays, guideDays),
             chipTone = TileTone.PRIMARY,
             focus = guideDaysRowFocus,

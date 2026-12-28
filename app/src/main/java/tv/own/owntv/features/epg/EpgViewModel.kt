@@ -822,15 +822,27 @@ class EpgViewModel(
                         catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
                         catch (_: Exception) { failed = true }
                     }
-                    kotlinx.coroutines.withTimeout(120_000) {
+                    // A whole provider guide takes minutes on the target box: the old 2-minute cap cancelled
+                    // the download half-way, so the header's refresh often changed nothing (beta 9).
+                    kotlinx.coroutines.withTimeout(MANUAL_REFRESH_TIMEOUT_MS) {
                         for (source in sources) {
                             // Re-read ownership before each source, including removal during refresh.
                             if (sourceRepository.observeSources(pid).first().none { it.id == source.id && it.syncLive }) continue
                             read { epgRepository.refresh(source) }
                         }
+                        // Standalone guides run as the ordinary guide sync, the same job as Settings › Sources
+                        // › Sync now: the sync pill shows its progress, and it finishes even if this screen goes.
+                        val scheduler = org.koin.core.context.GlobalContext.get().get<tv.own.owntv.core.sync.work.EpgSyncScheduler>()
                         for (source in standalone) {
                             if (epgSourceStore.getAll().none { it.id == source.id }) continue
-                            read { epgRepository.refreshUrl(source.id, source.url, source.userAgent) }
+                            read {
+                                scheduler.enqueueSync(source.id, "manual_header", epgDao.countForSources(listOf(source.id)),
+                                    androidx.work.ExistingWorkPolicy.KEEP)
+                                val sync = scheduler.observeSync(source.id)
+                                kotlinx.coroutines.withTimeoutOrNull(30_000) { sync.first { it.isActive } }
+                                sync.first { !it.isActive }
+                                check(epgSourceStore.getAll().firstOrNull { it.id == source.id }?.lastError == null)
+                            }
                         }
                     }
                     val result = when {
@@ -1269,6 +1281,8 @@ class EpgViewModel(
     }
 
     companion object {
+        /** The header's "Uppdatera EPG": long enough for a whole provider guide on the target box. */
+        internal const val MANUAL_REFRESH_TIMEOUT_MS = 10 * 60_000L
         /** The grid's time window: from the half hour before [now] back at least two hours (further for
          *  catch-up channels, capped at a week), forward [daysToKeep] days. */
         internal fun guideWindow(now: Long, maxCatchupDays: Int, daysToKeep: Int): Pair<Long, Long> {

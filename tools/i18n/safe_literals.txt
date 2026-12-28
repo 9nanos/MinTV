@@ -371,6 +371,7 @@
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide load failed
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	guide_load channels=${channels.size} rawChannels=${rawChannels.size}
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	lookbackH=${lookbackMs / 3_600_000}
+1	protocol	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	manual_header
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	rebuilt=$windowChanged reason=$rebuildReason cachedRows=${cachedRowCount()}
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	sources-changed
 1	log	app/src/main/java/tv/own/owntv/features/epg/EpgViewModel.kt	stored-count-changed
@@ -1323,6 +1324,8 @@
 1	protocol	app/src/main/java/tv/own/owntv/features/live/ChannelSlots.kt	NO EVENTS STREAMING
 1	empty	app/src/main/java/tv/own/owntv/features/live/GuideClock.kt	\0
 1	regex	app/src/main/java/tv/own/owntv/features/live/GuideClock.kt	[^\\p{L}\\p{N}]+
+1	protocol	app/src/main/java/tv/own/owntv/features/live/GuideTitles.kt	\0
+1	protocol	app/src/main/java/tv/own/owntv/features/live/GuideTitles.kt	\\s*[\\u1D2C-\\u1D6A\\u1D9C-\\u1DBF\\u2071\\u207F]{2,}\\s*
 2	empty	app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt	+
 1	technical	app/src/main/java/tv/own/owntv/features/live/LiveScreen.kt	EEE
@@ -2441,6 +2444,7 @@
 2	technical	app/src/main/java/tv/own/owntv/features/setup/SetupWizard.kt	+
 1	technical	app/src/main/java/tv/own/owntv/features/shell/NativeContentNavigation.kt	${profileId}:${section.name}:${presentation?.name.orEmpty()}
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/NativeHeaderActions.kt	header-epg-refresh
+1	protocol	app/src/main/java/tv/own/owntv/features/shell/NativeHeaderActions.kt	header-epg-status
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/NativeHeaderActions.kt	header-guide
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/NativeHeaderActions.kt	header-now-playing
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/NativeHeaderActions.kt	header-search
@@ -2505,6 +2509,7 @@
 2	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	+
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	-
 1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	MANUAL:
+1	protocol	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	SELECT MAX(startMs) FROM epg_programmes
 2	log	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	SettingsScreen
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	UTC
 1	technical	app/src/main/java/tv/own/owntv/features/shell/components/SettingsScreen.kt	UTC$sign%02d:%02d
@@ -2871,9 +2876,9 @@
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	+${followedSports.size - SPORT_CHIPS}
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	cricket/all
 2	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	empty
-1	protocol	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	guideLive
-1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	head
+2	protocol	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	head
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	live
+1	protocol	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	mintv-sport-chips
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	none
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	onNow
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsHubScreen.kt	soon

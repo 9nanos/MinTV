@@ -88,4 +88,12 @@ class MinTvSportsTest {
         assertFalse(MinTvSports.plausiblyLive(MinTvSport.GOLF, now + hour, now + 3 * hour, now))
         assertFalse(MinTvSports.plausiblyLive(MinTvSport.GOLF, now - 3 * hour, now - hour, now))
     }
+    @Test fun theChipsReadTheSportFromATitle() {
+        assertEquals(MinTvSport.HOCKEY, MinTvSports.sportOfTitle("SHL : Rögle - Färjestad ᴸᶦᵛᵉ"))
+        assertEquals(MinTvSport.HOCKEY, MinTvSports.sportOfTitle("Skellefteå – Luleå"))
+        assertEquals(MinTvSport.DARTS, MinTvSports.sportOfTitle("PDC World Darts Championship : Day 15 ᴸᶦᵛᵉ"))
+        assertEquals(MinTvSport.GOLF, MinTvSports.sportOfTitle("Golf · Tomorrows Golf Men : TGL – Match 2"))
+        assertNull(MinTvSports.sportOfTitle("Arsenal – Chelsea"))
+        assertNull(MinTvSports.sportOfTitle("Nyheterna"))
+    }
 }

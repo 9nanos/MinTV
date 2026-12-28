@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="v020_sport_live_title">Sport on TV now</string>
+    <string name="v020_sport_live_title">Live now</string>
     <string name="v020_sport_live_hint">OK plays the channel straight away. No match data needed.</string>
     <string name="v020_sport_all_channels">All sports channels</string>
     <string name="v020_sport_all_channels_detail">Categories, search and source</string>
@@ -25,4 +25,5 @@
     <string name="v029_sport_upcoming_hint">Hockey, darts, golf and cross-country skiing today and tomorrow, from your TV guide. OK reminds you.</string>
     <string name="v029_sport_upcoming_none_until">None of your sports in the TV guide, which right now reaches %1$s.</string>
     <string name="v029_sport_upcoming_guide_until">The TV guide right now reaches %1$s. Later broadcasts show up when it is updated.</string>
+    <string name="v029_guide_reaches">Your guide reaches %1$s right now. How far ahead it goes is up to the provider.</string>
 </resources>
