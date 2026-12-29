@@ -163,7 +163,7 @@ class MinTvSportRowsTest {
 
     /** ▲ from far below, after the row scrolled away and was disposed, lands on the card last focused. */
     private fun returnFromBelow() {
-        games = listOf(game(0, now - 1_800_000, channel(501)))
+        games = listOf(game(0, now + 1_800_000, channel(501)))
         mount(fillers = 6); enter()
         repeat(3) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
         compose.onNodeWithTag("sport-live-504").assertIsFocused()
@@ -193,29 +193,35 @@ class MinTvSportRowsTest {
     @Test fun returnFromBelowLandsOnTheLastLiveCardAt720() = returnFromBelow()
 
     /**
-     * Replays are shown after real games and say so; a game on several channels says how many more. OK
-     * plays a game on air and sets a reminder for one to come, which the card then shows.
+     * A followed team's game on now puts its channel first in Live nu (no separate team row); games to come
+     * lead "Coming up", a replay says so and a game on several channels says how many more. OK plays the
+     * channel on now and sets a reminder for a game to come, which the card then shows.
      */
-    @Test fun teamGamesShowReplayAndChannelLabelsAndPlayTheirChannel() {
-        channels = emptyList()
+    @Test fun teamGamesLeadLiveAndComingUpAndPlayTheirChannel() {
+        channels = listOf(channel(410, "Sportkanalen"))
         games = listOf(game(0, now - 1_800_000, channel(401, "TV4 Hockey"), channel(402, "C More Hockey")),
-            game(1, now + 10_800_000, channel(401, "TV4 Hockey"), replay = true))
+            game(1, now + 7_200_000, channel(401, "TV4 Hockey"), channel(402, "C More Hockey")),
+            game(2, now + 10_800_000, channel(401, "TV4 Hockey"), replay = true))
         mount(); assertTrue(enter())
-        compose.onNodeWithTag("sport-teamtv-0").assertIsFocused().assert(copy(R.string.v023_team_tv_channels, "TV4 Hockey", 1))
-        compose.onNodeWithTag("sport-teamtv-1").assert(hasText("Repris", substring = true) or hasText("Replay", substring = true))
+        // The card has no guide row of its own here: it shows the team's game it carries.
+        compose.onNodeWithTag("sport-live-401").assertIsFocused().assert(hasText("Färjestad", substring = true))
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-live-410").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_LEFT); press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(listOf(401L), played)
+        // The game on now is the live card, not again below it: the first game card is the next game.
+        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-teamtv-0").assertIsFocused()
+            .assert(copy(R.string.v023_team_tv_channels, "TV4 Hockey", 1))
         compose.onNodeWithTag("sport-teamtv-0").assert((hasText("Repris", substring = true) or hasText("Replay", substring = true)).not())
-        compose.onNodeWithTag("sport-teamtv-reminder-0", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("sport-teamtv-1").assert(hasText("Repris", substring = true) or hasText("Replay", substring = true))
+        compose.onNodeWithTag("sport-teamtv-reminder-0", useUnmergedTree = true).assert(copy(R.string.v027_team_tv_remind_me))
         press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(listOf(401L), played)
-        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-teamtv-1").assertIsFocused()
-        compose.onNodeWithTag("sport-teamtv-reminder-1", useUnmergedTree = true).assert(copy(R.string.v027_team_tv_remind_me))
-        press(KeyEvent.KEYCODE_DPAD_CENTER); assertEquals(listOf(401L), played)
-        assertEquals(listOf(now + 10_800_000), reminders.map { it.startMs })
-        compose.onNodeWithTag("sport-teamtv-reminder-1", useUnmergedTree = true).assert(copy(R.string.v027_team_tv_reminder_set))
-        compose.onNodeWithTag("sport-teamtv-1").assertIsFocused()
+        assertEquals(listOf(now + 7_200_000), reminders.map { it.startMs })
+        compose.onNodeWithTag("sport-teamtv-reminder-0", useUnmergedTree = true).assert(copy(R.string.v027_team_tv_reminder_set))
+        compose.onNodeWithTag("sport-teamtv-0").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-page-0").assertIsFocused()
-        press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("sport-teamtv-1").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_UP); compose.onNodeWithTag("sport-teamtv-0").assertIsFocused()
         compose.runOnIdle { games = emptyList() }
         compose.waitForIdle(); compose.onNode(copy(R.string.v023_team_tv_no_game, "Färjestad BK")).assertIsDisplayed()
         compose.onNodeWithTag("sport-teamtv-0").assertDoesNotExist()
+        compose.onNodeWithTag("sport-live-401").assertDoesNotExist()
     }
 }

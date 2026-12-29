@@ -96,4 +96,24 @@ class MinTvSportsTest {
         assertNull(MinTvSports.sportOfTitle("Arsenal – Chelsea"))
         assertNull(MinTvSports.sportOfTitle("Nyheterna"))
     }
+    @Test fun dartsTimedFromAnotherCountrysGuidePlaysTheLikelySwedishChannel() {
+        val viaplay = ch(7, "Viaplay Sport HD SE"); val extra = ch(8, "V Sport Extra HD SE"); val hockey = ch(1, "TV4 Hockey FHD SE")
+        assertEquals(listOf("Viaplay Sport HD SE"), MinTvSports.dartsCarriers(listOf(hockey, extra, viaplay)).map { it.name })
+        // Fabricated foreign guide rows: two channels with the same afternoon session, an evening session, a replay.
+        val rows = listOf(
+            // As the provider writes them: "ᴸᶦᵛᵉ" marks a live broadcast; an unmarked one is a replay.
+            p(20, "skysportsmainevent.uk", "PDC World Darts Championship : Day 15 ᴸᶦᵛᵉ", now + 13 * hour),
+            p(21, "dazn2.de", "World Darts Championship 26/27 : Tag 15 - Session 1 ᴸᶦᵛᵉ", now + 13 * hour + 30 * 60_000L),
+            p(22, "skysportsmainevent.uk", "PDC World Darts Championship : Day 15 ᴸᶦᵛᵉ", now + 19 * hour),
+            p(23, "skysportsplus.uk", "PDC World Darts Championship : Day 14", now + 16 * hour),
+            p(24, "skysportsmainevent.uk", "Football", now + 14 * hour),
+        )
+        val found = MinTvSports.dartsSessions(rows, setOf("tv4hockey.se"), MinTvSports.dartsCarriers(listOf(viaplay, extra)), now)
+        assertEquals(listOf(now + 13 * hour, now + 19 * hour), found.map { it.startMs })
+        assertTrue(found.all { it.probable && it.teamId == MinTvSports.DARTS_WORLD })
+        assertEquals("Viaplay Sport HD SE", found[0].channels.first().name)
+        assertEquals(now + 15 * hour + 30 * 60_000L, found[0].stopMs)
+        // No likely channel among the owner's: no card at all.
+        assertTrue(MinTvSports.dartsSessions(rows, emptySet(), emptyList(), now).isEmpty())
+    }
 }

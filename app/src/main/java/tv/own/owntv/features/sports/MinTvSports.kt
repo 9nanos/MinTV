@@ -133,5 +133,54 @@ internal object MinTvSports {
     const val HOCKEY_LIVE_MS = 210 * 60_000L
     const val OTHER_LIVE_MS = 8 * 60 * 60_000L
 
+    /**
+     * Guide ids of foreign channels that list the PDC's darts live, kept by the guide sync although the
+     * owner has none of them as a channel ([tv.own.owntv.core.repository.GuideExtraIds]): their times are
+     * the only listing of the sessions Viaplay Sport shows in Sweden.
+     */
+    val DARTS_GUIDE_IDS = setOf("skysportsmainevent.uk", "skysportsplus.uk", "skysportsf1.uk", "dazn2.de", "viasport1.no")
+
+    /** A guide's own "live" mark: the provider writes ᴸᶦᵛᵉ after a live broadcast's title. */
+    private val liveMark = Regex("ᴸᶦᵛᵉ|(?i)\\blive\\b")
+
+    private val worldChampionship = Regex("(?i)world|\\bwm\\b|\\bvm\\b|championship|weltmeister|mondial")
+
+    /** The owner's channels that carry darts in Sweden, likeliest first. Viaplay Sport has no guide of its own. */
+    private val carrierIds = listOf("viaplaysport")
+
+    fun dartsCarriers(channels: List<ChannelEntity>): List<ChannelEntity> = carrierIds.flatMap { id ->
+        channels.filter { ch -> SwedishChannels.recognize(ch.name)?.identity?.substringBefore(':') == id }.take(1)
+    }
+
+    /**
+     * Darts when no Swedish channel's guide lists it: Viaplay Sport, which carries the PDC, has no guide in
+     * the owner's playlist. The sessions' times come from the guide of other countries' channels that list
+     * darts (those channels never become cards themselves); overlapping programmes are one session. Each
+     * card plays [carriers] and says the channel is the likely one. Sessions on the owner's own channels
+     * ([ownKeys]) are left to [upcoming], and nothing is shown without a carrier.
+     */
+    fun dartsSessions(programmes: List<EpgProgrammeEntity>, ownKeys: Set<String>, carriers: List<ChannelEntity>,
+        now: Long, until: Long = upcomingUntil(now), max: Int = 6): List<TeamBroadcast> {
+        if (carriers.isEmpty()) return emptyList()
+        val found = programmes.filter { p ->
+            darts.containsMatchIn(p.title) && !replay.containsMatchIn(p.title) && p.stopMs > now && p.startMs < until &&
+                p.stopMs > p.startMs && p.epgChannelId.trim().lowercase(java.util.Locale.ROOT) !in ownKeys
+        }.sortedBy { it.startMs }
+        // Where the guide marks live broadcasts, the unmarked ones are replays.
+        val live = found.filter { liveMark.containsMatchIn(it.title) }.ifEmpty { found }
+        val sessions = ArrayList<MutableList<EpgProgrammeEntity>>()
+        for (p in live) {
+            val last = sessions.lastOrNull()
+            if (last != null && p.startMs < last.maxOf { it.stopMs }) last += p else sessions += mutableListOf(p)
+        }
+        return sessions.take(max).map { same ->
+            val world = same.any { worldChampionship.containsMatchIn(it.title) }
+            TeamBroadcast(if (world) DARTS_WORLD else DARTS_OTHER, "", same.minOf { it.startMs }, same.maxOf { it.stopMs }, carriers, probable = true)
+        }
+    }
+
+    const val DARTS_WORLD = "darts:world"
+    const val DARTS_OTHER = "darts:other"
+
     fun passes(sport: MinTvSport?, chosen: Set<MinTvSport>): Boolean = sport != null && (chosen.isEmpty() || sport in chosen)
 }

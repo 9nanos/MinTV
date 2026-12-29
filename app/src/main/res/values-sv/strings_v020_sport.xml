@@ -4,8 +4,6 @@
     <string name="v020_sport_live_hint">OK startar kanalen direkt. Ingen matchdata behövs.</string>
     <string name="v020_sport_all_channels">Alla sportkanaler</string>
     <string name="v020_sport_all_channels_detail">Kategorier, sök och källa</string>
-    <string name="v023_team_tv_title">Mina lag på TV</string>
-    <string name="v023_team_tv_hint">Från din tv-guide. OK startar en match som pågår, eller påminner dig om en som kommer.</string>
     <string name="v023_team_tv_live">Pågår nu</string>
     <string name="v024_team_tv_replay">Repris · %1$s</string>
     <string name="v023_team_tv_channels">%1$s och %2$d till</string>
@@ -22,8 +20,11 @@
     <string name="v028_sport_darts">Dart</string>
     <string name="v028_sport_cross_country">Längdskidor</string>
     <string name="v029_sport_upcoming_title">Kommande på dina kanaler</string>
-    <string name="v029_sport_upcoming_hint">Hockey, dart, golf och längdskidor i dag och i morgon, från din tv-guide. OK påminner dig.</string>
+    <string name="v029_sport_upcoming_hint">Dina lag först, sedan hockey, dart, golf och längdskidor i dag och i morgon. OK påminner dig.</string>
     <string name="v029_sport_upcoming_none_until">Ingen av dina sporter i tv-guiden, som just nu räcker till %1$s.</string>
     <string name="v029_sport_upcoming_guide_until">Tv-guiden räcker just nu till %1$s. Senare sändningar syns när den uppdateras.</string>
     <string name="v029_guide_reaches">Tablån räcker just nu till %1$s. Hur långt fram den går bestämmer leverantören.</string>
+    <string name="v029_darts_world">Dart-VM</string>
+    <string name="v029_darts">Dart</string>
+    <string name="v029_darts_probable_channel">Troligen på %1$s · tiden från en utländsk tablå</string>
 </resources>
