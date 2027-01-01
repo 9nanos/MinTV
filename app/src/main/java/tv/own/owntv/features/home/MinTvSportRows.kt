@@ -55,19 +55,26 @@ internal class MinTvSportRows(
     private val broadcasters: List<ChannelEntity> = emptyList(),
     /** The stored guide marks live broadcasts ("ᴸᶦᵛᵉ"): then an unmarked game on now is a replay. */
     private val liveMarks: Boolean = false,
+    /** Booked pay-per-view slots carrying one of the owner's sports now ([tv.own.owntv.features.sports.MinTvSports.ppvSessions]). */
+    private val ppvLive: List<TeamBroadcast> = emptyList(),
     private val clock: () -> Long = System::currentTimeMillis,
     private val onPlay: (ChannelEntity, List<ChannelEntity>) -> Unit,
 ) : SportsTopRows {
     // Followed teams count without a game: their row then says there is none in the guide (and how far it
     // reaches). Without sports channels the whole block used to vanish, so a quiet week looked like a fault.
-    override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty() || !teamNames.isNullOrEmpty() || upcoming.isNotEmpty()
+    override val hasRows: Boolean get() = channels.isNotEmpty() || games.isNotEmpty() || !teamNames.isNullOrEmpty() || upcoming.isNotEmpty() || ppvLive.isNotEmpty()
 
     /**
      * The live row's cards: a channel showing the same programme as one before it (TV4 Hockey and TV4 Sport
      * Live 1 both carrying Nybro – Visby) is one card, and channels showing the owner's own sports (SHL,
      * junior worlds, golf, darts, skiing) come first, before HockeyAllsvenskan and NHL.
      */
-    private fun nowOn(ch: ChannelEntity) = guide.rows[ch.homeEpgKey()]?.at(guide.at)?.now ?: teamNow(ch)
+    private fun nowOn(ch: ChannelEntity) = guide.rows[ch.homeEpgKey()]?.at(guide.at)?.now ?: teamNow(ch) ?: ppvNow(ch)
+
+    /** The event a booked slot's name says is on now: such a slot has no guide of its own. */
+    private fun ppvNow(ch: ChannelEntity): tv.own.owntv.features.live.SwedishProgramme? =
+        ppvLive.firstOrNull { b -> b.channels.any { it.id == ch.id } }
+            ?.let { tv.own.owntv.features.live.SwedishProgramme(0L, it.title, it.startMs, it.stopMs) }
 
     /**
      * A followed team's game on [ch] now, as the card's programme: the team search also reads descriptions
@@ -81,7 +88,7 @@ internal class MinTvSportRows(
     private fun cardInfo(ch: ChannelEntity): tv.own.owntv.features.live.SwedishRowInfo {
         val own = guide.rows[ch.homeEpgKey()]?.let { it.copy(logo = it.logo ?: ch.displayLogoUrl) }
             ?: tv.own.owntv.features.live.SwedishRowInfo(ch.displayLogoUrl, null, null)
-        val team = teamNow(ch)
+        val team = teamNow(ch) ?: ppvNow(ch)
         return if (team != null && own.at(guide.at).now == null) own.copy(now = team) else own
     }
     private fun title(ch: ChannelEntity) = nowOn(ch)?.title?.trim()
@@ -103,7 +110,10 @@ internal class MinTvSportRows(
         val teamLive = games.filter { it.live(now) && !it.replay }.flatMap { b -> b.channels.map { it.id } }.toSet()
         val teamChannels = games.filter { it.live(now) && !it.replay }.map { it.channels.first() }
         val teamCards = teamChannels + (channels + broadcasters).filter { it.id in teamLive }
-        ((teamCards + airing).distinctBy { it.id }
+        // A booked slot showing one of the owner's sports now (Tour de Ski, a darts session): first of the slots
+        // carrying it, in Swedish where there is one.
+        val slots = ppvLive.map { it.channels.first() }
+        ((teamCards + airing + slots).distinctBy { it.id }
             .distinctBy { ch -> title(ch)?.lowercase()?.takeIf { it.isNotEmpty() } ?: "channel:${ch.id}" }
             .sortedBy { ch -> when {
                 ch.id in teamLive -> 0
@@ -164,7 +174,7 @@ internal class MinTvSportRows(
                     itemsIndexed(cards, key = { _, c -> c.id }) { i, channel ->
                         MoveFocusHere(LIVE + channel.id)
                         // Redesign: the TV tab's channel card (two-line title, "no guide" said honestly), five to a row.
-                        tv.own.owntv.features.live.SwedishChannelCard(channel.name, tv.own.owntv.features.live.ChannelQuality.UNKNOWN,
+                        tv.own.owntv.features.live.SwedishChannelCard(channelLabel(channel), tv.own.owntv.features.live.ChannelQuality.UNKNOWN,
                             cardInfo(channel), guide.at,
                             { played = LIVE + channel.id; note("play $played"); onPlay(channel, channels) },
                             Modifier.card(LIVE + channel.id, entry).then(if (LIVE + channel.id == liveKey) Modifier.focusRequester(restore) else Modifier)
@@ -242,10 +252,10 @@ internal class MinTvSportRows(
                         // Darts timed from another country's guide: the channel is the likely one, said as such.
                         TvText(stringResource(if (b.teamId == tv.own.owntv.features.sports.MinTvSports.DARTS_WORLD) R.string.v029_darts_world else R.string.v029_darts),
                             size = 26, bold = true, lines = 2)
-                        TvText(stringResource(R.string.v029_darts_probable_channel, channel.name), size = TvType.Meta, color = MinTvMuted, lines = 2)
+                        TvText(stringResource(R.string.v029_darts_probable_channel, channelLabel(channel)), size = TvType.Meta, color = MinTvMuted, lines = 2)
                     } else {
                         TvText(tv.own.owntv.features.live.GuideTitles.display(b.title), size = 26, bold = true, lines = 2)
-                        TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channel.name, b.channels.size - 1) else channel.name,
+                        TvText(if (b.channels.size > 1) stringResource(R.string.v023_team_tv_channels, channelLabel(channel), b.channels.size - 1) else channelLabel(channel),
                             size = TvType.Meta, color = MinTvMuted, lines = 2)
                     }
                     if (b.okReminds(now)) {
@@ -258,6 +268,9 @@ internal class MinTvSportRows(
             }
         }
     }
+
+    /** A booked slot's card says its slot ("SE: VIAPLAY PPV 5"), not the whole event line of its name. */
+    private fun channelLabel(ch: ChannelEntity): String = tv.own.owntv.features.sports.PpvEvents.parseAny(ch.name, 0L)?.slot ?: ch.name
 
     internal companion object {
         const val LIVE = "live:"
@@ -415,7 +428,17 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     }
     var upcoming by remember(profileId) { mutableStateOf(SportBroadcasterMemory.upcoming(profileId)) }
     var liveMarks by remember { mutableStateOf(SportBroadcasterMemory.liveMarks) }
-    LaunchedEffect(active, now, liveIds, broadcasters.map { it.id }, guideRevision) {
+    // Booked pay-per-view slots: their names carry Tour de Ski and the darts sessions, which no Swedish
+    // channel's guide lists (owner's TV, 2027-01-01).
+    var ppvSlots by remember(profileId) { mutableStateOf(SportBroadcasterMemory.slots(profileId)) }
+    LaunchedEffect(active, profileId, libraryContext, libraryCount, now) {
+        if (!active || profileId == null || libraryContext.first != profileId) return@LaunchedEffect
+        try {
+            val loaded = liveVm.homePpvSlots(profileId)
+            if (liveVm.homeLibraryContext.value == libraryContext) { ppvSlots = loaded; SportBroadcasterMemory.putSlots(profileId, loaded) }
+        } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+    }
+    LaunchedEffect(active, now, liveIds, broadcasters.map { it.id }, guideRevision, ppvSlots.map { it.id to it.name }) {
         if (!active) return@LaunchedEffect
         val own = (channels + broadcasters).distinctBy { it.id }
         if (own.isEmpty()) return@LaunchedEffect
@@ -438,7 +461,16 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             val ownDarts = own.filter { it.teamId == "sport:DARTS" }
             val probable = tv.own.owntv.features.sports.MinTvSports.dartsSessions(dartsGuide, byKey.keys, carriers, at, until)
                 .filter { s -> ownDarts.none { it.startMs < s.stopMs && s.startMs < it.stopMs } }
-            upcoming = (own + probable).sortedBy { it.startMs }
+            // Booked slots to come: a session an own channel's guide lists too (TV10's darts) gets the slot as
+            // another channel on that card, not a second card.
+            val ppvComing = tv.own.owntv.features.sports.MinTvSports.ppvSessions(ppvSlots, at, until).filter { it.startMs > at }
+            val merged = own.map { o ->
+                val same = ppvComing.filter { p -> p.teamId.substringAfter(':') == o.teamId.substringAfter(':') && kotlin.math.abs(p.startMs - o.startMs) <= 20 * 60_000L }
+                if (same.isEmpty()) o else o.copy(channels = (o.channels + same.flatMap { it.channels }).distinctBy { it.id })
+            }
+            val ppvOnly = ppvComing.filter { p -> own.none { o -> p.teamId.substringAfter(':') == o.teamId.substringAfter(':') && kotlin.math.abs(p.startMs - o.startMs) <= 20 * 60_000L } }
+            val probableLeft = probable.filter { s -> ppvOnly.none { p -> p.startMs < s.stopMs && s.startMs < p.stopMs && p.teamId == "ppv:DARTS" } }
+            upcoming = (merged + ppvOnly + probableLeft).sortedBy { it.startMs }
             SportBroadcasterMemory.putUpcoming(profileId, upcoming)
         } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
     }
@@ -493,7 +525,10 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     // A sports card whose start has passed leaves the row (it is on now, in Live nu); a likely darts
     // session stays while on, as its channel has no guide to show it in Live nu.
     val coming = remember(upcoming, clock) { upcoming.filter { u -> u.startMs > clock || u.probable && u.live(clock) } }
-    return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind, coming, broadcasters, liveMarks) { c, list -> currentPlay(c, list) }
+    val ppvLive = remember(ppvSlots, clock) {
+        tv.own.owntv.features.sports.MinTvSports.ppvSessions(ppvSlots, clock).filter { it.live(clock) }
+    }
+    return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind, coming, broadcasters, liveMarks, ppvLive) { c, list -> currentPlay(c, list) }
 }
 
 private const val CLOCK_TICK_MS = 30_000L
@@ -537,10 +572,13 @@ internal object SportBroadcasterMemory {
     fun put(profile: Long?, channels: List<ChannelEntity>) { if (profile != null) lists[profile] = channels }
     fun upcoming(profile: Long?): List<TeamBroadcast> = profile?.let { games[it] }.orEmpty()
     fun putUpcoming(profile: Long?, list: List<TeamBroadcast>) { if (profile != null) games[profile] = list }
+    private val slotLists = java.util.concurrent.ConcurrentHashMap<Long, List<ChannelEntity>>()
+    fun slots(profile: Long?): List<ChannelEntity> = profile?.let { slotLists[it] }.orEmpty()
+    fun putSlots(profile: Long?, list: List<ChannelEntity>) { if (profile != null) slotLists[profile] = list }
     /** The stored guide was seen marking live broadcasts ("ᴸᶦᵛᵉ"). */
     @Volatile var liveMarks = false
     /** Tests that reuse profile IDs start from nothing. */
-    fun clear() { lists.clear(); games.clear(); liveMarks = false }
+    fun clear() { lists.clear(); games.clear(); slotLists.clear(); liveMarks = false }
 }
 
 /** The followed teams' games and names last read for each profile, kept while a channel plays. */

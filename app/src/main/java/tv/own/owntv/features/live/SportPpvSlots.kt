@@ -24,10 +24,11 @@ internal object SportPpvSlots {
     /** A card for [raw], or null when it is not a booked slot with a live or upcoming match in a fitting sport. */
     fun recognize(raw: String, category: String?, stableKey: String, now: Long): SwedishName? {
         if (ChannelSlots.isPlaceholder(raw)) return null
-        val event = PpvEvents.parse(raw, now) ?: return null
+        val event = PpvEvents.parseAny(raw, now) ?: return null
         if (event.status == PpvEvent.Status.ENDED) return null
         if (!fits(category, raw, event)) return null
-        return SwedishName("ppv:$stableKey", "${event.home} – ${event.away}", ChannelQuality.UNKNOWN, SwedishCollection.SPORT, ORDER)
+        return SwedishName("ppv:$stableKey", if (event.away.isEmpty()) event.home else "${event.home} – ${event.away}",
+            ChannelQuality.UNKNOWN, SwedishCollection.SPORT, ORDER)
     }
 
     fun isSlot(name: SwedishName): Boolean = name.identity.startsWith("ppv:")
