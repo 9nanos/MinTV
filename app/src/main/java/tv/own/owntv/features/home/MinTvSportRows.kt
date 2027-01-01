@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -57,6 +58,8 @@ internal class MinTvSportRows(
     private val liveMarks: Boolean = false,
     /** Booked pay-per-view slots carrying one of the owner's sports now ([tv.own.owntv.features.sports.MinTvSports.ppvSessions]). */
     private val ppvLive: List<TeamBroadcast> = emptyList(),
+    /** The stored guide is still being read for the first time: "Coming up" says so instead of "no game". */
+    private val reading: Boolean = false,
     private val clock: () -> Long = System::currentTimeMillis,
     private val onPlay: (ChannelEntity, List<ChannelEntity>) -> Unit,
 ) : SportsTopRows {
@@ -185,10 +188,15 @@ internal class MinTvSportRows(
         }
         // "Coming up": the followed teams' games first (owner, 2026-12-28: no separate "Mina lag" row), then
         // the owner's sports today and tomorrow. A team's game is one card, not again among the sports.
-        val teamCards = teamComing.filter { keep(it.title) }
+        // Where the guide marks live broadcasts ("ᴸᶦᵛᵉ"), an unmarked team game is a replay (TV4 Hockey's SHL at
+        // 00:30): it is said so and comes after the live games and the owner's sports (owner's TV, 2027-01-01).
+        val (teamLive, teamReplays) = teamComing.filter { keep(it.title) }
+            .map { b -> if (liveMarks && !b.replay && !tv.own.owntv.features.sports.MinTvSports.liveMarked(b.title)) b.copy(replay = true) else b }
+            .partition { !it.replay }
+        val teamCards = teamLive + teamReplays
         val sports = upcoming.filter { u -> teamCards.none { g -> g.startMs == u.startMs && g.title.equals(u.title, ignoreCase = true) } }
-        val noTeamGame = teamCards.isEmpty() && !teamNames.isNullOrEmpty()
-        if (teamCards.isNotEmpty() || sports.isNotEmpty() || noTeamGame || channels.isNotEmpty() && reach != null) item(key = "mintv-upcoming") {
+        val noTeamGame = teamCards.isEmpty() && !teamNames.isNullOrEmpty() && !reading
+        if (teamCards.isNotEmpty() || sports.isNotEmpty() || noTeamGame || reading || channels.isNotEmpty() && reach != null) item(key = "mintv-upcoming") {
             Column(verticalArrangement = Arrangement.spacedBy(10.mpx),
                 modifier = Modifier.padding(top = if (cards.isNotEmpty()) 24.mpx else 0.mpx)) {
                 Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
@@ -196,9 +204,13 @@ internal class MinTvSportRows(
                     TvText(stringResource(R.string.v029_sport_upcoming_title), size = 27, bold = true, lines = 1)
                     TvText(stringResource(R.string.v029_sport_upcoming_hint), size = TvType.Meta, color = MinTvMuted, lines = 1)
                 }
-                val entries = teamCards.mapIndexed { i, b -> GameCard(b, TEAM + i, "sport-teamtv-$i") } +
-                    sports.mapIndexed { i, b -> GameCard(b, NEXT + i, "sport-upcoming-$i") }
+                val entries = teamLive.mapIndexed { i, b -> GameCard(b, TEAM + i, "sport-teamtv-$i") } +
+                    sports.mapIndexed { i, b -> GameCard(b, NEXT + i, "sport-upcoming-$i") } +
+                    teamReplays.mapIndexed { j, b -> (teamLive.size + j).let { i -> GameCard(b, TEAM + i, "sport-teamtv-$i") } }
                 if (entries.isNotEmpty()) GameRow(entries, contentStart, entry)
+                // The first read of the stored guide is still running (a guide sync can make it take a while).
+                if (reading && entries.isEmpty()) TvText(stringResource(R.string.v030_sport_upcoming_reading), size = TvType.Meta, color = MinTvMuted, lines = 1,
+                    modifier = Modifier.padding(start = contentStart).testTag("sport-upcoming-reading"))
                 if (noTeamGame) {
                     // Say it, instead of showing nothing, when the guide has no game for the followed teams, and how
                     // far the guide reaches: the IPTV guide often covers only a day or two, not the week searched.
@@ -215,7 +227,7 @@ internal class MinTvSportRows(
                 // Say how far the guide reaches when it stops before tomorrow ends: a game after that has no card
                 // yet, and the IPTV guide often covers only about a day.
                 val shortGuide = reach != null && reach < tv.own.owntv.features.sports.MinTvSports.upcomingUntil(now)
-                if (reach != null && channels.isNotEmpty() && (entries.isEmpty() || shortGuide)) {
+                if (!reading && reach != null && channels.isNotEmpty() && (entries.isEmpty() || shortGuide)) {
                     val until = broadcastWhen(reach, now)
                     TvText(stringResource(if (entries.isEmpty()) R.string.v029_sport_upcoming_none_until else R.string.v029_sport_upcoming_guide_until, until), size = TvType.Meta, color = MinTvMuted, lines = 2,
                         modifier = Modifier.padding(start = contentStart).testTag("sport-upcoming-reach"))
@@ -370,8 +382,10 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
         @OptIn(kotlinx.coroutines.FlowPreview::class)
-        kotlinx.coroutines.flow.merge(guideDb.invalidationTracker.createFlow("epg_programmes"),
-            snapshotFlow { currentCustom?.epgMatches })
+        // Both flows start with the current state, which the first reads already see: only later changes
+        // count, or the first reads were started again after 4 s and the row waited twice as long.
+        kotlinx.coroutines.flow.merge(guideDb.invalidationTracker.createFlow("epg_programmes").drop(1),
+            snapshotFlow { currentCustom?.epgMatches }.drop(1))
             .debounce(GUIDE_SETTLE_MS).collect { guideRevision++ }
     }
     val reader = remember(epgDao, watchData) {
@@ -387,6 +401,9 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     var games by remember(profileId) { mutableStateOf(SportTeamRowMemory.games(profileId)) }
     var lastGame by remember(profileId) { mutableStateOf<tv.own.owntv.core.database.entity.EpgProgrammeEntity?>(null) }
     var teamNames by remember(profileId) { mutableStateOf(SportTeamRowMemory.names(profileId)) }
+    // Whether the guide has been read once for this profile (kept across visits): until then the rows say
+    // they are reading, not that there is no game.
+    var teamsRead by remember(profileId) { mutableStateOf(SportTeamRowMemory.read(profileId)) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     // Also keyed on the live channels: the description search reads their guide, and on a first visit
     // they load after this starts. Without the key that search had no channels until the next refresh.
@@ -405,6 +422,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
                 catch (e: Exception) { games }
             teamNames = teams.map { it.name }
             SportTeamRowMemory.put(profileId, games, teamNames)
+            teamsRead = true; SportTeamRowMemory.markRead(profileId)
             now = System.currentTimeMillis()
             delay(TeamOnChannels.REFRESH_MS)
         }
@@ -427,6 +445,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
         } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
     }
     var upcoming by remember(profileId) { mutableStateOf(SportBroadcasterMemory.upcoming(profileId)) }
+    var upcomingRead by remember(profileId) { mutableStateOf(SportBroadcasterMemory.read(profileId)) }
     var liveMarks by remember { mutableStateOf(SportBroadcasterMemory.liveMarks) }
     // Booked pay-per-view slots: their names carry Tour de Ski and the darts sessions, which no Swedish
     // channel's guide lists (owner's TV, 2027-01-01).
@@ -456,7 +475,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             val dartsGuide = if (carriers.isEmpty()) emptyList() else
                 (epgDao.searchTitlesAscii("dart", at - 8 * 3_600_000L, until, 300) + epgDao.searchTitlesAscii("pdc", at - 8 * 3_600_000L, until, 100))
                     .distinctBy { it.id }
-            val own = tv.own.owntv.features.sports.MinTvSports.upcoming(rows, byKey, at, until)
+            val own = tv.own.owntv.features.sports.MinTvSports.upcoming(rows, byKey, at, until, requireMark = liveMarks)
             // A session one of the owner's channels lists itself (TV10 on New Year's Day) is shown from there.
             val ownDarts = own.filter { it.teamId == "sport:DARTS" }
             val probable = tv.own.owntv.features.sports.MinTvSports.dartsSessions(dartsGuide, byKey.keys, carriers, at, until)
@@ -471,8 +490,12 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             val ppvOnly = ppvComing.filter { p -> own.none { o -> p.teamId.substringAfter(':') == o.teamId.substringAfter(':') && kotlin.math.abs(p.startMs - o.startMs) <= 20 * 60_000L } }
             val probableLeft = probable.filter { s -> ppvOnly.none { p -> p.startMs < s.stopMs && s.startMs < p.stopMs && p.teamId == "ppv:DARTS" } }
             upcoming = (merged + ppvOnly + probableLeft).sortedBy { it.startMs }
+            upcomingRead = true; SportBroadcasterMemory.markRead(profileId)
             SportBroadcasterMemory.putUpcoming(profileId, upcoming)
-        } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
+        } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) {
+            // A failed read still ends "reading": the row then says what it knows.
+            upcomingRead = true
+        }
     }
     // "Remind me" on a game to come: the guide's own programme reminders, so the usual prompt (or switch)
     // comes up when the game starts, over whatever is on screen.
@@ -528,7 +551,8 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     val ppvLive = remember(ppvSlots, clock) {
         tv.own.owntv.features.sports.MinTvSports.ppvSessions(ppvSlots, clock).filter { it.live(clock) }
     }
-    return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind, coming, broadcasters, liveMarks, ppvLive) { c, list -> currentPlay(c, list) }
+    return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind, coming, broadcasters, liveMarks, ppvLive,
+        reading = active && channels.isNotEmpty() && !(upcomingRead && teamsRead)) { c, list -> currentPlay(c, list) }
 }
 
 private const val CLOCK_TICK_MS = 30_000L
@@ -575,10 +599,13 @@ internal object SportBroadcasterMemory {
     private val slotLists = java.util.concurrent.ConcurrentHashMap<Long, List<ChannelEntity>>()
     fun slots(profile: Long?): List<ChannelEntity> = profile?.let { slotLists[it] }.orEmpty()
     fun putSlots(profile: Long?, list: List<ChannelEntity>) { if (profile != null) slotLists[profile] = list }
+    private val readProfiles = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+    fun read(profile: Long?): Boolean = profile != null && profile in readProfiles
+    fun markRead(profile: Long?) { if (profile != null) readProfiles += profile }
     /** The stored guide was seen marking live broadcasts ("ᴸᶦᵛᵉ"). */
     @Volatile var liveMarks = false
     /** Tests that reuse profile IDs start from nothing. */
-    fun clear() { lists.clear(); games.clear(); slotLists.clear(); liveMarks = false }
+    fun clear() { lists.clear(); games.clear(); slotLists.clear(); readProfiles.clear(); liveMarks = false }
 }
 
 /** The followed teams' games and names last read for each profile, kept while a channel plays. */
@@ -588,8 +615,11 @@ internal object SportTeamRowMemory {
     fun games(profile: Long?): List<TeamBroadcast> = profile?.let { rows[it] }?.games.orEmpty()
     fun names(profile: Long?): List<String>? = profile?.let { rows[it] }?.names
     fun put(profile: Long?, games: List<TeamBroadcast>, names: List<String>?) { if (profile != null) rows[profile] = Row(games, names) }
+    private val readProfiles = java.util.concurrent.ConcurrentHashMap.newKeySet<Long>()
+    fun read(profile: Long?): Boolean = profile != null && profile in readProfiles
+    fun markRead(profile: Long?) { if (profile != null) readProfiles += profile }
     /** Tests that reuse profile IDs start from nothing. */
-    fun clear() = rows.clear()
+    fun clear() { rows.clear(); readProfiles.clear() }
 }
 
 /** "Today 19:00", "Tomorrow 19:00", "Tue 2 Dec 19:00" in Stockholm time, as the fixture cards say it. */

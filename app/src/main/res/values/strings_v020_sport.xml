@@ -28,4 +28,5 @@
     <string name="v029_darts">Darts</string>
     <string name="v029_darts_probable_channel">Likely on %1$s · time from another country’s guide</string>
     <string name="v030_sport_live_none">None of your sports is on right now. All sports channels are under TV › Hockey &amp; sport.</string>
+    <string name="v030_sport_upcoming_reading">Reading the TV guide …</string>
 </resources>

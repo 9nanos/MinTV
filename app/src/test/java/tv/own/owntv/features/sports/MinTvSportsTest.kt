@@ -148,4 +148,12 @@ class MinTvSportsTest {
         assertEquals("ppv:DARTS", found[1].teamId)
         assertFalse(found[1].live(at))
     }
+
+    @Test fun whereTheGuideMarksLiveAnUnmarkedGameToComeIsAReplay() {
+        val tv4 = ch(1, "TV4 Hockey FHD SE")
+        val rows = listOf(p(40, "tv4hockey.se", "SHL : HV71 - Örebro", now + 2 * hour), p(41, "tv4hockey.se", "SHL : Luleå - Frölunda ᴸᶦᵛᵉ", now + 20 * hour))
+        val byKey = mapOf("tv4hockey.se" to listOf(tv4))
+        assertEquals(2, MinTvSports.upcoming(rows, byKey, now).size)
+        assertEquals(listOf("SHL : Luleå - Frölunda ᴸᶦᵛᵉ"), MinTvSports.upcoming(rows, byKey, now, requireMark = true).map { it.title })
+    }
 }
