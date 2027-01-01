@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
@@ -52,6 +53,8 @@ internal class MinTvSportRows(
     private val upcoming: List<TeamBroadcast> = emptyList(),
     /** The general channels that carry sport (SVT1 … TV12): in Live now while one of the owner's sports is on. */
     private val broadcasters: List<ChannelEntity> = emptyList(),
+    /** The stored guide marks live broadcasts ("ᴸᶦᵛᵉ"): then an unmarked game on now is a replay. */
+    private val liveMarks: Boolean = false,
     private val clock: () -> Long = System::currentTimeMillis,
     private val onPlay: (ChannelEntity, List<ChannelEntity>) -> Unit,
 ) : SportsTopRows {
@@ -84,23 +87,29 @@ internal class MinTvSportRows(
     private fun title(ch: ChannelEntity) = nowOn(ch)?.title?.trim()
 
     private val visible: List<ChannelEntity> by lazy {
-        // The general channels (SVT1 … TV12) join only while one of the owner's sports is plausibly on them.
-        val airing = broadcasters.filter { ch ->
+        // Only the owner's sports on now (owner, 2027-01-01: football stories, highlights and a morning replay of
+        // last night's SHL game filled the row). The provider marks a live broadcast "ᴸᶦᵛᵉ"; where its guide
+        // does, an unmarked game is a replay.
+        val marks = liveMarks || (channels + broadcasters).any { ch -> nowOn(ch)?.title?.let(tv.own.owntv.features.sports.MinTvSports::liveMarked) == true }
+        val airing = (channels + broadcasters).filter { ch ->
             val p = nowOn(ch) ?: return@filter false
-            val sport = tv.own.owntv.features.sports.MinTvSports.sportOfTitle(p.title) ?: return@filter false
-            tv.own.owntv.features.sports.MinTvSports.plausiblyLive(sport, p.startMs, p.stopMs, guide.at)
+            tv.own.owntv.features.sports.MinTvSports.liveNow(p.title, p.startMs, p.stopMs, guide.at, requireMark = marks)
         }
+        // A sports channel with no guide at all (Viaplay Sport, where darts and Tour de Ski are) may carry one
+        // of the owner's sports: it stays, after them. One whose guide shows something else does not.
+        val unknown = channels.filter { ch -> guide.rows[ch.homeEpgKey()]?.at(guide.at).let { it == null || it.now == null && it.next == null } && teamNow(ch) == null }
         // A followed team's game on now (found in the guide, also under a title like "Hockeylördag") puts its
         // channel first, then the owner's own sports (owner, 2026-12-28: no separate "Mina lag" row).
         val teamLive = games.filter { it.live(now) && !it.replay }.flatMap { b -> b.channels.map { it.id } }.toSet()
         val teamChannels = games.filter { it.live(now) && !it.replay }.map { it.channels.first() }
-        (teamChannels.filter { t -> channels.none { it.id == t.id } && broadcasters.none { it.id == t.id } } + channels + airing)
-            .distinctBy { it.id }.distinctBy { ch -> title(ch)?.lowercase()?.takeIf { it.isNotEmpty() } ?: "channel:${ch.id}" }
+        val teamCards = teamChannels + (channels + broadcasters).filter { it.id in teamLive }
+        ((teamCards + airing).distinctBy { it.id }
+            .distinctBy { ch -> title(ch)?.lowercase()?.takeIf { it.isNotEmpty() } ?: "channel:${ch.id}" }
             .sortedBy { ch -> when {
                 ch.id in teamLive -> 0
                 title(ch)?.let { tv.own.owntv.features.sports.MinTvSports.isOwnersPick(it) } == true -> 1
                 else -> 2
-            } }
+            } } + unknown).distinctBy { it.id }
     }
 
     /** Followed teams' games for the "Coming up" row: not one whose channel already is a live card above. */
@@ -135,13 +144,16 @@ internal class MinTvSportRows(
         val games = games.filter { keep(it.title) }
         val upcoming = upcoming.filter { keep(it.title) }
         // One live list (owner, 2026-12-28): the owner's sport channels with what is on, as "Live now".
-        if (cards.isNotEmpty()) item(key = "mintv-live") {
+        if (cards.isNotEmpty() || channels.isNotEmpty()) item(key = "mintv-live") {
             Column(verticalArrangement = Arrangement.spacedBy(10.mpx)) {
                 Row(Modifier.padding(start = contentStart), horizontalArrangement = Arrangement.spacedBy(18.mpx),
                     verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
                     TvText(stringResource(R.string.v020_sport_live_title), size = 27, bold = true, lines = 1)
                     TvText(stringResource(R.string.v020_sport_live_hint), size = TvType.Meta, color = MinTvMuted, lines = 1)
                 }
+                // Nothing of the owner's on now: say so; the channels themselves are under TV › Hockey & sport.
+                if (cards.isEmpty()) TvText(stringResource(R.string.v030_sport_live_none), size = TvType.Meta, color = MinTvMuted, lines = 2,
+                    modifier = Modifier.padding(start = contentStart).testTag("sport-live-none"))
                 // Coming back from below (▲ from the tabs) lands on the card last focused in this row, also
                 // after the row was scrolled out and disposed, and after a game card below was focused.
                 val restore = remember { FocusRequester() }
@@ -193,7 +205,7 @@ internal class MinTvSportRows(
                 // Say how far the guide reaches when it stops before tomorrow ends: a game after that has no card
                 // yet, and the IPTV guide often covers only about a day.
                 val shortGuide = reach != null && reach < tv.own.owntv.features.sports.MinTvSports.upcomingUntil(now)
-                if (reach != null && channels.isNotEmpty() && (entries.isEmpty() && !noTeamGame || shortGuide)) {
+                if (reach != null && channels.isNotEmpty() && (entries.isEmpty() || shortGuide)) {
                     val until = broadcastWhen(reach, now)
                     TvText(stringResource(if (entries.isEmpty()) R.string.v029_sport_upcoming_none_until else R.string.v029_sport_upcoming_guide_until, until), size = TvType.Meta, color = MinTvMuted, lines = 2,
                         modifier = Modifier.padding(start = contentStart).testTag("sport-upcoming-reach"))
@@ -337,6 +349,18 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     val rowContext by liveVm.swedishRowContext.collectAsStateWithLifecycle()
     val custom = rowContext?.takeIf { it.profileId == profileId }?.custom
     val currentCustom by rememberUpdatedState(custom)
+    // The reads below start again when the stored guide or its channel matches change, a few seconds after
+    // the last change: keyed on the matches themselves, a guide sync that keeps rewriting them cancelled
+    // every read before it finished, and Kommande stayed empty (owner's TV, 2027-01-01).
+    val guideDb = koinInject<tv.own.owntv.core.database.OwnTVDatabase>()
+    var guideRevision by remember { mutableIntStateOf(0) }
+    LaunchedEffect(active) {
+        if (!active) return@LaunchedEffect
+        @OptIn(kotlinx.coroutines.FlowPreview::class)
+        kotlinx.coroutines.flow.merge(guideDb.invalidationTracker.createFlow("epg_programmes"),
+            snapshotFlow { currentCustom?.epgMatches })
+            .debounce(GUIDE_SETTLE_MS).collect { guideRevision++ }
+    }
     val reader = remember(epgDao, watchData) {
         TeamOnChannels({ q, from, to -> epgDao.searchTitlesAscii(q, from, to, 500) },
             channels = { keys ->
@@ -354,7 +378,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     // Also keyed on the live channels: the description search reads their guide, and on a first visit
     // they load after this starts. Without the key that search had no channels until the next refresh.
     val liveIds = channels.map { it.id }
-    LaunchedEffect(profileId, minTvTeams, upstream.teams, active, liveIds, custom) {
+    LaunchedEffect(profileId, minTvTeams, upstream.teams, active, liveIds, guideRevision) {
         if (!active) return@LaunchedEffect
         val teams = (minTvTeams.mapNotNull(SportsCatalog::team).map { if (it.sport == Sport.ICE_HOCKEY) GuideTeam.swedish(it) else GuideTeam.swedishFootball(it) } +
             upstream.teams.map { followed ->
@@ -375,8 +399,8 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     // How far the sports channels' guide reaches, read once their list is in: the teams' search above can
     // run before the live channels have loaded, and then had none to read.
     var reach by remember(profileId) { mutableStateOf<Long?>(null) }
-    LaunchedEffect(channels.map { it.id }, active, now, custom) {
-        if (active && channels.isNotEmpty()) reach = guideEnd(epgDao, channels) { guideKeyOf(it, custom) }
+    LaunchedEffect(channels.map { it.id }, active, now, guideRevision) {
+        if (active && channels.isNotEmpty()) reach = guideEnd(epgDao, channels) { guideKeyOf(it, currentCustom) }
     }
     // "Kommande på dina kanaler": the owner's sports still to come today and tomorrow, from the guide of
     // their sport channels and of the general channels that carry sport (SVT1 … TV12). Beta 9 showed only
@@ -390,16 +414,19 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
         } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { }
     }
     var upcoming by remember(profileId) { mutableStateOf(SportBroadcasterMemory.upcoming(profileId)) }
-    LaunchedEffect(active, now, liveIds, broadcasters.map { it.id }, custom) {
+    var liveMarks by remember { mutableStateOf(SportBroadcasterMemory.liveMarks) }
+    LaunchedEffect(active, now, liveIds, broadcasters.map { it.id }, guideRevision) {
         if (!active) return@LaunchedEffect
         val own = (channels + broadcasters).distinctBy { it.id }
         if (own.isEmpty()) return@LaunchedEffect
         try {
             val at = System.currentTimeMillis()
+            val custom = currentCustom
             val byKey = own.mapNotNull { ch -> guideKeyOf(ch, custom)?.let { it to ch } }.groupBy({ it.first }, { it.second })
-            if (byKey.isEmpty()) return@LaunchedEffect
             val until = tv.own.owntv.features.sports.MinTvSports.upcomingUntil(at)
-            val rows = epgDao.programmeSummariesForChannels(byKey.keys.toList(), at, until)
+            // What is on now is in these rows too, so a live mark on it counts.
+            val rows = if (byKey.isEmpty()) emptyList() else epgDao.programmeSummariesForChannels(byKey.keys.toList(), at, until)
+            if (rows.any { tv.own.owntv.features.sports.MinTvSports.liveMarked(it.title) }) { liveMarks = true; SportBroadcasterMemory.liveMarks = true }
             // Darts is not in any Swedish channel's guide (Viaplay Sport has none): its times come from
             // other countries' channels that list it, and the card plays the likely Swedish channel.
             val carriers = tv.own.owntv.features.sports.MinTvSports.dartsCarriers(channels)
@@ -466,10 +493,12 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
     // A sports card whose start has passed leaves the row (it is on now, in Live nu); a likely darts
     // session stays while on, as its channel has no guide to show it in Live nu.
     val coming = remember(upcoming, clock) { upcoming.filter { u -> u.startMs > clock || u.probable && u.live(clock) } }
-    return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind, coming, broadcasters) { c, list -> currentPlay(c, list) }
+    return MinTvSportRows(channels, guide, shown, teamNames, clock, reach, lastGame, reminders, onRemind, coming, broadcasters, liveMarks) { c, list -> currentPlay(c, list) }
 }
 
 private const val CLOCK_TICK_MS = 30_000L
+/** How long the stored guide must be quiet before the rows read it again. */
+private const val GUIDE_SETTLE_MS = 4_000L
 
 /** The read [games] still to come or on at [at]: one that has ended leaves the row before the next read. */
 internal fun gamesOnAt(games: List<TeamBroadcast>, at: Long): List<TeamBroadcast> =
@@ -508,8 +537,10 @@ internal object SportBroadcasterMemory {
     fun put(profile: Long?, channels: List<ChannelEntity>) { if (profile != null) lists[profile] = channels }
     fun upcoming(profile: Long?): List<TeamBroadcast> = profile?.let { games[it] }.orEmpty()
     fun putUpcoming(profile: Long?, list: List<TeamBroadcast>) { if (profile != null) games[profile] = list }
+    /** The stored guide was seen marking live broadcasts ("ᴸᶦᵛᵉ"). */
+    @Volatile var liveMarks = false
     /** Tests that reuse profile IDs start from nothing. */
-    fun clear() { lists.clear(); games.clear() }
+    fun clear() { lists.clear(); games.clear(); liveMarks = false }
 }
 
 /** The followed teams' games and names last read for each profile, kept while a channel plays. */

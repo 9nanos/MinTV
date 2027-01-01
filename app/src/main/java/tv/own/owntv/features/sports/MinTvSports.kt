@@ -130,6 +130,21 @@ internal object MinTvSports {
     fun plausiblyLive(sport: MinTvSport, startMs: Long, stopMs: Long, now: Long): Boolean =
         startMs <= now && now < stopMs && now - startMs < if (sport == MinTvSport.HOCKEY) HOCKEY_LIVE_MS else OTHER_LIVE_MS
 
+    /** Whether the provider marked [title] as a live broadcast ("SHL : Rögle - Färjestad ᴸᶦᵛᵉ"). */
+    fun liveMarked(title: String): Boolean = liveMark.containsMatchIn(title)
+
+    /**
+     * Whether a programme on now is one of the owner's sports, live: it names the sport (or is an SHL
+     * fixture), is no replay or highlights, and is plausibly still on. With [requireMark] (the guide marks
+     * live broadcasts), an unmarked one is a replay: last night's SHL game at 09:00, an NHL game at 10:00.
+     */
+    fun liveNow(title: String, startMs: Long, stopMs: Long, now: Long, requireMark: Boolean): Boolean {
+        val sport = sportOfTitle(title) ?: return false
+        if (replay.containsMatchIn(title)) return false
+        if (requireMark && !liveMarked(title)) return false
+        return plausiblyLive(sport, startMs, stopMs, now)
+    }
+
     const val HOCKEY_LIVE_MS = 210 * 60_000L
     const val OTHER_LIVE_MS = 8 * 60 * 60_000L
 

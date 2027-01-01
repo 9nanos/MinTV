@@ -116,4 +116,17 @@ class MinTvSportsTest {
         // No likely channel among the owner's: no card at all.
         assertTrue(MinTvSports.dartsSessions(rows, emptySet(), emptyList(), now).isEmpty())
     }
+
+    @Test fun liveNowKeepsOnlyTheOwnersSportsOnAirAndDropsReplays() {
+        val start = now - hour
+        // What the owner's TV showed on New Year's morning (2027-01-01): only the real live broadcast stays.
+        assertTrue(MinTvSports.liveNow("SHL : Rögle - Färjestad ᴸᶦᵛᵉ", start, now + hour, now, requireMark = true))
+        assertFalse(MinTvSports.liveNow("SHL : Björklöven - Skellefteå", start, now + hour, now, requireMark = true))
+        assertFalse(MinTvSports.liveNow("Premier League Stories", start, now + hour, now, requireMark = false))
+        assertFalse(MinTvSports.liveNow("Höjdpunkter", start, now + hour, now, requireMark = false))
+        assertFalse(MinTvSports.liveNow("Längdskidor: Tour de Ski – repris", start, now + hour, now, requireMark = false))
+        assertTrue(MinTvSports.liveNow("Längdskidor: Tour de Ski, sprint", start, now + hour, now, requireMark = false))
+        assertTrue(MinTvSports.liveMarked("PDC World Darts Championship : Day 15 ᴸᶦᵛᵉ"))
+        assertFalse(MinTvSports.liveMarked("PDC World Darts Championship : Day 14"))
+    }
 }

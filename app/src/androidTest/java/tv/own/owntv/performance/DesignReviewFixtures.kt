@@ -37,7 +37,9 @@ internal suspend fun seedDesignReview(app: Context, db: OwnTVDatabase, settings:
     db.channelDao().updateAll(listOf(regional.copy(name = "SVT1 Värmland HD")))
     for (i in 0..54) if (i != 5) db.epgDao().upsertProgrammes(listOf(
         EpgProgrammeEntity(sourceId = profile, epgChannelId = "perf-$i", startMs = now - 1_800_000,
-            stopMs = now + 1_800_000, title = "Syntetiskt program $i - fördjupning, intervjuer och berättelser från hela Sverige"),
+            stopMs = now + 1_800_000, title = if (i in 10..22) "Golf: syntetisk runda $i ᴸᶦᵛᵉ"
+                // TV4 Hockey and TV4 Sport Live 1–12 show a live sport: Min TV's "Live nu" lists only those.
+                else "Syntetiskt program $i - fördjupning, intervjuer och berättelser från hela Sverige"),
         EpgProgrammeEntity(sourceId = profile, epgChannelId = "perf-$i", startMs = now + 1_800_000,
             stopMs = now + 5_400_000, title = "Syntetiskt nästa program $i")))
     for (i in 0..8) db.favoriteDao().add(FavoriteEntity(profileId = profile, mediaType = MediaType.LIVE, itemId = 9900000L + i))
