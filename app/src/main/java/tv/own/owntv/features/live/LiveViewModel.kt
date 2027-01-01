@@ -1457,6 +1457,18 @@ class LiveViewModel(
         candidates.filter { isVisibleToActiveProfile(it) }
     }
 
+    /**
+     * The profile's booked pay-per-view slots that name an event now or next ("LIVE | …", "NEXT | …"):
+     * Min TV's Sport reads the sport and time from the name. Many slots sit empty or ended, so read widely.
+     */
+    suspend fun homePpvSlots(expectedProfileId: Long): List<ChannelEntity> = withContext(Dispatchers.IO) {
+        val current = ctx.value
+        if (current.profileId != expectedProfileId || current.sourceIds.isEmpty()) return@withContext emptyList()
+        channelDao.searchList("ppv", current.sourceIds, PPV_SLOT_READ)
+            .filter { it.name.trimStart().let { n -> n.startsWith("LIVE", ignoreCase = true) || n.startsWith("NEXT", ignoreCase = true) } }
+            .filter { isVisibleToActiveProfile(it) }
+    }
+
     /** Honors existing manual EPG mapping and guide offsets; only reads already stored programmes. */
     suspend fun homeStoredProgrammes(channel: ChannelEntity, from: Long, to: Long, expectedProfileId: Long): List<tv.own.owntv.core.database.entity.EpgProgrammeEntity> = withContext(Dispatchers.IO) {
         val current = ctx.value
@@ -2710,6 +2722,8 @@ class LiveViewModel(
 
     internal companion object {
         const val ENGINE_TAG = "LiveEngine"
+        /** How many "ppv" channels Sport reads for booked slots (most are empty or ended). */
+        const val PPV_SLOT_READ = 600
 
         /** How long a channel must stay tuned before it counts as watched — see [recordLiveHistory]. */
         const val HISTORY_DEBOUNCE_MS = 5_000L

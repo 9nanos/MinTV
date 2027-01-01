@@ -138,7 +138,7 @@ internal class SwedishChannelStore(context: Context, private val db: OwnTVDataba
         // Whether the name parses as a PPV event does not depend on the time, so it can be cached;
         // whether the event is still on does, so SportPpvSlots always runs live.
         val ppvPossible = broadcaster == null &&
-            (if (cached != null) row.id in cached.ppv else tv.own.owntv.features.sports.PpvEvents.parse(raw, 0L) != null)
+            (if (cached != null) row.id in cached.ppv else tv.own.owntv.features.sports.PpvEvents.parseAny(raw, 0L) != null)
         val recognition = RowRecognition(row.id, broadcaster, ppvPossible)
         // A booked pay-per-view slot joins Hockey & sport by the match in its name (F4).
         val recognized = broadcaster ?: (if (ppvPossible) SportPpvSlots.recognize(raw,

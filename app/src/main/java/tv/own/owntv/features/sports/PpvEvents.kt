@@ -53,6 +53,23 @@ internal object PpvEvents {
         return PpvEvent(status, teams[0].trim(), teams[1].trim(), start, slot, family)
     }
 
+    /**
+     * [parse], or a booked slot that names one event rather than two teams ("LIVE | TOUR DE SKI: SPRINT,
+     * KLASSISK STIL (D/H) | Fri 01 Jan 10:45 CET (SE) | … | SE: PLAY+ PPV 3"): then [PpvEvent.home] is the
+     * event and [PpvEvent.away] is empty. Only with a slot label, so a studio show's name never counts.
+     */
+    fun parseAny(name: String, now: Long = System.currentTimeMillis()): PpvEvent? {
+        parse(name, now)?.let { return it }
+        val parts = name.trim().split(split).filter { it.isNotEmpty() }
+        if (parts.size < 3) return null
+        val status = runCatching { PpvEvent.Status.valueOf(parts[0].uppercase(Locale.ROOT)) }.getOrNull() ?: return null
+        val rest = parts.drop(2)
+        val slot = rest.lastOrNull { slotLabel.matches(it) } ?: return null
+        val start = rest.firstNotNullOfOrNull { start(it, now) }
+        val family = rest.filter { it != slot && start(it, now) == null }
+        return PpvEvent(status, parts[1].trim(), "", start, slot, family)
+    }
+
     /** "Mon 21 Dec 21:25 CET" → epoch millis in the year that puts it nearest [now]. */
     private fun start(text: String, now: Long): Long? {
         val m = time.find(text.trim()) ?: return null

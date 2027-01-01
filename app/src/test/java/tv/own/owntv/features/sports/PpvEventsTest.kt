@@ -47,4 +47,13 @@ class PpvEventsTest {
         // A hyphen inside a name is no separator.
         assertEquals("Alpha-Beta J20", PpvEvents.parse("NEXT | Alpha-Beta J20 - Gamma | Tue 22 Dec 19:00 CET | PPV 2", now)!!.home)
     }
+
+    @Test fun aSlotNamingOneEventIsReadOnlyWithItsSlotLabel() {
+        val e = PpvEvents.parseAny("LIVE | TOUR DE SKI: SPRINT (D/H) | Fri 01 Jan 10:45 CET (SE) | Example | SE: EXAMPLE PPV 3", now)!!
+        assertEquals("TOUR DE SKI: SPRINT (D/H)", e.home)
+        assertEquals("", e.away)
+        assertEquals("SE: EXAMPLE PPV 3", e.slot)
+        assertNull(PpvEvents.parseAny("LIVE | Studio show | Mon 21 Dec 21:25 CET", now))
+        assertEquals("Team Beta", PpvEvents.parseAny("LIVE | Team Alpha VS Team Beta | Mon 21 Dec 21:25 CET | PPV 10", now)!!.away)
+    }
 }

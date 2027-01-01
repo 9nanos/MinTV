@@ -116,4 +116,36 @@ class MinTvSportsTest {
         // No likely channel among the owner's: no card at all.
         assertTrue(MinTvSports.dartsSessions(rows, emptySet(), emptyList(), now).isEmpty())
     }
+
+    @Test fun liveNowKeepsOnlyTheOwnersSportsOnAirAndDropsReplays() {
+        val start = now - hour
+        // What the owner's TV showed on New Year's morning (2027-01-01): only the real live broadcast stays.
+        assertTrue(MinTvSports.liveNow("SHL : Rögle - Färjestad ᴸᶦᵛᵉ", start, now + hour, now, requireMark = true))
+        assertFalse(MinTvSports.liveNow("SHL : Björklöven - Skellefteå", start, now + hour, now, requireMark = true))
+        assertFalse(MinTvSports.liveNow("Premier League Stories", start, now + hour, now, requireMark = false))
+        assertFalse(MinTvSports.liveNow("Höjdpunkter", start, now + hour, now, requireMark = false))
+        assertFalse(MinTvSports.liveNow("Längdskidor: Tour de Ski – repris", start, now + hour, now, requireMark = false))
+        assertTrue(MinTvSports.liveNow("Längdskidor: Tour de Ski, sprint", start, now + hour, now, requireMark = false))
+        assertTrue(MinTvSports.liveMarked("PDC World Darts Championship : Day 15 ᴸᶦᵛᵉ"))
+        assertFalse(MinTvSports.liveMarked("PDC World Darts Championship : Day 14"))
+    }
+
+    @Test fun bookedSlotsCarryTourDeSkiAndDartsLiveAndToCome() {
+        // Fabricated slot names in the provider's pattern (times Swedish, as on New Year's Day).
+        val at = java.time.ZonedDateTime.of(2027, 1, 1, 11, 0, 0, 0, java.time.ZoneId.of("Europe/Stockholm")).toInstant().toEpochMilli()
+        val ski = ch(31, "LIVE | TOUR DE SKI: SPRINT, KLASSISK STIL (D/H) | Fri 01 Jan 10:45 CET (SE) | Example | SE: EXAMPLE PPV 3")
+        val dartSv = ch(32, "NEXT | PDC DART WORLD DARTS CHAMPIONSHIP (SVE) | Fri 01 Jan 13:30 CET (SE) | Example | SE: EXAMPLE PPV 5")
+        val dartEn = ch(33, "NEXT | PDC DART WORLD DARTS CHAMPIONSHIP (ENG) | Fri 01 Jan 13:30 CET (SE) | Example | SE: EXAMPLE PPV 6")
+        val football = ch(34, "NEXT | Arsenal - Chelsea | Fri 01 Jan 18:30 CET (SE) | Example | SE: EXAMPLE PPV 7")
+        val ended = ch(35, "ENDED | TOUR DE SKI: PROLOG | Thu 31 Dec 12:00 CET (SE) | Example | SE: EXAMPLE PPV 8")
+        val empty = ch(36, "SE: EXAMPLE PPV 9")
+        val found = MinTvSports.ppvSessions(listOf(ski, dartEn, dartSv, football, ended, empty), at)
+        assertEquals(listOf("TOUR DE SKI: SPRINT, KLASSISK STIL (D/H)", "PDC DART WORLD DARTS CHAMPIONSHIP"), found.map { it.title })
+        assertTrue(found[0].live(at))
+        assertEquals("ppv:CROSS_COUNTRY", found[0].teamId)
+        // One darts card, the Swedish commentary first.
+        assertEquals(listOf(32L, 33L), found[1].channels.map { it.id })
+        assertEquals("ppv:DARTS", found[1].teamId)
+        assertFalse(found[1].live(at))
+    }
 }

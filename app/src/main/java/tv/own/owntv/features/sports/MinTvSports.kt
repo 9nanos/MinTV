@@ -130,6 +130,51 @@ internal object MinTvSports {
     fun plausiblyLive(sport: MinTvSport, startMs: Long, stopMs: Long, now: Long): Boolean =
         startMs <= now && now < stopMs && now - startMs < if (sport == MinTvSport.HOCKEY) HOCKEY_LIVE_MS else OTHER_LIVE_MS
 
+    private val languageTag = Regex("\\s*\\((?:SVE|SWE|ENG|SE|EN|NOR|DAN|FIN)\\)\\s*$", RegexOption.IGNORE_CASE)
+
+    /**
+     * The owner's sports in booked pay-per-view slots, read from the slot's name ("LIVE | TOUR DE SKI:
+     * SPRINT … | Fri 01 Jan 10:45 CET (SE) | … | SE: PLAY+ PPV 3"): Tour de Ski and the darts sessions
+     * have no guide on any Swedish channel, but the provider names the slot that carries them. A slot's
+     * start decides live or to come (its LIVE/NEXT word can be hours old); one with no time counts only
+     * while it says LIVE. The same session in two languages is one card, the Swedish one first.
+     */
+    fun ppvSessions(slots: List<ChannelEntity>, now: Long, until: Long = upcomingUntil(now)): List<TeamBroadcast> =
+        slots.mapNotNull { ch ->
+            val event = PpvEvents.parseAny(ch.name, now) ?: return@mapNotNull null
+            if (event.status == PpvEvent.Status.ENDED || !tv.own.owntv.features.live.SportPpvSlots.fits(null, ch.name, event)) return@mapNotNull null
+            val title = if (event.away.isEmpty()) event.home.replace(languageTag, "").trim() else "${event.home} – ${event.away}"
+            val sport = sportOfTitle(title) ?: sportOfTitle(ch.name) ?: MinTvSport.HOCKEY
+            val window = if (sport == MinTvSport.HOCKEY) HOCKEY_LIVE_MS else OTHER_LIVE_MS
+            val start = event.startMs ?: if (event.status == PpvEvent.Status.LIVE) now else return@mapNotNull null
+            val stop = start + window
+            if (stop <= now || start >= until) return@mapNotNull null
+            // The event's own language tag, not the "(SE)" after the time.
+            val swedish = Regex("(?i)\\((?:SVE|SWE|SE)\\)").containsMatchIn(event.home)
+            Triple(TeamBroadcast("ppv:${sport.name}", title, start, stop, listOf(ch)), title.lowercase(), swedish)
+        }
+            .groupBy { (b, key, _) -> key to b.startMs }
+            .map { (_, same) ->
+                val ordered = same.sortedByDescending { it.third }
+                ordered.first().first.copy(channels = ordered.flatMap { it.first.channels }.distinctBy { it.id })
+            }
+            .sortedBy { it.startMs }
+
+    /** Whether the provider marked [title] as a live broadcast ("SHL : Rögle - Färjestad ᴸᶦᵛᵉ"). */
+    fun liveMarked(title: String): Boolean = liveMark.containsMatchIn(title)
+
+    /**
+     * Whether a programme on now is one of the owner's sports, live: it names the sport (or is an SHL
+     * fixture), is no replay or highlights, and is plausibly still on. With [requireMark] (the guide marks
+     * live broadcasts), an unmarked one is a replay: last night's SHL game at 09:00, an NHL game at 10:00.
+     */
+    fun liveNow(title: String, startMs: Long, stopMs: Long, now: Long, requireMark: Boolean): Boolean {
+        val sport = sportOfTitle(title) ?: return false
+        if (replay.containsMatchIn(title)) return false
+        if (requireMark && !liveMarked(title)) return false
+        return plausiblyLive(sport, startMs, stopMs, now)
+    }
+
     const val HOCKEY_LIVE_MS = 210 * 60_000L
     const val OTHER_LIVE_MS = 8 * 60 * 60_000L
 
