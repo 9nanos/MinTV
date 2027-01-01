@@ -28,4 +28,5 @@
     <string name="v029_darts">Dart</string>
     <string name="v029_darts_probable_channel">Troligen på %1$s · tiden från en utländsk tablå</string>
     <string name="v030_sport_live_none">Inget av dina sporter sänds just nu. Alla sportkanaler finns under TV › Hockey &amp; sport.</string>
+    <string name="v030_sport_upcoming_reading">Läser tv-guiden …</string>
 </resources>

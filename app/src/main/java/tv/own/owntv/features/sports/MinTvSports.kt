@@ -83,9 +83,12 @@ internal object MinTvSports {
      * programme, with every channel carrying it, earliest first. Replays and highlights stay out.
      */
     fun upcoming(programmes: List<EpgProgrammeEntity>, channelsByKey: Map<String, List<ChannelEntity>>,
-        now: Long, until: Long = upcomingUntil(now), max: Int = MAX_UPCOMING): List<TeamBroadcast> =
+        now: Long, until: Long = upcomingUntil(now), max: Int = MAX_UPCOMING, requireMark: Boolean = false): List<TeamBroadcast> =
         programmes.asSequence()
             .filter { it.startMs > now && it.startMs < until && it.stopMs > it.startMs && it.title.isNotBlank() && !replay.containsMatchIn(it.title) }
+            // Where the guide marks live broadcasts ("ᴸᶦᵛᵉ"), an unmarked game is a replay: TV4 Hockey repeats SHL
+            // all day, and those came first in Kommande (owner's TV, 2027-01-01).
+            .filter { !requireMark || liveMarked(it.title) }
             .mapNotNull { p ->
                 val on = channelsByKey[p.epgChannelId.trim().lowercase(java.util.Locale.ROOT)].orEmpty()
                     .filter { ch -> SwedishChannels.recognize(ch.name)?.let(SwedishChannels::inSport) == true }
