@@ -156,4 +156,42 @@ class MinTvSportsTest {
         assertEquals(2, MinTvSports.upcoming(rows, byKey, now).size)
         assertEquals(listOf("SHL : Luleå - Frölunda ᴸᶦᵛᵉ"), MinTvSports.upcoming(rows, byKey, now, requireMark = true).map { it.title })
     }
+
+    /** SHL ranks above NHL in Kommande, also when the NHL game starts first (owner's TV, 2027-01-02). */
+    @Test fun theOwnersSportsComeBeforeOtherHockeyInComingUp() {
+        val vinter = ch(2, "V Sport Vinter HD SE")
+        val live1 = ch(3, "TV4 Sport Live 1 HD SE")
+        val rows = listOf(p(50, "vsportvinter.se", "NHL : Pittsburgh Penguins - Minnesota Wild ᴸᶦᵛᵉ", now + hour),
+            p(51, "tv4sportlive1.se", "SHL : Luleå - Björklöven ᴸᶦᵛᵉ", now + 2 * hour),
+            p(52, "vsportvinter.se", "NHL : Chicago Blackhawks - Boston Bruins ᴸᶦᵛᵉ", now + 3 * hour),
+            p(53, "tv4sportlive1.se", "SHL : Färjestad - Timrå ᴸᶦᵛᵉ", now + 20 * hour))
+        val byKey = mapOf("vsportvinter.se" to listOf(vinter), "tv4sportlive1.se" to listOf(live1))
+        assertEquals(listOf("SHL : Luleå - Björklöven ᴸᶦᵛᵉ", "SHL : Färjestad - Timrå ᴸᶦᵛᵉ",
+            "NHL : Pittsburgh Penguins - Minnesota Wild ᴸᶦᵛᵉ", "NHL : Chicago Blackhawks - Boston Bruins ᴸᶦᵛᵉ"),
+            MinTvSports.upcoming(rows, byKey, now).map { it.title })
+        // Twelve NHL games first in time do not crowd out a later SHL game.
+        val many = (0 until 12).map { i -> p(60L + i, "vsportvinter.se", "NHL : Game $i ᴸᶦᵛᵉ", now + hour + i * 60_000L) } + rows[3]
+        assertEquals("SHL : Färjestad - Timrå ᴸᶦᵛᵉ", MinTvSports.upcoming(many, byKey, now).first().title)
+    }
+
+    /** The provider's guide for TV4 Sport Live 1 and 2 on 2 January, as read that evening (titles and times). */
+    @Test fun saturdaysShlOnSportLiveOneAndTwoAreBothComingUp() {
+        val day = java.time.ZonedDateTime.of(2027, 1, 2, 14, 28, 0, 0, java.time.ZoneId.of("Europe/Stockholm")).toInstant().toEpochMilli()
+        fun at(h: Int, m: Int) = java.time.ZonedDateTime.of(2027, 1, 2, h, m, 0, 0, java.time.ZoneId.of("Europe/Stockholm")).toInstant().toEpochMilli()
+        fun row(id: Long, key: String, title: String, start: Long, stop: Long) = p(id, key, title, start).copy(stopMs = stop)
+        val rows = listOf(row(70, "tv4sportlive2.se", "Höjdpunkter", at(5, 0), at(15, 0)),
+            row(71, "tv4sportlive2.se", "SHL : Färjestad - Timrå ᴸᶦᵛᵉ", at(15, 0), at(17, 45)),
+            row(72, "tv4sportlive2.se", "SHL : Rögle - Brynäs ᴸᶦᵛᵉ", at(17, 45), at(20, 30)),
+            row(73, "tv4sportlive2.se", "SHL : Färjestad - Timrå", at(20, 30), at(23, 0)),
+            row(74, "tv4sportlive1.se", "Höjdpunkter", at(5, 0), at(15, 0)),
+            row(75, "tv4sportlive1.se", "SHL : Luleå - Björklöven ᴸᶦᵛᵉ", at(15, 0), at(18, 0)),
+            // Golf and NHL without the live mark are replays; the junior world championship has no team names.
+            row(76, "vsportgolf.se", "DP World Tour : The Open Championship - Final Round", at(14, 30), at(23, 59)),
+            row(77, "vsportvinter.se", "NHL : Pittsburgh Penguins - Minnesota Wild", at(15, 0), at(17, 0)),
+            row(78, "svt2.se", "Ishockey: Junior-VM : Kvartsfinal ᴸᶦᵛᵉ", at(18, 30), at(22, 10)))
+        val byKey = mapOf("tv4sportlive2.se" to listOf(ch(4, "TV4 Sport Live 2 HD SE")), "tv4sportlive1.se" to listOf(ch(3, "TV4 Sport Live 1 HD SE")),
+            "vsportgolf.se" to listOf(ch(5, "V Sport Golf HD SE")), "vsportvinter.se" to listOf(ch(6, "V Sport Vinter HD SE")), "svt2.se" to listOf(ch(7, "SVT2 HD SE")))
+        assertEquals(listOf("SHL : Färjestad - Timrå ᴸᶦᵛᵉ", "SHL : Luleå - Björklöven ᴸᶦᵛᵉ", "SHL : Rögle - Brynäs ᴸᶦᵛᵉ", "Ishockey: Junior-VM : Kvartsfinal ᴸᶦᵛᵉ"),
+            MinTvSports.upcoming(rows, byKey, day, requireMark = true).map { it.title })
+    }
 }

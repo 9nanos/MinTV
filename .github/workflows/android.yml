@@ -319,6 +319,7 @@ jobs:
               ('tv.own.owntv.home.MinTvSportRowsTest', 'returnFromBelowLandsOnTheLastLiveCardAt1080'),
               ('tv.own.owntv.home.MinTvSportRowsTest', 'returnFromBelowLandsOnTheLastLiveCardAt720'),
               ('tv.own.owntv.home.MinTvSportRowsTest', 'teamGamesLeadLiveAndComingUpAndPlayTheirChannel'),
+              ('tv.own.owntv.home.MinTvSportRowsTest', 'comingUpIsAGridWithEveryCardOnScreen'),
               ('tv.own.owntv.home.NativeV011PresentationTest', 'sportTeamGameCardPlaysItsChannelAt1080'),
               ('tv.own.owntv.home.NativeV011PresentationTest', 'sportTeamGameCardPlaysItsChannelAt720'),
               ('tv.own.owntv.home.HockeyLocalStorageTest', 'boundedAliasQueriesFindOnlyExactAuthorizedLinearChannels'),

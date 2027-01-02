@@ -241,22 +241,28 @@ internal class MinTvSportRows(
         val reminderTag: String get() = tag.substringBeforeLast('-') + "-reminder-" + tag.substringAfterLast('-')
     }
 
-    /** A row of game cards ([prefix] + index keys): ▲ from below lands on the card last focused in it. */
+    /**
+     * The game cards as a grid, [UPCOMING_COLUMNS] across, instead of one row scrolled sideways: more than
+     * half the screen stood empty under a single row, and a card scrolled out to the left went unseen
+     * (owner's TV, 2027-01-02). ▲ from below lands on the card last focused in it.
+     */
     @Composable
     private fun GameRow(list: List<GameCard>, contentStart: Dp, entry: FocusRequester) {
         val restore = remember { FocusRequester() }
         val lastKey = lastTeam.takeIf { k -> list.any { it.key == k } }
-        LazyRow(Modifier.focusProperties { onEnter = { if (lastKey != null) runCatching { restore.requestFocus() } } }
-            .focusRestorer().focusGroup(), contentPadding = PaddingValues(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
-            horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
-            itemsIndexed(list, key = { _, c -> "${c.key}:${c.b.teamId}:${c.b.startMs}" }) { _, c ->
+        Column(Modifier.focusProperties { onEnter = { if (lastKey != null) runCatching { restore.requestFocus() } } }
+            .focusRestorer().focusGroup().padding(start = contentStart, end = 64.mpx, top = 6.mpx, bottom = 6.mpx),
+            verticalArrangement = Arrangement.spacedBy(18.mpx)) {
+          list.chunked(UPCOMING_COLUMNS).forEach { line ->
+            Row(Modifier.height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(18.mpx)) {
+              line.forEach { c -> androidx.compose.runtime.key(c.key, c.b.teamId, c.b.startMs) {
                 val b = c.b; val key = c.key; val tag = c.tag
                 val channel = b.channels.first()
                 MoveFocusHere(key)
                 // The click reads the clock itself: [now] is refreshed only every few minutes.
                 HomeSurface({ if (b.okReminds(clock())) onRemind(b) else { played = key; note("play $played"); onPlay(channel, b.channels) } },
                     Modifier.card(key, entry).then(if (key == lastKey) Modifier.focusRequester(restore) else Modifier)
-                        .width(440.mpx).heightIn(min = 150.mpx).testTag(tag)) {
+                        .width(UPCOMING_CARD_WIDTH.mpx).fillMaxHeight().heightIn(min = 150.mpx).testTag(tag)) {
                     val time = if (b.live(now)) stringResource(R.string.v023_team_tv_live) else broadcastWhen(b.startMs, now)
                     TvText(if (b.replay) stringResource(R.string.v024_team_tv_replay, time) else time,
                         size = TvType.Meta, color = if (b.live(now) && !b.replay) MinTvTeal else MinTvMuted, lines = 1)
@@ -277,7 +283,9 @@ internal class MinTvSportRows(
                             modifier = Modifier.testTag(c.reminderTag))
                     }
                 }
+              } }
             }
+          }
         }
     }
 
@@ -290,6 +298,9 @@ internal class MinTvSportRows(
         const val NEXT = "next:"
         /** Five compact channel cards across 1920 design px, as on Home. */
         const val SPORT_CARD_WIDTH = 340
+        /** Kommande's grid: four game cards across 1920 design px (64 px margins, 18 px gaps). */
+        const val UPCOMING_COLUMNS = 4
+        const val UPCOMING_CARD_WIDTH = 430
         /** Tests that reuse channel IDs start from nothing. */
         fun forgetFocus() { away = false; played = null; lastFocused = null; lastLive = null; lastTeam = null }
         /**
@@ -489,7 +500,7 @@ internal fun rememberMinTvSportRows(liveVm: LiveViewModel, profileId: Long?, fav
             }
             val ppvOnly = ppvComing.filter { p -> own.none { o -> p.teamId.substringAfter(':') == o.teamId.substringAfter(':') && kotlin.math.abs(p.startMs - o.startMs) <= 20 * 60_000L } }
             val probableLeft = probable.filter { s -> ppvOnly.none { p -> p.startMs < s.stopMs && s.startMs < p.stopMs && p.teamId == "ppv:DARTS" } }
-            upcoming = (merged + ppvOnly + probableLeft).sortedBy { it.startMs }
+            upcoming = (merged + ppvOnly + probableLeft).sortedWith(tv.own.owntv.features.sports.MinTvSports.comingOrder)
             upcomingRead = true; SportBroadcasterMemory.markRead(profileId)
             SportBroadcasterMemory.putUpcoming(profileId, upcoming)
         } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) {
