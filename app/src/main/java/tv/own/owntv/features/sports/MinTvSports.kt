@@ -105,10 +105,17 @@ internal object MinTvSports {
                 val (p, sport, _) = same.first()
                 TeamBroadcast("sport:${sport.name}", p.title.trim(), p.startMs, p.stopMs, same.flatMap { it.third }.distinctBy { it.id })
             }
-            .sortedBy { it.startMs }
+            .sortedWith(comingOrder)
             .take(max)
 
     const val MAX_UPCOMING = 12
+
+    /**
+     * Kommande's order: what the owner follows (SHL, the junior world championship, golf, darts, cross-country
+     * skiing) before other hockey such as NHL, each earliest first (owner's TV, 2027-01-02: SHL should rank
+     * above NHL). Live nu ranks its channels the same way.
+     */
+    val comingOrder: Comparator<TeamBroadcast> = compareBy<TeamBroadcast>({ if (isOwnersPick(it.title)) 0 else 1 }, { it.startMs })
 
     private val juniors = Regex("(?i)\\bjvm\\b|\\bu20\\b|junior-?vm|world juniors?|junior championship|\\bwjc\\b")
     private val shl = Regex("(?i)\\bshl\\b")

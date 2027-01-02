@@ -224,4 +224,25 @@ class MinTvSportRowsTest {
         compose.onNodeWithTag("sport-teamtv-0").assertDoesNotExist()
         compose.onNodeWithTag("sport-live-401").assertDoesNotExist()
     }
+
+    /**
+     * Kommande is a grid, four cards across: the fifth game is on the next line, under the first, and every
+     * card is on screen without scrolling sideways (owner's TV, 2027-01-02: a game scrolled out to the left
+     * went unseen, and half the screen under the single row stood empty).
+     */
+    @Test fun comingUpIsAGridWithEveryCardOnScreen() {
+        games = (0 until 6).map { i -> game(i, now + (i + 1) * 3_600_000L, channel(600L + i, "TV4 Hockey")) }
+        mount(); assertTrue(enter())
+        compose.onNodeWithTag("sport-teamtv-0").assertIsFocused()
+        (0 until 6).forEach { compose.onNodeWithTag("sport-teamtv-$it").assertIsDisplayed() }
+        val first = compose.onNodeWithTag("sport-teamtv-0").fetchSemanticsNode().boundsInRoot
+        val fourth = compose.onNodeWithTag("sport-teamtv-3").fetchSemanticsNode().boundsInRoot
+        val fifth = compose.onNodeWithTag("sport-teamtv-4").fetchSemanticsNode().boundsInRoot
+        assertTrue("Four across: $first $fourth", fourth.top == first.top && fourth.left > first.right)
+        assertTrue("Fifth under the first: $first $fifth", fifth.top >= first.bottom && kotlin.math.abs(fifth.left - first.left) < 2f)
+        press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-teamtv-4").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT); compose.onNodeWithTag("sport-teamtv-5").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_UP); assertTrue(focused("sport-teamtv-1") || focused("sport-teamtv-0"))
+        press(KeyEvent.KEYCODE_DPAD_DOWN); press(KeyEvent.KEYCODE_DPAD_DOWN); compose.onNodeWithTag("sport-page-0").assertIsFocused()
+    }
 }
